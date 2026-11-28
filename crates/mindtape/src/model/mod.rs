@@ -12,6 +12,8 @@
 //! - `reference.rs`: task references, and the one resolver that reads them.
 //! - `task_spans.rs`: where a task file's `task.with(...)` call and its arguments sit.
 //! - `writable.rs`: the fields a generic write command may set, and their literals.
+//! - `writable_apply.rs`: a writable value written into a task.
+//! - `writable_render.rs`: a writable value as a Typst literal, and a field's current value.
 
 pub mod canonical;
 pub(crate) mod field_descriptor;
@@ -23,6 +25,8 @@ pub mod numeric;
 pub mod reference;
 pub mod task_spans;
 pub mod writable;
+pub mod writable_apply;
+pub mod writable_render;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

@@ -260,13 +260,7 @@ fn field_value(field: &WritableField, value: &HVal) -> Option<RawValue> {
             .collect();
         return items.map(RawValue::List);
     }
-    match value {
-        HVal::Str(text) | HVal::Date(text) => Some(RawValue::Str(text.clone())),
-        HVal::Int(number) => Some(RawValue::Int(*number)),
-        HVal::Float(number) => Some(RawValue::Float(*number)),
-        HVal::Bool(flag) => Some(RawValue::Bool(*flag)),
-        HVal::Null | HVal::Array(_) | HVal::Dict(_) => None,
-    }
+    writable::scalar_raw(value)
 }
 
 /// Expand a `dir` template over the draft's current scalar values.

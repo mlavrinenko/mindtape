@@ -1,0 +1,195 @@
+//! A writable field's value written into a [`Task`], so a caller can render
+//! the task it is about to write.
+//!
+//! `mt add` calls [`apply_op_in`] after it evaluates the draft task, so a field
+//! the template omits can take its authored value. The coercion is
+//! `writable_render.rs`'s, so the value a task holds and the value a file gets
+//! cannot disagree.
+
+use typst_harvest::HVal;
+
+use crate::config::Config;
+use crate::config::value_type::{ValueAtom, ValueType};
+use crate::model::Task;
+use crate::model::numeric::NumValue;
+use crate::model::writable::{ExtraField, FieldOp, Shape, Writable, WritableError, WritableField};
+use crate::template::RawValue;
+
+use super::writable_render::{
+    bool_literal, date_literal, extra_items, list_items, number, scalar_text,
+};
+
+/// Mutate `task`'s core field from `op`, coercing the value exactly as
+/// [`render_op`] does. `mt add` calls it after it evaluates the draft task, so
+/// a field the template omits can take its authored value.
+///
+/// # Errors
+/// `apply_op` refuses what [`render_op`] refuses. That covers an append to a
+/// scalar field, a non-number for a numeric one, a non-date for a date one, or
+/// a value shape the field cannot hold.
+///
+/// [`render_op`]: super::writable_render::render_op
+pub fn apply_op(task: &mut Task, field: &WritableField, op: &FieldOp) -> Result<(), WritableError> {
+    match op {
+        FieldOp::Set(value) => set(task, field, value),
+        FieldOp::Append(item) => append_to_task(task, field, item),
+    }
+}
+
+/// [`apply_op`] for either kind of field: a core one, or a declared `x-` one
+/// written into `task.extras` as the type its config declares.
+///
+/// # Errors
+/// As [`apply_op`], plus a record field and a dotted path, which no single
+/// literal spells.
+pub fn apply_op_in(
+    task: &mut Task,
+    field: &Writable,
+    op: &FieldOp,
+    config: &Config,
+) -> Result<(), WritableError> {
+    match field {
+        Writable::Core(core) => apply_op(task, core, op),
+        Writable::Extra(extra) => apply_extra(task, extra, op, config),
+    }
+}
+
+/// One write to a declared `x-` field, held in `task.extras` as the type its
+/// config declares.
+fn apply_extra(
+    task: &mut Task,
+    extra: &ExtraField,
+    op: &FieldOp,
+    config: &Config,
+) -> Result<(), WritableError> {
+    let name = extra.name();
+    let shape = extra.shape_or_refuse(config)?;
+    match (shape, op) {
+        (Shape::List(_), FieldOp::Append(item)) => {
+            let mut items = extra_items(extra, task);
+            if !items.iter().any(|held| held == item) {
+                items.push(item.clone());
+            }
+            task.extras.insert(name.to_owned(), held_array(items));
+            Ok(())
+        }
+        (Shape::List(_), FieldOp::Set(value)) => {
+            let items = list_items(name, value)?;
+            task.extras.insert(name.to_owned(), held_array(items));
+            Ok(())
+        }
+        (_, FieldOp::Append(_)) => Err(WritableError::AppendToScalar {
+            field: name.to_owned(),
+        }),
+        (_, FieldOp::Set(value)) => {
+            let text = scalar_text(name, value)?;
+            let held = extra_hval(name, extra.ty_in(config), &text)?;
+            task.extras.insert(name.to_owned(), held);
+            Ok(())
+        }
+    }
+}
+
+/// One list field's items as the `HVal::Array` a task holds.
+fn held_array(items: Vec<String>) -> HVal {
+    HVal::Array(items.into_iter().map(HVal::Str).collect())
+}
+
+/// One scalar as the [`HVal`] the declared type holds, so a task `mt add` is
+/// about to render carries the value its own type accepts.
+fn extra_hval(field: &str, ty: &ValueType, text: &str) -> Result<HVal, WritableError> {
+    match ty {
+        ValueType::Atom(ValueAtom::String | ValueAtom::Path) => Ok(HVal::Str(text.to_owned())),
+        ValueType::Atom(ValueAtom::Int) => Ok(HVal::Int(whole(field, text)?)),
+        ValueType::Atom(ValueAtom::Number) => Ok(HVal::Float(number(field, text)?)),
+        ValueType::Atom(ValueAtom::Date) => {
+            date_literal(field, text)?;
+            Ok(HVal::Date(text.to_owned()))
+        }
+        ValueType::Atom(ValueAtom::Bool) => {
+            bool_literal(field, text)?;
+            Ok(HVal::Bool(text == "true"))
+        }
+        ValueType::List(_) | ValueType::Record(_) => Err(WritableError::WrongShape {
+            field: field.to_owned(),
+        }),
+    }
+}
+
+/// A whole number, refusing a fraction the `int` type cannot hold.
+fn whole(field: &str, text: &str) -> Result<i64, WritableError> {
+    crate::model::numeric::format_num(number(field, text)?)
+        .parse()
+        .map_err(|_| WritableError::NotANumber {
+            field: field.to_owned(),
+            value: text.to_owned(),
+        })
+}
+
+/// Set one core field from a [`RawValue`].
+fn set(task: &mut Task, field: &WritableField, value: &RawValue) -> Result<(), WritableError> {
+    if let Shape::List(_) = field.shape {
+        let items = list_items(field.name, value)?;
+        let target = list_mut(task, field.name).ok_or_else(|| WritableError::WrongShape {
+            field: field.name.to_owned(),
+        })?;
+        *target = items;
+        return Ok(());
+    }
+    let text = scalar_text(field.name, value)?;
+    match field.name {
+        "title" => task.title = text,
+        "priority" => task.priority = Some(num_value(field.name, &text)?),
+        "difficulty" => task.difficulty = Some(num_value(field.name, &text)?),
+        "kind" => task.kind = Some(text),
+        "assignee" => task.assignee = Some(text),
+        "due" => {
+            date_literal(field.name, &text)?;
+            task.due = Some(text);
+        }
+        "start" => {
+            date_literal(field.name, &text)?;
+            task.start = Some(text);
+        }
+        _ => {
+            return Err(WritableError::WrongShape {
+                field: field.name.to_owned(),
+            });
+        }
+    }
+    Ok(())
+}
+
+/// Append one item to a core list field, doing nothing when the field holds
+/// it.
+fn append_to_task(task: &mut Task, field: &WritableField, item: &str) -> Result<(), WritableError> {
+    if !matches!(field.shape, Shape::List(_)) {
+        return Err(WritableError::AppendToScalar {
+            field: field.name.to_owned(),
+        });
+    }
+    let items = list_mut(task, field.name).ok_or_else(|| WritableError::WrongShape {
+        field: field.name.to_owned(),
+    })?;
+    if !items.iter().any(|held| held == item) {
+        items.push(item.to_owned());
+    }
+    Ok(())
+}
+
+/// The mutable items of a core list field, by name.
+fn list_mut<'a>(task: &'a mut Task, name: &str) -> Option<&'a mut Vec<String>> {
+    match name {
+        "waits-on" => Some(&mut task.waits_on),
+        "tags" => Some(&mut task.tags),
+        _ => None,
+    }
+}
+
+fn num_value(field: &str, text: &str) -> Result<NumValue, WritableError> {
+    number(field, text).map(NumValue::Num)
+}
+
+#[cfg(test)]
+#[path = "writable_apply_tests.rs"]
+mod tests;

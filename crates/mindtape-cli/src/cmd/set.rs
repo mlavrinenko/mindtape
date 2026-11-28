@@ -1,4 +1,4 @@
-//! `mt set <task> <field>=<value>` writes one core field of an existing task.
+//! `mt set <task> <field>=<value>` writes one field of an existing task.
 //!
 //! `mt` stamped `status:` (`flip`), `links:` (`link`), `reviewed:` (`review`)
 //! and the stem (`mv`), and nothing else. Every other field was a hand edit: a
@@ -8,7 +8,7 @@
 //! is only reported later, by `mt check`, on a file already saved.
 //!
 //! So this command is the generic writer for the fields that never earned one.
-//! Three things keep it from becoming a second CLI of its own:
+//! Four things keep it from becoming a second CLI of its own:
 //!
 //! - the token grammar is `mt add --set`'s, parsed by [`crate::cmd::add::tokens`]
 //!   itself rather than re-spelled. `tags+=auth` then means here what it means
@@ -16,6 +16,10 @@
 //! - the field table and the literal each value renders to live in
 //!   [`mindtape::model::writable`], the same ones `mt add --set` uses. The two
 //!   commands then cannot drift on a field name, a shape or an escaping rule.
+//! - a project's own `x-` field is writable too, with the literal its declared
+//!   type spells. [`writable()`] resolves it from the config, so the field list
+//!   this command refuses against and the one `mt set --help` prints are the
+//!   project's own.
 //! - the write goes through [`crate::pre_write`], so a value the project
 //!   refuses never reaches the file and there is nothing to repair.
 //!
@@ -23,12 +27,14 @@
 //! a name with its own command or add flag, whose shape carries more than a
 //! value. That covers a dated status, a typed edge, a renamed stem and a
 //! destination. It also leaves `estimate` alone, whose unit dict lacks an
-//! unambiguous `<field>=<value>` spelling to give it.
+//! unambiguous `<field>=<value>` spelling to give it, and a record field or a
+//! dotted path, which wait for a dict-key span edit.
 
 use clap::Args;
+use mindtape::Config;
 use mindtape::FieldOp;
 use mindtape::RawValue;
-use mindtape::model::writable::{self, Shape, WritableField};
+use mindtape::model::writable::{self, Shape, Writable};
 
 use crate::cmd::add::values_ops::field_op;
 use crate::diag::{Command, Diag, Hint, Result, next_line};
@@ -60,20 +66,22 @@ pub fn run(args: &SetArgs) -> Result<()> {
 
     let (task, abs) = util::resolve_task(&project, &args.task.task)?;
     let (name, op) = parse_assignment(&args.assignment)?;
-    let field = writable(&name)?;
-    let Some(value_text) = writable::render_op(field, &op, &task).map_err(Diag::from)? else {
+    let field = writable(&name, &project.config)?;
+    let Some(value_text) =
+        writable::render_op_in(&field, &op, &task, &project.config).map_err(Diag::from)?
+    else {
         println!(
             "unchanged: {} already carries {:?} in {}",
             task.id,
             op_text(&op),
-            field.name
+            field.name()
         );
         return Ok(());
     };
 
-    let updated = rewrite_field(&abs, field.name, &value_text)?;
+    let updated = rewrite_field(&abs, field.name(), &value_text)?;
     pre_write::write_checked(&project, &abs, updated)?;
-    util::report_change("set", &task, &format!("{}: {value_text}", field.name));
+    util::report_change("set", &task, &format!("{}: {value_text}", field.name()));
     println!("{}", next_line(Command::mt().word("eval").arg(&task.id)));
     Ok(())
 }
@@ -97,23 +105,24 @@ fn op_text(op: &FieldOp) -> &str {
     }
 }
 
-/// Every field this command writes, in the emitter's field order.
+/// Every field this command writes, in the emitter's field order: the core
+/// ones, then each `x-` field the project declares.
 ///
-/// Exposed for [`crate::cli::completion`]: the completer for `<field>=<value>` and
-/// the refusal below read the same [`writable::WRITABLE`] table, so a tab press
-/// can never offer a field this command would then name as unknown.
-pub(crate) fn writable_fields() -> impl Iterator<Item = &'static str> {
-    writable::names()
+/// Exposed for [`crate::cli::completion`]: the completer for `<field>=<value>`
+/// and the refusal below read the same [`writable::names_in`] list, so a tab
+/// press can never offer a field this command would then name as unknown.
+pub(crate) fn writable_fields(config: &Config) -> impl Iterator<Item = &str> {
+    writable::names_in(config)
 }
 
-/// The long help of `mt set`, its field list read from [`writable::WRITABLE`]
+/// The long help of `mt set`, its field list read from [`writable::names_in`]
 /// so the help lists exactly the fields this command writes.
-pub(crate) fn long_about() -> String {
-    let names: Vec<String> = writable::WRITABLE
-        .iter()
-        .map(|field| match field.shape {
-            Shape::Num => format!("`{}` (as a number)", field.name),
-            _ => format!("`{}`", field.name),
+pub(crate) fn long_about(config: &Config) -> String {
+    let names: Vec<String> = writable::names_in(config)
+        .filter_map(|name| writable::get_in(name, config))
+        .map(|field| match field.shape(config) {
+            Some(Shape::Num) => format!("`{}` (as a number)", field.name()),
+            _ => format!("`{}`", field.name()),
         })
         .collect();
     let list = match names.split_last() {
@@ -129,14 +138,15 @@ pub(crate) fn long_about() -> String {
     )
 }
 
-/// The writable field `name` names.
+/// The writable field `name` names: a core field, or an `x-` field the project
+/// declares.
 ///
 /// # Errors
 /// A name that another command or add flag owns, named with a hint to it. An
 /// unknown name, named with a nearest-match hint and a pointer to the writable
 /// fields.
-fn writable(name: &str) -> Result<&'static WritableField, Diag> {
-    if let Some(field) = writable::get(name) {
+fn writable(name: &str, config: &Config) -> Result<Writable, Diag> {
+    if let Some(field) = writable::get_in(name, config) {
         return Ok(field);
     }
     if let Some(owner) = writable::elsewhere(name) {
@@ -144,7 +154,7 @@ fn writable(name: &str) -> Result<&'static WritableField, Diag> {
             .value(name)
             .hint(Hint::new(owner)));
     }
-    let known: Vec<&str> = writable::names().collect();
+    let known: Vec<&str> = writable::names_in(config).collect();
     let diag = Diag::usage("unknown field").value(name);
     let diag = diag.did_you_mean(name, &known);
     Err(diag.hint(Hint::run(

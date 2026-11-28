@@ -1,16 +1,15 @@
-//! Unit tests for the shared writable-field table, renderer and writer.
+//! Unit tests for the writable-field vocabulary: the core table, the lookups
+//! over it, and the `x-` fields a project declares.
 #![allow(clippy::unwrap_used)]
 
-use crate::template::RawValue;
-use crate::test_support::bare_task;
+use crate::config::Config;
+use crate::config::value_type::{ValueAtom, ValueType};
+use crate::test_support::declared_fields_config;
 
 use super::{
-    FieldOp, WRITABLE, apply_op, current_literal, current_raw, get, is_list, names, render_op,
+    ELSEWHERE, ExtraField, ListSource, Shape, WRITABLE, Writable, WritableError, elsewhere, get,
+    get_in, is_list, names, names_in,
 };
-
-fn field(name: &str) -> &'static super::WritableField {
-    get(name).unwrap()
-}
 
 #[test]
 fn the_table_is_the_emitters_field_order() {
@@ -40,206 +39,9 @@ fn only_the_two_array_fields_are_lists() {
 }
 
 #[test]
-fn a_text_field_renders_a_quoted_escaped_literal() {
-    let task = bare_task("subject");
-    let op = FieldOp::Set(RawValue::Str("say \"hi\"".to_owned()));
-    assert_eq!(
-        render_op(field("title"), &op, &task).unwrap(),
-        Some("\"say \\\"hi\\\"\"".to_owned())
-    );
-}
-
-#[test]
-fn a_number_renders_bare_and_refuses_a_label_or_infinity() {
-    let task = bare_task("subject");
-    let eight = FieldOp::Set(RawValue::Str("8".to_owned()));
-    assert_eq!(
-        render_op(field("priority"), &eight, &task).unwrap(),
-        Some("8".to_owned())
-    );
-
-    let label = FieldOp::Set(RawValue::Str("high".to_owned()));
-    assert!(matches!(
-        render_op(field("priority"), &label, &task),
-        Err(super::WritableError::NotANumber { .. })
-    ));
-
-    let infinity = FieldOp::Set(RawValue::Str("inf".to_owned()));
-    assert!(render_op(field("priority"), &infinity, &task).is_err());
-}
-
-#[test]
-fn a_date_renders_an_on_call_and_refuses_anything_else() {
-    let task = bare_task("subject");
-    let due = FieldOp::Set(RawValue::Str("2026-07-01".to_owned()));
-    assert_eq!(
-        render_op(field("due"), &due, &task).unwrap(),
-        Some("on(2026, 7, 1)".to_owned())
-    );
-
-    let bad = FieldOp::Set(RawValue::Str("next tuesday".to_owned()));
-    assert!(matches!(
-        render_op(field("due"), &bad, &task),
-        Err(super::WritableError::NotADate { .. })
-    ));
-}
-
-#[test]
-fn a_set_on_a_list_is_one_item_and_an_append_keeps_the_rest() {
-    let mut task = bare_task("subject");
-    task.tags = vec!["backend".to_owned()];
-
-    let replace = FieldOp::Set(RawValue::Str("docs".to_owned()));
-    assert_eq!(
-        render_op(field("tags"), &replace, &task).unwrap(),
-        Some("(\"docs\",)".to_owned())
-    );
-
-    let append = FieldOp::Append("auth".to_owned());
-    assert_eq!(
-        render_op(field("tags"), &append, &task).unwrap(),
-        Some("(\"backend\", \"auth\")".to_owned())
-    );
-
-    let held = FieldOp::Append("backend".to_owned());
-    assert_eq!(render_op(field("tags"), &held, &task).unwrap(), None);
-}
-
-#[test]
-fn a_whole_array_replaces_a_list_field() {
-    let task = bare_task("subject");
-    let op = FieldOp::Set(RawValue::List(vec!["a".to_owned(), "b".to_owned()]));
-    assert_eq!(
-        render_op(field("tags"), &op, &task).unwrap(),
-        Some("(\"a\", \"b\")".to_owned())
-    );
-}
-
-#[test]
-fn an_append_to_a_scalar_names_the_field() {
-    let task = bare_task("subject");
-    let err = render_op(field("priority"), &FieldOp::Append("8".to_owned()), &task).unwrap_err();
-    assert!(err.to_string().contains("list"));
-    assert!(matches!(
-        err,
-        super::WritableError::AppendToScalar { field: "priority" }
-    ));
-}
-
-#[test]
-fn apply_sets_and_appends_the_task_fields() {
-    let mut task = bare_task("subject");
-
-    for (field, op) in [
-        (
-            field("title"),
-            FieldOp::Set(RawValue::Str("Renamed".to_owned())),
-        ),
-        (
-            field("priority"),
-            FieldOp::Set(RawValue::Str("8".to_owned())),
-        ),
-        (
-            field("due"),
-            FieldOp::Set(RawValue::Str("2026-12-01".to_owned())),
-        ),
-        (
-            field("tags"),
-            FieldOp::Set(RawValue::List(vec!["backend".to_owned()])),
-        ),
-        (field("tags"), FieldOp::Append("auth".to_owned())),
-        (field("tags"), FieldOp::Append("auth".to_owned())),
-    ] {
-        apply_op(&mut task, field, &op).unwrap();
-    }
-
-    assert_eq!(task.title, "Renamed");
-    assert_eq!(
-        task.priority,
-        Some(crate::model::numeric::NumValue::Num(8.0))
-    );
-    assert_eq!(task.due.as_deref(), Some("2026-12-01"));
-    assert_eq!(task.tags, ["backend", "auth"]);
-}
-
-#[test]
-fn apply_refuses_a_bad_date_and_a_label_on_a_numeric_field() {
-    let mut task = bare_task("subject");
-    assert!(matches!(
-        apply_op(
-            &mut task,
-            field("due"),
-            &FieldOp::Set(RawValue::Str("soon".to_owned())),
-        ),
-        Err(super::WritableError::NotADate { .. })
-    ));
-    assert!(matches!(
-        apply_op(
-            &mut task,
-            field("priority"),
-            &FieldOp::Set(RawValue::Str("high".to_owned())),
-        ),
-        Err(super::WritableError::NotANumber { .. })
-    ));
-}
-
-#[test]
-fn current_raw_and_current_literal_read_what_the_task_holds() {
-    let mut task = bare_task("subject");
-    task.kind = Some("feat".to_owned());
-    task.due = Some("2026-03-04".to_owned());
-    task.priority = Some(crate::model::numeric::NumValue::Label("high".to_owned()));
-    task.tags = vec!["a".to_owned(), "b".to_owned()];
-
-    assert_eq!(
-        current_raw(field("kind"), &task),
-        Some(RawValue::Str("feat".to_owned()))
-    );
-    assert_eq!(
-        current_raw(field("due"), &task),
-        Some(RawValue::Str("2026-03-04".to_owned()))
-    );
-    assert_eq!(
-        current_raw(field("priority"), &task),
-        Some(RawValue::Str("high".to_owned()))
-    );
-    assert_eq!(
-        current_raw(field("tags"), &task),
-        Some(RawValue::List(vec!["a".to_owned(), "b".to_owned()]))
-    );
-    assert_eq!(current_raw(field("assignee"), &task), None);
-
-    assert_eq!(
-        current_literal(field("kind"), &task).as_deref(),
-        Some("\"feat\"")
-    );
-    assert_eq!(
-        current_literal(field("due"), &task).as_deref(),
-        Some("on(2026, 3, 4)")
-    );
-    assert_eq!(
-        current_literal(field("priority"), &task).as_deref(),
-        Some("\"high\"")
-    );
-    assert_eq!(
-        current_literal(field("tags"), &task).as_deref(),
-        Some("(\"a\", \"b\")")
-    );
-    assert_eq!(current_literal(field("assignee"), &task), None);
-
-    // A number reads as its text form for a slot's kind coercion, `3` rather
-    // than a float an `int` slot refuses.
-    task.priority = Some(crate::model::numeric::NumValue::Num(3.0));
-    assert_eq!(
-        current_raw(field("priority"), &task),
-        Some(RawValue::Str("3".to_owned()))
-    );
-}
-
-#[test]
 fn dir_is_refused_with_the_add_or_rename_hint() {
     assert!(get("dir").is_none());
-    let hint = super::elsewhere("dir").unwrap();
+    let hint = elsewhere("dir").unwrap();
     assert!(hint.contains("--dir"));
     assert!(hint.contains("mt mv only renames"));
 }
@@ -254,80 +56,162 @@ fn the_table_has_no_duplicate_names() {
     assert_eq!(seen.len(), WRITABLE.len());
 }
 
-/// Every shape a scalar field accepts, and the two a scalar refuses.
+/// Every core field names itself, and a declared `x-` field names the
+/// `task.with(…)` argument its path's root spells.
 #[test]
-fn scalar_text_renders_each_value_and_refuses_arrays() {
-    let title = field("title");
-    assert_eq!(super::scalar_text(title, &RawValue::Int(3)).unwrap(), "3");
-    assert_eq!(
-        super::scalar_text(title, &RawValue::Float(2.5)).unwrap(),
-        "2.5"
-    );
-    assert_eq!(
-        super::scalar_text(title, &RawValue::Bool(true)).unwrap(),
-        "true"
-    );
-    assert!(matches!(
-        super::scalar_text(title, &RawValue::List(Vec::new())),
-        Err(super::WritableError::ManyValues { .. })
-    ));
-    assert!(matches!(
-        super::scalar_text(title, &RawValue::Links(Vec::new())),
-        Err(super::WritableError::WrongShape { .. })
-    ));
+fn a_writable_names_the_argument_a_write_replaces() {
+    assert_eq!(Writable::Core(get("title").unwrap()).name(), "title");
+    let extra = Writable::Extra(ExtraField {
+        path: "x-goals.impact".to_owned(),
+        ty: ValueType::Atom(ValueAtom::Number),
+    });
+    assert_eq!(extra.name(), "x-goals");
 }
 
-/// A list field accepts a whole array or one scalar, never a link list.
+/// A core field's shape is its table entry's. A declared field's comes from
+/// its type, and a record or a dotted path has none.
 #[test]
-fn list_items_accepts_arrays_and_scalars_but_refuses_links() {
-    let tags = field("tags");
-    assert_eq!(
-        super::list_items(tags, &RawValue::List(vec!["a".to_owned()])).unwrap(),
-        ["a"]
-    );
-    assert_eq!(
-        super::list_items(tags, &RawValue::Str("a".to_owned())).unwrap(),
-        ["a"]
-    );
+fn a_writable_shape_comes_from_the_table_or_the_declared_type() {
+    let config = declared_fields_config();
     assert!(matches!(
-        super::list_items(tags, &RawValue::Links(Vec::new())),
-        Err(super::WritableError::WrongShape { .. })
+        Writable::Core(get("tags").unwrap()).shape(&config),
+        Some(Shape::List(ListSource::Core(_)))
     ));
+    assert!(matches!(
+        get_in("x-owners", &config).unwrap().shape(&config),
+        Some(Shape::List(ListSource::Extra))
+    ));
+    assert!(matches!(
+        get_in("x-shipped", &config).unwrap().shape(&config),
+        Some(Shape::Bool)
+    ));
+    assert!(get_in("x-goals", &config).unwrap().shape(&config).is_none());
+    assert!(
+        get_in("x-goals.impact", &config)
+            .unwrap()
+            .shape(&config)
+            .is_none()
+    );
 }
 
-/// A writable field table entry the writer has no task slot for is a shape
-/// error, not a silent no-op.
+/// A declared `x-` name resolves to the path and the type its config spells,
+/// and a dotted path resolves through its root.
 #[test]
-fn a_field_the_writer_does_not_know_is_a_shape_error() {
-    const UNKNOWN: super::WritableField = super::WritableField {
-        name: "nope",
-        shape: super::Shape::Text,
+fn a_declared_name_resolves_to_its_path_and_type() {
+    let config = declared_fields_config();
+    let Some(Writable::Extra(field)) = get_in("x-machine", &config) else {
+        panic!("x-machine is declared");
     };
-    let mut task = bare_task("subject");
-    assert!(matches!(
-        super::set(&mut task, &UNKNOWN, &RawValue::Str("x".to_owned())),
-        Err(super::WritableError::WrongShape { .. })
-    ));
-    assert!(super::list_mut(&mut task, "nope").is_none());
-    assert!(super::text_field(&UNKNOWN, &task).is_none());
-    assert!(super::num_field(&UNKNOWN, &task).is_none());
-    assert!(super::date_field(&UNKNOWN, &task).is_none());
+    assert_eq!(field.path, "x-machine");
+    assert_eq!(field.ty, ValueType::Atom(ValueAtom::String));
+    assert!(field.is_leaf());
+
+    let Some(Writable::Extra(field)) = get_in("x-goals.impact", &config) else {
+        panic!("x-goals is declared");
+    };
+    assert_eq!(field.path, "x-goals.impact");
+    assert!(!field.is_leaf());
 }
 
-/// `append_to_task` refuses a `+=` on a scalar by name. A framework number
-/// renders as its label in both the raw and the Typst form.
+/// A core name wins over a declaration, an undeclared `x-` name resolves to
+/// nothing, and so does a name that is neither.
 #[test]
-fn appending_to_a_scalar_and_framework_numbers_are_named() {
-    let mut task = bare_task("subject");
-    assert!(matches!(
-        super::append_to_task(&mut task, field("title"), "x"),
-        Err(super::WritableError::AppendToScalar { field: "title" })
-    ));
+fn only_a_declared_x_name_resolves() {
+    let config = declared_fields_config();
+    assert!(matches!(get_in("title", &config), Some(Writable::Core(_))));
+    assert!(get_in("x-undeclared", &config).is_none());
+    assert!(get_in("x-undeclared.leaf", &config).is_none());
+    assert!(get_in("titel", &config).is_none());
+    assert!(get_in("dir", &config).is_none());
+}
 
-    let framework = crate::model::numeric::NumValue::Framework {
-        name: "ice".to_owned(),
-        inputs: std::collections::BTreeMap::new(),
+/// The names a refusal and the completer list: the core ones, then each
+/// declared `x-` field a write can render. A record is absent, because a write
+/// cannot render one.
+#[test]
+fn the_names_add_each_declared_field_a_write_can_render() {
+    let config = declared_fields_config();
+    let listed: Vec<&str> = names_in(&config).collect();
+    let core: Vec<&str> = names().collect();
+    assert_eq!(listed.get(..core.len()), Some(core.as_slice()));
+    assert_eq!(
+        listed.get(core.len()..),
+        Some(
+            [
+                "x-count",
+                "x-due",
+                "x-machine",
+                "x-owners",
+                "x-points",
+                "x-shipped",
+            ]
+            .as_slice()
+        )
+    );
+    assert!(!listed.contains(&"x-goals"));
+}
+
+/// A config that declares nothing lists the core fields alone, which is what
+/// `mt set --help` outside a project shows.
+#[test]
+fn a_config_with_no_fields_lists_the_core_names_alone() {
+    let config = Config::default();
+    assert_eq!(
+        names_in(&config).collect::<Vec<_>>(),
+        names().collect::<Vec<_>>()
+    );
+}
+
+/// The carried type still renders the literal, so a field the config does not
+/// declare keeps the type `get_in` resolved.
+#[test]
+fn a_field_the_config_does_not_declare_keeps_its_type() {
+    let config = Config::default();
+    let field = ExtraField {
+        path: "x-machine".to_owned(),
+        ty: ValueType::Atom(ValueAtom::Bool),
     };
-    assert_eq!(super::num_raw(&framework), RawValue::Str("ice".to_owned()));
-    assert_eq!(super::num_literal(&framework), "\"ice\"");
+    assert!(matches!(field.shape(&config), Some(Shape::Bool)));
+}
+
+/// Each refusal carries the field it is about, so a caller can quote it back.
+#[test]
+fn every_refusal_carries_the_field_name() {
+    for error in [
+        WritableError::AppendToScalar {
+            field: "title".to_owned(),
+        },
+        WritableError::NotANumber {
+            field: "priority".to_owned(),
+            value: "high".to_owned(),
+        },
+        WritableError::NotADate {
+            field: "due".to_owned(),
+            value: "soon".to_owned(),
+        },
+        WritableError::NotABool {
+            field: "x-shipped".to_owned(),
+            value: "yes".to_owned(),
+        },
+        WritableError::ManyValues {
+            field: "title".to_owned(),
+        },
+        WritableError::WrongShape {
+            field: "title".to_owned(),
+        },
+        WritableError::Record {
+            field: "x-goals".to_owned(),
+        },
+    ] {
+        assert!(!error.to_string().is_empty());
+    }
+}
+
+/// The table a refusal reads is the one the writer refuses by name, so a name
+/// cannot be both writable and owned elsewhere.
+#[test]
+fn no_elsewhere_name_is_writable() {
+    for (name, _) in ELSEWHERE {
+        assert!(get(name).is_none(), "{name}");
+    }
 }

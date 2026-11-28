@@ -407,12 +407,20 @@ impl From<WritableError> for Diag {
                     .value(value)
                     .context("for field", field)
             }
+            WritableError::NotABool { field, value } => Diag::usage("true or false is expected")
+                .value(value)
+                .context("for field", field),
             WritableError::ManyValues { field } => {
                 Diag::usage("one value is expected").value(field)
             }
             WritableError::WrongShape { field } => {
                 Diag::usage("this value shape does not fit the field").value(field)
             }
+            WritableError::Record { field } => Diag::usage("a record field is a hand edit")
+                .value(field)
+                .hint(Hint::new(
+                    "edit the dict by hand and run mt check, until mt set writes a leaf",
+                )),
         }
     }
 }

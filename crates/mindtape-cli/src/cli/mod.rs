@@ -6,6 +6,7 @@
 //!   way `mt` parses it.
 //! - `command_class.rs`: each command's read or write class.
 //! - `completion/`: shell completions answered by the binary.
+//! - `parse.rs`: the parse entry point, and the help text that reads the config.
 //! - `retired.rs`: the commands this binary retired, and what replaced them.
 //! - `task_ref.rs`: the `<task>` argument every single-task command shares.
 //! - `tree_json.rs`: `mt _cli`, the command tree as JSON for the docs.
@@ -13,9 +14,12 @@
 pub(crate) mod check_argv;
 pub(crate) mod command_class;
 pub(crate) mod completion;
+pub(crate) mod parse;
 pub(crate) mod retired;
 pub(crate) mod task_ref;
 pub(crate) mod tree_json;
+
+pub(crate) use parse::parse;
 
 use std::path::PathBuf;
 
@@ -69,19 +73,8 @@ pub struct Cli {
     /// Defaults to your platform's own, `\` on Windows and `/` elsewhere.
     /// Paths a program reads keep `/`: the JSON and CSV `file` field, and
     /// every path mt stores.
-    #[arg(long, value_name = "SEP", global = true, value_parser = parse_separator)]
+    #[arg(long, value_name = "SEP", global = true, value_parser = parse::separator)]
     pub path_separator: Option<char>,
-}
-
-/// `--path-separator`'s value: one ASCII character, as ripgrep and fd take.
-fn parse_separator(text: &str) -> std::result::Result<char, String> {
-    let mut chars = text.chars();
-    match (chars.next(), chars.next()) {
-        (Some(c), None) if c.is_ascii() => Ok(c),
-        _ => Err("give one ASCII character, such as / or \\. \
-                  Git Bash turns a lone / into a path, so write // there"
-            .to_owned()),
-    }
 }
 
 // The order here is the order `mt --help` lists: the commands a newcomer runs
@@ -121,7 +114,6 @@ enum Command {
     /// import remains, and `--all` scans the whole project tree.
     Fix(fix::FixArgs),
     /// Change one field of a task: `mt set <task> <field>=<value>`.
-    #[command(long_about = set::long_about())]
     Set(set::SetArgs),
     /// Link tasks: one link at a time, or many from a file.
     ///

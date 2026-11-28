@@ -305,3 +305,101 @@ fn dir_is_refused_with_the_add_or_rename_hint() {
     assert!(stderr.contains("mt mv only renames"), "{stderr}");
     assert_eq!(read(dir.path()), before, "a refused write must not land");
 }
+
+/// A project that declares its own fields: a bounded string, a list, a bool, a
+/// number, a date, and a record that stays a hand edit.
+const X_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
+[[tasks.status]]\nvalue = \"wip\"\n\n\
+[tasks.fields.x-machine]\ntype = \"string\"\nvalues = [\"alpha\", \"beta\"]\n\n\
+[tasks.fields.x-owners]\ntype = [\"string\"]\n\n\
+[tasks.fields.x-shipped]\ntype = \"bool\"\n\n\
+[tasks.fields.x-points]\ntype = \"number\"\n\n\
+[tasks.fields.x-due]\ntype = \"date\"\n\n\
+[tasks.fields.x-goals]\ntype = { impact = \"number\" }\n";
+
+fn x_scaffold() -> tempfile::TempDir {
+    support::scaffold_config(X_CONFIG, &[("wire-oauth.typ", SUBJECT)])
+}
+
+/// A declared `x-` field is writable, with the literal its type spells, and
+/// the file it lands in still validates.
+#[test]
+fn a_declared_field_takes_the_literal_its_type_spells() {
+    let dir = x_scaffold();
+
+    for (token, expected) in [
+        ("x-machine=alpha", "x-machine: \"alpha\""),
+        ("x-shipped=true", "x-shipped: true"),
+        ("x-points=3", "x-points: 3"),
+        ("x-due=2026-07-01", "x-due: on(2026, 7, 1)"),
+        ("x-owners+=max", "x-owners: (\"max\",)"),
+    ] {
+        let written = set_ok(dir.path(), token);
+        assert!(written.contains(expected), "{token}: {written}");
+    }
+    support::check_ok(dir.path());
+}
+
+/// `+=` appends to a declared list field and is idempotent, the same as
+/// `tags`.
+#[test]
+fn a_declared_list_appends_and_is_idempotent() {
+    let dir = x_scaffold();
+
+    let written = set_ok(dir.path(), "x-owners+=ada");
+    assert!(written.contains("x-owners: (\"ada\",)"), "{written}");
+    let written = set_ok(dir.path(), "x-owners+=max");
+    assert!(
+        written.contains("x-owners: (\"ada\", \"max\")"),
+        "{written}"
+    );
+    let again = set_ok(dir.path(), "x-owners+=max");
+    assert_eq!(written, again, "a re-run must write nothing");
+}
+
+/// A value the project's own `values` list refuses never reaches the file.
+#[test]
+fn a_declared_field_refuses_a_value_the_project_rejects() {
+    let dir = x_scaffold();
+    let before = read(dir.path());
+
+    let stderr = set_err(dir.path(), "x-machine=gamma");
+    assert!(stderr.contains("x-machine"), "{stderr}");
+    assert_eq!(read(dir.path()), before, "a refused write must not land");
+}
+
+/// A record field and a dotted path name the hand edit rather than reading as
+/// an unknown name.
+#[test]
+fn a_record_field_and_a_dotted_path_name_the_hand_edit() {
+    let dir = x_scaffold();
+    let before = read(dir.path());
+
+    for token in ["x-goals=3", "x-goals.impact=3"] {
+        let stderr = set_err(dir.path(), token);
+        assert!(stderr.contains("hand edit"), "{token}: {stderr}");
+        assert!(stderr.contains("mt check"), "{token}: {stderr}");
+    }
+    assert_eq!(read(dir.path()), before, "a refused write must not land");
+}
+
+/// The refusal for an unknown name lists the project's declared `x-` fields
+/// beside the core ones, so a near-miss of one earns a suggestion.
+#[test]
+fn the_refusal_knows_the_declared_fields() {
+    let dir = x_scaffold();
+
+    let stderr = set_err(dir.path(), "x-machin=alpha");
+    assert!(stderr.contains("did you mean x-machine?"), "{stderr}");
+}
+
+/// `mt set --help` lists the fields the project declares, so the help cannot
+/// drift from what the command writes.
+#[test]
+fn the_help_lists_the_declared_fields() {
+    let dir = x_scaffold();
+    let help = support::stdout(dir.path(), &["set", "--help"]);
+    assert!(help.contains("`x-machine`"), "{help}");
+    assert!(help.contains("`x-owners`"), "{help}");
+    assert!(!help.contains("`x-goals`"), "{help}");
+}

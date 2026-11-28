@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`mt set` writes a project's own `x-` field.** A declared field was the one
+  name `mt set` called unknown, so it stayed a hand edit that skipped the
+  validation every other write runs. `mt set <task> x-machine=alpha` now writes
+  the literal the field's declared `type` spells: a string quoted, a number
+  bare, a date as `on(y, m, d)`, a bool as `true`, a list as an array. `+=`
+  appends to a list field and refuses a scalar one, the same as `tags`. The
+  refusal for an unknown name lists the project's declared `x-` fields beside
+  the core ones, `mt set --help` prints them, and the shell completer offers
+  them. A record field and a dotted path are refused with a hint naming the
+  hand edit, until `mt set` can write a dict leaf.
+
 - **A refused `x-` value names the nearest allowed one.** An `x-` field's
   refusal said only that the value was wrong, while a bad tag spelled out the
   nearest one. A `[tasks.fields]` entry with `values` now carries the same two

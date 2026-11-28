@@ -70,8 +70,12 @@ pub fn run(args: &CliDumpArgs) -> Result<()> {
 
 /// Build the pretty-printed JSON command tree. Split out from [`run`] so it is
 /// testable without printing to stdout.
+///
+/// `mt set`'s long help comes from the project's config. The reference then
+/// lists the fields a project declares rather than the core ones alone.
 fn dump_json() -> Result<String> {
-    serde_json::to_string_pretty(&dump(&Cli::command())).map_err(Into::into)
+    let command = crate::cli::parse::with_set_help(Cli::command());
+    serde_json::to_string_pretty(&dump(&command)).map_err(Into::into)
 }
 
 /// The top-level document holds about, version, the once-captured globals, and

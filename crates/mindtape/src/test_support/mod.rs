@@ -31,6 +31,60 @@ pub use process::{
 
 use std::collections::BTreeMap;
 
+/// A config declaring one `x-` field of each shape a write can render, plus a
+/// record and a dotted-path target. The names sort in the order a refusal and
+/// the completer list them.
+#[must_use]
+pub fn declared_fields_config() -> Config {
+    let mut config = Config::default();
+    for (name, ty) in [
+        ("x-machine", ValueType::Atom(ValueAtom::String)),
+        (
+            "x-owners",
+            ValueType::List(Box::new(ValueType::Atom(ValueAtom::String))),
+        ),
+        ("x-points", ValueType::Atom(ValueAtom::Number)),
+        ("x-count", ValueType::Atom(ValueAtom::Int)),
+        ("x-shipped", ValueType::Atom(ValueAtom::Bool)),
+        ("x-due", ValueType::Atom(ValueAtom::Date)),
+        (
+            "x-goals",
+            ValueType::Record(BTreeMap::from([(
+                "impact".to_owned(),
+                ValueType::Atom(ValueAtom::Number),
+            )])),
+        ),
+    ] {
+        config.tasks.fields.insert(
+            name.to_owned(),
+            crate::config::FieldConfig {
+                ty: ty.into(),
+                ..crate::config::FieldConfig::default()
+            },
+        );
+    }
+    config
+}
+
+/// The core writable field `name` names, for a test that renders or applies
+/// one.
+///
+/// # Panics
+/// Panics on a name the table does not hold, a test fixture bug.
+#[must_use]
+pub fn writable_field(name: &str) -> &'static crate::model::writable::WritableField {
+    crate::model::writable::get(name).expect("a core writable field")
+}
+
+/// The writable field a name in [`declared_fields_config`] declares.
+///
+/// # Panics
+/// Panics on a name that config does not declare, a test fixture bug.
+#[must_use]
+pub fn declared_field(name: &str) -> crate::model::writable::Writable {
+    crate::model::writable::get_in(name, &declared_fields_config()).expect("a declared field")
+}
+
 /// Assert that `value` is a JSON object whose first key is `$schema`, naming
 /// the `<name>/1.schema.json` schema.
 ///
@@ -74,6 +128,7 @@ macro_rules! typst_task {
     };
 }
 use crate::config::Config;
+use crate::config::value_type::{ValueAtom, ValueType};
 use crate::link::Link;
 use crate::model::numeric::{InputValue, NumValue};
 use crate::model::{BodyMarker, Status, Task};

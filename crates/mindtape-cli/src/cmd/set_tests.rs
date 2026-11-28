@@ -4,26 +4,34 @@
 //! byte-identical, belongs to `tests/it/set_e2e.rs`.
 #![allow(clippy::unwrap_used)]
 
+use mindtape::Config;
 use mindtape::model::writable::{self as writer, FieldOp};
-use mindtape::test_support::bare_task;
-use mindtape::test_support::tempdir;
+use mindtape::test_support::{bare_task, declared_fields_config, tempdir};
 
-use super::{op_text, parse_assignment, writable, writable_fields};
+use super::{long_about, op_text, parse_assignment, writable, writable_fields};
 
 /// Render one assignment against a task carrying `tags`, the way `run` does.
 fn rendered(token: &str, tags: &[&str]) -> Result<Option<String>, crate::diag::Diag> {
     let mut task = bare_task("subject");
     task.tags = tags.iter().map(|tag| (*tag).to_owned()).collect();
+    let config = declared_fields_config();
     let (name, assigned) = parse_assignment(token)?;
-    writer::render_op(writable(&name)?, &assigned, &task).map_err(crate::diag::Diag::from)
+    writer::render_op_in(&writable(&name, &config)?, &assigned, &task, &config)
+        .map_err(crate::diag::Diag::from)
+}
+
+/// Assert that `token` renders `literal`, against a task carrying no tags.
+fn assert_renders(token: &str, literal: &str) {
+    assert_eq!(
+        rendered(token, &[]).unwrap(),
+        Some(literal.to_owned()),
+        "{token}"
+    );
 }
 
 #[test]
 fn a_text_field_renders_a_quoted_literal() {
-    assert_eq!(
-        rendered("title=Wire OAuth", &[]).unwrap(),
-        Some("\"Wire OAuth\"".to_owned())
-    );
+    assert_renders("title=Wire OAuth", "\"Wire OAuth\"");
 }
 
 /// The writer escapes a quote in the value rather than leaving it to close the
@@ -31,27 +39,18 @@ fn a_text_field_renders_a_quoted_literal() {
 /// parse.
 #[test]
 fn a_text_value_is_escaped() {
-    assert_eq!(
-        rendered("title=say \"hi\"", &[]).unwrap(),
-        Some("\"say \\\"hi\\\"\"".to_owned())
-    );
+    assert_renders("title=say \"hi\"", "\"say \\\"hi\\\"\"");
 }
 
 #[test]
 fn a_numeric_field_renders_a_bare_number() {
-    assert_eq!(rendered("priority=8", &[]).unwrap(), Some("8".to_owned()));
-    assert_eq!(
-        rendered("difficulty=2.5", &[]).unwrap(),
-        Some("2.5".to_owned())
-    );
+    assert_renders("priority=8", "8");
+    assert_renders("difficulty=2.5", "2.5");
 }
 
 #[test]
 fn a_date_field_renders_an_on_call() {
-    assert_eq!(
-        rendered("due=2026-07-01", &[]).unwrap(),
-        Some("on(2026, 7, 1)".to_owned())
-    );
+    assert_renders("due=2026-07-01", "on(2026, 7, 1)");
 }
 
 /// A one-element array needs its trailing comma, or Typst reads it as a
@@ -105,14 +104,42 @@ fn a_non_date_value_is_refused_naming_the_format() {
     assert!(err.contains("YYYY-MM-DD"), "{err}");
 }
 
+/// A declared `x-` field renders the literal its type spells, and `+=` reaches
+/// a declared list.
+#[test]
+fn a_declared_field_renders_by_its_type() {
+    assert_renders("x-machine=alpha", "\"alpha\"");
+    assert_renders("x-shipped=true", "true");
+    assert_renders("x-owners+=max", "(\"max\",)");
+}
+
+/// A record field and a dotted path earn the hand-edit refusal, not the
+/// unknown-name one.
+#[test]
+fn a_record_field_and_a_dotted_path_name_the_hand_edit() {
+    for name in ["x-goals", "x-goals.impact"] {
+        let err = crate::diag::plain(&rendered(&format!("{name}=3"), &[]).unwrap_err());
+        assert!(err.contains("hand edit"), "{name}: {err}");
+        assert!(err.contains("mt check"), "{name}: {err}");
+    }
+}
+
 #[test]
 fn an_unknown_field_is_refused_with_a_suggestion_and_where_to_list_the_fields() {
-    let err = crate::diag::plain(&writable("titel").unwrap_err());
+    let err = crate::diag::plain(&writable("titel", &declared_fields_config()).unwrap_err());
     assert_eq!(
         err,
         "error: unknown field: 'titel'\nhint: did you mean title?\n\
          hint: run mt set --help to see the fields you can set\n"
     );
+}
+
+/// The refusal lists the project's declared `x-` fields beside the core ones,
+/// so a near-miss of one earns a suggestion rather than an unknown name.
+#[test]
+fn the_refusal_knows_the_declared_fields() {
+    let err = crate::diag::plain(&writable("x-machin", &declared_fields_config()).unwrap_err());
+    assert!(err.contains("did you mean x-machine?"), "{err}");
 }
 
 /// Every field with a writer of its own references that writer, so none of them
@@ -126,7 +153,7 @@ fn a_field_written_elsewhere_names_its_own_command() {
         ("recur", "mt recur"),
         ("id", "mt mv"),
     ] {
-        let err = crate::diag::plain(&writable(field).unwrap_err());
+        let err = crate::diag::plain(&writable(field, &declared_fields_config()).unwrap_err());
         assert!(
             err.starts_with(&format!(
                 "error: mt set does not write this field: '{field}'\nhint: use {verb} "
@@ -134,7 +161,7 @@ fn a_field_written_elsewhere_names_its_own_command() {
             "{field}: {err}"
         );
     }
-    let err = crate::diag::plain(&writable("estimate").unwrap_err());
+    let err = crate::diag::plain(&writable("estimate", &declared_fields_config()).unwrap_err());
     assert!(err.contains("unit dict"), "{err}");
 }
 
@@ -145,11 +172,7 @@ fn a_file_operator_token_reads_the_value_out_of_the_file() {
     let dir = tempdir();
     let path = dir.path().join("title.txt");
     std::fs::write(&path, "From a file\n").unwrap();
-    let token = format!("title@{}", path.display());
-    assert_eq!(
-        rendered(&token, &[]).unwrap(),
-        Some("\"From a file\"".to_owned())
-    );
+    assert_renders(&format!("title@{}", path.display()), "\"From a file\"");
 }
 
 #[test]
@@ -185,13 +208,22 @@ fn both_operators_parse_to_the_same_field_name() {
 /// drift from the table again, as it did when `waits-on` was missing.
 #[test]
 fn the_long_help_names_every_writable_field() {
-    use clap::CommandFactory;
-    let cli = crate::cli::Cli::command();
-    let set = cli.find_subcommand("set").unwrap();
-    let help = set.get_long_about().unwrap().to_string();
-    for field in writable_fields() {
+    let config = declared_fields_config();
+    let help = long_about(&config);
+    for field in writable_fields(&config) {
         assert!(help.contains(&format!("`{field}`")), "{field}: {help}");
     }
+}
+
+/// The help a project with no `x-` field gets lists the core fields alone, and
+/// the one a project with declared fields gets lists those too.
+#[test]
+fn the_long_help_follows_the_config() {
+    let bare = long_about(&Config::default());
+    assert!(!bare.contains("x-machine"), "{bare}");
+    let declared = long_about(&declared_fields_config());
+    assert!(declared.contains("`x-machine`"), "{declared}");
+    assert!(!declared.contains("`x-goals`"), "{declared}");
 }
 
 #[test]

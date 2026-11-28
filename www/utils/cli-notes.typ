@@ -61,8 +61,10 @@
   ),
   // ── Fields ──────────────────────────────────────────────────────────────────
   "set": (
-    prose: [`mt set` uses the same syntax as `mt add --set`. `mt` refuses a
-      name that has its own command or add flag, and the error names it: `status`
+    prose: [`mt set` uses the same syntax as `mt add --set`. It writes the
+      core fields and each `x-<ns>` field the config declares, with the literal
+      that field's `type` spells. `mt` refuses a name that has its own command
+      or add flag, and the error names it: `status`
       (`flip`), `links` (`link`), `reviewed` (`review`), `recur` (`recur`),
       `dir` (`--dir` when adding) and the id (`mv`). A
       #link(u("/priority/"))[framework priority] such as `ice(...)` and an

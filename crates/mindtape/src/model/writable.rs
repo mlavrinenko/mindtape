@@ -1,22 +1,37 @@
-//! The writable core fields share one table, one renderer and one mutation
-//! path across `mt set`, `mt add --set` and the add hooks.
+//! The writable fields share one table, one renderer and one mutation path
+//! across `mt set`, `mt add --set` and the add hooks.
 //!
 //! A field is writable when its value is one unambiguous Typst literal: a
-//! quoted string, a bare number, an `on(y, m, d)` call, or an array of quoted
-//! strings. Everything with a richer argument shape keeps its own command or
-//! flag: a dated status, a typed edge, a renamed stem, an estimate's unit dict
-//! or a destination. [`ELSEWHERE`] names it instead of reporting a typo.
+//! quoted string, a bare number, an `on(y, m, d)` call, `true` or `false`, or
+//! an array of quoted strings. Everything with a richer argument shape keeps
+//! its own command or flag: a dated status, a typed edge, a renamed stem, an
+//! estimate's unit dict or a destination. [`ELSEWHERE`] names it instead of
+//! reporting a typo.
 //!
-//! The rendering lives here, not in the CLI. The value `mt set` writes and the
-//! value `mt add` inserts then cannot drift. Both call [`render_op`], and both
-//! use [`apply_op`] when they need the value reflected in a [`Task`] before
-//! rendering.
+//! A core field comes from [`WRITABLE`], a fixed table in the task emitter's
+//! field order. A project's own `x-` field comes from its config: [`get_in`]
+//! resolves a declared name to a [`Writable::Extra`], which carries the path
+//! into `task.extras` and the type the project declared. The literal it renders
+//! is then the project's own. A record field and a dotted path stay a hand edit
+//! until a dict-key span edit lands.
+//!
+//! The rendering lives here, not in the CLI, so the value `mt set` writes and
+//! the value `mt add` inserts cannot drift. Two siblings hold it, and this
+//! module re-exports both: `writable_render.rs` turns a value into a literal
+//! and reads a field's current value back, and `writable_apply.rs` writes a
+//! value into a [`Task`].
 
-use crate::date::parse_ymd;
-use crate::emit::format::{typ_array, typ_str};
+use crate::config::Config;
+use crate::config::value_type::{ValueAtom, ValueType};
 use crate::model::Task;
-use crate::model::numeric::{NumValue, format_num};
+use crate::model::fields::is_extra;
 use crate::template::RawValue;
+
+pub use super::writable_apply::{apply_op, apply_op_in};
+pub use super::writable_render::{
+    current_literal, current_literal_in, current_raw, current_raw_in, render_op, render_op_in,
+    scalar_raw,
+};
 
 /// What a writable field's value looks like once rendered as Typst.
 #[derive(Debug, Clone, Copy)]
@@ -28,10 +43,21 @@ pub enum Shape {
     Num,
     /// A `YYYY-MM-DD` argument, rendered as the prelude's `on(y, m, d)`.
     Date,
-    /// An array literal. The accessor reads the field's current items, which
+    /// `true` or `false`, the only two Typst spells.
+    Bool,
+    /// An array literal. The source reads the field's current items, which
     /// `+=` appends to. Naming it per field is what stops a second list field
     /// from silently appending to `tags`.
-    List(fn(&Task) -> &[String]),
+    List(ListSource),
+}
+
+/// Where a list field's current items come from.
+#[derive(Debug, Clone, Copy)]
+pub enum ListSource {
+    /// A core list field, read from the task by its own accessor.
+    Core(fn(&Task) -> &[String]),
+    /// A declared `x-` list field, held as an `HVal::Array` in `task.extras`.
+    Extra,
 }
 
 /// One field a write command may set.
@@ -41,6 +67,112 @@ pub struct WritableField {
     pub name: &'static str,
     /// The literal its value renders to.
     pub shape: Shape,
+}
+
+/// One field a write command may set: a core field from [`WRITABLE`], or a
+/// field the project declares.
+#[derive(Debug, Clone)]
+pub enum Writable {
+    /// A core field, one of the nine the task emitter writes.
+    Core(&'static WritableField),
+    /// A declared `x-` field.
+    Extra(ExtraField),
+}
+
+impl Writable {
+    /// The field's name, as the task DSL spells it: the `task.with(…)`
+    /// argument a write replaces.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        match self {
+            Self::Core(field) => field.name,
+            Self::Extra(field) => field.name(),
+        }
+    }
+
+    /// The literal its value renders to, or `None` for a record field and for
+    /// a dotted path, which no single literal spells.
+    #[must_use]
+    pub fn shape(&self, config: &Config) -> Option<Shape> {
+        match self {
+            Self::Core(field) => Some(field.shape),
+            Self::Extra(field) => field.shape(config),
+        }
+    }
+}
+
+/// A declared `x-` field a write command may set: the path into
+/// `task.extras`, and the type its config declares.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExtraField {
+    /// The path into `task.extras`: the field's name, or a dotted path to a
+    /// record leaf. A write replaces the `task.with(…)` argument its root
+    /// spells.
+    pub path: String,
+    /// What the field holds, as `[tasks.fields.<name>] type` spells it.
+    pub ty: ValueType,
+}
+
+impl ExtraField {
+    /// The `task.with(…)` argument the field lives in: the path's root.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        self.path
+            .split_once('.')
+            .map_or(self.path.as_str(), |(root, _)| root)
+    }
+
+    /// Whether the path points at the field itself rather than at a leaf of a
+    /// record it holds.
+    #[must_use]
+    pub fn is_leaf(&self) -> bool {
+        !self.path.contains('.')
+    }
+
+    /// The literal its value renders to, or `None` for a record field and for
+    /// a dotted path, whose leaf belongs to a dict-key span edit.
+    #[must_use]
+    pub fn shape(&self, config: &Config) -> Option<Shape> {
+        if !self.is_leaf() {
+            return None;
+        }
+        shape_of(self.ty_in(config))
+    }
+
+    /// The literal its value renders to, or the refusal a record field and a
+    /// dotted path earn. No single literal spells either, so both stay a hand
+    /// edit until a dict-key span edit lands.
+    ///
+    /// # Errors
+    /// [`WritableError::Record`] for a record field and for a dotted path.
+    pub(super) fn shape_or_refuse(&self, config: &Config) -> Result<Shape, WritableError> {
+        self.shape(config).ok_or_else(|| WritableError::Record {
+            field: self.path.clone(),
+        })
+    }
+
+    /// The type the project declares for this field, or the one [`get_in`]
+    /// resolved when the config does not declare it.
+    pub(super) fn ty_in<'a>(&'a self, config: &'a Config) -> &'a ValueType {
+        config
+            .tasks
+            .fields
+            .get(self.name())
+            .map_or(&self.ty, |field| field.ty.ty())
+    }
+}
+
+/// The literal shape `ty` renders to, or `None` for a record, whose leaves
+/// belong to a dict-key span edit.
+fn shape_of(ty: &ValueType) -> Option<Shape> {
+    match ty {
+        ValueType::Atom(ValueAtom::String | ValueAtom::Path) => Some(Shape::Text),
+        ValueType::Atom(ValueAtom::Int | ValueAtom::Number) => Some(Shape::Num),
+        ValueType::Atom(ValueAtom::Date) => Some(Shape::Date),
+        ValueType::Atom(ValueAtom::Bool) => Some(Shape::Bool),
+        ValueType::List(_) => Some(Shape::List(ListSource::Extra)),
+        ValueType::Record(_) => None,
+    }
 }
 
 /// Every writable field, in the task emitter's own field order: the scalars
@@ -71,11 +203,11 @@ pub const WRITABLE: &[WritableField] = &[
     },
     WritableField {
         name: "waits-on",
-        shape: Shape::List(|task| &task.waits_on),
+        shape: Shape::List(ListSource::Core(|task| &task.waits_on)),
     },
     WritableField {
         name: "tags",
-        shape: Shape::List(|task| &task.tags),
+        shape: Shape::List(ListSource::Core(|task| &task.tags)),
     },
     WritableField {
         name: "due",
@@ -138,13 +270,13 @@ pub enum WritableError {
     #[error("+= appends to a list field")]
     AppendToScalar {
         /// The field the token named.
-        field: &'static str,
+        field: String,
     },
     /// A value for a numeric field that is not a finite number.
     #[error("a number is expected")]
     NotANumber {
         /// The field the value was for.
-        field: &'static str,
+        field: String,
         /// The value as the caller gave it.
         value: String,
     },
@@ -152,7 +284,15 @@ pub enum WritableError {
     #[error("a YYYY-MM-DD date is expected")]
     NotADate {
         /// The field the value was for.
-        field: &'static str,
+        field: String,
+        /// The value as the caller gave it.
+        value: String,
+    },
+    /// A value for a boolean field that is neither `true` nor `false`.
+    #[error("true or false is expected")]
+    NotABool {
+        /// The field the value was for.
+        field: String,
         /// The value as the caller gave it.
         value: String,
     },
@@ -160,29 +300,42 @@ pub enum WritableError {
     #[error("one value is expected")]
     ManyValues {
         /// The field the array was for.
-        field: &'static str,
+        field: String,
     },
     /// A value shape outside every writable field, such as a list of typed
     /// edges.
     #[error("this value shape does not fit the field")]
     WrongShape {
         /// The field the value was for.
-        field: &'static str,
+        field: String,
+    },
+    /// A record field, or a leaf of one: no single literal spells it, so it
+    /// stays a hand edit until a dict-key span edit lands.
+    #[error("a record field is a hand edit")]
+    Record {
+        /// The field the token named.
+        field: String,
     },
 }
 
-/// The writable field `name` names.
+/// The writable core field `name` names.
 #[must_use]
 pub fn get(name: &str) -> Option<&'static WritableField> {
     WRITABLE.iter().find(|field| field.name == name)
 }
 
-/// Every writable field name, in the emitter's field order.
+/// Every writable core field name, in the emitter's field order.
 pub fn names() -> impl Iterator<Item = &'static str> {
     WRITABLE.iter().map(|field| field.name)
 }
 
-/// Whether `name` is a writable list field.
+/// [`names`] at a caller's own lifetime, so it chains with the names a config
+/// declares.
+fn core_names<'a>() -> impl Iterator<Item = &'a str> {
+    WRITABLE.iter().map(|field| field.name)
+}
+
+/// Whether `name` is a writable core list field.
 #[must_use]
 pub fn is_list(name: &str) -> bool {
     matches!(get(name).map(|field| field.shape), Some(Shape::List(_)))
@@ -197,242 +350,36 @@ pub fn elsewhere(name: &str) -> Option<&'static str> {
         .find_map(|(field, hint)| (*field == name).then_some(*hint))
 }
 
-/// The Typst literal to write, or `None` when the task already says it. A
-/// re-run then leaves the file unchanged.
-///
-/// # Errors
-/// A `+=` on a field that doesn't hold a list, or a value the field's shape
-/// cannot make. The writer refuses both here, before it even reads a file. The
-/// error then specifies the field rather than arriving as a Typst type error
-/// later.
-pub fn render_op(
-    field: &WritableField,
-    op: &FieldOp,
-    task: &Task,
-) -> Result<Option<String>, WritableError> {
-    match (field.shape, op) {
-        (Shape::List(current), FieldOp::Append(item)) => Ok(append(current(task), item)),
-        (Shape::List(_), FieldOp::Set(value)) => {
-            let items = list_items(field, value)?;
-            let items: Vec<String> = items.iter().map(|item| typ_str(item)).collect();
-            Ok(Some(typ_array(&items)))
-        }
-        (_, FieldOp::Append(_)) => Err(WritableError::AppendToScalar { field: field.name }),
-        (Shape::Text, FieldOp::Set(value)) => Ok(Some(typ_str(&scalar_text(field, value)?))),
-        (Shape::Num, FieldOp::Set(value)) => {
-            let number = number(field, &scalar_text(field, value)?)?;
-            Ok(Some(format_num(number)))
-        }
-        (Shape::Date, FieldOp::Set(value)) => {
-            Ok(Some(date_literal(field, &scalar_text(field, value)?)?))
-        }
-    }
-}
-
-/// Mutate `task`'s field from `op`, coercing the value exactly as [`render_op`]
-/// does. `mt add` calls it after it evaluates the draft task, so a field the
-/// template omits can take its authored value.
-///
-/// # Errors
-/// `apply_op` refuses what [`render_op`] refuses. That covers an append to a
-/// scalar field, a non-number for a numeric one, a non-date for a date one, or
-/// a value shape the field cannot hold.
-pub fn apply_op(task: &mut Task, field: &WritableField, op: &FieldOp) -> Result<(), WritableError> {
-    match op {
-        FieldOp::Set(value) => set(task, field, value),
-        FieldOp::Append(item) => append_to_task(task, field, item),
-    }
-}
-
-/// The field's current value as a [`RawValue`], for feeding a template slot.
-/// `None` when a scalar field is absent, and a list field always reads as its
-/// (possibly empty) array.
+/// The writable field `name` names: a core field, or an `x-` field the project
+/// declares. `None` for any other name, and for a dotted path whose root the
+/// project does not declare.
 #[must_use]
-pub fn current_raw(field: &WritableField, task: &Task) -> Option<RawValue> {
-    match field.shape {
-        Shape::Text => text_field(field, task).map(|text| RawValue::Str(text.to_owned())),
-        Shape::Num => num_field(field, task).map(num_raw),
-        Shape::Date => date_field(field, task).map(|text| RawValue::Str(text.to_owned())),
-        Shape::List(items) => Some(RawValue::List(items(task).to_vec())),
+pub fn get_in(name: &str, config: &Config) -> Option<Writable> {
+    if let Some(field) = get(name) {
+        return Some(Writable::Core(field));
     }
-}
-
-/// The currently held value as a Typst literal: a quoted string, a bare
-/// number, an `on(y, m, d)` date or an array. `None` when a scalar field is
-/// absent, so a caller can leave an omitted field omitted.
-#[must_use]
-pub fn current_literal(field: &WritableField, task: &Task) -> Option<String> {
-    match field.shape {
-        Shape::Text => text_field(field, task).map(typ_str),
-        Shape::Num => num_field(field, task).map(num_literal),
-        Shape::Date => date_field(field, task)
-            .map(|text| date_literal(field, text).unwrap_or_else(|_| typ_str(text))),
-        Shape::List(items) => Some(typ_array(
-            &items(task)
-                .iter()
-                .map(|item| typ_str(item))
-                .collect::<Vec<_>>(),
-        )),
-    }
-}
-
-/// One field's scalar value as text, refusing an array.
-fn scalar_text(field: &WritableField, value: &RawValue) -> Result<String, WritableError> {
-    match value {
-        RawValue::Str(text) => Ok(text.clone()),
-        RawValue::Int(number) => Ok(number.to_string()),
-        RawValue::Float(number) => Ok(format_num(*number)),
-        RawValue::Bool(flag) => Ok(flag.to_string()),
-        RawValue::List(_) => Err(WritableError::ManyValues { field: field.name }),
-        RawValue::Links(_) => Err(WritableError::WrongShape { field: field.name }),
-    }
-}
-
-/// One field's value as list items: a whole array, or one scalar as one item.
-fn list_items(field: &WritableField, value: &RawValue) -> Result<Vec<String>, WritableError> {
-    match value {
-        RawValue::List(items) => Ok(items.clone()),
-        RawValue::Links(_) => Err(WritableError::WrongShape { field: field.name }),
-        scalar => Ok(vec![scalar_text(field, scalar)?]),
-    }
-}
-
-/// `+=`: the field's current items plus `item`, or `None` when it already
-/// holds it. Deduping here rather than writing a repeated entry keeps the
-/// command re-runnable: a script that appends a tag twice is not a script that
-/// meant to tag it twice.
-fn append(current: &[String], item: &str) -> Option<String> {
-    if current.iter().any(|held| held == item) {
+    let root = name.split_once('.').map_or(name, |(root, _)| root);
+    if !is_extra(root) {
         return None;
     }
-    let mut items: Vec<String> = current.iter().map(|held| typ_str(held)).collect();
-    items.push(typ_str(item));
-    Some(typ_array(&items))
+    let declared = config.tasks.fields.get(root)?;
+    Some(Writable::Extra(ExtraField {
+        path: name.to_owned(),
+        ty: declared.ty.ty().clone(),
+    }))
 }
 
-/// A bare numeric literal, rendered the way the task emitter renders one.
-fn number(field: &WritableField, text: &str) -> Result<f64, WritableError> {
-    match NumValue::parse(text) {
-        NumValue::Num(number) if number.is_finite() => Ok(number),
-        _ => Err(WritableError::NotANumber {
-            field: field.name,
-            value: text.to_owned(),
-        }),
-    }
-}
-
-/// A date argument as the prelude's `on(y, m, d)` call.
-fn date_literal(field: &WritableField, text: &str) -> Result<String, WritableError> {
-    let (year, month, day) = parse_ymd(text).ok_or_else(|| WritableError::NotADate {
-        field: field.name,
-        value: text.to_owned(),
-    })?;
-    Ok(format!("on({year}, {month}, {day})"))
-}
-
-/// Set one field from a [`RawValue`].
-fn set(task: &mut Task, field: &WritableField, value: &RawValue) -> Result<(), WritableError> {
-    if let Shape::List(_) = field.shape {
-        let items = list_items(field, value)?;
-        let target =
-            list_mut(task, field.name).ok_or(WritableError::WrongShape { field: field.name })?;
-        *target = items;
-        return Ok(());
-    }
-    let text = scalar_text(field, value)?;
-    match field.name {
-        "title" => task.title = text,
-        "priority" => task.priority = Some(num_value(field, &text)?),
-        "difficulty" => task.difficulty = Some(num_value(field, &text)?),
-        "kind" => task.kind = Some(text),
-        "assignee" => task.assignee = Some(text),
-        "due" => {
-            date_literal(field, &text)?;
-            task.due = Some(text);
-        }
-        "start" => {
-            date_literal(field, &text)?;
-            task.start = Some(text);
-        }
-        _ => return Err(WritableError::WrongShape { field: field.name }),
-    }
-    Ok(())
-}
-
-/// Append one item to a list field, doing nothing when the field holds it.
-fn append_to_task(task: &mut Task, field: &WritableField, item: &str) -> Result<(), WritableError> {
-    if !matches!(field.shape, Shape::List(_)) {
-        return Err(WritableError::AppendToScalar { field: field.name });
-    }
-    let items =
-        list_mut(task, field.name).ok_or(WritableError::WrongShape { field: field.name })?;
-    if !items.iter().any(|held| held == item) {
-        items.push(item.to_owned());
-    }
-    Ok(())
-}
-
-/// The mutable items of a list field, by name.
-fn list_mut<'a>(task: &'a mut Task, name: &str) -> Option<&'a mut Vec<String>> {
-    match name {
-        "waits-on" => Some(&mut task.waits_on),
-        "tags" => Some(&mut task.tags),
-        _ => None,
-    }
-}
-
-fn num_value(field: &WritableField, text: &str) -> Result<NumValue, WritableError> {
-    number(field, text).map(NumValue::Num)
-}
-
-/// A text field's current value, `None` when absent.
-fn text_field<'a>(field: &WritableField, task: &'a Task) -> Option<&'a str> {
-    match field.name {
-        "title" => Some(&task.title),
-        "kind" => task.kind.as_deref(),
-        "assignee" => task.assignee.as_deref(),
-        _ => None,
-    }
-}
-
-/// A numeric field's current value.
-fn num_field<'a>(field: &WritableField, task: &'a Task) -> Option<&'a NumValue> {
-    match field.name {
-        "priority" => task.priority.as_ref(),
-        "difficulty" => task.difficulty.as_ref(),
-        _ => None,
-    }
-}
-
-/// A date field's current value.
-fn date_field<'a>(field: &WritableField, task: &'a Task) -> Option<&'a str> {
-    match field.name {
-        "due" => task.due.as_deref(),
-        "start" => task.start.as_deref(),
-        _ => None,
-    }
-}
-
-/// A numeric field's current value as a [`RawValue`].
-///
-/// A number reads as its text form, not [`RawValue::Float`]. A template slot
-/// may declare `kind: "int"`, whose coercion accepts a string or an integer
-/// but not a float, and `3` and `3.0` are the same number to the writer.
-fn num_raw(value: &NumValue) -> RawValue {
-    match value {
-        NumValue::Num(number) => RawValue::Str(format_num(*number)),
-        NumValue::Label(label) => RawValue::Str(label.clone()),
-        NumValue::Framework { name, .. } => RawValue::Str(name.clone()),
-    }
-}
-
-/// A numeric field's current value as a Typst literal.
-fn num_literal(value: &NumValue) -> String {
-    match value {
-        NumValue::Num(number) => format_num(*number),
-        NumValue::Label(label) => typ_str(label),
-        NumValue::Framework { name, .. } => typ_str(name),
-    }
+/// Every writable field name: the core ones in the emitter's field order, then
+/// each `x-` field the project declares that a write can render.
+pub fn names_in(config: &Config) -> impl Iterator<Item = &str> + '_ {
+    core_names().chain(
+        config
+            .tasks
+            .fields
+            .iter()
+            .filter(|(name, field)| is_extra(name) && shape_of(field.ty.ty()).is_some())
+            .map(|(name, _)| name.as_str()),
+    )
 }
 
 #[cfg(test)]

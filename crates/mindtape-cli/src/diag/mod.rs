@@ -53,6 +53,7 @@
 //! - `quoting.rs`: the quoted form of a filter whose bare word the user meant
 //!   as text, for the hint under `unknown field`.
 //! - `from_lib_tests.rs`: unit tests for the library-error conversions.
+//! - `from_lib_writable_tests.rs`: the `WritableError` conversion.
 //! - `from_lib_hint_tests.rs`: a breach's library hint, rendered as a `hint:` line.
 //! - `tests.rs`, `tests_cleanup.rs`, `tests_dict.rs`, `tests_fill.rs`: unit tests.
 
@@ -436,6 +437,9 @@ mod from_lib_hint_tests;
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod from_lib_tests;
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod from_lib_writable_tests;
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests;

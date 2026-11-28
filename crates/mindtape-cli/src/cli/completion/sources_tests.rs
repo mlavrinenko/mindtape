@@ -1,9 +1,10 @@
 #![allow(clippy::unwrap_used)]
 
-use mindtape::test_support::{tempdir, tempdir_with_files};
+use mindtape::Config;
+use mindtape::test_support::{declared_fields_config, tempdir, tempdir_with_files};
 use std::ffi::OsStr;
 
-use super::{assignment, help, pack_sources_in, presets_in, tag_token, tag_values};
+use super::{assignment, assignment_in, help, pack_sources_in, presets_in, tag_token, tag_values};
 
 /// `mt init --preset` offers every built-in `mt preset ls` prints, each
 /// helped by its description, then the user presets, a shadowing one once.
@@ -45,20 +46,42 @@ fn help_is_dropped_for_blank_text() {
     assert!(help("glyph").is_some());
 }
 
+/// The whole tokens `assignment_in` offers for `current`, as text.
+fn offered(current: &str, config: &Config) -> Vec<String> {
+    assignment_in(OsStr::new(current), config)
+        .iter()
+        .map(|candidate| candidate.get_value().to_string_lossy().into_owned())
+        .collect()
+}
+
 /// `mt set`'s bare `<field>` token completes the writable fields it prefixes,
 /// each turned into a whole `field=` token, never a bare field name that the
 /// command would then reject.
 #[test]
 fn assignment_lists_the_writable_fields_it_prefixes() {
-    let candidates: Vec<String> = assignment(OsStr::new("tit"))
-        .iter()
-        .map(|candidate| candidate.get_value().to_string_lossy().into_owned())
-        .collect();
-    assert_eq!(candidates, vec!["title=".to_owned()]);
+    let config = Config::default();
+    assert_eq!(offered("tit", &config), vec!["title=".to_owned()]);
     // The empty token offers every writable field, no more and no less.
     assert_eq!(
-        assignment(OsStr::new("")).len(),
-        crate::cmd::set::writable_fields().count()
+        offered("", &config).len(),
+        crate::cmd::set::writable_fields(&config).count()
+    );
+}
+
+/// A project's own `x-` field joins the core ones in the offer, and a record
+/// field stays out, because a write cannot render one.
+#[test]
+fn assignment_offers_the_declared_fields() {
+    assert_eq!(
+        offered("x-", &declared_fields_config()),
+        vec![
+            "x-count=".to_owned(),
+            "x-due=".to_owned(),
+            "x-machine=".to_owned(),
+            "x-owners=".to_owned(),
+            "x-points=".to_owned(),
+            "x-shipped=".to_owned(),
+        ]
     );
 }
 

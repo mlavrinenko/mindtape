@@ -18,6 +18,7 @@ use std::sync::OnceLock;
 
 use clap::builder::StyledStr;
 use clap_complete::engine::CompletionCandidate;
+use mindtape::Config;
 
 use crate::util::{self, Project};
 
@@ -206,6 +207,11 @@ fn tags() -> BTreeSet<String> {
 ///
 /// [`ArgValueCandidates`]: clap_complete::engine::ArgValueCandidates
 pub(super) fn assignment(current: &OsStr) -> Vec<CompletionCandidate> {
+    from_project(|project| assignment_in(current, &project.config))
+}
+
+/// [`assignment`] against `config`, for a caller that already holds one.
+fn assignment_in(current: &OsStr, config: &Config) -> Vec<CompletionCandidate> {
     let Some(current) = current.to_str() else {
         return Vec::new();
     };
@@ -215,7 +221,7 @@ pub(super) fn assignment(current: &OsStr) -> Vec<CompletionCandidate> {
     if current.contains(['=', '@']) {
         return Vec::new();
     }
-    crate::cmd::set::writable_fields()
+    crate::cmd::set::writable_fields(config)
         .filter(|name| name.starts_with(current))
         .map(|name| CompletionCandidate::new(format!("{name}=")))
         .collect()

@@ -147,7 +147,7 @@ fn the_error_wordings_name_the_field_and_hook() {
 
     let write = field_error(
         writable::WritableError::NotANumber {
-            field: "priority",
+            field: "priority".to_owned(),
             value: "high".to_owned(),
         },
         "fixes",
@@ -210,7 +210,9 @@ fn a_dir_macro_reads_text_and_refuses_a_list() {
 fn a_derived_write_error_names_the_hook_and_the_call() {
     let call = Derivation::of("add.typ", "classify");
     let diag = call.field_error(
-        writable::WritableError::ManyValues { field: "tags" },
+        writable::WritableError::ManyValues {
+            field: "tags".to_owned(),
+        },
         "fixes",
     );
     crate::diag::assert_plain(

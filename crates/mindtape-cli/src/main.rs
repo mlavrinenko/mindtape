@@ -55,8 +55,6 @@ mod warnings;
 
 use std::process::ExitCode;
 
-use clap::Parser;
-
 use crate::diag::Diag;
 
 /// Run `mt` and print its error, if any, through the one renderer. Returning
@@ -89,7 +87,7 @@ fn run() -> Result<(), Diag> {
     if cli::command_class::refuses_a_set(&argv) {
         project_set::refuse_held()?;
     }
-    let cli = cli::Cli::parse_from(argv);
+    let cli = cli::parse(argv);
     cli::init_logger(cli.verbose);
     util::init_verbose(cli.verbose > 0);
     // Resolve the worktree override once (flag over $MINDTAPE_WORKTREE) so every

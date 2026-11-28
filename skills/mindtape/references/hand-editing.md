@@ -1,10 +1,10 @@
 # Editing a task file by hand
 
 Reference for the mindtape skill. Read this only when a task needs what no
-command writes: the body, a framework priority, the `estimate` dict or an
-`x-<ns>` slot. Change everything else with `mt` commands. A hand edit bypasses
-the work `mt` commands perform: status stamping, slug and hash assignment, link
-injection and resolution, and field validation.
+command writes: the body, a framework priority, the `estimate` dict, or an
+`x-<ns>` slot the config declares as a record. Change everything else with `mt`
+commands. A hand edit bypasses the work `mt` commands perform: status stamping,
+slug and hash assignment, link injection and resolution, and field validation.
 
 ## Naming a task
 
@@ -17,7 +17,7 @@ one. Link a task's file path when you name it to a person.
 | To change | Run |
 |-----------|-----|
 | `links:` | `mt link`, one typed edge at a time or from an adjacency map. It checks the kind, the target and the note rule before it writes. |
-| `title`, `priority` (the raw number), `difficulty`, `kind`, `assignee`, `waits-on`, `tags`, `due`, `start` | `mt set <task> <field>=<value>`. It validates before it writes. |
+| `title`, `priority` (the raw number), `difficulty`, `kind`, `assignee`, `waits-on`, `tags`, `due`, `start`, and each `x-<ns>` field the config declares | `mt set <task> <field>=<value>`. It validates before it writes. |
 | Status | `mt <status> <task>` |
 
 A task file is Typst. Edit the fields inside `task.with(...)`:
