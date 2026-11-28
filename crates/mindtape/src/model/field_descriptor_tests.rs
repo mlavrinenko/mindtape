@@ -181,6 +181,74 @@ fn a_date_that_names_no_day_stays_quoted() {
     assert_eq!(super::date_literal("soon"), "\"soon\"");
 }
 
+/// A refusal uses the noun the field declares, so `x-machine` and `kind`
+/// give different sentences.
+#[test]
+fn a_refusal_uses_the_noun_the_field_declares() {
+    let config =
+        parse_config("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\nnoun = \"machine\"\n")
+            .unwrap();
+    let drawn = breaches(&machine(&config), &HVal::Str("beta".into()));
+    assert_eq!(
+        drawn.first().unwrap().text,
+        "`beta` is not an allowed machine"
+    );
+}
+
+/// A refusal points at the nearest allowed value, the way a bad tag's does.
+#[test]
+fn a_refusal_points_at_the_nearest() {
+    let field = FieldConfig {
+        values: vec!["alpha".to_owned(), "beta".to_owned()],
+        ..FieldConfig::default()
+    };
+    let drawn = breaches(&machine(&config(field)), &HVal::Str("alpa".into()));
+    assert_eq!(drawn.len(), 1);
+    let unknown = drawn.first().unwrap().unknown.clone().unwrap();
+    assert_eq!(unknown.nearest.as_deref(), Some("alpha"));
+    assert_eq!(unknown.names, ["alpha", "beta"]);
+}
+
+/// A far miss still lists the values, with no nearest one.
+#[test]
+fn a_far_miss_lists_the_values_without_a_nearest() {
+    let config =
+        parse_config("[tasks.fields.x-machine]\nvalues = [\"alpha\", \"beta\"]\n").unwrap();
+    let drawn = breaches(&machine(&config), &HVal::Str("zzz".into()));
+    let unknown = drawn.first().unwrap().unknown.clone().unwrap();
+    assert_eq!(unknown.nearest, None);
+    assert_eq!(unknown.names, ["alpha", "beta"]);
+}
+
+/// A field with no allowed values has nothing to be near.
+#[test]
+fn a_field_without_values_carries_no_hint() {
+    assert!(!machine(&config(FieldConfig::default())).hint);
+}
+
+/// A parsed entry and a built one read the same noun, so a fixture that skips
+/// the key says what a config file says.
+#[test]
+fn a_parsed_entry_and_a_built_one_read_the_same_noun() {
+    let parsed = parse_config("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n").unwrap();
+    assert_eq!(machine(&parsed).noun, "value");
+    assert_eq!(FieldConfig::default().noun, "value");
+}
+
+/// `assignee` and `tags` keep their own nouns and their own hint, whatever
+/// `[tasks.fields]` does.
+#[test]
+fn a_core_field_keeps_its_own_noun_and_hint() {
+    let config =
+        parse_config("[tasks.assignee]\nallowed = [\"ada\"]\n\n[tasks.tags]\nallowed = [\"mt\"]\n")
+            .unwrap();
+    let drawn = descriptors(&config);
+    let assignee = drawn.iter().find(|field| field.name == "assignee").unwrap();
+    let tags = drawn.iter().find(|field| field.name == "tags").unwrap();
+    assert_eq!((assignee.noun, assignee.hint), ("assignee", false));
+    assert_eq!((tags.noun, tags.hint), ("tag", true));
+}
+
 #[test]
 fn a_null_value_draws_no_breach() {
     let field = FieldConfig {

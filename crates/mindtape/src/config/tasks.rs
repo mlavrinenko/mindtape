@@ -193,6 +193,9 @@ pub struct FieldConfig {
     /// dictionaries.
     // `expand_dict_refs` expands the `@<dict>` entries at config load.
     pub values: Vec<String>,
+    /// The word a refusal uses for one of `values`, as in "`alpa` is not an
+    /// allowed machine". `value` unless the project names it.
+    pub noun: String,
     /// Value `mt add` fills in when the field is mandatory and neither the
     /// template nor the caller sets it. `mt check` never applies it.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -223,6 +226,7 @@ impl Default for FieldConfig {
         Self {
             ty: ValueType::Atom(ValueAtom::String),
             values: Vec::new(),
+            noun: "value".to_owned(),
             default: None,
             required: Requirement::default(),
             values_when: None,

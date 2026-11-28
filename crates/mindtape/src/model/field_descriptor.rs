@@ -62,7 +62,7 @@ pub struct Descriptor<'a> {
     /// How many values the field takes.
     pub cardinality: Cardinality,
     /// The word a message uses for an allowed value.
-    pub noun: &'static str,
+    pub noun: &'a str,
     /// Whether a rejection message specifies the nearest allowed value.
     pub hint: bool,
     /// The variable a slot for the field reads first.
@@ -211,8 +211,8 @@ fn field_descriptor<'a>(
         } else {
             Cardinality::One
         },
-        noun: "value",
-        hint: false,
+        noun: &field.noun,
+        hint: !field.values.is_empty(),
         env: None,
         example: field
             .example

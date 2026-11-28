@@ -1078,6 +1078,11 @@
           ],
           "description": "The value `mt check` files a spliced slot for this field with, rendered\nby `type`. A required field with no `example` and no `default` leaves\nthat slot unfillable, so `mt check` names this table."
         },
+        "noun": {
+          "default": "value",
+          "description": "The word a refusal uses for one of `values`, as in \"`alpa` is not an\nallowed machine\". `value` unless the project names it.",
+          "type": "string"
+        },
         "required": {
           "$ref": "#/$defs/Requirement",
           "default": false,

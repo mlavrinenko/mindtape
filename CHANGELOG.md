@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A refused `x-` value names the nearest allowed one.** An `x-` field's
+  refusal said only that the value was wrong, while a bad tag spelled out the
+  nearest one. A `[tasks.fields]` entry with `values` now carries the same two
+  hints, and its new `noun` key names what the values are: `noun = "machine"`
+  reads "`alpa` is not an allowed machine". `value` is the default, so an entry
+  that names no noun reads as it did. `assignee` and `tags` keep their own
+  nouns, a wrong-typed value keeps its `type` hint, and a missing required
+  field gets none.
+
 - **A `[tasks.fields.<name>]` entry declares its `type`.** An `x-<ns>` field's
   type was whatever the task happened to write, so one slot held a number, a
   string and a list at once and nothing said which the project meant. `type`
