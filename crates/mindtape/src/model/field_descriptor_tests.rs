@@ -1,0 +1,191 @@
+#![allow(clippy::unwrap_used)]
+
+use std::collections::BTreeMap;
+
+use typst_harvest::HVal;
+
+use super::descriptors;
+use crate::config::tasks::{FieldConfig, FieldExample};
+use crate::config::value_type::{ValueAtom, ValueType};
+use crate::config::{Config, parse_config};
+use crate::model::Task;
+
+fn atom(atom: ValueAtom) -> ValueType {
+    ValueType::Atom(atom)
+}
+
+fn list(atom: ValueAtom) -> ValueType {
+    ValueType::List(Box::new(ValueType::Atom(atom)))
+}
+
+/// A config whose only setting is one `[tasks.fields.x-machine]` entry.
+fn config(field: FieldConfig) -> Config {
+    let mut config = Config::default();
+    config.tasks.fields.insert("x-machine".to_owned(), field);
+    config
+}
+
+/// The `x-machine` descriptor of `config`.
+fn machine(config: &Config) -> super::Descriptor<'_> {
+    descriptors(config)
+        .into_iter()
+        .find(|field| field.name == "x-machine")
+        .unwrap()
+}
+
+/// The breaches `value` draws at `x-machine` on a task holding it.
+fn breaches(field: &super::Descriptor<'_>, value: &HVal) -> Vec<crate::problem::Problem> {
+    let mut task = Task::default();
+    task.extras.insert("x-machine".to_owned(), value.clone());
+    field.breaches(&task, value)
+}
+
+#[test]
+fn a_default_renders_by_the_declared_type() {
+    let cases: [(ValueType, &str, &str); 5] = [
+        (atom(ValueAtom::String), "alpha", "\"alpha\""),
+        (atom(ValueAtom::Number), "3", "3"),
+        (atom(ValueAtom::Bool), "true", "true"),
+        (atom(ValueAtom::Date), "2026-1-1", "on(2026, 1, 1)"),
+        (list(ValueAtom::String), "alpha", "\"alpha\""),
+    ];
+    for (ty, text, want) in cases {
+        let field = FieldConfig {
+            ty,
+            default: Some(text.to_owned()),
+            ..FieldConfig::default()
+        };
+        assert_eq!(machine(&config(field)).default.as_deref(), Some(want));
+    }
+}
+
+#[test]
+fn an_example_renders_by_the_declared_type() {
+    let one = FieldConfig {
+        ty: atom(ValueAtom::Number),
+        example: Some(FieldExample::One("3".to_owned())),
+        ..FieldConfig::default()
+    };
+    assert_eq!(machine(&config(one)).example.as_deref(), Some("3"));
+    let many = FieldConfig {
+        ty: list(ValueAtom::Number),
+        example: Some(FieldExample::Many(vec!["1".to_owned(), "2".to_owned()])),
+        ..FieldConfig::default()
+    };
+    assert_eq!(machine(&config(many)).example.as_deref(), Some("(1, 2, )"));
+}
+
+#[test]
+fn text_the_type_cannot_read_stays_quoted() {
+    let cases: [(ValueType, &str, &str); 2] = [
+        (atom(ValueAtom::Number), "three", "\"three\""),
+        (ValueType::Record(BTreeMap::new()), "x", "\"x\""),
+    ];
+    for (ty, text, want) in cases {
+        let field = FieldConfig {
+            ty,
+            default: Some(text.to_owned()),
+            ..FieldConfig::default()
+        };
+        let shown = machine(&config(field)).default.clone();
+        assert_eq!(shown.as_deref(), Some(want), "{text}");
+    }
+}
+
+/// Every wrong-typed atom, as `(type, value, message, hint)`.
+#[test]
+fn a_wrong_typed_atom_names_the_type_and_the_key() {
+    let cases: [(ValueType, HVal, &str, &str); 2] = [
+        (
+            atom(ValueAtom::Number),
+            HVal::Str("three".into()),
+            "takes a number, got \"three\"",
+            "declare `type = \"number\"` in [tasks.fields.x-machine]",
+        ),
+        (
+            atom(ValueAtom::Int),
+            HVal::Str("x".into()),
+            "takes an int, got \"x\"",
+            "declare `type = \"int\"` in [tasks.fields.x-machine]",
+        ),
+    ];
+    for (ty, value, message, hint) in cases {
+        let field = FieldConfig {
+            ty,
+            ..FieldConfig::default()
+        };
+        let drawn = breaches(&machine(&config(field)), &value);
+        assert_eq!(drawn.len(), 1, "{value:?}");
+        assert_eq!(drawn.first().unwrap().text, message, "{value:?}");
+        assert_eq!(
+            drawn.first().unwrap().hint.as_deref(),
+            Some(hint),
+            "{value:?}"
+        );
+    }
+}
+
+#[test]
+fn a_list_field_names_a_list_of_its_element() {
+    let field = FieldConfig {
+        ty: list(ValueAtom::Number),
+        ..FieldConfig::default()
+    };
+    let drawn = breaches(&machine(&config(field)), &HVal::Str("3".into()));
+    assert_eq!(
+        drawn.first().unwrap().text,
+        "takes a list of numbers, got \"3\""
+    );
+    assert_eq!(
+        drawn.first().unwrap().hint.as_deref(),
+        Some("declare `type = [\"number\"]` in [tasks.fields.x-machine]")
+    );
+}
+
+#[test]
+fn a_record_field_names_a_record() {
+    let field = FieldConfig {
+        ty: ValueType::Record(BTreeMap::new()),
+        ..FieldConfig::default()
+    };
+    let want = crate::problem::Problem::new("takes a record, got \"x\"")
+        .hint("declare `type = {  }` in [tasks.fields.x-machine]");
+    assert_eq!(
+        breaches(&machine(&config(field)), &HVal::Str("x".into())),
+        [want]
+    );
+}
+
+/// `assignee` and `tags` have no `type` key. Their refusal specifies the type
+/// alone.
+#[test]
+fn a_core_field_refusal_carries_no_type_hint() {
+    let config = parse_config("[tasks.assignee]\nallowed = [\"ada\"]\n").unwrap();
+    let assignee = descriptors(&config)
+        .into_iter()
+        .find(|field| field.name == "assignee")
+        .unwrap();
+    let task = Task {
+        assignee: Some("grace".to_owned()),
+        ..Task::default()
+    };
+    let drawn = assignee.breaches(&task, &HVal::Int(3));
+    assert_eq!(drawn.first().unwrap().text, "takes a string, got 3");
+    assert_eq!(drawn.first().unwrap().hint, None);
+}
+
+/// A date the type cannot read never reaches [`super::date_literal`] through
+/// [`super::literal`]. This test holds its fallback.
+#[test]
+fn a_date_that_names_no_day_stays_quoted() {
+    assert_eq!(super::date_literal("soon"), "\"soon\"");
+}
+
+#[test]
+fn a_null_value_draws_no_breach() {
+    let field = FieldConfig {
+        ty: atom(ValueAtom::Number),
+        ..FieldConfig::default()
+    };
+    assert!(breaches(&machine(&config(field)), &HVal::Null).is_empty());
+}

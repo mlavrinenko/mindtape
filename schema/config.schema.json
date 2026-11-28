@@ -1058,7 +1058,7 @@
     },
     "FieldConfig": {
       "additionalProperties": false,
-      "description": "Allowed values, default and requirement for `kind` or one `x-<ns>`\nextension field.",
+      "description": "Allowed values, type, default and requirement for `kind` or one `x-<ns>`\nextension field.",
       "properties": {
         "default": {
           "description": "Value `mt add` fills in when the field is mandatory and neither the\ntemplate nor the caller sets it. `mt check` never applies it.",
@@ -1076,12 +1076,7 @@
               "type": "null"
             }
           ],
-          "description": "The value `mt check` files a spliced slot for this field with: a string,\nor a list of strings for a `multiple` field. A required field with no\n`example` and no `default` leaves that slot unfillable, so\n`mt check` names this table."
-        },
-        "multiple": {
-          "default": false,
-          "description": "Whether an `x-<ns>` field holds a list of strings rather than one\nstring. `mt check` refuses a string in such a field, and a list in a\nfield with `values` that does not declare it. `mt add` offers the field\nas a multi-choice slot.",
-          "type": "boolean"
+          "description": "The value `mt check` files a spliced slot for this field with, rendered\nby `type`. A required field with no `example` and no `default` leaves\nthat slot unfillable, so `mt check` names this table."
         },
         "required": {
           "$ref": "#/$defs/Requirement",
@@ -1089,9 +1084,14 @@
           "description": "Whether a task must carry the field.",
           "x-expression": "filter"
         },
+        "type": {
+          "$ref": "#/$defs/ValueType",
+          "default": "string",
+          "description": "What the field holds, in the same type expression a collector's\n`returns` spells. `\"string\"` unless the project declares otherwise, and\n`[\"string\"]` for a list."
+        },
         "values": {
           "default": [],
-          "description": "Allowed values. Empty accepts any value, and a non-empty list takes a\nstring, or a list of distinct strings for an `x-<ns>` field. An entry\n`@<dict>` stands for every entry of `[dicts.<dict>]`, so the list may mix\nliteral values and dictionaries.",
+          "description": "Allowed values. Empty accepts any value. An entry `@<dict>` stands for\nevery entry of `[dicts.<dict>]`, so the list may mix literal values and\ndictionaries.",
           "items": {
             "type": "string"
           },
@@ -1115,14 +1115,14 @@
           "type": "string"
         },
         {
-          "description": "The example of a `multiple` field.",
+          "description": "The example of a list field.",
           "items": {
             "type": "string"
           },
           "type": "array"
         }
       ],
-      "description": "A `[tasks.fields.<name>] example`: one string, or a list for a `multiple`\nfield."
+      "description": "A `[tasks.fields.<name>] example`: one value, or a list for a list type."
     },
     "FlipAction": {
       "additionalProperties": false,

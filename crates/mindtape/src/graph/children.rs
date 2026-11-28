@@ -99,18 +99,10 @@ pub(crate) fn check(tasks: &[Task], config: &Config, out: &mut Vec<Violation>) {
         };
         let open = unfinished(children, &terminal);
         if !open.is_empty() {
-            out.push(Violation {
-                task_id: task.id.clone(),
-                field: "status".to_owned(),
-                message: children_violation(&status.name, &open),
-                location: task.field_location("status"),
-                severity: Severity::Warn,
-                kind: crate::validate::violation::ViolationKind::Other,
-                reads: Some(crate::validate::violation::reads_of_field("status")),
-                unknown: None,
-                detail: None,
-                dict_miss: None,
-            });
+            let mut breach =
+                crate::validate::violation(task, "status", children_violation(&status.name, &open));
+            breach.severity = Severity::Warn;
+            out.push(breach);
         }
     }
 }

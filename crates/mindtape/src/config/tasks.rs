@@ -25,6 +25,7 @@ use crate::config::required::Requirement;
 use crate::config::roots::{DeriveConfig, RootSpec};
 use crate::config::serialize_labels;
 use crate::config::status::Legend;
+use crate::config::value_type::{ValueAtom, ValueType};
 use crate::model::numeric::NumericField;
 use crate::problem::Problem;
 use crate::suggest::Unknown;
@@ -177,15 +178,19 @@ serialize_labels!(IdFormat {
     Self::UuidV7 => "uuid-v7",
 });
 
-/// Allowed values, default and requirement for `kind` or one `x-<ns>`
+/// Allowed values, type, default and requirement for `kind` or one `x-<ns>`
 /// extension field.
-#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, schemars::JsonSchema)]
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, schemars::JsonSchema)]
 #[serde(default, rename_all = "kebab-case", deny_unknown_fields)]
 pub struct FieldConfig {
-    /// Allowed values. Empty accepts any value, and a non-empty list takes a
-    /// string, or a list of distinct strings for an `x-<ns>` field. An entry
-    /// `@<dict>` stands for every entry of `[dicts.<dict>]`, so the list may mix
-    /// literal values and dictionaries.
+    /// What the field holds, in the same type expression a collector's
+    /// `returns` spells. `"string"` unless the project declares otherwise, and
+    /// `["string"]` for a list.
+    #[serde(rename = "type")]
+    pub ty: ValueType,
+    /// Allowed values. Empty accepts any value. An entry `@<dict>` stands for
+    /// every entry of `[dicts.<dict>]`, so the list may mix literal values and
+    /// dictionaries.
     // `expand_dict_refs` expands the `@<dict>` entries at config load.
     pub values: Vec<String>,
     /// Value `mt add` fills in when the field is mandatory and neither the
@@ -200,27 +205,40 @@ pub struct FieldConfig {
     #[schemars(extend("x-expression" = "filter"))]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub values_when: Option<String>,
-    /// Whether an `x-<ns>` field holds a list of strings rather than one
-    /// string. `mt check` refuses a string in such a field, and a list in a
-    /// field with `values` that does not declare it. `mt add` offers the field
-    /// as a multi-choice slot.
-    pub multiple: bool,
-    /// The value `mt check` files a spliced slot for this field with: a string,
-    /// or a list of strings for a `multiple` field. A required field with no
-    /// `example` and no `default` leaves that slot unfillable, so
-    /// `mt check` names this table.
+    /// The key that declared a list before `type = ["string"]` did. Read only
+    /// so `validate_field_names` can refuse it with a hint, never serialized
+    /// and never in the schema.
+    #[serde(default, skip_serializing)]
+    #[schemars(skip)]
+    pub multiple: Option<bool>,
+    /// The value `mt check` files a spliced slot for this field with, rendered
+    /// by `type`. A required field with no `example` and no `default` leaves
+    /// that slot unfillable, so `mt check` names this table.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub example: Option<FieldExample>,
 }
 
-/// A `[tasks.fields.<name>] example`: one string, or a list for a `multiple`
-/// field.
+impl Default for FieldConfig {
+    fn default() -> Self {
+        Self {
+            ty: ValueType::Atom(ValueAtom::String),
+            values: Vec::new(),
+            default: None,
+            required: Requirement::default(),
+            values_when: None,
+            multiple: None,
+            example: None,
+        }
+    }
+}
+
+/// A `[tasks.fields.<name>] example`: one value, or a list for a list type.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq, schemars::JsonSchema)]
 #[serde(untagged)]
 pub enum FieldExample {
     /// The example of a single-valued field.
     One(String),
-    /// The example of a `multiple` field.
+    /// The example of a list field.
     Many(Vec<String>),
 }
 
@@ -379,60 +397,6 @@ fn emit_import_problem(import: &str, root: &Path) -> Option<String> {
             "`{import}` does not exist under the project root; write the module or drop the entry"
         )
     })
-}
-
-/// Core fields that carry their own `[tasks.<name>]` table, which a
-/// `[tasks.fields.<name>]` entry would shadow without effect.
-const OWN_TABLE_FIELDS: [&str; 9] = [
-    "status",
-    "priority",
-    "difficulty",
-    "assignee",
-    "estimate",
-    "tags",
-    "id",
-    "links",
-    "recur",
-];
-
-/// Load-time check of every `[tasks.fields.<name>]` key. Validation reads only
-/// `kind` and `x-<ns>` names, and refuses any other key instead of loading it
-/// as an inert declaration. `kind` holds one string, so it takes no
-/// `multiple`.
-pub(crate) fn validate_field_names(tasks: &TasksConfig) -> Vec<String> {
-    let mut out: Vec<String> = tasks
-        .fields
-        .keys()
-        .filter(|name| *name != "kind" && !name.starts_with("x-"))
-        .map(|name| {
-            if OWN_TABLE_FIELDS.contains(&name.as_str()) {
-                format!("tasks.fields.{name}: configured in [tasks.{name}], not here")
-            } else {
-                format!(
-                    "tasks.fields.{name}: unknown field: {}; use kind or an x-<ns> name",
-                    crate::config::quote(name)
-                )
-            }
-        })
-        .collect();
-    out.extend(tasks.fields.iter().filter_map(|(name, field)| {
-        let many = matches!(field.example, Some(FieldExample::Many(_)));
-        let one = matches!(field.example, Some(FieldExample::One(_)));
-        ((many && !field.multiple) || (one && field.multiple)).then(|| {
-            let want = if field.multiple { "a list" } else { "a string" };
-            format!("tasks.fields.{name}.example: must be {want}")
-        })
-    }));
-    out.extend(
-        tasks
-            .fields
-            .iter()
-            .filter(|(name, field)| field.multiple && !name.starts_with("x-"))
-            .map(|(name, _)| {
-                format!("tasks.fields.{name}.multiple: only an x-<ns> field can hold a list")
-            }),
-    );
-    out
 }
 
 /// Constraints on the shape of a task body.

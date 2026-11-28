@@ -202,6 +202,7 @@ impl CompiledRule {
             unknown: None,
             detail: None,
             dict_miss: None,
+            hint: None,
         }
     }
 }

@@ -20,6 +20,7 @@
 //! - `error.rs`: `ConfigError`, what a layer that fails to load reports.
 //! - `estimate.rs`: `[tasks.estimate]` unit allow-list.
 //! - `expression_keys.rs`: every expression key, read from the config schema.
+//! - `field_names.rs`: the load-time checks of every `[tasks.fields.<name>]` key.
 //! - `format.rs`: `[format]`, whether `mt` reformats what it writes.
 //! - `go.rs`: `[go]`, the editor `mt go` opens.
 //! - `hooks/`: `[[on.flip]]` and `[[on.rm]]`, actions bound to a write.
@@ -70,6 +71,7 @@ pub(crate) mod dicts;
 pub mod error;
 pub(crate) mod estimate;
 pub(crate) mod expression_keys;
+pub(crate) mod field_names;
 pub(crate) mod format;
 pub(crate) mod go;
 pub mod hooks;

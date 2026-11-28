@@ -174,6 +174,8 @@ pub struct Violation {
     /// The `in_dict()` miss that made a rule's `assert` read false: the
     /// dictionary, the word it lacks and its nearest entries.
     pub dict_miss: Option<crate::filter::DictMiss>,
+    /// What to try next, when the check knows the key that fixes the breach.
+    pub hint: Option<String>,
 }
 
 /// What a check about `field` (a name or a path into one, such as

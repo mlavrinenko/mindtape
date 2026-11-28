@@ -64,18 +64,13 @@ fn check_unblocked(tasks: &[Task], config: &Config, out: &mut Vec<Violation>) {
         }
         let blockers = collect_blockers(task, &index, &kinds, &terminal);
         if !blockers.is_empty() {
-            out.push(Violation {
-                task_id: task.id.clone(),
-                field: "status".to_owned(),
-                message: unblocked_violation(&status.name, &blockers),
-                location: task.field_location("status"),
-                severity: Severity::Warn,
-                kind: ViolationKind::Other,
-                reads: Some(crate::validate::violation::reads_of_field("status")),
-                unknown: None,
-                detail: None,
-                dict_miss: None,
-            });
+            let mut breach = crate::validate::violation(
+                task,
+                "status",
+                unblocked_violation(&status.name, &blockers),
+            );
+            breach.severity = Severity::Warn;
+            out.push(breach);
         }
     }
 }
@@ -220,18 +215,11 @@ fn check_cycle(tasks: &[Task], kind: &str, out: &mut Vec<Violation>) {
             return;
         };
         let location = member.field_location("links");
-        out.push(Violation {
-            task_id,
-            field: kind.to_owned(),
-            message: format!("{kind} cycle: {cycle}"),
-            location,
-            severity: Severity::Error,
-            kind: ViolationKind::Other,
-            reads: Some(crate::validate::violation::reads_of_field("links")),
-            unknown: None,
-            detail: None,
-            dict_miss: None,
-        });
+        let mut breach =
+            crate::validate::violation(member, "links", format!("{kind} cycle: {cycle}"));
+        breach.field = kind.to_owned();
+        breach.location = location;
+        out.push(breach);
     }
 }
 
@@ -241,18 +229,9 @@ fn push(out: &mut Vec<Violation>, task: &Task, field: String, message: String) {
 
 /// An error about the task's `links` field.
 fn breach(task: &Task, field: String, message: String) -> Violation {
-    Violation {
-        task_id: task.id.clone(),
-        location: task.field_location("links"),
-        field,
-        message,
-        severity: Severity::Error,
-        kind: ViolationKind::Other,
-        reads: Some(crate::validate::violation::reads_of_field("links")),
-        unknown: None,
-        detail: None,
-        dict_miss: None,
-    }
+    let mut breach = crate::validate::violation(task, "links", message);
+    breach.field = field;
+    breach
 }
 
 #[cfg(test)]

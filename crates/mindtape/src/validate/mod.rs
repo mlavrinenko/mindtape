@@ -94,6 +94,7 @@ fn check_collector_problems(task: &Task, out: &mut Vec<Violation>) {
             unknown: problem.unknown.clone(),
             detail: None,
             dict_miss: None,
+            hint: None,
         });
     }
 }
@@ -143,22 +144,15 @@ fn check_id_uniqueness(tasks: &[Task], out: &mut Vec<Violation>) {
     let mut seen: HashMap<&str, &Task> = HashMap::new();
     for task in tasks {
         if let Some(first) = seen.get(task.id.as_str()) {
-            out.push(Violation {
-                task_id: task.id.clone(),
-                field: "id".to_owned(),
-                message: format!(
+            out.push(violation(
+                task,
+                "id",
+                format!(
                     "duplicate id `{}`; first seen in `{}`",
                     task.id,
                     crate::display_path(&first.file)
                 ),
-                location: task.field_location("id"),
-                severity: Severity::Error,
-                kind: crate::validate::violation::ViolationKind::Other,
-                reads: Some(crate::validate::violation::reads_of_field("id")),
-                unknown: None,
-                detail: None,
-                dict_miss: None,
-            });
+            ));
         } else {
             seen.insert(&task.id, task);
         }
@@ -211,6 +205,7 @@ pub(crate) fn violation(task: &Task, field: &str, message: String) -> Violation 
         unknown: None,
         detail: None,
         dict_miss: None,
+        hint: None,
     }
 }
 
@@ -286,7 +281,7 @@ fn check_status_reachable(
 /// Check one described field for a missing required value, and for a held value
 /// outside the allowed ones for the tasks the field's `values-when` selects.
 fn check_field(task: &Task, config: &Config, field: &Descriptor, out: &mut Vec<Violation>) {
-    let name = field.name;
+    let name = field.name.as_ref();
     let Some(value) = fields::held(task, name) else {
         if still_required(field.must.applies(task, config), task, name) {
             push(out, task, name, "required field is missing".to_owned());
@@ -297,6 +292,7 @@ fn check_field(task: &Task, config: &Config, field: &Descriptor, out: &mut Vec<V
         for problem in field.breaches(task, &value) {
             let mut breach = violation(task, name, problem.text);
             breach.unknown = problem.unknown;
+            breach.hint = problem.hint;
             out.push(breach);
         }
     }

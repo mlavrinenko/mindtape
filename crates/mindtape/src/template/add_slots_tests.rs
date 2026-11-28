@@ -369,14 +369,58 @@ fn a_spliced_slot_shows_its_configured_example_and_invents_none() {
 }
 
 #[test]
-fn a_multiple_field_s_example_is_a_list() {
+fn a_list_field_s_example_is_a_list() {
     let slot = slot_for(
-        "[tasks.fields.x-machine]\nvalues = [\"alpha\", \"beta\"]\nmultiple = true\n\
+        "[tasks.fields.x-machine]\ntype = [\"string\"]\nvalues = [\"alpha\", \"beta\"]\n\
          required = true\nexample = [\"alpha\"]\n",
         "x-machine",
     );
     assert!(slot.call.contains("kind: \"multichoice\""), "{}", slot.call);
     assert_eq!(example_of(&slot).as_deref(), Some("(\"alpha\", )"));
+}
+
+/// A `number` field takes a `float` slot, and its `values` reach the prompt
+/// rather than a choice list, because a choice would quote the number.
+#[test]
+fn a_number_field_takes_a_float_slot_with_its_values_in_the_prompt() {
+    let slot = slot_for(
+        "[tasks.fields.x-points]\ntype = \"number\"\nvalues = [\"1\", \"2\"]\n\
+         required = true\nexample = \"1\"\n",
+        "x-points",
+    );
+    assert!(slot.call.contains("kind: \"float\""), "{}", slot.call);
+    assert!(!slot.call.contains("choices:"), "{}", slot.call);
+    assert!(
+        slot.call.contains("prompt: \"x-points (1, 2)\""),
+        "{}",
+        slot.call
+    );
+    assert_eq!(example_of(&slot).as_deref(), Some("1"));
+}
+
+/// Every scalar type takes a slot of its own kind, and its example renders by
+/// that type.
+#[test]
+fn a_scalar_field_takes_a_slot_of_its_own_kind() {
+    let cases: [(&str, &str, &str, &str); 3] = [
+        ("x-count", "int", "3", "3"),
+        ("x-flag", "bool", "true", "true"),
+        ("x-day", "date", "2026-1-1", "on(2026, 1, 1)"),
+    ];
+    for (name, ty, example, shown) in cases {
+        let slot = slot_for(
+            &format!(
+                "[tasks.fields.{name}]\ntype = \"{ty}\"\nrequired = true\nexample = \"{example}\"\n"
+            ),
+            name,
+        );
+        assert!(
+            slot.call.contains(&format!("kind: \"{ty}\"")),
+            "{}",
+            slot.call
+        );
+        assert_eq!(example_of(&slot).as_deref(), Some(shown), "{name}");
+    }
 }
 
 #[test]

@@ -155,8 +155,8 @@ template. When
 config: the `example` key of `[tasks.fields.<name>]`, `[tasks.assignee]`,
 `[tasks.estimate]`, `[tasks.priority]` or `[tasks.difficulty]`, else the
 field's `default`. If a required field has neither, nothing can fill the slot,
-and `mt check` names the table that should have the key. A `multiple` field
-takes a list, and an estimate takes a table such as `{ days = 1 }`. A
+and `mt check` names the table that should have the key. A field whose `type`
+is a list takes a list, and an estimate takes a table such as `{ days = 1 }`. A
 framework input keeps the example its range gives. `mt check` reports a
 template that doesn't evaluate once, with the Typst error.
 

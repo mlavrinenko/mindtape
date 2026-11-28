@@ -139,18 +139,14 @@ fn task_violations(
 /// comment's own text in the message, so the offending note is visible in the
 /// report rather than requiring a hunt.
 fn to_violation(task: &Task, comment: &Comment, severity: Severity) -> Violation {
-    Violation {
-        task_id: task.id.clone(),
-        field: "comments".to_owned(),
-        message: format!("{} comment: \"{}\"", shape(&comment.kind), comment.text),
-        location: Location::at(task.file.clone(), comment.line),
-        severity,
-        kind: crate::validate::violation::ViolationKind::Other,
-        reads: Some(crate::validate::violation::reads_of_field("comments")),
-        unknown: None,
-        detail: None,
-        dict_miss: None,
-    }
+    let mut breach = crate::validate::violation(
+        task,
+        "comments",
+        format!("{} comment: \"{}\"", shape(&comment.kind), comment.text),
+    );
+    breach.location = Location::at(task.file.clone(), comment.line);
+    breach.severity = severity;
+    breach
 }
 
 /// The diagnostic label for a comment's shape.

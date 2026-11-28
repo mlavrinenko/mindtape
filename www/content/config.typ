@@ -481,7 +481,9 @@ when it's set. `mt add --dedup` overrides it for one run.
 `[tasks.fields.x-<ns>]`. There, `values` and `required` work the same as they
 do for `kind`. A `values-when` filter limits the check to the
 tasks it matches, such as `"!terminal"` to leave closed tasks alone. A declared
-field takes one string, or a list of strings with `multiple = true`, and
+field takes one string unless its `type` says otherwise, in the same type
+expression a collector's `returns` spells: `"number"`, `"bool"`, `"date"`, or
+`["string"]` for a list. `mt check` refuses a value of the wrong type, and
 `values` covers every element. `mt add` offers a required one as a
 #link(u("/templates/"))[slot]. A #link(u("/filters/"))[filter] can read the
 value whether you declared the field or not.

@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A `[tasks.fields.<name>]` entry declares its `type`.** An `x-<ns>` field's
+  type was whatever the task happened to write, so one slot held a number, a
+  string and a list at once and nothing said which the project meant. `type`
+  takes the same type expression a collector's `returns` spells: `"number"`,
+  `"bool"`, `"date"`, `["string"]` for a list, or `{ x = "number" }` for a
+  record. It defaults to `"string"`, `mt check` refuses a value of the wrong
+  type with a hint naming the key, `mt config show --resolved` prints it, and
+  the generated schema offers the atoms to an editor. `mt add` takes a required
+  field's slot kind from its type, so a `number` field files a number rather
+  than a quoted string. `type = "path"` is refused on a field, which has no
+  path reader, and `kind` stays one string.
+
 - **`stdin_tty()` in the condition language.** `tty()` reads stdout alone, so a
   harness that shows output on a terminal and hands its shell `/dev/null` was
   treated as a person: `verify-when = "!tty()"` skipped both the check and the
@@ -317,6 +329,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   will be deprecated in a later release.
 
 ### Removed
+
+- **`[tasks.fields.<name>] multiple`.** `type = ["string"]` declares a list, in
+  the vocabulary `returns` already used, and there is no alias. A config that
+  still writes `multiple` fails load with a message naming the replacement,
+  rather than serde's bare unknown-field error.
 
 - **`mt explain` and its listings retire.** `mt config show --resolved` prints
   every key the project sets, `mt templates` the templates `mt add` files from,

@@ -15,6 +15,8 @@ pub struct Problem {
     pub text: String,
     /// The nearest known name and the legal names, for an unknown name.
     pub unknown: Option<Unknown>,
+    /// What to try next, when the problem has an obvious next step.
+    pub hint: Option<String>,
 }
 
 impl Problem {
@@ -24,6 +26,7 @@ impl Problem {
         Self {
             text: text.into(),
             unknown: None,
+            hint: None,
         }
     }
 
@@ -34,6 +37,13 @@ impl Problem {
         if unknown.nearest.is_some() || !unknown.names.is_empty() {
             self.unknown = Some(unknown);
         }
+        self
+    }
+
+    /// `self` with the next step a reader should take.
+    #[must_use]
+    pub fn hint(mut self, hint: impl Into<String>) -> Self {
+        self.hint = Some(hint.into());
         self
     }
 }
@@ -85,7 +95,7 @@ impl Problem {
     }
 
     /// `problems` as one problem: the texts joined one per line, and the
-    /// first one's unknown name.
+    /// first one's unknown name and next step.
     #[must_use]
     pub fn join(problems: Vec<Self>) -> Self {
         let text = problems
@@ -93,8 +103,14 @@ impl Problem {
             .map(|problem| problem.text.as_str())
             .collect::<Vec<_>>()
             .join("\n");
-        let unknown = problems.into_iter().next().and_then(|first| first.unknown);
-        Self { text, unknown }
+        let first = problems.into_iter().next();
+        let unknown = first.as_ref().and_then(|first| first.unknown.clone());
+        let hint = first.and_then(|first| first.hint);
+        Self {
+            text,
+            unknown,
+            hint,
+        }
     }
 }
 

@@ -362,6 +362,7 @@ pub(super) fn breach() -> Violation {
         unknown: None,
         detail: None,
         dict_miss: None,
+        hint: None,
     }
 }
 

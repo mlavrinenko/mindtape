@@ -9,6 +9,7 @@ use std::fmt;
 
 use serde::ser::{SerializeMap, SerializeSeq};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use typst_harvest::HVal;
 
 /// A type expression, written as an atom, a one-element list `[T]`, or a
 /// record `{ field = T }`.
@@ -107,6 +108,41 @@ impl ValueType {
         }
     }
 
+    /// The type one entry takes, which is a list's element type, an atom
+    /// itself, and `None` for a record, whose values belong to its leaves. A
+    /// `values` list and a `default` share this one descent. A list field's
+    /// entries then meet the element type rather than the list.
+    #[must_use]
+    pub fn entry_type(&self) -> Option<&Self> {
+        match self {
+            Self::List(inner) => Some(inner),
+            Self::Atom(_) => Some(self),
+            Self::Record(_) => None,
+        }
+    }
+
+    /// `text` read as one entry of this type, or `None` when this type takes no
+    /// text entry or the text does not parse. A `date` comes back padded, so
+    /// `2026-1-1` and `2026-01-01` read as one value.
+    #[must_use]
+    pub fn parse_text(&self, text: &str) -> Option<HVal> {
+        match self {
+            Self::Atom(ValueAtom::String | ValueAtom::Path) => Some(HVal::Str(text.to_owned())),
+            Self::Atom(ValueAtom::Int) => text.parse().ok().map(HVal::Int),
+            Self::Atom(ValueAtom::Number) => text.parse().ok().map(HVal::Float),
+            Self::Atom(ValueAtom::Bool) => match text {
+                "true" => Some(HVal::Bool(true)),
+                "false" => Some(HVal::Bool(false)),
+                _ => None,
+            },
+            Self::Atom(ValueAtom::Date) => {
+                let (year, month, day) = crate::date::parse_ymd(text)?;
+                Some(HVal::Date(format!("{year:04}-{month:02}-{day:02}")))
+            }
+            Self::List(_) | Self::Record(_) => None,
+        }
+    }
+
     /// Whether this is the output of a regex query: `["string"]` or
     /// `["path"]`.
     #[must_use]
@@ -132,8 +168,7 @@ impl ValueType {
 
     /// Whether `value` matches this type.
     #[must_use]
-    pub fn accepts(&self, value: &typst_harvest::HVal) -> bool {
-        use typst_harvest::HVal;
+    pub fn accepts(&self, value: &HVal) -> bool {
         match self {
             Self::Atom(atom) => match (atom, value) {
                 (ValueAtom::Bool, HVal::Bool(_))
@@ -277,3 +312,7 @@ impl fmt::Display for ValueType {
         formatter.write_str(&self.describe())
     }
 }
+
+#[cfg(test)]
+#[path = "value_type_tests.rs"]
+mod tests;

@@ -291,6 +291,17 @@ impl From<&Violation> for Diag {
             .unknown(violation.unknown.as_ref())
             .dict_miss(violation.dict_miss.as_ref())
             .detail(violation.detail.as_deref())
+            .library_hint(violation.hint.as_deref())
+    }
+}
+
+impl Diag {
+    /// The next step a library check knows, as a hint.
+    fn library_hint(self, hint: Option<&str>) -> Self {
+        match hint {
+            Some(hint) => self.hint(Hint::library(hint)),
+            None => self,
+        }
     }
 }
 

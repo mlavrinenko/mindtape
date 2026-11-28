@@ -113,8 +113,8 @@ fn defaults_are_filed_only_under_check_defaults() {
          title: slot(\"title\", example: \"Fix the crash on save\"),\n  kind: \"fix\",\n  \
          x-machine: slot(\"x-machine\", kind: \"list\", default: (\"beta\",), \
          example: (\"alpha\",)),\n)\n";
-    let machine = "[tasks.fields.x-machine]\nvalues = [\"alpha\", \"beta\"]\n\
-         multiple = true\n[[tasks.rules]]\nname = \"names-alpha\"\n\
+    let machine = "[tasks.fields.x-machine]\ntype = [\"string\"]\n\
+         values = [\"alpha\", \"beta\"]\n[[tasks.rules]]\nname = \"names-alpha\"\n\
          assert = 'has(x-machine, \"alpha\")'\nseverity = \"error\"\n";
     let off = scaffold_with(&format!("{CONFIG}{machine}"), body);
     support::check_ok(off.path());

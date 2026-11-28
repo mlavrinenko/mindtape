@@ -169,6 +169,7 @@ fn breach(home: TemplateHome<'_>, line: usize, message: String) -> Violation {
         unknown: None,
         detail: None,
         dict_miss: None,
+        hint: None,
     }
 }
 

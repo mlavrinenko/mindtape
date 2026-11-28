@@ -12,6 +12,7 @@
 
 use typst_edit::{Call, Edit, EditError, apply, find_calls, find_method_calls};
 
+use crate::config::value_type::{ValueAtom, ValueType};
 use crate::config::{Config, Requirement};
 use crate::framework::{Framework, Input, InputKind};
 use crate::model::field_descriptor::{self as field_descriptor, Descriptor};
@@ -105,7 +106,7 @@ pub fn required_core_slots(config: &Config, status: Option<&str>) -> Vec<Require
     out.extend(
         described
             .iter()
-            .filter(|field| fields::is_extra(field.name) && may_apply(field.required))
+            .filter(|field| fields::is_extra(&field.name) && may_apply(field.required))
             .map(field_slot),
     );
     out
@@ -207,23 +208,42 @@ fn scale_kind_str(kind: ScaleKind) -> &'static str {
     }
 }
 
-/// The slot for a required described field. It is a choice over the field's
-/// allowed values when the field declares any, else a plain string slot, and it
-/// falls back to `default` either way. Its example is the default, else the
-/// first allowed value, else the one the descriptor carries.
+/// The slot kind a field's declared type fills as. A `number` takes `float`,
+/// because a slot's `int` refuses a fractional caller value, and `int` for the
+/// whole-number atom.
+fn slot_kind(ty: &ValueType) -> &'static str {
+    match ty {
+        ValueType::List(_) => "list",
+        ValueType::Atom(ValueAtom::Int) => "int",
+        ValueType::Atom(ValueAtom::Number) => "float",
+        ValueType::Atom(ValueAtom::Bool) => "bool",
+        ValueType::Atom(ValueAtom::Date) => "date",
+        ValueType::Atom(ValueAtom::String | ValueAtom::Path) | ValueType::Record(_) => "string",
+    }
+}
+
+/// Whether a field's values are strings, which a choice slot can render. A
+/// choice quotes its value, so a `number` field's choices would file `"3"` and
+/// the type check would then refuse it.
+fn is_string_field(ty: &ValueType) -> bool {
+    match ty {
+        ValueType::Atom(ValueAtom::String | ValueAtom::Path) => true,
+        ValueType::List(inner) => matches!(inner.as_ref(), ValueType::Atom(ValueAtom::String)),
+        ValueType::Atom(_) | ValueType::Record(_) => false,
+    }
+}
+
+/// The slot for a required described field. A field that holds strings and
+/// declares allowed values gets a choice over them. Any other field gets a slot
+/// of its own kind. Either way it falls back to `default`, and its example is
+/// the one the descriptor carries, rendered by the field's type.
 fn field_slot(field: &Descriptor) -> RequiredSlot {
-    let name = field.name;
-    let list = field.cardinality.is_list();
-    let literal = |value: &str| {
-        if list {
-            format!("({value:?},)")
-        } else {
-            format!("{value:?}")
-        }
-    };
-    let default = field.default.map_or_else(String::new, |value| {
-        format!(", default: {}", literal(value))
-    });
+    let name = field.name.as_ref();
+    let kind = slot_kind(&field.ty);
+    let default = field
+        .default
+        .as_ref()
+        .map_or_else(String::new, |value| format!(", default: {value}"));
     let env = field
         .env
         .map_or_else(String::new, |env| format!(", env: \"{env}\""));
@@ -232,19 +252,27 @@ fn field_slot(field: &Descriptor) -> RequiredSlot {
         .as_ref()
         .map_or_else(String::new, |example| format!(", example: {example}"));
     let call = if field.allowed.is_empty() {
-        let kind = if list { r#"kind: "list", "# } else { "" };
-        format!(r#"slot("{name}", {kind}prompt: "{name}"{default}{env}{example})"#)
-    } else {
-        let kind = if list { "multichoice" } else { "choice" };
+        format!(r#"slot("{name}", kind: "{kind}", prompt: "{name}"{default}{env}{example})"#)
+    } else if is_string_field(&field.ty) {
+        let choice = if field.cardinality.is_list() {
+            "multichoice"
+        } else {
+            "choice"
+        };
         let choices = choice_list(field.allowed);
-        format!(r#"slot("{name}", kind: "{kind}", choices: ({choices}){default}{env}{example})"#)
+        format!(r#"slot("{name}", kind: "{choice}", choices: ({choices}){default}{env}{example})"#)
+    } else {
+        let choices = field.allowed.join(", ");
+        format!(
+            r#"slot("{name}", kind: "{kind}", prompt: "{name} ({choices})"{default}{env}{example})"#
+        )
     };
     RequiredSlot {
         field: name.to_owned(),
         config_path: field.path.clone(),
         call,
         env: field.env,
-        default: field.default.map(literal),
+        default: field.default.clone(),
     }
 }
 
@@ -285,7 +313,7 @@ pub fn inherit_field_choices(source: &str, config: &Config) -> Result<String, Ed
             let name = arg.name.as_deref()?;
             let field = described.iter().find(|field| field.name == name)?;
             let slot = slots.iter().find(|slot| slot.range == arg.value_range)?;
-            choice_edits(slot, field.allowed, field.cardinality.is_list())
+            choice_edits(slot, field)
         })
         .flatten()
         .collect();
@@ -295,13 +323,16 @@ pub fn inherit_field_choices(source: &str, config: &Config) -> Result<String, Ed
     apply(source, edits)
 }
 
-/// The edits that make `slot` a choice over `values` (a multi-choice for a
-/// list field), or `None` when it keeps its own spec.
-fn choice_edits(slot: &Call, values: &[String], list: bool) -> Option<Vec<Edit>> {
-    if values.is_empty() || slot.named("choices").is_some() {
+/// The edits that make `slot` a choice over the field's allowed values (a
+/// multi-choice for a list field), or `None` when it keeps its own spec. A
+/// field whose values are not strings keeps its own kind, because a choice
+/// quotes its value and the type check would then refuse it.
+fn choice_edits(slot: &Call, field: &Descriptor) -> Option<Vec<Edit>> {
+    let values = field.allowed;
+    if values.is_empty() || slot.named("choices").is_some() || !is_string_field(&field.ty) {
         return None;
     }
-    let (plain, kind) = if list {
+    let (plain, kind) = if field.cardinality.is_list() {
         ("list", "multichoice")
     } else {
         ("string", "choice")

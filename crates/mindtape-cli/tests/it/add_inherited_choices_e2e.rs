@@ -38,22 +38,40 @@ fn a_templates_own_slot_refuses_a_value_outside_config_naming_the_choices() {
     assert!(!dir.path().join("tasks/x.typ").exists());
 }
 
-#[test]
-fn describe_lists_the_inherited_choices() {
-    let dir = support::project_with_template_and_config(KIND_CONFIG, OWN_KIND_TEMPLATE);
-    let slots = support::describe_slots(dir.path());
-    let kind = slots
+/// The `--describe` row for the slot named `name`, with its kind and choices
+/// asserted.
+fn described_as(
+    dir: &std::path::Path,
+    name: &str,
+    kind: &str,
+    choices: &[&str],
+) -> serde_json::Value {
+    let slots = support::describe_slots(dir);
+    let row = slots
         .as_array()
         .unwrap()
         .iter()
-        .find(|row| row["name"] == "kind")
-        .unwrap();
-    assert_eq!(kind["kind"], "choice", "{kind}");
+        .find(|row| row["name"] == name)
+        .unwrap()
+        .clone();
+    assert_eq!(row.get("kind"), Some(&serde_json::json!(kind)), "{row}");
     assert_eq!(
-        kind["choices"],
-        serde_json::json!(["feat", "test", "chore"])
+        row.get("choices"),
+        Some(&serde_json::json!(choices)),
+        "{row}"
     );
-    assert_eq!(kind["example"], "test", "{kind}");
+    row
+}
+
+#[test]
+fn describe_lists_the_inherited_choices() {
+    let dir = support::project_with_template_and_config(KIND_CONFIG, OWN_KIND_TEMPLATE);
+    let kind = described_as(dir.path(), "kind", "choice", &["feat", "test", "chore"]);
+    assert_eq!(
+        kind.get("example"),
+        Some(&serde_json::json!("test")),
+        "{kind}"
+    );
 }
 
 #[test]
@@ -79,7 +97,7 @@ fn the_template_check_files_the_slots_own_example() {
 
 /// A list-valued field: `x-machine` takes any of the listed machines.
 const MACHINE_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
-     [tasks.fields.x-machine]\nvalues = [\"alpha\", \"beta\"]\nmultiple = true\n\
+     [tasks.fields.x-machine]\ntype = [\"string\"]\nvalues = [\"alpha\", \"beta\"]\n\
      required = true\nexample = [\"alpha\"]\n";
 
 /// A template that declares its own `x-machine` slot, with no `choices`.
@@ -111,34 +129,23 @@ fn file_machines(template: &str, slot: &str) -> String {
     std::fs::read_to_string(dir.path().join("tasks/x.typ")).unwrap()
 }
 
+/// A spliced slot and an inherited one both file the list the caller passed.
 #[test]
-fn a_spliced_multiple_field_files_a_list() {
-    let written = file_machines(PLAIN_TEMPLATE, "x-machine");
-    assert!(
-        written.contains(r#"x-machine: ("alpha", "beta")"#),
-        "{written}"
-    );
+fn a_list_field_files_a_list_either_way() {
+    for (template, slot) in [
+        (PLAIN_TEMPLATE, "x-machine"),
+        (OWN_MACHINE_TEMPLATE, "machine"),
+    ] {
+        let written = file_machines(template, slot);
+        assert!(
+            written.contains(r#"x-machine: ("alpha", "beta")"#),
+            "{slot}: {written}"
+        );
+    }
 }
 
 #[test]
-fn an_inherited_multiple_field_files_a_list() {
-    let written = file_machines(OWN_MACHINE_TEMPLATE, "machine");
-    assert!(
-        written.contains(r#"x-machine: ("alpha", "beta")"#),
-        "{written}"
-    );
-}
-
-#[test]
-fn a_multiple_field_is_described_as_a_multi_choice() {
+fn a_list_field_is_described_as_a_multi_choice() {
     let dir = support::project_with_template_and_config(MACHINE_CONFIG, PLAIN_TEMPLATE);
-    let slots = support::describe_slots(dir.path());
-    let machine = slots
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|row| row["name"] == "x-machine")
-        .unwrap();
-    assert_eq!(machine["kind"], "multichoice", "{machine}");
-    assert_eq!(machine["choices"], serde_json::json!(["alpha", "beta"]));
+    described_as(dir.path(), "x-machine", "multichoice", &["alpha", "beta"]);
 }

@@ -394,6 +394,7 @@ fn breach(severity: mindtape::Severity, line: usize) -> mindtape::Violation {
         unknown: None,
         detail: None,
         dict_miss: None,
+        hint: None,
     }
 }
 

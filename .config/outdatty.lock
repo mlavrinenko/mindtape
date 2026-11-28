@@ -52,9 +52,9 @@ groups:
       skills/mindtape/evals/evals.json: a6fe5a4f3fea2a582733ae17d0e7feda6cf3184da368d3491487b645f1c30c5c
       skills/mindtape/references/add-slots.md: b67bda064ae21eeb53a39772b542625ba7490fc211a3fa0f2cecdb3559a626e0
       www/content/agents.typ: cffdfb91aa063873ec7b19caa7b70515944a4a9b2a4afdc0372310e079314b3f
-      www/content/config.typ: c442543eaaa652d2ce21e71ef19a13cb4fcb13ca97257218d4d437b2d188d01b
+      www/content/config.typ: a0c6d5a49431e667e6fd5a87345aa195547185defd224186bea2d10720e02a9f
       www/content/quickstart.typ: 42bbadd7446c9cd2d27f16b44dadf1d9bd57d92cefa0b07cc31d1ca9af1789cb
-      www/content/templates.typ: 5b797366f4d0e75038ca8a8db616e3d4f8a2805827451d0f1dad4bf2dad43631
+      www/content/templates.typ: dd2d27231245bde9256c459a881012b2be21a421147aab90f64a5356d3e43b26
       www/utils/cli-notes.typ: 1800945800ab58b472b83c75a82d8e90c5b459f874cc408964ff4a13453a779a
   cli-allow-docs:
     source:
@@ -81,7 +81,7 @@ groups:
       www/content/cli/check.typ: e291901eda30b8c4a1a9dc993506f917cc797c162d07c3ea36ba23160921a3e7
       www/content/commit-rules.typ: 73dd28f90ebe160ea860119c8396a0e0879712e6f6ff339403eaba74f0646850
       www/content/quickstart.typ: b76d49b8880baa90d19717c5ff230ba51838948a622cc5e06e8bec7ded6f4786
-      www/content/templates.typ: a534f25d0ae260bf9852e6683cca2e6450390e44a36b2b02aa0603e103f02dd0
+      www/content/templates.typ: dd2d27231245bde9256c459a881012b2be21a421147aab90f64a5356d3e43b26
   cli-completion-docs:
     source:
       crates/mindtape-cli/src/cli/completion/mod.rs: c4b695a79f0ce24794005bc201397587e83d5ec7d5535d4eb261730e3dbd85ad
@@ -95,7 +95,7 @@ groups:
       docs/src/skill.typ: f8bb51218dbcf18f257cc8cd43a10eeccd621d92443b412df72de54b3687f341
       www/content/agents.typ: cffdfb91aa063873ec7b19caa7b70515944a4a9b2a4afdc0372310e079314b3f
       www/content/cli/config.typ: 7edfac1ccc3ecec2e4c23c093a4994c69159d7fd730bb87fce1cc434bb78988c
-      www/content/config.typ: c442543eaaa652d2ce21e71ef19a13cb4fcb13ca97257218d4d437b2d188d01b
+      www/content/config.typ: a0c6d5a49431e667e6fd5a87345aa195547185defd224186bea2d10720e02a9f
       www/content/priority.typ: 27395d87f11646468629f66f52ba49a10dc4b8f837df5235121948a7757dc149
   cli-dicts-docs:
     source:
@@ -125,7 +125,7 @@ groups:
       crates/mindtape/src/prelude_import.rs: bb30a766fdf0f6c31708d90eb6dbe891ef8b79e5f33b1692e44c97039b0e3441
     dependents:
       www/content/cli/fix.typ: 397aba11822ed9758da6c76f5870cc6d436794df24556f5a682fa2491cd3b0b2
-      www/content/config.typ: afc2e947fe3d226e66c01521055f55c1ca1005247d0d87adb0c73a9bd86db654
+      www/content/config.typ: a0c6d5a49431e667e6fd5a87345aa195547185defd224186bea2d10720e02a9f
       www/content/task-files.typ: 6a5721fc8904a9bb5ecba9fb0e61f64f5059ce36bbde08124acc130f01cce1ff
       www/utils/cli-notes.typ: bfe44c78cf9490fb11d9340a9854c0926fcc213404a12500a73f5486614b0243
   cli-flip-docs:
@@ -150,7 +150,7 @@ groups:
       docs/src/skill.typ: f8bb51218dbcf18f257cc8cd43a10eeccd621d92443b412df72de54b3687f341
       www/content/agents.typ: cffdfb91aa063873ec7b19caa7b70515944a4a9b2a4afdc0372310e079314b3f
       www/content/cli/ls.typ: e725ea39fb2328dfaece0ef58b5d68dabef5d6b219f6c2f247b6770daa4164a8
-      www/content/config.typ: 043ef9453e28c7c0585696e82353e634dfcec8df8e3accc64d92c8b7c19e5fde
+      www/content/config.typ: a0c6d5a49431e667e6fd5a87345aa195547185defd224186bea2d10720e02a9f
   cli-go-docs:
     source:
       crates/mindtape-cli/src/cmd/go.rs: 96e24dc0cd0fc52b82708381425cb4d66007751d21f6516d8d11012a2c9fd7ce
@@ -180,14 +180,14 @@ groups:
     source:
       crates/mindtape-cli/src/cmd/init/mod.rs: 3c171cf4618fb04603ac7806a722b9de58c624040cd39fe90f32e0b3ea5a7454
     dependents:
-      www/content/config.typ: af9095edf5e1f36b2155998fb3e0a853988810e0c3b44f18f3a3448c2f3c0653
+      www/content/config.typ: a0c6d5a49431e667e6fd5a87345aa195547185defd224186bea2d10720e02a9f
       www/content/import-export.typ: b10e38ea0f24336e8f930e2c2a86f9eb9603e86a919dd22535ce092d163ceeb2
       www/content/quickstart.typ: b76d49b8880baa90d19717c5ff230ba51838948a622cc5e06e8bec7ded6f4786
   cli-install-docs:
     source:
       crates/mindtape-cli/src/cmd/install/mod.rs: 174c6a7c8e70b274ca2463f1157b92daa598b84ea7a1bee33f29fdd056eae401
     dependents:
-      www/content/config.typ: af9095edf5e1f36b2155998fb3e0a853988810e0c3b44f18f3a3448c2f3c0653
+      www/content/config.typ: a0c6d5a49431e667e6fd5a87345aa195547185defd224186bea2d10720e02a9f
       www/content/quickstart.typ: b76d49b8880baa90d19717c5ff230ba51838948a622cc5e06e8bec7ded6f4786
       www/utils/cli-notes.typ: 48bb8cd575c63ee49666392cc35b555b5954ec6084823f289dc5f51906334a4b
   cli-link-docs:
@@ -293,19 +293,19 @@ groups:
     dependents:
       www/content/cli/templates.typ: 97c07b0bf7ec347e3e0b4cdef610d7feefefa5d1628a9b67d7f8cbdf0978a123
       www/content/packs.typ: 396070f828a9f3737920604b617bbf27de3916fa83416d8969f0b12f17c860a5
-      www/content/templates.typ: 5f8936b38280ee6cc5602f8e16028433edaea8acdcfc0ede121d8f51cf39de1c
+      www/content/templates.typ: dd2d27231245bde9256c459a881012b2be21a421147aab90f64a5356d3e43b26
       www/utils/cli-notes.typ: dc048d27b1c920b57df56c764372ef004914af2f85de0576d07e519a6b3a8b45
   config-floor-docs:
     source:
       crates/mindtape/src/config/defaults.toml: 5b3dfcb39491e74468fd0a2295faa9055962bcff2829b518872f4c7ed1bd0fcb
     dependents:
       www/content/cli/ls.typ: 87ebc0c29c9e5d961ce069e7c78b887397e6106dec3d6f9c8c6f9529e1f7c936
-      www/content/config.typ: af9095edf5e1f36b2155998fb3e0a853988810e0c3b44f18f3a3448c2f3c0653
+      www/content/config.typ: a0c6d5a49431e667e6fd5a87345aa195547185defd224186bea2d10720e02a9f
       www/content/filters.typ: a61b65daa6287bd263dba3be7bdab9784ea8f643b6bdd3b267dba3523c4033db
       www/content/import-export.typ: b10e38ea0f24336e8f930e2c2a86f9eb9603e86a919dd22535ce092d163ceeb2
       www/content/quickstart.typ: b76d49b8880baa90d19717c5ff230ba51838948a622cc5e06e8bec7ded6f4786
       www/content/statuses.typ: 4d7130a064c883caacf439d5e8c2ba117391836ab8dec864468bbb5559d8e689
-      www/content/templates.typ: a534f25d0ae260bf9852e6683cca2e6450390e44a36b2b02aa0603e103f02dd0
+      www/content/templates.typ: dd2d27231245bde9256c459a881012b2be21a421147aab90f64a5356d3e43b26
   coverage-test-re:
     source:
       .just/scripts/cover.sh: d2594a71218ba6fe1ba8597846ae756196054625796eb90c4d4bf4c2dd93575d
@@ -503,7 +503,7 @@ groups:
       www/content/links.typ: 0d27e778be846c07b2f32eb50ce8b14e77126b2a7cb16b7ad56efce11f270415
       www/content/priority.typ: 27395d87f11646468629f66f52ba49a10dc4b8f837df5235121948a7757dc149
       www/content/recurring.typ: a3acefcde5abae54e98ea8408145b45260195fd5fc100e4824028eb16b9cb7d8
-      www/content/templates.typ: dd9b4e939eb5f4ba748194922d2cf44f3a05f4dfb1f586e6aaf8ffcf474b0c4c
+      www/content/templates.typ: dd2d27231245bde9256c459a881012b2be21a421147aab90f64a5356d3e43b26
       www/content/tie-work-to-goals.typ: 231255c2c6b5383b4ba496c5a2070c3eb19757524eb83782bbccde0badfe96a1
   priority-frameworks:
     source:
@@ -672,7 +672,7 @@ groups:
       examples/task-files/tasks/add-a-session-store.typ: 26a6fcf08909ed4d3fb5d879fbfe2e124f6719ce9a31db1f772b1503697b340d
       examples/task-files/tasks/fix-the-login-redirect.typ: 3c48c3d926cae5fcca6d50a43794e297c3dd8c525d6bdfc3d15c35027ac717b2
       examples/task-files/tasks/log-failed-logins.typ: 30d1a0f50122d56da2a3039c3f3987f34f044d06e09dc840a36fdbd537adcb73
-      www/content/config.typ: a200c89a7638fa8d1943cefbe15237251222cb3d22fc31c71a8e21e11e27bb87
+      www/content/config.typ: a0c6d5a49431e667e6fd5a87345aa195547185defd224186bea2d10720e02a9f
       www/content/task-files.typ: d38cb17dfe06e63bc59a42aed2913ba7db2ec2d127cf25084c86a9ff6ac79a6a
   vale-docs:
     source:

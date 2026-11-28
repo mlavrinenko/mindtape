@@ -25,6 +25,7 @@ enum Shape {
     AsIn(&'static str, String),
     Naming(&'static str, String),
     Project(String),
+    Library(String),
     NotInDict(mindtape::DictMiss),
 }
 
@@ -81,6 +82,13 @@ impl Hint {
         Self(Shape::OneOf(names))
     }
 
+    /// A next step a library check knows, worded there because it specifies
+    /// the key the project wrote: `hint: declare `type = "number"` in
+    /// [tasks.fields.x-points]`.
+    pub(crate) fn library(text: &str) -> Self {
+        Self(Shape::Library(text.to_owned()))
+    }
+
     /// The word a dictionary lacks and the entries nearest it:
     /// `hint: 'Rote' is not in dict verbs; did you mean note, rate or rite?`.
     /// The word is the task's, so it's quoted. Names are bare.
@@ -112,6 +120,7 @@ impl Hint {
             | Shape::AsIn(..)
             | Shape::Naming(..)
             | Shape::Project(_)
+            | Shape::Library(_)
             | Shape::NotInDict(_)) => shape,
         })
     }
@@ -125,7 +134,9 @@ impl fmt::Display for Hint {
             Shape::EndingIn(text, command) => write!(formatter, "{text} {command}"),
             Shape::Run(command, purpose) => write!(formatter, "run {command} {purpose}"),
             Shape::DidYouMean(name) => write!(formatter, "did you mean {name}?"),
-            Shape::Typst(text) | Shape::Project(text) => formatter.write_str(text),
+            Shape::Typst(text) | Shape::Project(text) | Shape::Library(text) => {
+                formatter.write_str(text)
+            }
             Shape::OneOf(names) => write!(formatter, "use one of: {}", names.join(", ")),
             Shape::Example(example) => write!(formatter, "for example: {example}"),
             Shape::AsIn(text, example) => write!(formatter, "{text}, as in {example}"),
