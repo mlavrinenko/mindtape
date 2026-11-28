@@ -74,15 +74,15 @@ fn field_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
 /// A `type` the field cannot hold: `path` has no field reader, and `kind` is
 /// one string.
 fn type_problem(name: &str, field: &FieldConfig) -> Option<Problem> {
-    if field.ty == ValueType::Atom(ValueAtom::Path) {
+    if matches!(field.ty.ty(), ValueType::Atom(ValueAtom::Path)) {
         return Some(Problem::new(format!(
             "tasks.fields.{name}.type: a field has no path reader; use `string`"
         )));
     }
-    if name == "kind" && field.ty != ValueType::Atom(ValueAtom::String) {
+    if name == "kind" && !matches!(field.ty.ty(), ValueType::Atom(ValueAtom::String)) {
         return Some(Problem::new(format!(
             "tasks.fields.{name}.type: `kind` holds one string, not {}",
-            field.ty.describe()
+            field.ty.ty().describe()
         )));
     }
     None
@@ -91,7 +91,7 @@ fn type_problem(name: &str, field: &FieldConfig) -> Option<Problem> {
 /// An `example` whose shape disagrees with the declared type: one value for a
 /// list, or a list for a scalar.
 fn example_problem(name: &str, field: &FieldConfig) -> Option<Problem> {
-    let list = matches!(field.ty, ValueType::List(_));
+    let list = matches!(field.ty.ty(), ValueType::List(_));
     let want = match field.example {
         Some(FieldExample::Many(_)) if !list => "one value",
         Some(FieldExample::One(_)) if list => "a list",

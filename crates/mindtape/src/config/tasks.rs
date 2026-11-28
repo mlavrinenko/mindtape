@@ -25,7 +25,7 @@ use crate::config::required::Requirement;
 use crate::config::roots::{DeriveConfig, RootSpec};
 use crate::config::serialize_labels;
 use crate::config::status::Legend;
-use crate::config::value_type::{ValueAtom, ValueType};
+use crate::config::value_type::DeclaredType;
 use crate::model::numeric::NumericField;
 use crate::problem::Problem;
 use crate::suggest::Unknown;
@@ -187,7 +187,7 @@ pub struct FieldConfig {
     /// `returns` spells. `"string"` unless the project declares otherwise, and
     /// `["string"]` for a list.
     #[serde(rename = "type")]
-    pub ty: ValueType,
+    pub ty: DeclaredType,
     /// Allowed values. Empty accepts any value. An entry `@<dict>` stands for
     /// every entry of `[dicts.<dict>]`, so the list may mix literal values and
     /// dictionaries.
@@ -224,7 +224,7 @@ pub struct FieldConfig {
 impl Default for FieldConfig {
     fn default() -> Self {
         Self {
-            ty: ValueType::Atom(ValueAtom::String),
+            ty: DeclaredType::default(),
             values: Vec::new(),
             noun: "value".to_owned(),
             default: None,

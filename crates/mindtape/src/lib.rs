@@ -79,8 +79,8 @@ pub use config::pack_registry::{PackOrigin, RuleOrigin, RuleOriginEntry};
 pub use config::schema::{SCHEMA_URL, config_schema_json};
 pub use config::{
     Actor, ActorKind, AddConfig, AssigneeConfig, AstGrepFields, AstGrepQuery, BUILTIN_PREFIX,
-    Collector, CollectorQuery, CollectorSpec, ColumnConfig, Config, ConfigError, DeriveConfig,
-    DeriveTags, Dict, DictCase, DictSource, DictSpec, Dicts, EstimateConfig, Facet,
+    Collector, CollectorQuery, CollectorSpec, ColumnConfig, Config, ConfigError, DeclaredType,
+    DeriveConfig, DeriveTags, Dict, DictCase, DictSource, DictSpec, Dicts, EstimateConfig, Facet,
     FallbackSeverity, FormatConfig, GoConfig, HyperlinkChoice, ImportView, InteractiveMode,
     LS_COLUMNS, LocalPackage, LsRule, PriorityConfig, ReadyConfig, RegexQuery, RetireConfig,
     RmConfig, RmStrategy, Role, RootConfig, RootSpec, SectionSpec, TemplatesConfig, TypstConfig,

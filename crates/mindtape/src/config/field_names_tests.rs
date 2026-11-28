@@ -22,7 +22,7 @@ fn texts(tasks: &TasksConfig) -> Vec<String> {
 /// A field whose only setting is its type.
 fn typed(ty: ValueType) -> FieldConfig {
     FieldConfig {
-        ty,
+        ty: ty.into(),
         ..FieldConfig::default()
     }
 }
@@ -104,7 +104,7 @@ fn a_string_type_passes_on_kind() {
 #[test]
 fn a_scalar_example_on_a_list_field_is_refused() {
     let field = FieldConfig {
-        ty: strings(),
+        ty: strings().into(),
         example: Some(FieldExample::One("alpha".to_owned())),
         ..FieldConfig::default()
     };
@@ -117,7 +117,7 @@ fn a_scalar_example_on_a_list_field_is_refused() {
 #[test]
 fn a_list_example_on_a_list_field_passes() {
     let field = FieldConfig {
-        ty: strings(),
+        ty: strings().into(),
         example: Some(FieldExample::Many(vec!["alpha".to_owned()])),
         ..FieldConfig::default()
     };

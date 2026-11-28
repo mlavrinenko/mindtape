@@ -48,6 +48,9 @@ pub struct Descriptor<'a> {
     pub path: String,
     /// What the field holds, in the type expression its config spells.
     pub ty: Cow<'a, ValueType>,
+    /// Whether the config wrote the field's `type` key. `assignee` and `tags`
+    /// have no such key, so they read as declared.
+    pub ty_declared: bool,
     /// Allowed values. Empty accepts any value.
     pub allowed: &'a [String],
     /// The field's `required` rule, compiled.
@@ -151,6 +154,7 @@ pub fn descriptors(config: &Config) -> Vec<Descriptor<'_>> {
         name: Cow::Borrowed("assignee"),
         path: "[tasks.assignee]".to_owned(),
         ty: Cow::Owned(ValueType::Atom(ValueAtom::String)),
+        ty_declared: true,
         allowed: &assignee.allowed,
         must: RequirementRule::compile(&assignee.required),
         required: &assignee.required,
@@ -168,6 +172,7 @@ pub fn descriptors(config: &Config) -> Vec<Descriptor<'_>> {
         ty: Cow::Owned(ValueType::List(Box::new(ValueType::Atom(
             ValueAtom::String,
         )))),
+        ty_declared: true,
         allowed: &tasks.tags.allowed,
         must: RequirementRule::Fixed(false),
         required: &Requirement::No,
@@ -197,16 +202,17 @@ fn field_descriptor<'a>(
     Descriptor {
         name: Cow::Borrowed(name),
         path: format!("[tasks.fields.{name}]"),
-        ty: Cow::Borrowed(&field.ty),
+        ty: Cow::Borrowed(field.ty.ty()),
+        ty_declared: field.ty.is_declared(),
         allowed: &field.values,
         must: RequirementRule::compile(&field.required),
         required: &field.required,
         default: field
             .default
             .as_deref()
-            .map(|text| literal(&field.ty, text)),
+            .map(|text| literal(field.ty.ty(), text)),
         when: when(field.values_when.as_deref()),
-        cardinality: if matches!(field.ty, ValueType::List(_)) {
+        cardinality: if matches!(field.ty.ty(), ValueType::List(_)) {
             Cardinality::Multiple
         } else {
             Cardinality::One
@@ -217,7 +223,7 @@ fn field_descriptor<'a>(
         example: field
             .example
             .as_ref()
-            .map(|example| example_source(&field.ty, example)),
+            .map(|example| example_source(field.ty.ty(), example)),
     }
 }
 
@@ -257,19 +263,29 @@ impl Descriptor<'_> {
         }
     }
 
-    /// The refusal of a value the field's type does not accept, with the key
-    /// that fixes it. Only a `[tasks.fields]` descriptor has a `type` key, so
+    /// The refusal of a value the field's type does not accept, with where the
+    /// type comes from. Only a `[tasks.fields]` descriptor has a `type` key, so
     /// `assignee` and `tags` name the type alone.
     fn type_refusal(&self, value: &HVal) -> Problem {
         let problem = Problem::new(format!("takes {}, got {}", self.wanted(), value.to_typst()));
         if self.path.starts_with("[tasks.fields.") {
-            problem.hint(format!(
-                "declare `type = {}` in {}",
-                spelled(&self.ty),
-                self.path
-            ))
+            problem.hint(self.type_hint())
         } else {
             problem
+        }
+    }
+
+    /// Where the type comes from: the key the project wrote, or the default it
+    /// left in place.
+    fn type_hint(&self) -> String {
+        if self.ty_declared {
+            format!("{} declares `type = {}`", self.path, spelled(&self.ty))
+        } else {
+            format!(
+                "{} declares no `type`, so it defaults to {}",
+                self.path,
+                spelled(&self.ty)
+            )
         }
     }
 

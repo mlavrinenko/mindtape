@@ -313,6 +313,80 @@ impl fmt::Display for ValueType {
     }
 }
 
+/// A field's `type`: the resolved [`ValueType`] and whether the config wrote
+/// the key. A refusal states the type a project declared, or says the default
+/// applies. The two cases read differently.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeclaredType {
+    /// The type the field holds, resolved.
+    ty: ValueType,
+    /// Whether the config wrote the `type` key.
+    declared: bool,
+}
+
+impl DeclaredType {
+    /// The type the field holds.
+    #[must_use]
+    pub const fn ty(&self) -> &ValueType {
+        &self.ty
+    }
+
+    /// Whether the config wrote the `type` key.
+    #[must_use]
+    pub const fn is_declared(&self) -> bool {
+        self.declared
+    }
+}
+
+impl Default for DeclaredType {
+    fn default() -> Self {
+        Self {
+            ty: ValueType::Atom(ValueAtom::String),
+            declared: false,
+        }
+    }
+}
+
+/// A type a caller names is a declared one, so a programmatically built config
+/// reads what a parsed one reads.
+impl From<ValueType> for DeclaredType {
+    fn from(ty: ValueType) -> Self {
+        Self { ty, declared: true }
+    }
+}
+
+impl<'de> Deserialize<'de> for DeclaredType {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        Ok(Self {
+            ty: ValueType::deserialize(deserializer)?,
+            declared: true,
+        })
+    }
+}
+
+impl Serialize for DeclaredType {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.ty.serialize(serializer)
+    }
+}
+
+impl schemars::JsonSchema for DeclaredType {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        ValueType::schema_name()
+    }
+
+    fn schema_id() -> std::borrow::Cow<'static, str> {
+        ValueType::schema_id()
+    }
+
+    fn json_schema(generator: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        ValueType::json_schema(generator)
+    }
+}
+
 #[cfg(test)]
 #[path = "value_type_tests.rs"]
 mod tests;

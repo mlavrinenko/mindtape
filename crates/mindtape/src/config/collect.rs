@@ -14,7 +14,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use crate::body::headers::HeaderPathSegment;
 use crate::config::Config;
 use crate::config::pack_registry::RuleOriginEntry;
-pub use crate::config::value_type::{ValueAtom, ValueType};
+pub use crate::config::value_type::{DeclaredType, ValueAtom, ValueType};
 use crate::error_text::last_line;
 use crate::problem::Problem;
 

@@ -33,6 +33,23 @@ fn machine(config: &Config) -> super::Descriptor<'_> {
         .unwrap()
 }
 
+/// A field whose only setting is its type.
+fn typed(ty: ValueType) -> FieldConfig {
+    FieldConfig {
+        ty: ty.into(),
+        ..FieldConfig::default()
+    }
+}
+
+/// A field whose only setting is a `default` of `text`, read as `ty`.
+fn with_default(ty: ValueType, text: &str) -> FieldConfig {
+    FieldConfig {
+        ty: ty.into(),
+        default: Some(text.to_owned()),
+        ..FieldConfig::default()
+    }
+}
+
 /// The breaches `value` draws at `x-machine` on a task holding it.
 fn breaches(field: &super::Descriptor<'_>, value: &HVal) -> Vec<crate::problem::Problem> {
     let mut task = Task::default();
@@ -50,11 +67,7 @@ fn a_default_renders_by_the_declared_type() {
         (list(ValueAtom::String), "alpha", "\"alpha\""),
     ];
     for (ty, text, want) in cases {
-        let field = FieldConfig {
-            ty,
-            default: Some(text.to_owned()),
-            ..FieldConfig::default()
-        };
+        let field = with_default(ty, text);
         assert_eq!(machine(&config(field)).default.as_deref(), Some(want));
     }
 }
@@ -62,13 +75,13 @@ fn a_default_renders_by_the_declared_type() {
 #[test]
 fn an_example_renders_by_the_declared_type() {
     let one = FieldConfig {
-        ty: atom(ValueAtom::Number),
+        ty: atom(ValueAtom::Number).into(),
         example: Some(FieldExample::One("3".to_owned())),
         ..FieldConfig::default()
     };
     assert_eq!(machine(&config(one)).example.as_deref(), Some("3"));
     let many = FieldConfig {
-        ty: list(ValueAtom::Number),
+        ty: list(ValueAtom::Number).into(),
         example: Some(FieldExample::Many(vec!["1".to_owned(), "2".to_owned()])),
         ..FieldConfig::default()
     };
@@ -82,36 +95,31 @@ fn text_the_type_cannot_read_stays_quoted() {
         (ValueType::Record(BTreeMap::new()), "x", "\"x\""),
     ];
     for (ty, text, want) in cases {
-        let field = FieldConfig {
-            ty,
-            default: Some(text.to_owned()),
-            ..FieldConfig::default()
-        };
-        let shown = machine(&config(field)).default.clone();
+        let shown = machine(&config(with_default(ty, text))).default.clone();
         assert_eq!(shown.as_deref(), Some(want), "{text}");
     }
 }
 
 /// Every wrong-typed atom, as `(type, value, message, hint)`.
 #[test]
-fn a_wrong_typed_atom_names_the_type_and_the_key() {
+fn a_wrong_typed_atom_names_the_type_and_its_source() {
     let cases: [(ValueType, HVal, &str, &str); 2] = [
         (
             atom(ValueAtom::Number),
             HVal::Str("three".into()),
             "takes a number, got \"three\"",
-            "declare `type = \"number\"` in [tasks.fields.x-machine]",
+            "[tasks.fields.x-machine] declares `type = \"number\"`",
         ),
         (
             atom(ValueAtom::Int),
             HVal::Str("x".into()),
             "takes an int, got \"x\"",
-            "declare `type = \"int\"` in [tasks.fields.x-machine]",
+            "[tasks.fields.x-machine] declares `type = \"int\"`",
         ),
     ];
     for (ty, value, message, hint) in cases {
         let field = FieldConfig {
-            ty,
+            ty: ty.into(),
             ..FieldConfig::default()
         };
         let drawn = breaches(&machine(&config(field)), &value);
@@ -125,12 +133,23 @@ fn a_wrong_typed_atom_names_the_type_and_the_key() {
     }
 }
 
+/// A field with no `type` key says so, so a project that wrote a number learns
+/// why the field takes a string.
+#[test]
+fn a_field_with_no_type_key_says_the_default_applies() {
+    let drawn = breaches(&machine(&config(FieldConfig::default())), &HVal::Int(3));
+    assert_eq!(drawn.len(), 1);
+    let problem = drawn.first().unwrap();
+    assert_eq!(problem.text, "takes a string, got 3");
+    assert_eq!(
+        problem.hint.as_deref(),
+        Some("[tasks.fields.x-machine] declares no `type`, so it defaults to \"string\"")
+    );
+}
+
 #[test]
 fn a_list_field_names_a_list_of_its_element() {
-    let field = FieldConfig {
-        ty: list(ValueAtom::Number),
-        ..FieldConfig::default()
-    };
+    let field = typed(list(ValueAtom::Number));
     let drawn = breaches(&machine(&config(field)), &HVal::Str("3".into()));
     assert_eq!(
         drawn.first().unwrap().text,
@@ -138,18 +157,15 @@ fn a_list_field_names_a_list_of_its_element() {
     );
     assert_eq!(
         drawn.first().unwrap().hint.as_deref(),
-        Some("declare `type = [\"number\"]` in [tasks.fields.x-machine]")
+        Some("[tasks.fields.x-machine] declares `type = [\"number\"]`")
     );
 }
 
 #[test]
 fn a_record_field_names_a_record() {
-    let field = FieldConfig {
-        ty: ValueType::Record(BTreeMap::new()),
-        ..FieldConfig::default()
-    };
+    let field = typed(ValueType::Record(BTreeMap::new()));
     let want = crate::problem::Problem::new("takes a record, got \"x\"")
-        .hint("declare `type = {  }` in [tasks.fields.x-machine]");
+        .hint("[tasks.fields.x-machine] declares `type = {  }`");
     assert_eq!(
         breaches(&machine(&config(field)), &HVal::Str("x".into())),
         [want]
@@ -252,7 +268,7 @@ fn a_core_field_keeps_its_own_noun_and_hint() {
 #[test]
 fn a_null_value_draws_no_breach() {
     let field = FieldConfig {
-        ty: atom(ValueAtom::Number),
+        ty: atom(ValueAtom::Number).into(),
         ..FieldConfig::default()
     };
     assert!(breaches(&machine(&config(field)), &HVal::Null).is_empty());

@@ -30,7 +30,7 @@ fn machine_config(values: &[&str]) -> Config {
 fn list_config(values: &[&str]) -> Config {
     let mut cfg = machine_config(values);
     cfg.tasks.fields.get_mut("x-machine").unwrap().ty =
-        ValueType::List(Box::new(ValueType::Atom(ValueAtom::String)));
+        ValueType::List(Box::new(ValueType::Atom(ValueAtom::String))).into();
     cfg
 }
 

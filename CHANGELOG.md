@@ -232,6 +232,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A wrong-typed value's hint says where the type comes from.** It read
+  "declare `type = "number"` in [tasks.fields.x-points]", an instruction to
+  declare what the project already declared. It reads
+  "[tasks.fields.x-points] declares `type = "number"`", and a field with no
+  `type` key reads "[tasks.fields.x-points] declares no `type`, so it defaults
+  to "string"", which says why a project that wrote `x-points: 3` gets "takes a
+  string". `FieldConfig.ty` carries a `DeclaredType`, so the config remembers
+  whether the key was written; `mt config show --resolved` and the schema print
+  the resolved type as before.
+
 - **The filter reads a field name without allocating it.** `restore_name` built a
   `String` for every name it read, and one comparison read its left side four
   times: `priority >= 3` allocated `priority` four times per task, and the
