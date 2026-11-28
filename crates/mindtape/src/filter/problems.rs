@@ -84,6 +84,26 @@ pub(crate) fn undeclared_extras(source: &str, config: &Config) -> Vec<Problem> {
         .collect()
 }
 
+/// The first `x-<ns>` path a filter reads that `[tasks.fields]` declares a type
+/// for but does not carry, as a load-time problem. Empty for an expression that
+/// does not parse, since another check reports the syntax error.
+///
+/// `has(x-goals.nope)` and `len(x-goals.nope)` read a field without comparing
+/// it, so the dry run alone would not reach every saved filter. This scan
+/// covers the same stored filters [`undeclared_extras`] warns about.
+#[must_use]
+pub(crate) fn unknown_extra_path(source: &str, config: &Config) -> Option<Problem> {
+    let name = first_refused(source, |name| {
+        !fields::is_extra(name) || fields::carries_path(config, name)
+    })?;
+    let root = fields::root_of(&name);
+    let ty = fields::extra_type(config, &name)?;
+    Some(
+        Problem::new(format!("`{name}` is not a field of `{root}`"))
+            .hint(format!("`{root}` is declared `type = {}`", ty.describe())),
+    )
+}
+
 /// [`expr_problem`] for an expression evaluated over the loaded set (a
 /// `[[tasks.rules]]` entry, an `[[on.flip]]` hook), so `count(...)` passes the
 /// dry run: the probe is its own one-task set. The run is dry, so loading

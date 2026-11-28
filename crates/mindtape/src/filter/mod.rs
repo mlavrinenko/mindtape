@@ -106,7 +106,7 @@ pub(crate) mod parse_error;
 mod problems;
 pub(crate) use problems::{
     expr_problem, expr_problem_add, expr_problem_in_set, problem_of, undeclared_extras,
-    unknown_derived,
+    unknown_derived, unknown_extra_path,
 };
 pub mod paths;
 pub use paths::path_dependent_fields;

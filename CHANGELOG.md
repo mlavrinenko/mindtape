@@ -241,7 +241,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a number, and a value the type does not accept has no comparable value rather
   than a misleading one. `--sort` orders a list by its joined text, so a list
   field sorts consistently instead of tying every pair. A dotted name walks
-  `HVal::Dict` in a filter, a sort and `has()`/`miss()`, declared or not.
+  `HVal::Dict` in a filter, a sort and `has()`/`miss()`, declared or not, and a
+  filter that names a path the declared type does not carry fails load beside
+  the `derived` check. `[[ls.rules]] filter` joins the stored filters the
+  warning channel reads, so an undeclared `x-` name there warns too.
+
 - **A wrong-typed value's hint says where the type comes from.** It read
   "declare `type = "number"` in [tasks.fields.x-points]", an instruction to
   declare what the project already declared. It reads

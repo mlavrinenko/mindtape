@@ -331,3 +331,41 @@ fn the_builtin_template_name_lives_in_one_constant() {
         BUILTIN_TEMPLATE
     );
 }
+
+#[test]
+fn a_dotted_path_warns_on_its_root_alone() {
+    // A path on a declared slot is quiet, and `[[ls.rules]] filter` is read.
+    let declared = format!("{MACHINE}[views.mine]\nfilter = 'x-machine.leaf == \"alpha\"'\n");
+    assert!(parse_config(&declared).unwrap().warnings().is_empty());
+    let undeclared = format!("{MACHINE}[[ls.rules]]\nfilter = 'x-machnie == \"alpha\"'\n");
+    let warnings = parse_config(&undeclared).unwrap().warnings();
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(
+        warnings[0].starts_with("ls.rules[0].filter: `x-machnie`"),
+        "{warnings:?}"
+    );
+}
+
+#[test]
+fn a_filter_naming_a_path_the_declared_type_lacks_fails_the_load() {
+    let toml = format!("{MACHINE}[views.mine]\nfilter = 'x-machine.leaf == \"alpha\"'\n");
+    let problem = parse_config(&toml).unwrap().validate().unwrap_err();
+    assert!(problem.text.contains("x-machine.leaf"), "{problem}");
+    assert!(
+        problem.text.contains("is not a field of `x-machine`"),
+        "{problem}"
+    );
+}
+
+#[test]
+fn a_filter_naming_a_declared_record_path_loads() {
+    let toml = "[tasks.fields.x-goals]\ntype = { product = { effect = \"string\" } }\n\
+                [views.mine]\nfilter = 'x-goals.product.effect == \"helps\"'\n";
+    assert!(parse_config(toml).unwrap().validate().is_ok());
+}
+
+#[test]
+fn a_filter_naming_an_undeclared_extra_path_loads() {
+    let toml = "[views.mine]\nfilter = 'x-goals.product.effect == \"helps\"'\n";
+    assert!(parse_config(toml).unwrap().validate().is_ok());
+}

@@ -22,8 +22,10 @@ pub(crate) fn warnings(config: &Config) -> Vec<Problem> {
         .collect()
 }
 
-/// Every stored filter in `config` with its dotted TOML path.
-fn filters(config: &Config) -> Vec<(String, String)> {
+/// Every stored filter in `config` with its dotted TOML path. The warning
+/// channel and [`crate::config::Config::validate`]'s hard path check both read
+/// this one set, so the two cannot drift.
+pub(crate) fn filters(config: &Config) -> Vec<(String, String)> {
     let mut out = crate::config::required::field_filters(config);
     for (index, spec) in config.tasks.rules.iter().enumerate() {
         let path = format!("tasks.rules[{index}]");
@@ -43,6 +45,18 @@ fn filters(config: &Config) -> Vec<(String, String)> {
             .views
             .iter()
             .map(|(name, view)| (format!("views.{name}.filter"), view.filter.clone())),
+    );
+    out.extend(
+        config
+            .ls
+            .rules
+            .iter()
+            .enumerate()
+            .filter_map(|(index, rule)| {
+                rule.filter
+                    .as_ref()
+                    .map(|filter| (format!("ls.rules[{index}].filter"), filter.clone()))
+            }),
     );
     out.extend(config.on.flip.iter().enumerate().map(|(index, hook)| {
         (

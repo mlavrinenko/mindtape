@@ -39,6 +39,7 @@ impl Config {
         ));
         problems.extend(crate::config::collect::validate_collectors(self));
         problems.extend(unknown_derived_refs(self));
+        problems.extend(unknown_extra_paths(self));
         problems.extend(crate::config::required::validate_requirements(self));
         problems.extend(crate::config::required::validate_values_when(self));
         problems.extend(plain(crate::config::links_validate::validate_link_kinds(
@@ -93,6 +94,19 @@ fn hook_names<H: crate::config::hooks::HookFields>(hooks: &[H], section: &str) -
         section,
     ))
     .collect()
+}
+
+/// The first `x-<ns>` path each saved filter reads that the type
+/// `[tasks.fields]` declares for its root does not carry, one problem per
+/// expression. The dry runs cover `[[tasks.rules]]`, `required` and
+/// `[[on.flip]]`. These are the filters only parsed elsewhere.
+fn unknown_extra_paths(config: &Config) -> Vec<Problem> {
+    crate::config::warnings::filters(config)
+        .into_iter()
+        .filter_map(|(at, source)| {
+            crate::filter::unknown_extra_path(&source, config).map(|problem| problem.under(&at))
+        })
+        .collect()
 }
 
 /// The first undeclared `derived.<name>` each saved task filter reads, one
