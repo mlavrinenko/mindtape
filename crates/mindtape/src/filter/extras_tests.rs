@@ -1,14 +1,15 @@
-//! Reading an `x-<ns>` extension slot's value: a scalar compares like a core
-//! field, a list answers membership through `has(field, value)`, a dict stays
-//! presence-only. Readability does not depend on `[tasks.fields.x-<ns>]`.
-//! Every test here runs under the default config.
+//! Reading an `x-<ns>` extension slot's value. A scalar compares like a core
+//! field, a list answers membership through `has(field, value)`, and a dict
+//! stays presence-only. A dotted name reads a leaf of a record. Readability
+//! does not depend on `[tasks.fields.x-<ns>]`, and a declaration only changes
+//! how a held value reads.
 
 use std::collections::BTreeMap;
 
 use typst_harvest::HVal;
 
-use super::{hit, sample};
-use crate::config::Config;
+use super::{hit, hit_with, sample};
+use crate::config::{Config, parse_config};
 use crate::filter::Filter;
 use crate::graph::ready::Readiness;
 use crate::model::Task;
@@ -135,4 +136,83 @@ fn has_reads_the_core_list_and_dict_fields() {
     assert!(!hit(r#"has(tags, "backend")"#, &task));
     assert!(hit(r#"has(estimate, "days")"#, &task));
     assert!(!hit(r#"has(estimate, "hours")"#, &task));
+}
+
+/// A config declaring `[tasks.fields]` entries. A test reads a typed slot
+/// through it.
+fn typed(toml: &str) -> Config {
+    parse_config(toml).unwrap()
+}
+
+/// A two-level record, the shape `x-goals` takes on a real backlog.
+fn goals() -> HVal {
+    HVal::Dict(BTreeMap::from([(
+        "product".to_owned(),
+        HVal::Dict(BTreeMap::from([
+            ("effect".to_owned(), text("helps")),
+            ("reason".to_owned(), text("why")),
+        ])),
+    )]))
+}
+
+#[test]
+fn a_declared_number_reads_as_a_number() {
+    let config = typed("[tasks.fields.x-points]\ntype = \"number\"\n");
+    let task = with_extra("x-points", HVal::Int(10));
+    assert!(hit_with("x-points > 9", &task, &config));
+    // Text on a number field is a type breach the write check reports, so it
+    // has no comparable value rather than comparing as text.
+    let written = with_extra("x-points", text("10"));
+    assert!(!hit_with("x-points > 9", &written, &config));
+    assert!(hit_with("x-points != 9", &written, &config));
+}
+
+#[test]
+fn a_declared_bool_reads_as_text() {
+    let config = typed("[tasks.fields.x-shared]\ntype = \"bool\"\n");
+    let task = with_extra("x-shared", HVal::Bool(false));
+    assert!(hit_with("x-shared == false", &task, &config));
+    assert!(hit_with("x-shared < true", &task, &config));
+}
+
+#[test]
+fn a_declared_date_reads_as_iso_text() {
+    let config = typed("[tasks.fields.x-due]\ntype = \"date\"\n");
+    let task = with_extra("x-due", text("2026-1-1"));
+    assert!(hit_with(r#"x-due == "2026-01-01""#, &task, &config));
+}
+
+#[test]
+fn a_dotted_path_reads_a_record_leaf() {
+    let task = with_extra("x-goals", goals());
+    assert!(hit(r#"x-goals.product.effect == "helps""#, &task));
+    assert!(hit(r"has(x-goals.product)", &task));
+    assert!(hit(r#"has(x-goals.product, "effect")"#, &task));
+    assert!(!hit(r"has(x-goals.process)", &task));
+    assert!(hit(r"miss(x-goals.process)", &task));
+    assert!(hit(r#"x-goals.process.effect != "helps""#, &task));
+}
+
+#[test]
+fn a_declared_record_carries_its_leaf_paths() {
+    let config = typed(
+        "[tasks.fields.x-goals]\ntype = { product = { effect = \"string\", reason = \"string\" } }\n",
+    );
+    let task = with_extra("x-goals", goals());
+    assert!(hit_with(
+        r#"x-goals.product.effect == "helps""#,
+        &task,
+        &config
+    ));
+    // A path the declared type does not carry reads missing.
+    assert!(!hit_with(
+        r#"x-goals.product.other == "helps""#,
+        &task,
+        &config
+    ));
+    assert!(hit_with(
+        r#"x-goals.product.other != "helps""#,
+        &task,
+        &config
+    ));
 }

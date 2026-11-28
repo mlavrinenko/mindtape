@@ -232,6 +232,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A filter and a sort read an `x-<ns>` field by its declared type, and a
+  dotted name reads a record leaf.** The write checked a declared `type` and
+  the read ignored it, so a `number` field written `"3"` compared as text, a
+  list tied against every other value, and `x-goals.product.effect` read
+  nothing at all. `from_extra` now reads a value as the type `[tasks.fields]`
+  declares, so a `number` slot never yields text and a `bool` slot never yields
+  a number, and a value the type does not accept has no comparable value rather
+  than a misleading one. `--sort` orders a list by its joined text, so a list
+  field sorts consistently instead of tying every pair. A dotted name walks
+  `HVal::Dict` in a filter, a sort and `has()`/`miss()`, declared or not.
 - **A wrong-typed value's hint says where the type comes from.** It read
   "declare `type = "number"` in [tasks.fields.x-points]", an instruction to
   declare what the project already declared. It reads

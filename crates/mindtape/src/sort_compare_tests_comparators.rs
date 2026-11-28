@@ -70,6 +70,40 @@ fn cmp_field_value_ties_mismatched_variants() {
 }
 
 #[test]
+fn cmp_field_value_orders_a_list_by_its_joined_text() {
+    use std::cmp::Ordering;
+    let list = |items: &[FieldValue]| FieldValue::List(items.to_vec());
+    // A list joins its elements with a space, and a number renders canonically.
+    assert_eq!(
+        cmp_field_value(&list(&[FieldValue::Str("alpha".to_owned())]), &list(&[])),
+        Ordering::Greater
+    );
+    assert_eq!(
+        cmp_field_value(
+            &list(&[FieldValue::Num(2.0)]),
+            &list(&[FieldValue::Num(3.0)])
+        ),
+        Ordering::Less
+    );
+    // A list against a scalar compares the two texts.
+    assert_eq!(
+        cmp_field_value(
+            &list(&[FieldValue::Str("a".to_owned())]),
+            &FieldValue::Str("b".to_owned())
+        ),
+        Ordering::Less
+    );
+    // A record has no text, so it reads as the empty string.
+    assert_eq!(
+        cmp_field_value(
+            &list(&[FieldValue::Str("a".to_owned())]),
+            &FieldValue::Record
+        ),
+        Ordering::Greater
+    );
+}
+
+#[test]
 fn cmp_num_asc_orders_missing_last() {
     use std::cmp::Ordering;
     assert_eq!(cmp_num_asc(None, None), Ordering::Equal);

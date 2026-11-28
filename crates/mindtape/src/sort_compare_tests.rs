@@ -4,6 +4,10 @@
 //! tests live in `sort_compare_tests_comparators.rs`.
 #![allow(clippy::unwrap_used)]
 
+use std::collections::BTreeMap;
+
+use typst_harvest::HVal;
+
 use super::sort_by_specs;
 use super::tests::{config, task};
 use crate::config::{Config, parse_config};
@@ -384,4 +388,78 @@ fn sort_by_specs_orders_by_file_path_across_a_mixed_set() {
         ids_by(tasks, "path", &cfg),
         vec!["m-nested-a", "m-nested-b", "m-flat", "m-root"]
     );
+}
+
+/// A bare task holding `value` in the `name` slot.
+fn slotted(id: &str, name: &str, value: HVal) -> Task {
+    let mut task = bare_task(id);
+    task.extras.insert(name.to_owned(), value);
+    task
+}
+
+#[test]
+fn sort_by_specs_orders_a_list_by_its_joined_text() {
+    let cfg = Config::default();
+    let listed = |id: &str, items: &[&str]| {
+        slotted(
+            id,
+            "x-machine",
+            HVal::Array(
+                items
+                    .iter()
+                    .map(|item| HVal::Str((*item).to_owned()))
+                    .collect(),
+            ),
+        )
+    };
+    let tasks = vec![
+        listed("b", &["gamma"]),
+        listed("a", &["alpha", "beta"]),
+        bare_task("m"),
+    ];
+    assert_eq!(ids_by(tasks, "x-machine", &cfg), vec!["a", "b", "m"]);
+}
+
+#[test]
+fn sort_by_specs_orders_a_declared_number_numerically() {
+    let cfg = parse_config("[tasks.fields.x-points]\ntype = \"number\"\n").unwrap();
+    let tasks = vec![
+        slotted("ten", "x-points", HVal::Int(10)),
+        slotted("nine", "x-points", HVal::Int(9)),
+        // Text on a number field is a type breach, so it sorts as missing.
+        slotted("text", "x-points", HVal::Str("1".to_owned())),
+    ];
+    let order = ids_by(tasks, "x-points", &cfg);
+    assert_eq!(order, ["nine", "ten", "text"]);
+}
+
+#[test]
+fn sort_by_specs_orders_a_dotted_extra_path_by_its_leaf() {
+    let cfg = Config::default();
+    let goal = |id: &str, effect: &str| {
+        slotted(
+            id,
+            "x-goals",
+            HVal::Dict(BTreeMap::from([(
+                "product".to_owned(),
+                HVal::Dict(BTreeMap::from([(
+                    "effect".to_owned(),
+                    HVal::Str(effect.to_owned()),
+                )])),
+            )])),
+        )
+    };
+    let tasks = vec![
+        goal("neutral", "neutral"),
+        bare_task("missing"),
+        goal("helps", "helps"),
+    ];
+    let order = ids_by(tasks, "x-goals.product.effect", &cfg);
+    assert_eq!(order, ["helps", "neutral", "missing"]);
+    // A dict has no sort value, so it sorts as missing.
+    let dicts = vec![
+        goal("dict", "helps"),
+        slotted("text", "x-goals", HVal::Str("a".to_owned())),
+    ];
+    assert_eq!(ids_by(dicts, "x-goals", &cfg), vec!["text", "dict"]);
 }

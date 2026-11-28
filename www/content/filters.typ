@@ -73,7 +73,7 @@ sample backend project's backlog:
     `derived.<name>.<field>`.],
 
   [`x-<ns>`],
-  [An extension field, whether `[tasks.fields]` declares it. Text, a number or a boolean compares like any field. A list equals nothing, so use `has(field, value)` to read it. A dict takes only `has()` and `miss()`. If a filter in the config uses an undeclared one while `[tasks.fields]` declares others, `mt` warns at load and suggests the nearest declared name.],
+  [An extension field, whether `[tasks.fields]` declares it. Text, a number or a boolean compares like any field, and a declared `type` decides which of the three it reads as. A list equals nothing, so use `has(field, value)` to read it, and it sorts by its joined text. A dict takes only `has()` and `miss()`. A dotted name reads a leaf of a record, as in `x-goals.product.effect`, declared or not. If a filter in the config uses an undeclared one while `[tasks.fields]` declares others, `mt` warns at load and suggests the nearest declared name.],
 )
 
 A field name may contain `-` between two letters or digits, as in
@@ -322,10 +322,10 @@ read-only (`--no-optional-locks`) and at most once per command.
 
 `--sort` takes `field`, `field:asc` or `field:desc`. Repeat it to add keys:
 the first key is primary, and each later key breaks a tie. Every field in the table sorts except
-#unsorted-fields.map(raw).join([, ], last: [ and ]). An `x-<ns>` list or dict sorts as a missing
-value, last. `ready` sorts too: ready, then blocked, then terminal. Any other
-direction, such as `priority:up`, is an error. `[ls] default-sort` takes the
-same specs.
+#unsorted-fields.map(raw).join([, ], last: [ and ]). An `x-<ns>` list sorts by its joined
+text, and a dict sorts as a missing value, last. `ready` sorts too: ready, then
+blocked, then terminal. Any other direction, such as `priority:up`, is an
+error. `[ls] default-sort` takes the same specs.
 
 `topo` and `blocks` produce ties, so a second `--sort` decides within each
 level. `-n` cuts the list after the filter and the sort, so it keeps the top

@@ -25,7 +25,7 @@ pub(crate) fn present(task: &Task, name: &str, config: &Config) -> Result<bool, 
     match name {
         "tags" => Ok(!task.tags.is_empty() || !task.derived_tags.is_empty()),
         "estimate" => Ok(!task.estimate.is_empty()),
-        slot if slot.starts_with("x-") => Ok(task.extras.contains_key(slot)),
+        slot if fields::is_extra(slot) => Ok(fields::walk(task, slot).is_some()),
         other => Ok(!matches!(
             field_value(task, other, config)?,
             FieldValue::Missing
@@ -77,7 +77,8 @@ fn holds(task: &Task, name: &str, value: &str, config: &Config) -> Result<bool, 
     match fields::held(task, name) {
         Some(HVal::Dict(entries)) => return Ok(entries.contains_key(value)),
         Some(list @ HVal::Array(_)) => {
-            if let Some(FieldValue::List(items)) = fields::from_extra(&list) {
+            let ty = fields::extra_type(config, name);
+            if let Some(FieldValue::List(items)) = fields::from_extra(&list, ty) {
                 return Ok(items.iter().any(|item| compare(&Operator::Eq, item, value)));
             }
         }
@@ -89,19 +90,22 @@ fn holds(task: &Task, name: &str, value: &str, config: &Config) -> Result<bool, 
     })
 }
 
-/// `x-<ns>`: an extension slot's value through [`crate::model::fields::from_extra`],
-/// declared in `[tasks.fields]` or not. An unset slot is
-/// [`FieldValue::Missing`]. A dict has no value to compare, so reading one is
-/// an error that points at `has()`.
-pub(crate) fn extra_value(task: &Task, name: &str) -> Result<FieldValue, FilterError> {
-    let Some(value) = task.extras.get(name) else {
-        return Ok(FieldValue::Missing);
-    };
-    fields::from_extra(value).ok_or_else(|| {
-        FilterError::Invalid(format!(
+/// `x-<ns>`: an extension slot's value through [`crate::model::fields::extra`],
+/// read by the type `[tasks.fields]` declares and walking a dotted record path,
+/// declared or not. An unset slot is [`FieldValue::Missing`]. A dict has no
+/// value to compare, so reading one is an error that points at `has()`.
+pub(crate) fn extra_value(
+    task: &Task,
+    name: &str,
+    config: &Config,
+) -> Result<FieldValue, FilterError> {
+    let value = fields::extra(task, name, fields::extra_type(config, name));
+    if matches!(value, FieldValue::Record) {
+        return Err(FilterError::Invalid(format!(
             "'{name}' holds a dict; test it with has(), as in has({name}, \"key\")"
-        ))
-    })
+        )));
+    }
+    Ok(value)
 }
 
 /// `estimate.<unit>`: one unit of the estimate dict, read as a number, for

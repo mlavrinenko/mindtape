@@ -1,13 +1,15 @@
 #![allow(clippy::unwrap_used)]
 
 use super::{
-    BODY_FIELD, FIELDS, FieldValue, NOTE_FIELD, TAGS_FIELD, contains_field_names, get,
+    BODY_FIELD, FIELDS, FieldValue, NOTE_FIELD, TAGS_FIELD, contains_field_names, from_extra, get,
     is_contains_field,
 };
 use crate::config::{Config, parse_config};
+use crate::config::{ValueAtom, ValueType};
 use crate::model::Status;
 use crate::model::numeric::NumValue;
 use crate::test_support::bare_task;
+use typst_harvest::HVal;
 
 fn config() -> Config {
     parse_config(
@@ -333,4 +335,28 @@ fn a_leaf_has_zero_children_and_missing_progress() {
         (get("progress").unwrap().get)(&task, &cfg),
         FieldValue::Missing
     ));
+}
+
+#[test]
+fn from_extra_reads_a_value_by_its_declared_type() {
+    let number = ValueType::Atom(ValueAtom::Number);
+    assert_eq!(
+        from_extra(&HVal::Float(2.5), Some(&number)),
+        Some(FieldValue::Num(2.5))
+    );
+    assert_eq!(
+        from_extra(&HVal::Int(3), Some(&number)),
+        Some(FieldValue::Num(3.0))
+    );
+    // A scalar where the type declares a list, and `none`, have no value.
+    let list = ValueType::List(Box::new(number.clone()));
+    assert_eq!(
+        from_extra(&HVal::Int(3), Some(&list)),
+        Some(FieldValue::Missing)
+    );
+    assert_eq!(
+        from_extra(&HVal::Null, Some(&number)),
+        Some(FieldValue::Missing)
+    );
+    assert_eq!(from_extra(&HVal::Null, None), Some(FieldValue::Missing));
 }

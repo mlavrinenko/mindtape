@@ -26,12 +26,12 @@ impl Config {
         problems.extend(self.tasks.status.transition_problems());
         problems.extend(plain(crate::loader::derive::validate_root_globs(self)));
         for spec in &self.ls.default_sort {
-            if let Err(msg) = crate::sort::validate_sort_spec_with(spec, &self.tasks.collectors) {
+            if let Err(msg) = crate::sort::validate_sort_spec_with(spec, self) {
                 problems.push(msg.under("ls.default-sort"));
             }
         }
         problems.extend(validate_ls_columns(&self.ls));
-        problems.extend(validate_views_with(&self.views, &self.tasks.collectors));
+        problems.extend(validate_views_with(&self.views, self));
         problems.extend(validate_view_statuses(&self.views, &self.tasks.status));
         problems.extend(validate_dicts(&self.dicts));
         problems.extend(crate::config::field_names::validate_field_names(
@@ -64,11 +64,7 @@ impl Config {
         problems.extend(hook_names(&self.on.rm, "on.rm"));
         problems.extend(plain(crate::waits::validate_checkers(self)));
         problems.extend(crate::estimate_queries::validate_config(self));
-        problems.extend(validate_ls_rules_with(
-            &self.ls.rules,
-            &self.views,
-            &self.tasks.collectors,
-        ));
+        problems.extend(validate_ls_rules_with(&self.ls.rules, self, &self.views));
         if let Some(status) = &self.retire.status
             && !self.tasks.status.contains(status)
         {

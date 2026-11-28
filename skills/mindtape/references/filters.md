@@ -46,10 +46,13 @@ first N rows after the sort, and `mt ls @view` uses one of the views that
   scalar compares and sorts; a list or record does not. `derived.<name>.<field>`
   reads one record field.
 - An `x-<ns>` slot reads whether or not `[tasks.fields]` declares it. Text, a
-  number or a boolean compares like any field: `x-machine == "alpha"`. A list
-  never equals a literal, so `has(x-machine, "alpha")` tests membership. A dict
-  such as `x-goals` takes `has()` and `miss()` only. A config filter naming an
-  undeclared `x-` slot warns at load while other slots are declared.
+  number or a boolean compares like any field: `x-machine == "alpha"`, and a
+  declared `type` decides which of the three it reads as. A list never equals a
+  literal, so `has(x-machine, "alpha")` tests membership, and it sorts by its
+  joined text. A dict such as `x-goals` takes `has()` and `miss()` only. A
+  dotted name reads a leaf of a record, as in `x-goals.product.effect`, declared
+  or not. A config filter naming an undeclared `x-` slot warns at load while
+  other slots are declared.
 
 A name keeps its hyphens, as in the task file: `x-goals`,
 `estimate.src-files`.
@@ -59,9 +62,10 @@ A field the task lacks never equals a literal, so
 that lack the field.
 
 `--sort` takes every field above except `role`, `estimate.<unit>`, `estimate`,
-`tags` and a list or record `derived.<name>`. It also takes `ready`, which
-sorts ready tasks before blocked ones and finished ones last. Bare `status`
-sorts by legend position.
+`tags` and a list or record `derived.<name>`. An `x-<ns>` list sorts by its
+joined text, and a dict sorts as a missing value, last. It also takes `ready`,
+which sorts ready tasks before blocked ones and finished ones last. Bare
+`status` sorts by legend position.
 
 ## Operators
 

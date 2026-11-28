@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::config::CollectorSpec;
+use crate::config::Config;
 use crate::config::ls::LS_COLUMNS;
 use crate::config::ls_columns::unknown_column;
 use crate::config::name_cycle::find_cycle;
@@ -45,16 +45,15 @@ pub struct ViewSpec {
 /// no cycle. Returns one message per problem.
 #[must_use]
 pub fn validate_views(views: &BTreeMap<String, ViewSpec>) -> Vec<Problem> {
-    validate_views_with(views, &[])
+    validate_views_with(views, &Config::default())
 }
 
-/// [`validate_views`] over a project's collectors too, so a view's sort may
-/// reference a scalar derived field. A list or record then fails at load.
+/// [`validate_views`] over a project's config too, so a view's sort may
+/// reference a scalar derived field or an `x-<ns>` path its declared type
+/// carries. A list, a record or a path the type does not carry then fails at
+/// load.
 #[must_use]
-pub fn validate_views_with(
-    views: &BTreeMap<String, ViewSpec>,
-    collectors: &[CollectorSpec],
-) -> Vec<Problem> {
+pub fn validate_views_with(views: &BTreeMap<String, ViewSpec>, config: &Config) -> Vec<Problem> {
     let mut problems = Vec::new();
     let mut refs: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     for (name, spec) in views {
@@ -80,7 +79,7 @@ pub fn validate_views_with(
             Err(err) => problems.push(format!("views.{name}.filter: {err}").into()),
         }
         for spec_str in &spec.sort {
-            if let Err(msg) = validate_sort_spec_with(spec_str, collectors) {
+            if let Err(msg) = validate_sort_spec_with(spec_str, config) {
                 problems.push(msg.under(&format!("views.{name}.sort")));
             }
         }

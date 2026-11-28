@@ -427,7 +427,7 @@ fn check_sort_spec(spec: &str, config: &Config) -> std::result::Result<(), Diag>
     let (field, direction) = spec
         .split_once(':')
         .map_or((spec, None), |(field, direction)| (field, Some(direction)));
-    if !mindtape::sort::is_sort_field_with(field, &config.tasks.collectors) {
+    if !mindtape::sort::is_sort_field_with(field, config) {
         let diag = Diag::usage("unknown sort field").value(field);
         let known = mindtape::sort::sort_fields_with(&config.tasks.collectors);
         let known: Vec<&str> = known.iter().map(String::as_str).collect();

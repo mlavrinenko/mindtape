@@ -8,13 +8,15 @@ use crate::config::{CollectorSpec, Config};
 use crate::graph::ready::{Readiness, ReadyState};
 use crate::model::Task;
 use crate::model::fields::{self as fields, FieldValue};
+use crate::model::numeric::format_num;
 use crate::problem::Problem;
 use crate::suggest::Unknown;
 
 /// Whether `--sort` and `[ls] default-sort` accept `name`: every
 /// [`crate::model::fields::FIELDS`] entry, every `x-<ns>` extension slot, plus
 /// `ready` (a computed rank, not a `Task` field, see [`ready_rank`]). A scalar
-/// value orders like a core field. A list or a dict orders as missing.
+/// value orders like a core field, a list by its joined text, and a dict as
+/// missing.
 ///
 /// The registry derives the list rather than storing it, so a field or property
 /// wired into the registry is sortable by construction. No second list has to
@@ -32,13 +34,17 @@ pub fn is_sort_field(name: &str) -> bool {
     name == "ready" || fields::get(name).is_some() || fields::is_extra(name)
 }
 
-/// [`is_sort_field`] over a project's collectors too: a scalar derived field
-/// sorts, while a list or record does not.
+/// [`is_sort_field`] over a project's config too. A scalar derived field
+/// sorts, while a list or record does not. An `x-<ns>` path sorts only when
+/// the type `[tasks.fields]` declares for its root carries it.
 #[must_use]
-pub fn is_sort_field_with(name: &str, collectors: &[CollectorSpec]) -> bool {
+pub fn is_sort_field_with(name: &str, config: &Config) -> bool {
     if fields::is_derived(name) {
-        return fields::derived_type_in(collectors, name)
+        return fields::derived_type_in(&config.tasks.collectors, name)
             .is_some_and(crate::config::ValueType::is_scalar);
+    }
+    if fields::is_extra(name) {
+        return fields::carries_path(config, name);
     }
     is_sort_field(name)
 }
@@ -50,20 +56,21 @@ pub fn is_sort_field_with(name: &str, collectors: &[CollectorSpec]) -> bool {
 /// `:` suffix is anything but `asc`/`desc`. The function refuses a misspelled
 /// direction rather than reading it as ascending.
 pub fn validate_sort_spec(spec: &str) -> Result<(), Problem> {
-    validate_sort_spec_with(spec, &[])
+    validate_sort_spec_with(spec, &Config::default())
 }
 
-/// [`validate_sort_spec`] over a project's collectors too. The function
-/// refuses a derived list or record with its type, since only a scalar orders.
+/// [`validate_sort_spec`] over a project's config too. The function refuses a
+/// derived list or record with its type, since only a scalar orders, and an
+/// `x-<ns>` path the declared type does not carry.
 ///
 /// # Errors
 /// As [`validate_sort_spec`].
-pub fn validate_sort_spec_with(spec: &str, collectors: &[CollectorSpec]) -> Result<(), Problem> {
+pub fn validate_sort_spec_with(spec: &str, config: &Config) -> Result<(), Problem> {
     let (field, direction) = spec
         .split_once(':')
         .map_or((spec, None), |(field, direction)| (field, Some(direction)));
     if fields::is_derived(field) {
-        match fields::derived_type_in(collectors, field) {
+        match fields::derived_type_in(&config.tasks.collectors, field) {
             Some(ty) if ty.is_scalar() => {}
             Some(ty) => {
                 return Err(Problem::new(format!(
@@ -74,7 +81,7 @@ pub fn validate_sort_spec_with(spec: &str, collectors: &[CollectorSpec]) -> Resu
             }
             None => return Err(unknown_sort_field(field)),
         }
-    } else if !is_sort_field(field) {
+    } else if !is_sort_field_with(field, config) {
         return Err(unknown_sort_field(field));
     }
     match direction {
@@ -139,7 +146,7 @@ pub fn sort_by_specs(
     readiness: &Readiness,
 ) -> Result<(), String> {
     for spec in specs.iter().rev() {
-        validate_sort_spec_with(spec, &config.tasks.collectors).map_err(|problem| problem.text)?;
+        validate_sort_spec_with(spec, config).map_err(|problem| problem.text)?;
         let (field, descending) = parse_spec(spec);
         tasks.sort_by(|l, r| {
             let ord = compare_field(l, r, field, config, readiness);
@@ -191,16 +198,21 @@ fn compare_field(
 }
 
 /// A field's value from the shared [`crate::model::fields`] registry, or an
-/// `x-<ns>` slot's value from [`crate::model::fields::extra`]. Returns `Missing`
-/// when `field` is neither. `--sort` never reaches that case, because
-/// `sort_by_specs` validates every spec first and [`compare_field`] intercepts
-/// the one other sort name, `ready`.
+/// `x-<ns>` slot's value from [`crate::model::fields::extra`], read by the type
+/// `[tasks.fields]` declares and walking a dotted record path. Returns `Missing`
+/// when `field` is neither, and for a dict, which has no sort value. `--sort`
+/// never reaches the first case, because `sort_by_specs` validates every spec
+/// first and [`compare_field`] intercepts the one other sort name, `ready`.
 fn registry_value(task: &Task, field: &str, config: &Config) -> FieldValue {
     if fields::is_derived(field) {
         return fields::derived(task, field, config).unwrap_or(FieldValue::Missing);
     }
     if fields::is_extra(field) {
-        return fields::extra(task, field);
+        let ty = fields::extra_type(config, field);
+        return match fields::extra(task, field, ty) {
+            FieldValue::Record => FieldValue::Missing,
+            value => value,
+        };
     }
     fields::get(field).map_or(FieldValue::Missing, |def| (def.get)(task, config))
 }
@@ -215,7 +227,9 @@ fn registry_value(task: &Task, field: &str, config: &Config) -> FieldValue {
 ///
 /// Both values come from the same field name, and a core field's values hold
 /// the same variant when both are present. An `x-<ns>` slot may hold a number
-/// on one task and text or a list on another, and those tie.
+/// on one task and text or a list on another, and those tie. A list is the one
+/// exception. It orders by its joined text against anything, which keeps a
+/// list field sorting consistently rather than tying every pair.
 fn cmp_field_value(left: &FieldValue, right: &FieldValue) -> Ordering {
     match (left, right) {
         (FieldValue::Missing, FieldValue::Missing) => Ordering::Equal,
@@ -225,7 +239,21 @@ fn cmp_field_value(left: &FieldValue, right: &FieldValue) -> Ordering {
             low.partial_cmp(high).unwrap_or(Ordering::Equal)
         }
         (FieldValue::Str(left), FieldValue::Str(right)) => left.cmp(right),
+        (FieldValue::List(_), _) | (_, FieldValue::List(_)) => {
+            joined_text(left).cmp(&joined_text(right))
+        }
         _ => Ordering::Equal,
+    }
+}
+
+/// The text a list orders by. A list joins its elements with a space, text
+/// stands as written, a number renders canonically, and a record has none.
+fn joined_text(value: &FieldValue) -> String {
+    match value {
+        FieldValue::Str(text) => text.clone(),
+        FieldValue::Num(num) => format_num(*num),
+        FieldValue::List(items) => items.iter().map(joined_text).collect::<Vec<_>>().join(" "),
+        FieldValue::Record | FieldValue::Missing => String::new(),
     }
 }
 

@@ -63,7 +63,7 @@
 
 use typst_harvest::HVal;
 
-use crate::config::{Config, PriorityConfig};
+use crate::config::{Config, PriorityConfig, ValueAtom, ValueType};
 use crate::model::Task;
 use crate::model::numeric::NumValue;
 
@@ -71,7 +71,8 @@ use crate::model::numeric::NumValue;
 /// (ISO-correct for dates), and numeric fields compare as numbers. `Missing`
 /// is unequal to every filter literal (see `filter::compare`) and, for sort,
 /// orders after every present value. `List` is an `x-<ns>` array: it equals
-/// and orders against nothing, and `has(field, value)` reads its elements.
+/// nothing, `has(field, value)` reads its elements, and `--sort` orders it by
+/// its joined text.
 #[derive(Debug, Clone, PartialEq)]
 pub enum FieldValue {
     Str(String),
@@ -254,29 +255,109 @@ pub fn is_extra(name: &str) -> bool {
     name.starts_with("x-")
 }
 
-/// One `x-<ns>` value as a [`FieldValue`]: text and dates as text, numbers as
-/// numbers, a boolean as `true` or `false`, `none` as missing and an array as
-/// a [`FieldValue::List`] of its elements. `None` for a dict, which stays
-/// presence-only.
+/// One `x-<ns>` value as a [`FieldValue`], read by the type `[tasks.fields]`
+/// declares for it when `ty` is `Some`. A `number` slot then never yields text,
+/// a `bool` slot never yields a number, and a `date` reads as its padded ISO
+/// text. A value the type does not accept reads [`FieldValue::Missing`], and
+/// the write check reports the mismatch. Without a declaration the `HVal`
+/// variant decides, and `None` is a dict, which stays presence-only.
 #[must_use]
-pub fn from_extra(value: &HVal) -> Option<FieldValue> {
-    match value {
-        HVal::Dict(_) => None,
-        HVal::Array(items) => Some(FieldValue::List(
-            items.iter().filter_map(from_extra).collect(),
+pub fn from_extra(value: &HVal, ty: Option<&ValueType>) -> Option<FieldValue> {
+    let entry = ty.and_then(ValueType::entry_type);
+    match (value, ty) {
+        (HVal::Dict(_), _) => None,
+        (HVal::Array(items), None | Some(ValueType::List(_))) => Some(FieldValue::List(
+            items
+                .iter()
+                .filter_map(|item| from_extra(item, entry))
+                .collect(),
         )),
-        scalar => Some(from_hval(scalar)),
+        (scalar, Some(ValueType::Atom(atom))) => Some(atom_value(scalar, *atom)),
+        (_, Some(_)) | (HVal::Null, _) => Some(FieldValue::Missing),
+        (scalar, None) => Some(from_hval(scalar)),
     }
 }
 
-/// An `x-<ns>` slot's value on `task`, missing when the task leaves it unset
-/// or holds a dict there, the reading `--sort` uses.
+/// One scalar read as `atom`: a boolean as `true` or `false`, a number as a
+/// number, text as written, and a date as its padded ISO text.
+fn atom_value(value: &HVal, atom: ValueAtom) -> FieldValue {
+    match (atom, value) {
+        (ValueAtom::Bool, HVal::Bool(flag)) => FieldValue::Str(flag.to_string()),
+        // An authored integer is far below 2^52, so the conversion is exact.
+        #[allow(clippy::cast_precision_loss)]
+        (ValueAtom::Int | ValueAtom::Number, HVal::Int(num)) => FieldValue::Num(*num as f64),
+        (ValueAtom::Number, HVal::Float(num)) => FieldValue::Num(*num),
+        (ValueAtom::String | ValueAtom::Path, HVal::Str(text))
+        | (ValueAtom::Date, HVal::Date(text)) => FieldValue::Str(text.clone()),
+        (ValueAtom::Date, HVal::Str(text)) => ValueType::Atom(atom)
+            .parse_text(text)
+            .map_or(FieldValue::Missing, |value| from_hval(&value)),
+        _ => FieldValue::Missing,
+    }
+}
+
+/// An `x-<ns>` slot's value on `task`, read by the type `[tasks.fields]`
+/// declares for its root. A dotted `name` walks the record path, and the leaf
+/// reads by the type the path resolves to. [`FieldValue::Missing`] when the
+/// slot is unset, a key misses, or the declared type lacks the path, and
+/// [`FieldValue::Record`] for a dict leaf, which has no comparable value.
 #[must_use]
-pub fn extra(task: &Task, name: &str) -> FieldValue {
-    task.extras
-        .get(name)
-        .and_then(from_extra)
-        .unwrap_or(FieldValue::Missing)
+pub fn extra(task: &Task, name: &str, ty: Option<&ValueType>) -> FieldValue {
+    let leaf = match ty {
+        Some(ty) => match path_type(ty, name) {
+            Some(leaf) => Some(leaf),
+            None => return FieldValue::Missing,
+        },
+        None => None,
+    };
+    let Some(value) = walk(task, name) else {
+        return FieldValue::Missing;
+    };
+    from_extra(value, leaf).unwrap_or(FieldValue::Record)
+}
+
+/// The type `[tasks.fields]` declares for `name`'s root, or `None`. [`extra`]
+/// resolves the leaf of a dotted path from it.
+#[must_use]
+pub fn extra_type<'a>(config: &'a Config, name: &str) -> Option<&'a ValueType> {
+    config
+        .tasks
+        .fields
+        .get(root_of(name))
+        .map(|field| field.ty.ty())
+}
+
+/// Whether `[tasks.fields]` carries `name`'s dotted path: true for a name it
+/// does not declare, and for a declared root whose type holds every key.
+#[must_use]
+pub fn carries_path(config: &Config, name: &str) -> bool {
+    extra_type(config, name).is_none_or(|ty| path_type(ty, name).is_some())
+}
+
+/// The record keys `name` walks after its `x-<ns>` slot.
+fn keys(name: &str) -> impl Iterator<Item = &str> + '_ {
+    split_path(name)
+        .1
+        .into_iter()
+        .flat_map(|rest| rest.split('.'))
+}
+
+/// The type `name`'s leaf takes under the declared `root` type: the root itself
+/// for a bare name, else each record key. `None` when the type lacks the path.
+fn path_type<'a>(root: &'a ValueType, name: &str) -> Option<&'a ValueType> {
+    keys(name).try_fold(root, |ty, key| ty.field(key))
+}
+
+/// The value at `name` on `task`: the `x-<ns>` slot, then each record key.
+/// `None` when the slot is unset or a key misses.
+pub(crate) fn walk<'a>(task: &'a Task, name: &str) -> Option<&'a HVal> {
+    keys(name).try_fold(task.extras.get(root_of(name))?, |value, key| value.get(key))
+}
+
+/// The `x-<ns>` slot `name` starts with, before any `.`-separated record key.
+#[must_use]
+pub fn root_of(name: &str) -> &str {
+    split_path(name).0
 }
 
 /// Whether `name` names a derived field: `derived.<collector>` or a record
@@ -302,7 +383,7 @@ pub fn derived_type_in<'a>(
     name: &str,
 ) -> Option<&'a crate::config::ValueType> {
     let rest = name.strip_prefix("derived.")?;
-    let (collector, sub) = split_derived(rest);
+    let (collector, sub) = split_path(rest);
     let spec = collectors.iter().find(|spec| spec.name == collector)?;
     let mut ty = &spec.returns;
     if let Some(sub) = sub {
@@ -319,7 +400,7 @@ pub fn derived_type_in<'a>(
 #[must_use]
 pub fn derived_hval<'a>(task: &'a Task, name: &str) -> Option<&'a HVal> {
     let rest = name.strip_prefix("derived.")?;
-    let (collector, sub) = split_derived(rest);
+    let (collector, sub) = split_path(rest);
     let mut value = task.derived.get(collector)?;
     if let Some(sub) = sub {
         for field in sub.split('.') {
@@ -337,11 +418,11 @@ pub fn derived(task: &Task, name: &str, config: &Config) -> Option<FieldValue> {
     Some(derived_hval(task, name).map_or(FieldValue::Missing, from_hval))
 }
 
-/// Split `rest` (a name after `derived.`) into its collector and an optional
-/// record path.
-fn split_derived(rest: &str) -> (&str, Option<&str>) {
-    rest.split_once('.')
-        .map_or((rest, None), |(name, sub)| (name, Some(sub)))
+/// Split `name` at its first `.` into the part before it and the record path
+/// after it. A name without a `.` has no path.
+fn split_path(name: &str) -> (&str, Option<&str>) {
+    name.split_once('.')
+        .map_or((name, None), |(head, rest)| (head, Some(rest)))
 }
 
 /// Any harvested value as a [`FieldValue`]. A dict is a record, not a list.
@@ -363,8 +444,8 @@ fn from_hval(value: &HVal) -> FieldValue {
 /// [`crate::model::field_descriptor::Descriptor`] describes, as the marker held
 /// it. `kind` and `assignee` read as text, `tags` (authored and derived) as an
 /// array of text, `estimate` as a dict of its units, and an `x-<ns>` slot as
-/// authored. `None` for an unset `kind`, `assignee` or slot, and for any other
-/// name.
+/// authored, walking a dotted name's record path. `None` for an unset `kind`,
+/// `assignee` or slot, a record key that misses, and any other name.
 #[must_use]
 pub fn held(task: &Task, name: &str) -> Option<HVal> {
     let text = |value: &Option<String>| value.clone().map(HVal::Str);
@@ -380,7 +461,7 @@ pub fn held(task: &Task, name: &str) -> Option<HVal> {
                 .map(|(unit, quantity)| (unit.clone(), HVal::Float(*quantity)))
                 .collect(),
         )),
-        slot if is_extra(slot) => task.extras.get(slot).cloned(),
+        slot if is_extra(slot) => walk(task, slot).cloned(),
         _ => None,
     }
 }

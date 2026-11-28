@@ -105,7 +105,7 @@ pub(crate) fn field_value(
             .ok_or_else(|| FilterError::UnknownField(name.to_owned()));
     }
     if fields::is_extra(name) {
-        return crate::filter::predicates::extra_value(task, name);
+        return crate::filter::predicates::extra_value(task, name, config);
     }
     fields::get(name)
         .map(|def| (def.get)(task, config))

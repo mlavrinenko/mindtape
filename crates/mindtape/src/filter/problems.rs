@@ -48,10 +48,11 @@ pub(crate) fn problem_of(err: &super::FilterError) -> Problem {
 }
 
 /// The `x-` names `source` reads that `[tasks.fields]` does not declare, each
-/// as a warning with the nearest declared name. Empty while the config declares
-/// no `x-` field at all, and for an expression that does not parse. A
-/// misspelled name is a likely typo only beside declared ones, and reading an
-/// undeclared name stays legal.
+/// as a warning with the nearest declared name. A dotted path compares its
+/// root, so `x-goals.product.effect` warns only while `[tasks.fields]` lacks
+/// `x-goals`. Empty while the config declares no `x-` field at all, and for an
+/// expression that does not parse. A misspelled name is a likely typo only
+/// beside declared ones, and reading an undeclared name stays legal.
 #[must_use]
 pub(crate) fn undeclared_extras(source: &str, config: &Config) -> Vec<Problem> {
     let declared: Vec<String> = config
@@ -70,10 +71,15 @@ pub(crate) fn undeclared_extras(source: &str, config: &Config) -> Vec<Problem> {
     filter
         .names()
         .into_iter()
-        .filter(|name| fields::is_extra(name) && !declared.contains(name))
-        .map(|name| {
-            Problem::new(format!("`{name}` is not declared in [tasks.fields]"))
-                .with(Unknown::among(&name, declared.iter().map(String::as_str)))
+        .filter_map(|name| {
+            let root = fields::root_of(&name);
+            if !fields::is_extra(root) || declared.iter().any(|known| known == root) {
+                return None;
+            }
+            Some(
+                Problem::new(format!("`{root}` is not declared in [tasks.fields]"))
+                    .with(Unknown::among(root, declared.iter().map(String::as_str))),
+            )
         })
         .collect()
 }
@@ -115,6 +121,17 @@ pub(crate) fn expr_problem_add(source: &str, probe: &Task, config: &Config) -> O
     }
 }
 
+/// The first name `source` reads that `keep` rejects, in traversal order.
+/// `None` for an expression that does not parse, since another check reports
+/// the syntax error.
+fn first_refused(source: &str, keep: impl Fn(&str) -> bool) -> Option<String> {
+    Filter::parse(source)
+        .ok()?
+        .names()
+        .into_iter()
+        .find(|name| !keep(name))
+}
+
 /// The first `derived.<name>` a filter reads that the collectors don't declare,
 /// as a load-time problem. Empty for an expression that does not parse, since
 /// another check reports the syntax error.
@@ -124,11 +141,9 @@ pub(crate) fn expr_problem_add(source: &str, probe: &Task, config: &Config) -> O
 /// scan covers body rules, views, `[[ls.rules]]` and `[rm]` too.
 #[must_use]
 pub(crate) fn unknown_derived(source: &str, config: &Config) -> Option<Problem> {
-    let filter = Filter::parse(source).ok()?;
-    let name = filter
-        .names()
-        .into_iter()
-        .find(|name| fields::is_derived(name) && fields::derived_type(config, name).is_none())?;
+    let name = first_refused(source, |name| {
+        !fields::is_derived(name) || fields::derived_type(config, name).is_some()
+    })?;
     let known: Vec<String> = config
         .tasks
         .collectors

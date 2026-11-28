@@ -185,29 +185,28 @@ fn comparing_a_list_or_record_fails() {
     assert!(err.to_string().contains("use len()"), "{err}");
 }
 
+/// A task whose `changes` collector holds `count`.
+fn counted(id: &str, count: i64) -> Task {
+    let mut task = task("");
+    task.id = id.to_owned();
+    task.derived.insert(
+        "changes".to_owned(),
+        HVal::Dict(BTreeMap::from([("count".to_owned(), HVal::Int(count))])),
+    );
+    task
+}
+
 #[test]
 fn only_a_scalar_derived_field_sorts() {
     let mut config = config(CHANGES);
-    let problem = validate_sort_spec_with("derived.changes", &config.tasks.collectors).unwrap_err();
+    let problem = validate_sort_spec_with("derived.changes", &config).unwrap_err();
     assert!(problem.text.contains("only a scalar sorts"), "{problem}");
     config.tasks.collectors[0].returns = ValueType::Record(BTreeMap::from([(
         "count".to_owned(),
         ValueType::Atom(ValueAtom::Number),
     )]));
-    assert!(validate_sort_spec_with("derived.changes.count", &config.tasks.collectors).is_ok());
-    let mut first = task("");
-    first.id = "a".to_owned();
-    first.derived.insert(
-        "changes".to_owned(),
-        HVal::Dict(BTreeMap::from([("count".to_owned(), HVal::Int(1))])),
-    );
-    let mut second = task("");
-    second.id = "b".to_owned();
-    second.derived.insert(
-        "changes".to_owned(),
-        HVal::Dict(BTreeMap::from([("count".to_owned(), HVal::Int(2))])),
-    );
-    let mut tasks = vec![second, first];
+    assert!(validate_sort_spec_with("derived.changes.count", &config).is_ok());
+    let mut tasks = vec![counted("b", 2), counted("a", 1)];
     sort_by_specs(
         &mut tasks,
         &["derived.changes.count".to_owned()],

@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Deserializer, Serialize};
 
-use crate::config::CollectorSpec;
+use crate::config::Config;
 use crate::config::ls_columns::{ColumnConfig, unknown_column};
 use crate::config::views::ViewSpec;
 use crate::problem::Problem;
@@ -293,45 +293,62 @@ pub fn parse_import_view(entry: &str) -> Result<ImportView, String> {
 /// views-only graph is acyclic, which is all the acyclicity this needs.
 #[must_use]
 pub fn validate_ls_rules(rules: &[LsRule], views: &BTreeMap<String, ViewSpec>) -> Vec<Problem> {
-    validate_ls_rules_with(rules, views, &[])
+    validate_ls_rules_with(rules, &Config::default(), views)
 }
 
-/// [`validate_ls_rules`] over a project's collectors too, so a rule's sort
-/// may reference a scalar derived field.
+/// [`validate_ls_rules`] over a project's config too, so a rule's sort may
+/// reference a scalar derived field or an `x-<ns>` path its declared type
+/// carries.
 #[must_use]
 pub fn validate_ls_rules_with(
     rules: &[LsRule],
+    config: &Config,
     views: &BTreeMap<String, ViewSpec>,
-    collectors: &[CollectorSpec],
 ) -> Vec<Problem> {
     let mut problems = Vec::new();
     for (index, rule) in rules.iter().enumerate() {
-        let prefix = format!("ls.rules[{index}]");
-        validate_condition(&prefix, rule, &mut problems);
-        validate_import_views(&prefix, rule, views, &mut problems);
-        validate_manual_filter(&prefix, rule, views, &mut problems);
-        problems.extend(validate_view_spliced(
-            &prefix,
-            "sort",
-            &rule.sort,
+        validate_rule(
+            &format!("ls.rules[{index}]"),
+            rule,
             views,
-            |spec| validate_sort_spec_with(spec, collectors),
-        ));
-        problems.extend(validate_view_spliced(
-            &prefix,
-            "columns",
-            &rule.columns,
-            views,
-            |col| {
-                if LS_COLUMNS.contains(&col) {
-                    Ok(())
-                } else {
-                    Err(unknown_column(col))
-                }
-            },
-        ));
+            config,
+            &mut problems,
+        );
     }
     problems
+}
+
+/// One rule's problems, under the dotted path `prefix`.
+fn validate_rule(
+    prefix: &str,
+    rule: &LsRule,
+    views: &BTreeMap<String, ViewSpec>,
+    config: &Config,
+    problems: &mut Vec<Problem>,
+) {
+    validate_condition(prefix, rule, problems);
+    validate_import_views(prefix, rule, views, problems);
+    validate_manual_filter(prefix, rule, views, problems);
+    problems.extend(validate_view_spliced(
+        prefix,
+        "sort",
+        &rule.sort,
+        views,
+        |spec| validate_sort_spec_with(spec, config),
+    ));
+    problems.extend(validate_view_spliced(
+        prefix,
+        "columns",
+        &rule.columns,
+        views,
+        |col| {
+            if LS_COLUMNS.contains(&col) {
+                Ok(())
+            } else {
+                Err(unknown_column(col))
+            }
+        },
+    ));
 }
 
 /// An `unknown view` problem for `name`, with the declared views to choose from.

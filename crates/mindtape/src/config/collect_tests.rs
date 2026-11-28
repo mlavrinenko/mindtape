@@ -169,7 +169,9 @@ fn a_scalar_derived_field_sorts() {
         returns: ValueType::Atom(ValueAtom::Number),
         root: None,
     };
-    assert!(crate::sort::validate_sort_spec_with("derived.summary", &[spec]).is_ok());
+    let mut config = crate::config::Config::default();
+    config.tasks.collectors.push(spec);
+    assert!(crate::sort::validate_sort_spec_with("derived.summary", &config).is_ok());
 }
 
 const PACK_COLLECTOR: &str = r#"
