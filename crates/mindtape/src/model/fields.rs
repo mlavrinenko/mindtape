@@ -290,10 +290,7 @@ pub fn is_derived(name: &str) -> bool {
 /// undeclared collector or an undeclared record field, so a filter that
 /// references one fails load.
 #[must_use]
-pub fn derived_type<'a>(
-    config: &'a Config,
-    name: &str,
-) -> Option<&'a crate::config::CollectorType> {
+pub fn derived_type<'a>(config: &'a Config, name: &str) -> Option<&'a crate::config::ValueType> {
     derived_type_in(&config.tasks.collectors, name)
 }
 
@@ -303,7 +300,7 @@ pub fn derived_type<'a>(
 pub fn derived_type_in<'a>(
     collectors: &'a [crate::config::CollectorSpec],
     name: &str,
-) -> Option<&'a crate::config::CollectorType> {
+) -> Option<&'a crate::config::ValueType> {
     let rest = name.strip_prefix("derived.")?;
     let (collector, sub) = split_derived(rest);
     let spec = collectors.iter().find(|spec| spec.name == collector)?;

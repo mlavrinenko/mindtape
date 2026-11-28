@@ -6,7 +6,7 @@ use typst_harvest::HVal;
 
 use crate::config::layers::load_config_layered_from;
 use crate::config::{
-    CollectorAtom, CollectorSpec, CollectorType, Config, RegexQuery, SectionSpec, parse_config,
+    CollectorSpec, Config, RegexQuery, SectionSpec, ValueAtom, ValueType, parse_config,
 };
 use crate::filter::Filter;
 use crate::model::Task;
@@ -149,9 +149,9 @@ fn len_counts_a_list_and_count_paths_counts_distinct_normalized_paths() {
 #[test]
 fn a_record_field_reads_as_a_scalar() {
     let mut config = config(CHANGES);
-    config.tasks.collectors[0].returns = CollectorType::Record(BTreeMap::from([(
+    config.tasks.collectors[0].returns = ValueType::Record(BTreeMap::from([(
         "count".to_owned(),
-        CollectorType::Atom(CollectorAtom::Number),
+        ValueType::Atom(ValueAtom::Number),
     )]));
     let mut task = task("");
     task.derived.insert(
@@ -190,9 +190,9 @@ fn only_a_scalar_derived_field_sorts() {
     let mut config = config(CHANGES);
     let problem = validate_sort_spec_with("derived.changes", &config.tasks.collectors).unwrap_err();
     assert!(problem.text.contains("only a scalar sorts"), "{problem}");
-    config.tasks.collectors[0].returns = CollectorType::Record(BTreeMap::from([(
+    config.tasks.collectors[0].returns = ValueType::Record(BTreeMap::from([(
         "count".to_owned(),
-        CollectorType::Atom(CollectorAtom::Number),
+        ValueType::Atom(ValueAtom::Number),
     )]));
     assert!(validate_sort_spec_with("derived.changes.count", &config.tasks.collectors).is_ok());
     let mut first = task("");
@@ -358,7 +358,7 @@ fn regex_spec(name: &str, when: Option<&str>) -> CollectorSpec {
             pattern: "x".to_owned(),
             group: None,
         }),
-        returns: CollectorType::List(Box::new(CollectorType::Atom(CollectorAtom::Path))),
+        returns: ValueType::List(Box::new(ValueType::Atom(ValueAtom::Path))),
         root: None,
     }
 }

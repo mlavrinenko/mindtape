@@ -461,7 +461,7 @@
           "description": "What the collector reads."
         },
         "returns": {
-          "$ref": "#/$defs/CollectorType",
+          "$ref": "#/$defs/ValueType",
           "description": "The type of the value the collector produces."
         },
         "when": {
@@ -479,38 +479,6 @@
         "returns"
       ],
       "type": "object"
-    },
-    "CollectorType": {
-      "description": "A `returns` type expression: one of `bool`, `int`, `number`, `string`, `path` and `date`; a one-element array `[T]` for a list; or a table `{ field = T }` for a record.",
-      "oneOf": [
-        {
-          "enum": [
-            "bool",
-            "int",
-            "number",
-            "string",
-            "path",
-            "date"
-          ],
-          "type": "string"
-        },
-        {
-          "description": "A list of one type, written `[T]`.",
-          "items": {
-            "$ref": "#/$defs/CollectorType"
-          },
-          "maxItems": 1,
-          "minItems": 1,
-          "type": "array"
-        },
-        {
-          "additionalProperties": {
-            "$ref": "#/$defs/CollectorType"
-          },
-          "description": "A record of named fields, written `{ field = T }`.",
-          "type": "object"
-        }
-      ]
     },
     "ColumnConfig": {
       "additionalProperties": false,
@@ -2872,6 +2840,38 @@
         "function"
       ],
       "type": "object"
+    },
+    "ValueType": {
+      "description": "A type expression: one of `bool`, `int`, `number`, `string`, `path` and `date`; a one-element array `[T]` for a list; or a table `{ field = T }` for a record.",
+      "oneOf": [
+        {
+          "enum": [
+            "bool",
+            "int",
+            "number",
+            "string",
+            "path",
+            "date"
+          ],
+          "type": "string"
+        },
+        {
+          "description": "A list of one type, written `[T]`.",
+          "items": {
+            "$ref": "#/$defs/ValueType"
+          },
+          "maxItems": 1,
+          "minItems": 1,
+          "type": "array"
+        },
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/ValueType"
+          },
+          "description": "A record of named fields, written `{ field = T }`.",
+          "type": "object"
+        }
+      ]
     },
     "ViewSpec": {
       "additionalProperties": false,

@@ -1,4 +1,4 @@
-//! The `returns` type expression of a collector.
+//! The type expression a field's `type` or a collector's `returns` spells.
 //!
 //! An atom (`bool`, `int`, `number`, `string`, `path`, `date`), a one-element
 //! list `[T]`, or a record `{ field = T }`. The regex collector accepts only
@@ -10,21 +10,21 @@ use std::fmt;
 use serde::ser::{SerializeMap, SerializeSeq};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-/// A `returns` type expression: an atom, a one-element list `[T]`, or a record
-/// `{ field = T }`.
+/// A type expression, written as an atom, a one-element list `[T]`, or a
+/// record `{ field = T }`.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CollectorType {
+pub enum ValueType {
     /// A scalar type.
-    Atom(CollectorAtom),
+    Atom(ValueAtom),
     /// A list of one type, written `[T]`.
-    List(Box<CollectorType>),
+    List(Box<ValueType>),
     /// A record of named fields, written `{ field = T }`.
-    Record(BTreeMap<String, CollectorType>),
+    Record(BTreeMap<String, ValueType>),
 }
 
-/// One atom of a [`CollectorType`].
+/// One atom of a [`ValueType`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CollectorAtom {
+pub enum ValueAtom {
     /// `true` or `false`.
     Bool,
     /// A whole number.
@@ -39,7 +39,7 @@ pub enum CollectorAtom {
     Date,
 }
 
-impl CollectorAtom {
+impl ValueAtom {
     /// Parse one atom name.
     ///
     /// # Errors
@@ -73,7 +73,7 @@ impl CollectorAtom {
     }
 }
 
-impl CollectorType {
+impl ValueType {
     /// The type as a config spells it, such as `["path"]`.
     #[must_use]
     pub fn describe(&self) -> String {
@@ -116,7 +116,7 @@ impl CollectorType {
             Self::List(inner)
                 if matches!(
                     inner.as_ref(),
-                    Self::Atom(CollectorAtom::String | CollectorAtom::Path)
+                    Self::Atom(ValueAtom::String | ValueAtom::Path)
                 )
         )
     }
@@ -126,7 +126,7 @@ impl CollectorType {
     pub fn is_path_list(&self) -> bool {
         matches!(
             self,
-            Self::List(inner) if matches!(inner.as_ref(), Self::Atom(CollectorAtom::Path))
+            Self::List(inner) if matches!(inner.as_ref(), Self::Atom(ValueAtom::Path))
         )
     }
 
@@ -136,12 +136,12 @@ impl CollectorType {
         use typst_harvest::HVal;
         match self {
             Self::Atom(atom) => match (atom, value) {
-                (CollectorAtom::Bool, HVal::Bool(_))
-                | (CollectorAtom::Int, HVal::Int(_))
-                | (CollectorAtom::Number, HVal::Int(_) | HVal::Float(_))
-                | (CollectorAtom::String | CollectorAtom::Path, HVal::Str(_))
-                | (CollectorAtom::Date, HVal::Date(_)) => true,
-                (CollectorAtom::Date, HVal::Str(text)) => crate::date::parse_ymd(text).is_some(),
+                (ValueAtom::Bool, HVal::Bool(_))
+                | (ValueAtom::Int, HVal::Int(_))
+                | (ValueAtom::Number, HVal::Int(_) | HVal::Float(_))
+                | (ValueAtom::String | ValueAtom::Path, HVal::Str(_))
+                | (ValueAtom::Date, HVal::Date(_)) => true,
+                (ValueAtom::Date, HVal::Str(text)) => crate::date::parse_ymd(text).is_some(),
                 _ => false,
             },
             Self::List(inner) => match value {
@@ -161,7 +161,7 @@ impl CollectorType {
     }
 }
 
-impl<'de> Deserialize<'de> for CollectorType {
+impl<'de> Deserialize<'de> for ValueType {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
         D: Deserializer<'de>,
@@ -169,15 +169,15 @@ impl<'de> Deserialize<'de> for CollectorType {
         struct TypeVisitor;
 
         impl<'de> serde::de::Visitor<'de> for TypeVisitor {
-            type Value = CollectorType;
+            type Value = ValueType;
 
             fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
                 f.write_str("a type name, a one-element array `[T]`, or a record `{ field = T }`")
             }
 
             fn visit_str<E: serde::de::Error>(self, value: &str) -> Result<Self::Value, E> {
-                CollectorAtom::parse(value)
-                    .map(CollectorType::Atom)
+                ValueAtom::parse(value)
+                    .map(ValueType::Atom)
                     .map_err(serde::de::Error::custom)
             }
 
@@ -185,18 +185,18 @@ impl<'de> Deserialize<'de> for CollectorType {
                 self,
                 mut seq: A,
             ) -> Result<Self::Value, A::Error> {
-                let inner: Option<CollectorType> = seq.next_element()?;
+                let inner: Option<ValueType> = seq.next_element()?;
                 let Some(inner) = inner else {
                     return Err(serde::de::Error::custom(
                         "a list type takes exactly one element: [T]",
                     ));
                 };
-                if seq.next_element::<CollectorType>()?.is_some() {
+                if seq.next_element::<ValueType>()?.is_some() {
                     return Err(serde::de::Error::custom(
                         "a list type takes exactly one element: [T]",
                     ));
                 }
-                Ok(CollectorType::List(Box::new(inner)))
+                Ok(ValueType::List(Box::new(inner)))
             }
 
             fn visit_map<M: serde::de::MapAccess<'de>>(
@@ -204,10 +204,10 @@ impl<'de> Deserialize<'de> for CollectorType {
                 mut map: M,
             ) -> Result<Self::Value, M::Error> {
                 let mut fields = BTreeMap::new();
-                while let Some((name, ty)) = map.next_entry::<String, CollectorType>()? {
+                while let Some((name, ty)) = map.next_entry::<String, ValueType>()? {
                     fields.insert(name, ty);
                 }
-                Ok(CollectorType::Record(fields))
+                Ok(ValueType::Record(fields))
             }
         }
 
@@ -215,7 +215,7 @@ impl<'de> Deserialize<'de> for CollectorType {
     }
 }
 
-impl Serialize for CollectorType {
+impl Serialize for ValueType {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {
             Self::Atom(atom) => serializer.serialize_str(atom.as_str()),
@@ -235,21 +235,21 @@ impl Serialize for CollectorType {
     }
 }
 
-impl schemars::JsonSchema for CollectorType {
+impl schemars::JsonSchema for ValueType {
     fn schema_name() -> std::borrow::Cow<'static, str> {
-        "CollectorType".into()
+        "ValueType".into()
     }
 
     fn schema_id() -> std::borrow::Cow<'static, str> {
-        "mindtape::config::collect_type::CollectorType".into()
+        "mindtape::config::value_type::ValueType".into()
     }
 
     fn json_schema(generator: &mut schemars::SchemaGenerator) -> schemars::Schema {
-        let inner = generator.subschema_for::<CollectorType>();
+        let inner = generator.subschema_for::<ValueType>();
         schemars::json_schema!({
-            "description": "A `returns` type expression: one of `bool`, `int`, \
-                `number`, `string`, `path` and `date`; a one-element array `[T]` \
-                for a list; or a table `{ field = T }` for a record.",
+            "description": "A type expression: one of `bool`, `int`, `number`, \
+                `string`, `path` and `date`; a one-element array `[T]` for a \
+                list; or a table `{ field = T }` for a record.",
             "oneOf": [
                 {
                     "type": "string",
@@ -272,7 +272,7 @@ impl schemars::JsonSchema for CollectorType {
     }
 }
 
-impl fmt::Display for CollectorType {
+impl fmt::Display for ValueType {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(&self.describe())
     }

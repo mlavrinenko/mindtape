@@ -38,7 +38,7 @@ pub fn is_sort_field(name: &str) -> bool {
 pub fn is_sort_field_with(name: &str, collectors: &[CollectorSpec]) -> bool {
     if fields::is_derived(name) {
         return fields::derived_type_in(collectors, name)
-            .is_some_and(crate::config::CollectorType::is_scalar);
+            .is_some_and(crate::config::ValueType::is_scalar);
     }
     is_sort_field(name)
 }

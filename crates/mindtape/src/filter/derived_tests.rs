@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use typst_harvest::HVal;
 
-use crate::config::{CollectorAtom, CollectorSpec, CollectorType, Config, RegexQuery, SectionSpec};
+use crate::config::{CollectorSpec, Config, RegexQuery, SectionSpec, ValueAtom, ValueType};
 use crate::filter::Filter;
 use crate::model::Task;
 
@@ -18,7 +18,7 @@ fn config() -> Config {
             pattern: "x".to_owned(),
             group: None,
         }),
-        returns: CollectorType::List(Box::new(CollectorType::Atom(CollectorAtom::Path))),
+        returns: ValueType::List(Box::new(ValueType::Atom(ValueAtom::Path))),
         root: None,
     });
     config.tasks.collectors.push(CollectorSpec {
@@ -29,15 +29,9 @@ fn config() -> Config {
             pattern: "x".to_owned(),
             group: None,
         }),
-        returns: CollectorType::Record(BTreeMap::from([
-            (
-                "count".to_owned(),
-                CollectorType::Atom(CollectorAtom::Number),
-            ),
-            (
-                "name".to_owned(),
-                CollectorType::Atom(CollectorAtom::String),
-            ),
+        returns: ValueType::Record(BTreeMap::from([
+            ("count".to_owned(), ValueType::Atom(ValueAtom::Number)),
+            ("name".to_owned(), ValueType::Atom(ValueAtom::String)),
         ])),
         root: None,
     });

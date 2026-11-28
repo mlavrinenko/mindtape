@@ -355,8 +355,8 @@ fn set_when_config(when: &str) -> mindtape::Config {
             pattern: "x".to_owned(),
             group: None,
         }),
-        mindtape::CollectorType::List(Box::new(mindtape::CollectorType::Atom(
-            mindtape::CollectorAtom::Path,
+        mindtape::ValueType::List(Box::new(mindtape::ValueType::Atom(
+            mindtape::ValueAtom::Path,
         ))),
     ));
     config

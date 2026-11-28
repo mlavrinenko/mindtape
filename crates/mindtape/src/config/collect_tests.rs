@@ -3,8 +3,7 @@
 use crate::config::layers::{LayerSource, load_config_layered_from};
 use crate::config::pack_registry::RuleOrigin;
 use crate::config::{
-    CollectorAtom, CollectorQuery, CollectorSpec, CollectorType, RegexQuery, SectionSpec,
-    parse_config,
+    CollectorQuery, CollectorSpec, RegexQuery, SectionSpec, ValueAtom, ValueType, parse_config,
 };
 use crate::test_support::{home_and_project, write_file};
 
@@ -31,7 +30,7 @@ fn a_regex_collector_parses() {
     assert_eq!(spec.when.as_deref(), Some("!terminal"));
     assert_eq!(
         spec.returns,
-        CollectorType::List(Box::new(CollectorType::Atom(CollectorAtom::Path)))
+        ValueType::List(Box::new(ValueType::Atom(ValueAtom::Path)))
     );
     assert!(matches!(&spec.query, CollectorQuery::Regex(query) if query.pattern.contains("`")));
     assert!(config.validate().is_ok());
@@ -50,13 +49,11 @@ returns = { count = "number", files = ["path"] }
     let returns = &config.tasks.collectors[0].returns;
     assert_eq!(
         returns.field("count"),
-        Some(&CollectorType::Atom(CollectorAtom::Number))
+        Some(&ValueType::Atom(ValueAtom::Number))
     );
     assert_eq!(
         returns.field("files"),
-        Some(&CollectorType::List(Box::new(CollectorType::Atom(
-            CollectorAtom::Path
-        ))))
+        Some(&ValueType::List(Box::new(ValueType::Atom(ValueAtom::Path))))
     );
 }
 
@@ -169,7 +166,7 @@ fn a_scalar_derived_field_sorts() {
             pattern: "x".to_owned(),
             group: None,
         }),
-        returns: CollectorType::Atom(CollectorAtom::Number),
+        returns: ValueType::Atom(ValueAtom::Number),
         root: None,
     };
     assert!(crate::sort::validate_sort_spec_with("derived.summary", &[spec]).is_ok());
@@ -221,7 +218,7 @@ fn disable_drops_a_pack_collector_and_its_readers_fail_load() {
 
 #[test]
 fn every_type_atom_describes_itself() {
-    use crate::config::CollectorAtom::*;
+    use crate::config::ValueAtom::*;
     for (atom, text) in [
         (Bool, "bool"),
         (Int, "int"),
@@ -231,23 +228,23 @@ fn every_type_atom_describes_itself() {
         (Date, "date"),
     ] {
         assert_eq!(atom.as_str(), text);
-        assert_eq!(CollectorType::Atom(atom).describe(), text);
+        assert_eq!(ValueType::Atom(atom).describe(), text);
     }
-    let list = CollectorType::List(Box::new(CollectorType::Atom(CollectorAtom::Path)));
+    let list = ValueType::List(Box::new(ValueType::Atom(ValueAtom::Path)));
     assert_eq!(list.describe(), "[path]");
     assert!(list.is_path_list());
     assert!(!list.is_scalar());
-    let record = CollectorType::Record(std::collections::BTreeMap::from([(
+    let record = ValueType::Record(std::collections::BTreeMap::from([(
         "count".to_owned(),
-        CollectorType::Atom(CollectorAtom::Number),
+        ValueType::Atom(ValueAtom::Number),
     )]));
     assert_eq!(record.describe(), "{ count = number }");
     assert_eq!(
         record.field("count"),
-        Some(&CollectorType::Atom(CollectorAtom::Number))
+        Some(&ValueType::Atom(ValueAtom::Number))
     );
     assert_eq!(record.field("missing"), None);
-    assert_eq!(CollectorType::Atom(CollectorAtom::Int).field("x"), None);
+    assert_eq!(ValueType::Atom(ValueAtom::Int).field("x"), None);
     assert_eq!(format!("{record}"), record.describe());
     let spec = CollectorSpec {
         name: "x".to_owned(),
@@ -265,9 +262,9 @@ fn every_type_atom_describes_itself() {
 
 #[test]
 fn accepts_matrix_checks_every_atom() {
-    use crate::config::CollectorAtom::*;
+    use crate::config::ValueAtom::*;
     use typst_harvest::HVal;
-    let atom = |name| CollectorType::Atom(name);
+    let atom = |name| ValueType::Atom(name);
     assert!(atom(Bool).accepts(&HVal::Bool(true)));
     assert!(!atom(Bool).accepts(&HVal::Int(1)));
     assert!(atom(Int).accepts(&HVal::Int(1)));
@@ -279,11 +276,11 @@ fn accepts_matrix_checks_every_atom() {
     assert!(atom(Path).accepts(&HVal::Str("src/a".to_owned())));
     assert!(atom(Date).accepts(&HVal::Str("2026-11-04".to_owned())));
     assert!(!atom(Date).accepts(&HVal::Str("not a date".to_owned())));
-    let list = CollectorType::List(Box::new(atom(Int)));
+    let list = ValueType::List(Box::new(atom(Int)));
     assert!(list.accepts(&HVal::Array(vec![HVal::Int(1), HVal::Int(2)])));
     assert!(!list.accepts(&HVal::Array(vec![HVal::Int(1), HVal::Str("x".to_owned())])));
     assert!(!list.accepts(&HVal::Int(1)));
-    let record = CollectorType::Record(std::collections::BTreeMap::from([(
+    let record = ValueType::Record(std::collections::BTreeMap::from([(
         "count".to_owned(),
         atom(Int),
     )]));

@@ -15,7 +15,7 @@ use std::path::Path;
 use typst_harvest::HVal;
 
 use crate::config::Config;
-use crate::config::collect::{CollectorSpec, CollectorType, TypstQuery};
+use crate::config::collect::{CollectorSpec, TypstQuery, ValueType};
 use crate::model::Task;
 use crate::problem::Problem;
 use crate::rules::CheckSpec;
@@ -24,7 +24,7 @@ use crate::rules::typst::CompiledCheck;
 /// One Typst collector, compiled once for a run.
 pub(crate) struct CompiledTypst {
     check: CompiledCheck,
-    returns: CollectorType,
+    returns: ValueType,
     name: String,
     module: String,
     function: String,

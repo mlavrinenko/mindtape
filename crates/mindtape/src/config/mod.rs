@@ -51,6 +51,7 @@
 //! - `tasks.rs`: the `[tasks]` section struct and its small field types.
 //! - `templates.rs`: `[templates]`, where `mt add` finds task templates.
 //! - `typst.rs`: `[typst]` and its project-local packages.
+//! - `value_type.rs`: the type expression a field's `type` or a collector's `returns` spells.
 //! - `views.rs`: `[views]`, named query bundles.
 //! - `warnings.rs`: load-time warnings about a config that loads but looks wrong.
 
@@ -63,7 +64,6 @@ pub(crate) mod add_hooks_dir;
 pub(crate) mod add_hooks_when;
 pub(crate) mod assignee;
 pub mod collect;
-pub(crate) mod collect_type;
 pub mod comments;
 pub mod commits;
 pub(crate) mod dicts;
@@ -101,6 +101,7 @@ pub(crate) mod status;
 pub(crate) mod tasks;
 pub(crate) mod templates;
 pub(crate) mod typst;
+pub(crate) mod value_type;
 pub(crate) mod views;
 pub(crate) mod warnings;
 
@@ -118,8 +119,8 @@ pub use crate::body::content::{
 pub use crate::body::headers::{HeaderAction, HeaderPathSegment, HeaderRuleConfig, HeadersConfig};
 pub use crate::config::add::{AddConfig, InteractiveMode};
 pub use crate::config::collect::{
-    AstGrepFields, AstGrepQuery, CollectorAtom, CollectorQuery, CollectorSpec, CollectorType,
-    RegexQuery, SectionSpec, TypstQuery, returns_of,
+    AstGrepFields, AstGrepQuery, CollectorQuery, CollectorSpec, RegexQuery, SectionSpec,
+    TypstQuery, ValueAtom, ValueType, returns_of,
 };
 pub use crate::config::dicts::{
     BUILTIN_PREFIX, Dict, DictCache, DictCase, DictSource, DictSpec, Dicts, builtin_dict_names,

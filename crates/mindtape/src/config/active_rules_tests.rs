@@ -2,8 +2,8 @@
 
 use super::{ActiveRule, RuleSection, active_derived, active_rules};
 use crate::config::{
-    AstGrepFields, AstGrepQuery, CollectorAtom, CollectorQuery, CollectorSpec, CollectorType,
-    Config, parse_config,
+    AstGrepFields, AstGrepQuery, CollectorQuery, CollectorSpec, Config, ValueAtom, ValueType,
+    parse_config,
 };
 use crate::rules::CheckSpec;
 use crate::validate::severity::Severity;
@@ -264,7 +264,7 @@ fn an_ast_grep_collector_with_a_glob_names_it_in_the_detail() {
                 glob: Some("src/**".to_owned()),
             },
         }),
-        CollectorType::List(Box::new(CollectorType::Atom(CollectorAtom::Path))),
+        ValueType::List(Box::new(ValueType::Atom(ValueAtom::Path))),
     ));
     let derived = active_derived(&config);
     assert_eq!(

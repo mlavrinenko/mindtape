@@ -343,3 +343,46 @@ fn topo_and_blocks_are_accepted_sort_specs() {
     assert!(validate_sort_spec("topo").is_ok());
     assert!(validate_sort_spec("blocks:desc").is_ok());
 }
+
+/// A derived field sorts only when its declared type is a scalar: a list and a
+/// record have no order, and a record path reads its leaf's type.
+#[test]
+fn a_derived_field_sorts_only_when_its_type_is_scalar() {
+    use crate::config::{
+        CollectorQuery, CollectorSpec, RegexQuery, SectionSpec, ValueAtom, ValueType,
+    };
+    let query = || {
+        CollectorQuery::Regex(RegexQuery {
+            section: SectionSpec::Name("Changes".to_owned()),
+            pattern: "x".to_owned(),
+            group: None,
+        })
+    };
+    let collectors = [
+        CollectorSpec::new("score", None, query(), ValueType::Atom(ValueAtom::Number)),
+        CollectorSpec::new(
+            "changes",
+            None,
+            query(),
+            ValueType::List(Box::new(ValueType::Atom(ValueAtom::Path))),
+        ),
+        CollectorSpec::new(
+            "summary",
+            None,
+            query(),
+            ValueType::Record(std::collections::BTreeMap::from([(
+                "count".to_owned(),
+                ValueType::Atom(ValueAtom::Number),
+            )])),
+        ),
+    ];
+    assert!(super::is_sort_field_with("derived.score", &collectors));
+    assert!(super::is_sort_field_with(
+        "derived.summary.count",
+        &collectors
+    ));
+    assert!(!super::is_sort_field_with("derived.changes", &collectors));
+    assert!(!super::is_sort_field_with("derived.summary", &collectors));
+    assert!(!super::is_sort_field_with("derived.ghost", &collectors));
+    assert!(super::is_sort_field_with("priority", &collectors));
+}
