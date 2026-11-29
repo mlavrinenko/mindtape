@@ -49,7 +49,7 @@ inserted after fill, so `mt add fix bug --set priority=3` writes
 the hand edit. Any other key is refused and nothing is written:
 `mt add fix bug --set duee=2026-01-01` fails with
 `error: unknown slot or field: 'duee'` and a `hint:` to run
-`mt add --describe`.
+`mt set --help`.
 
 - Run `mt add --describe`, with `-t <template>` for a non-default template,
   to list the slot names.

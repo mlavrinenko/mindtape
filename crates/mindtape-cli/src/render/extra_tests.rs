@@ -158,8 +158,20 @@ fn a_record_leaf_and_a_missing_value_render_blank() {
     // A column never reaches a record: `is_column` refuses a record root and a
     // path that resolves to one. The arm stays blank rather than printing a
     // dict's `repr`.
-    assert_eq!(render(&FieldValue::Record, None, None), "");
-    assert_eq!(render(&FieldValue::Missing, None, None), "");
+    assert_eq!(render(&FieldValue::Record, None, None), None);
+    assert_eq!(render(&FieldValue::Missing, None, None), None);
+}
+
+/// The cell drops an item the declared type cannot read, rather than leaving
+/// its separator behind. `mt check` already refuses the task. This only shows
+/// on an invalid file.
+#[test]
+fn a_list_drops_an_item_it_cannot_render() {
+    let config = declared_fields_config();
+    let task = holding_list("x-scores", vec![HVal::Int(1), HVal::Str("two".to_owned())]);
+    assert_eq!(text(&task, "x-scores", &config), "1");
+    let unreadable = holding_list("x-scores", vec![HVal::Str("two".to_owned())]);
+    assert_eq!(text(&unreadable, "x-scores", &config), "");
 }
 
 #[test]

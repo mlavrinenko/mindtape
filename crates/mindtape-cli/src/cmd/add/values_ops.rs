@@ -246,8 +246,8 @@ pub fn reject_unknown_keys(
         diag.note(Note::new("also unknown").value(key))
     });
     Err(diag.hint(Hint::run(
-        Command::mt().word("add").word("--describe"),
-        "to see the slots",
+        Command::mt().word("set").word("--help"),
+        "to see the fields you can set",
     )))
 }
 

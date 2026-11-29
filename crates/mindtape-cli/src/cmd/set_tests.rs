@@ -215,6 +215,28 @@ fn the_long_help_names_every_writable_field() {
     }
 }
 
+/// The help says what each shape takes: `x-shipped` wants `true` or `false`,
+/// `x-due` a `YYYY-MM-DD` date, and `x-points` a number. A text field has no
+/// annotation.
+#[test]
+fn the_long_help_says_what_each_shape_takes() {
+    let help = long_about(&declared_fields_config());
+    for (field, annotation) in [
+        ("priority", "(as a number)"),
+        ("tags", "(as a list)"),
+        ("due", "(as YYYY-MM-DD)"),
+        ("x-shipped", "(as true or false)"),
+        ("x-due", "(as YYYY-MM-DD)"),
+        ("x-owners", "(as a list)"),
+    ] {
+        assert!(
+            help.contains(&format!("`{field}` {annotation}")),
+            "{field}: {help}"
+        );
+    }
+    assert!(!help.contains("`title` ("), "{help}");
+}
+
 /// The help a project with no `x-` field gets lists the core fields alone, and
 /// the one a project with declared fields gets lists those too.
 #[test]

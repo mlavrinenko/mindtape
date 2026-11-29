@@ -51,28 +51,35 @@ fn date_format(config: &Config) -> &str {
 fn text(task: &Task, name: &str, config: &Config, date_format: Option<&str>) -> String {
     let ty = extra_type(config, name);
     let leaf = ty.and_then(|ty| path_type(ty, name));
-    render(&extra(task, name, ty), leaf, date_format)
+    render(&extra(task, name, ty), leaf, date_format).unwrap_or_default()
 }
 
-/// One value as its column reads it. A record leaf is blank, because
-/// [`mindtape::is_column`] refuses a record root and a path that resolves to a
-/// record.
-fn render(value: &FieldValue, leaf: Option<&ValueType>, date_format: Option<&str>) -> String {
+/// One value as its column reads it, or `None` when it has none: a missing
+/// value, and a record, which [`mindtape::is_column`] refuses as a root and as
+/// a path's leaf.
+///
+/// A list drops the items it cannot render before it joins them, and one
+/// unreadable item leaves the separator out.
+fn render(
+    value: &FieldValue,
+    leaf: Option<&ValueType>,
+    date_format: Option<&str>,
+) -> Option<String> {
     match value {
-        FieldValue::Num(num) => format_num(*num),
-        FieldValue::Str(text) => match (leaf, date_format) {
+        FieldValue::Num(num) => Some(format_num(*num)),
+        FieldValue::Str(text) => Some(match (leaf, date_format) {
             (Some(ValueType::Atom(ValueAtom::Date)), Some(fmt)) => format_iso(text, fmt),
             _ => text.clone(),
-        },
+        }),
         FieldValue::List(items) => {
             let entry = leaf.and_then(ValueType::entry_type);
-            items
+            let rendered: Vec<String> = items
                 .iter()
-                .map(|item| render(item, entry, date_format))
-                .collect::<Vec<_>>()
-                .join(LIST_SEP)
+                .filter_map(|item| render(item, entry, date_format))
+                .collect();
+            Some(rendered.join(LIST_SEP))
         }
-        FieldValue::Record | FieldValue::Missing => String::new(),
+        FieldValue::Record | FieldValue::Missing => None,
     }
 }
 

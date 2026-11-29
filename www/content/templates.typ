@@ -218,7 +218,7 @@ title `a@b`. A list slot takes one value as a one-item list, so `tags=bug`
 files that single tag. A title word that starts with `+`, as in
 `mt add Fix login +auth`, goes
 to the `tags` slot if the template has one. If you name neither a slot nor a
-field `mt set` writes, `mt add` refuses and points at `mt add --describe`.
+field `mt set` writes, `mt add` refuses and points at `mt set --help`.
 
 A token may also set a field the template has no slot for.
 `mt add --set due=2026-12-01` inserts `due` in the filed task, and

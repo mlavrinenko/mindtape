@@ -34,7 +34,7 @@ fn reject_unknown_keys_errors_naming_the_key_and_known_slots() {
     let err = refuse(&[("title", "Fine"), ("weights", "3")], &Config::default());
     assert_eq!(
         err,
-        "error: unknown slot or field: 'weights'\nhint: run mt add --describe to see the slots\n"
+        "error: unknown slot or field: 'weights'\nhint: run mt set --help to see the fields you can set\n"
     );
 }
 
@@ -129,7 +129,7 @@ fn reject_unknown_keys_far_miss_omits_the_suggestion() {
 fn reject_unknown_keys_with_no_slots_omits_the_suggestion() {
     let err = reject_plain(&[("anything", "x")]);
     assert!(!err.contains("did you mean"), "{err}");
-    assert!(err.contains("hint: run mt add --describe"), "{err}");
+    assert!(err.contains("hint: run mt set --help"), "{err}");
 }
 
 /// The pre-release `key[]=value` append spelling carries no diagnostic of its

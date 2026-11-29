@@ -122,6 +122,9 @@ pub(crate) fn long_about(config: &Config) -> String {
         .filter_map(|name| writable::get_in(name, config))
         .map(|field| match field.shape(config) {
             Some(Shape::Num) => format!("`{}` (as a number)", field.name()),
+            Some(Shape::Bool) => format!("`{}` (as true or false)", field.name()),
+            Some(Shape::Date) => format!("`{}` (as YYYY-MM-DD)", field.name()),
+            Some(Shape::List(_)) => format!("`{}` (as a list)", field.name()),
             _ => format!("`{}`", field.name()),
         })
         .collect();
