@@ -389,6 +389,18 @@ fn a_filter_naming_a_path_the_declared_type_lacks_fails_the_load() {
 }
 
 #[test]
+fn a_rule_naming_an_undeclared_derived_field_fails_once() {
+    assert_eq!(
+        parse_config("[[tasks.rules]]\nname = \"r\"\nassert = 'len(derived.nope) > 0'\n")
+            .unwrap()
+            .validate()
+            .unwrap_err()
+            .text,
+        "tasks.rules[0].assert: unknown derived field: derived.nope"
+    );
+}
+
+#[test]
 fn a_filter_naming_a_declared_record_path_loads() {
     let toml = "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = { type = \"object\", properties = { effect = \"string\" } } } }\n\
                 [views.mine]\nfilter = 'x-goals.product.effect == \"helps\"'\n";

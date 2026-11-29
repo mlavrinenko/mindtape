@@ -465,6 +465,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **An undeclared `derived.<name>` in a stored filter prints once.** The
+  derived check and the dry run both reported it, so `mt check` printed the
+  line carrying the file, the line and the nearest declared collector, then a
+  second `unknown field in filter: derived.nope` that had lost its place.
+  The dry run now drops that one error, so `tasks.rules[].assert`,
+  `tasks.rules[].when`, `required`, `values-when`, `on.flip[].when` and
+  `on.rm[].when` each report it once. An `[[on.add]]` `when` keeps its own
+  report, because no other check covers that position.
+
 - **One list of stored filters serves the warning channel and the `derived`
   check.** Two enumerations disagreed: `warnings::filters` read
   `[[tasks.rules]]`, `views`, `[[ls.rules]]`, `[[on.flip]]`, `[[on.rm]]` and the

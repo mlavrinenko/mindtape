@@ -24,6 +24,10 @@ use crate::suggest::Unknown;
 /// The dry run never reads git. A `changed()` call has its states and globs
 /// checked and counts zero, so loading a config outside a repository is not an
 /// error, and loading one inside it costs no `git status`.
+///
+/// One error is not this function's to report: an undeclared `derived.<name>`
+/// belongs to [`unknown_derived`], which carries the file, the line and the
+/// nearest declared name. See [`dry_problem`].
 #[must_use]
 pub(crate) fn expr_problem(source: &str, probe: &Task, config: &Config) -> Option<Problem> {
     match Filter::parse(source) {
@@ -31,7 +35,23 @@ pub(crate) fn expr_problem(source: &str, probe: &Task, config: &Config) -> Optio
         Ok(filter) => filter
             .eval(probe, config, &Readiness::empty(), true)
             .err()
-            .map(|err| problem_of(&err)),
+            .and_then(|err| dry_problem(&err, config)),
+    }
+}
+
+/// [`problem_of`] for a dry run, which drops the one error another check owns:
+/// an [`super::FilterError::UnknownField`] naming an undeclared
+/// `derived.<name>`. [`unknown_derived`] reports that name with the file, the
+/// line and the nearest declared one, so the dry run's copy would be a second,
+/// worse report of the same mistake. Every other error still surfaces.
+fn dry_problem(err: &super::FilterError, config: &Config) -> Option<Problem> {
+    match err {
+        super::FilterError::UnknownField(name)
+            if fields::is_derived(name) && fields::derived_type(config, name).is_none() =>
+        {
+            None
+        }
+        _ => Some(problem_of(err)),
     }
 }
 
@@ -116,7 +136,7 @@ pub(crate) fn expr_problem_in_set(source: &str, probe: &Task, config: &Config) -
         Ok(filter) => filter
             .eval(probe, config, &set, true)
             .err()
-            .map(|err| problem_of(&err)),
+            .and_then(|err| dry_problem(&err, config)),
     }
 }
 

@@ -20551,8 +20551,17 @@
     },
     {
       "file": "crates/mindtape/src/filter/problems.rs",
+      "function": "dry_problem",
+      "line": 47,
+      "cyclomatic": 4.0,
+      "coverage": 100.0,
+      "crap": 4.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/problems.rs",
       "function": "expr_problem",
-      "line": 28,
+      "line": 32,
       "cyclomatic": 3.0,
       "coverage": 87.5,
       "crap": 3.017578125,
@@ -20561,7 +20570,7 @@
     {
       "file": "crates/mindtape/src/filter/problems.rs",
       "function": "expr_problem_add",
-      "line": 127,
+      "line": 147,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -20570,7 +20579,7 @@
     {
       "file": "crates/mindtape/src/filter/problems.rs",
       "function": "expr_problem_in_set",
-      "line": 112,
+      "line": 132,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -20579,7 +20588,7 @@
     {
       "file": "crates/mindtape/src/filter/problems.rs",
       "function": "first_refused",
-      "line": 147,
+      "line": 167,
       "cyclomatic": 2.0,
       "coverage": 100.0,
       "crap": 2.0,
@@ -20588,7 +20597,7 @@
     {
       "file": "crates/mindtape/src/filter/problems.rs",
       "function": "problem_of",
-      "line": 40,
+      "line": 60,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -20597,7 +20606,7 @@
     {
       "file": "crates/mindtape/src/filter/problems.rs",
       "function": "undeclared_extras",
-      "line": 57,
+      "line": 77,
       "cyclomatic": 2.0,
       "coverage": 96.42857142857143,
       "crap": 2.00018221574344,
@@ -20606,7 +20615,7 @@
     {
       "file": "crates/mindtape/src/filter/problems.rs",
       "function": "unknown_derived",
-      "line": 163,
+      "line": 183,
       "cyclomatic": 2.0,
       "coverage": 100.0,
       "crap": 2.0,
@@ -20615,7 +20624,7 @@
     {
       "file": "crates/mindtape/src/filter/problems.rs",
       "function": "unknown_extra_path",
-      "line": 95,
+      "line": 115,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,

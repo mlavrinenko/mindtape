@@ -194,3 +194,17 @@ fn has_with_a_value_refuses_an_undeclared_derived_field() {
     let err = matches("has(derived.nope, \"x\")", &subject, &config).unwrap_err();
     assert!(err.to_string().contains("derived.nope"), "{err}");
 }
+
+#[test]
+fn a_required_filter_naming_an_undeclared_derived_field_fails_once() {
+    let config =
+        crate::parse_config("[tasks.fields.x-team]\nrequired = 'len(derived.nope) > 0'\n").unwrap();
+    let problem = config.validate().unwrap_err();
+    assert_eq!(problem.text.lines().count(), 1, "{problem}");
+    assert!(
+        problem
+            .text
+            .starts_with("tasks.fields.x-team.required: unknown derived field: derived.nope"),
+        "{problem}"
+    );
+}
