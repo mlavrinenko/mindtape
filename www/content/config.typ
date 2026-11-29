@@ -502,3 +502,7 @@ unquoted dotted key nests tables instead of naming one column:
 [ls.columns."x-goals.product.readable-tasks.effect"]
 when = "nonempty()"
 ```
+
+The `when` decides whether a column renders, not whether it exists: name the
+column in `--columns`, `[ls] columns-order`, a view's `columns` or an
+`[[ls.rules]]` `columns` as well, or a bare `mt ls` doesn't show it.
