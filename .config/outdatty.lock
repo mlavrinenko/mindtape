@@ -203,15 +203,15 @@ groups:
   cli-ls-docs:
     source:
       crates/mindtape-cli/src/cmd/ls/mod.rs: 6d512a7f544090950e37f2d8fc72e5958837b493d54d6089b8d0ea4931d0d69a
-      crates/mindtape-cli/src/cmd/ls/rules.rs: 9386a00e82a1880ad526941ca6dbed50dbd73f468296322ed244a378258ad975
+      crates/mindtape-cli/src/cmd/ls/rules.rs: 3eb1349e5c6877170000830d40525fd0c7c7844e3e1cfe61a764ffbc343c37cf
       crates/mindtape-cli/src/cmd/ls/rules_applied.rs: a968a4f463d193e29fbe29b891efd2889f9f10faa9418940d8e8eb4065ddc077
     dependents:
-      docs/src/skill.typ: f8bb51218dbcf18f257cc8cd43a10eeccd621d92443b412df72de54b3687f341
+      docs/src/skill.typ: 347160fcc879aafed018049e3de3d6e1e2eb4c667c5afad93ff42c585558534a
       skills/mindtape/evals/README.md: 1d42d470984ba44ffce0420bffcfb4f843e6625882bd0085b440d43d8f60eb47
       skills/mindtape/evals/evals.json: a6fe5a4f3fea2a582733ae17d0e7feda6cf3184da368d3491487b645f1c30c5c
       skills/mindtape/references/filters.md: c0ddc6e435ad288a92a6748c30167f1a5b4c895048286b726c8b271f00acf605
       www/content/agents.typ: cffdfb91aa063873ec7b19caa7b70515944a4a9b2a4afdc0372310e079314b3f
-      www/content/cli/ls.typ: 841dac46af191eabe0c851548d3a3f895b21814ac9591c8d801f054210cf6746
+      www/content/cli/ls.typ: de5bff516bd2d66142c54278dd08ba7155aada680f23fb382a2d6ddfb3ab3522
       www/content/filters.typ: 6b9f494d63240ca3ac74aed6a7f7b456d1c1c737d6225ef9586600e081ac3cbc
       www/content/named-sets.typ: 12597d9677825e17dac001fe7b6676d924e6f350d6a1b5e091d9eb784ca834c0
       www/content/schema.typ: 4e926010926508f00e9666eb08cdcc7c63b31759f5ebb085694d35bc41546797
@@ -402,10 +402,10 @@ groups:
       www/content/filters.typ: 6b9f494d63240ca3ac74aed6a7f7b456d1c1c737d6225ef9586600e081ac3cbc
   filter-fields-docs:
     source:
-      crates/mindtape/src/model/fields.rs: af903a98a5c3aac669a79069089f87faf2edf301d9d6de017c72b4ea55dfa70f
+      crates/mindtape/src/model/fields.rs: 70a5d54b40b1bf20f2db3dd53989e0642c853a57faf8c14ed6062efa34b08a1e
     dependents:
       skills/mindtape/references/filters.md: c0ddc6e435ad288a92a6748c30167f1a5b4c895048286b726c8b271f00acf605
-      www/content/cli/ls.typ: 841dac46af191eabe0c851548d3a3f895b21814ac9591c8d801f054210cf6746
+      www/content/cli/ls.typ: de5bff516bd2d66142c54278dd08ba7155aada680f23fb382a2d6ddfb3ab3522
       www/utils/filter-field-notes.typ: d43926971752ff2d22eeded008a9e114b0b66c5dc1a2fb94e724a548a497e944
   flow-preset-docs:
     source:

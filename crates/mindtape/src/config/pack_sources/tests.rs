@@ -36,7 +36,7 @@ fn load_err(files: &[(&str, &str)], xdg_defaults: Option<&str>) -> ConfigError {
 }
 
 /// The message and hint of the invalid config `files` make.
-fn refusal(files: &[(&str, &str)], xdg_defaults: Option<&str>) -> (String, Option<&'static str>) {
+fn refusal(files: &[(&str, &str)], xdg_defaults: Option<&str>) -> (String, Option<Box<str>>) {
     match load_err(files, xdg_defaults) {
         ConfigError::Invalid { message, hint, .. } => (message, hint),
         other => panic!("expected an invalid config, got {other:?}"),

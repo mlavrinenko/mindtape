@@ -345,8 +345,14 @@ fn apply_cli_overrides(
     Ok((bundle, applied))
 }
 
-/// The hint for a column name that is nothing like a real one.
-const COLUMN_NAMES: &str = "columns are slug#, status, ready, priority, due, assignee, title, why, children, progress, file";
+/// The hint for a column name that is nothing like a real one: every name
+/// `--columns` accepts, the built-ins and the project's declared `x-` fields.
+fn column_hint(config: &Config) -> String {
+    format!(
+        "columns are {}",
+        mindtape::column_names(&config.tasks.fields).join(", ")
+    )
+}
 
 /// Resolve a `--columns` spec (a comma list of column names, or `@view`) to a
 /// validated list of `[ls]` column names.
@@ -365,12 +371,26 @@ fn resolve_columns(spec: &str, config: &Config) -> Result<Vec<String>> {
             .collect()
     };
     for name in &names {
-        if !mindtape::LS_COLUMNS.contains(&name.as_str()) {
-            let diag = Diag::usage("unknown column").value(name);
-            return Err(diag.did_you_mean_or(name, &mindtape::LS_COLUMNS, Hint::new(COLUMN_NAMES)));
+        if !mindtape::is_column(name, &config.tasks.fields) {
+            return Err(column_refusal(name, config));
         }
     }
     Ok(names)
+}
+
+/// The refusal for a `--columns` name the project does not accept. The
+/// library's own next step wins when the name's shape has one. Otherwise the
+/// nearest name, and failing that the full list.
+fn column_refusal(name: &str, config: &Config) -> Diag {
+    let diag = Diag::usage("unknown column").value(name);
+    match mindtape::unknown_column(name, &config.tasks.fields).hint {
+        Some(hint) => diag.hint(Hint::library(&hint)),
+        None => diag.did_you_mean_or(
+            name,
+            &mindtape::column_names(&config.tasks.fields),
+            Hint::library(&column_hint(config)),
+        ),
+    }
 }
 
 #[cfg(test)]

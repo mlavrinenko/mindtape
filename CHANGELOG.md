@@ -22,6 +22,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `[[on.add]]` action may `set`, `append` or `derive` a declared field, and a
   `dir` template may expand one, so `dir = "tasks/{x-machine}"` works.
 
+- **A declared `x-` field is an `mt ls` column name.** The column vocabulary was
+  a fixed list of eleven, so a project's own field had no column and no flag
+  selected one. `--columns x-machine` now accepts a field `[tasks.fields]`
+  declares, and so do a view's `columns`, an `[[ls.rules]]` `columns` override
+  and `[ls] columns-order`. A dotted path reads a leaf of a declared record, as
+  in `--columns x-goals.product.effect`, resolved through the field's `type`. A
+  column needs a declaration, always: an undeclared `x-` name is refused with
+  the nearest declared one, a dotted path whose root is undeclared names the
+  table to declare, and a declared record root names a leaf, because
+  `--columns x-goals` would print an empty column. `[ls.columns."<dotted>"]`
+  takes the same name, quoted so TOML reads it as one key. The cell arrives
+  with `show-an-x-field-as-an-ls-column`, so the renderer still drops the
+  column.
+
 - **`mt set` writes a project's own `x-` field.** A declared field was the one
   name `mt set` called unknown, so it stayed a hand edit that skipped the
   validation every other write runs. `mt set <task> x-machine=alpha` now writes

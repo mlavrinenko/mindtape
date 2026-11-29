@@ -344,7 +344,10 @@ fn keys(name: &str) -> impl Iterator<Item = &str> + '_ {
 
 /// The type `name`'s leaf takes under the declared `root` type: the root itself
 /// for a bare name, else each record key. `None` when the type lacks the path.
-fn path_type<'a>(root: &'a ValueType, name: &str) -> Option<&'a ValueType> {
+///
+/// [`crate::config::ls::is_column`] resolves a column name through it, so a
+/// column and a filter agree on which paths a declared type carries.
+pub(crate) fn path_type<'a>(root: &'a ValueType, name: &str) -> Option<&'a ValueType> {
     keys(name).try_fold(root, |ty, key| ty.field(key))
 }
 

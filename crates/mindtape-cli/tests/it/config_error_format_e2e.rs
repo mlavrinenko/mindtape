@@ -91,3 +91,37 @@ fn a_bad_value_in_a_pack_is_reported_at_the_pack_line() {
         "{stderr}"
     );
 }
+
+/// A column name the config refuses carries the library's next step. A dotted
+/// path whose root the config does not declare gets the table to declare
+/// (`truth/tasks/2026-11/accept-an-x-field-as-a-column-name.typ`).
+#[test]
+fn a_refused_column_names_the_table_to_declare() {
+    let stderr = ls_stderr(
+        "[tasks]\nroots = [\"tasks\"]\n\n[views.mine]\ncolumns = [\"x-goals.product.effect\"]\n",
+    );
+
+    assert_eq!(
+        stderr,
+        support::shown(
+            "error: .mindtape/config.toml:5: views.mine.columns: unknown column: \
+             'x-goals.product.effect'\nhint: declare [tasks.fields.x-goals] first\n",
+            &[".mindtape/config.toml"]
+        )
+    );
+}
+
+/// The config refuses a declared record root with a leaf to name instead.
+/// `--columns x-goals` would print an empty column.
+#[test]
+fn a_refused_record_root_names_a_leaf() {
+    let stderr = ls_stderr(
+        "[tasks]\nroots = [\"tasks\"]\n\n[tasks.fields.x-goals]\ntype = { product = \"string\" }\n\
+         \n[views.mine]\ncolumns = [\"x-goals\"]\n",
+    );
+
+    assert!(
+        stderr.contains("hint: name a leaf, such as x-goals.product\n"),
+        "{stderr}"
+    );
+}

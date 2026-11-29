@@ -42,7 +42,9 @@ pub enum ConfigError {
         /// one.
         unknown: Option<Unknown>,
         /// What to try next, when the first problem has an obvious next step.
-        hint: Option<&'static str>,
+        // Boxed so the variant stays under clippy's `result_large_err`
+        // threshold, which `Option<&'static str>` already met.
+        hint: Option<Box<str>>,
     },
 }
 
@@ -55,16 +57,16 @@ impl ConfigError {
             message: problem.text,
             place: None,
             unknown: problem.unknown,
-            hint: None,
+            hint: problem.hint.map(String::into_boxed_str),
         }
     }
 
     /// `self` with `next` as what to try next, when it is
     /// [`ConfigError::Invalid`].
     #[must_use]
-    pub fn with_hint(mut self, next: &'static str) -> Self {
+    pub fn with_hint(mut self, next: impl Into<Box<str>>) -> Self {
         if let Self::Invalid { hint, .. } = &mut self {
-            *hint = Some(next);
+            *hint = Some(next.into());
         }
         self
     }

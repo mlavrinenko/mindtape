@@ -73,12 +73,12 @@ impl Fixture {
     }
 
     /// The message and hint of the refused load.
-    fn refusal(&self) -> (String, Option<&'static str>) {
+    fn refusal(&self) -> (String, Option<Box<str>>) {
         refusal_of(self.load())
     }
 }
 
-fn refusal_of<T>(loaded: Result<T, ConfigError>) -> (String, Option<&'static str>) {
+fn refusal_of<T>(loaded: Result<T, ConfigError>) -> (String, Option<Box<str>>) {
     match loaded {
         Ok(_) => panic!("expected the config to be refused"),
         Err(ConfigError::Invalid { message, hint, .. }) => (message, hint),
@@ -155,7 +155,8 @@ fn a_tree_that_no_longer_hashes_to_the_lock_is_refused_naming_its_directory() {
         format!("extends: pack source 'acme' does not match the lock: {dir}")
     );
     assert!(
-        hint.is_some_and(|h| h.contains("mt packs install")),
+        hint.as_deref()
+            .is_some_and(|h| h.contains("mt packs install")),
         "{hint:?}"
     );
 }
@@ -197,7 +198,8 @@ fn a_source_missing_from_the_cache_is_not_installed() {
 
     assert_eq!(message, "extends: pack source not installed: 'acme'");
     assert!(
-        hint.is_some_and(|h| h.contains("mt packs install")),
+        hint.as_deref()
+            .is_some_and(|h| h.contains("mt packs install")),
         "{hint:?}"
     );
     let (none, _) = refusal_of(fx.load_from(None));

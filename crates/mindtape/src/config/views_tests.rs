@@ -139,3 +139,35 @@ fn three_node_cycle_exact_message() {
     let msg = problems.iter().find(|p| p.contains("cycle")).unwrap();
     assert_eq!(msg, "views: reference cycle: a -> b -> c -> a");
 }
+
+/// A view's `columns` takes the same vocabulary as `--columns`, so a named set
+/// may hold a declared `x-` field
+/// (`truth/tasks/2026-11/accept-an-x-field-as-a-column-name.typ`).
+#[test]
+fn a_view_accepts_a_declared_x_column() {
+    let config = crate::parse_config(
+        "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n\
+         [views.mine]\ncolumns = [\"title\", \"x-machine\"]\n",
+    )
+    .unwrap();
+    assert!(config.validate().is_ok());
+}
+
+/// The refusal lists the field the project declared beside the built-ins.
+#[test]
+fn a_view_refusal_lists_the_declared_x_fields() {
+    let config = crate::parse_config(
+        "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n\
+         [views.mine]\ncolumns = [\"x-machin\"]\n",
+    )
+    .unwrap();
+    let problem = config.validate().unwrap_err();
+    assert!(
+        problem
+            .text
+            .contains("views.mine.columns: unknown column: 'x-machin'"),
+        "{problem}"
+    );
+    let unknown = problem.unknown.as_ref().unwrap();
+    assert_eq!(unknown.nearest.as_deref(), Some("x-machine"));
+}

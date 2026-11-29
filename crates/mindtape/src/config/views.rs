@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::config::Config;
-use crate::config::ls::LS_COLUMNS;
+use crate::config::ls::is_column;
 use crate::config::ls_columns::unknown_column;
 use crate::config::name_cycle::find_cycle;
 use crate::filter::Filter;
@@ -84,8 +84,11 @@ pub fn validate_views_with(views: &BTreeMap<String, ViewSpec>, config: &Config) 
             }
         }
         for col in &spec.columns {
-            if !LS_COLUMNS.contains(&col.as_str()) {
-                problems.push(unknown_column(col).under(&format!("views.{name}.columns")));
+            if !is_column(col, &config.tasks.fields) {
+                problems.push(
+                    unknown_column(col, &config.tasks.fields)
+                        .under(&format!("views.{name}.columns")),
+                );
             }
         }
     }

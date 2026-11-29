@@ -15,6 +15,19 @@ fn plain(diag: &Diag) -> String {
     render(diag, false)
 }
 
+/// Each `(error, expected)` pair as the CLI prints it, asserting the kind.
+/// Every library error below fails the same way, and the loop lives once.
+fn assert_failures<T>(cases: Vec<(T, &str)>)
+where
+    Diag: From<T>,
+{
+    for (err, expected) in cases {
+        let diag = Diag::from(err);
+        assert_eq!(diag.kind(), Kind::Failed);
+        assert_eq!(plain(&diag), expected);
+    }
+}
+
 /// A hook whose `when` fails at run time names the array and the entry it sits
 /// in, so a reader can find it in the config.
 #[test]
@@ -63,26 +76,28 @@ fn every_condition_error_is_a_failure_in_one_shape() {
              hint: use on_branch, tty, env, weekday, now, format, nonempty, contested, named or blocked\n",
         ),
     ];
-    for (err, expected) in cases {
-        let diag = Diag::from(err);
-        assert_eq!(diag.kind(), Kind::Failed);
-        assert_eq!(plain(&diag), expected);
-    }
+    assert_failures(cases.to_vec());
 }
 
+/// A problem that carries both a nearest name and a next step cannot print
+/// three hints. The next step yields to the two the unknown name fills.
 #[test]
 fn a_config_error_lists_its_known_names_on_a_hint() {
-    let err = ConfigError::Invalid {
+    let err = |hint| ConfigError::Invalid {
         message: "views.a.columns: unknown column: 'fiel'".to_owned(),
         place: None,
         unknown: Some(Unknown::among("fiel", ["file", "title"])),
-        hint: None,
+        hint,
     };
+    let shown = "error: views.a.columns: unknown column: 'fiel'\n\
+                 hint: did you mean file?\n\
+                 hint: use one of: file, title\n";
+    assert_eq!(plain(&super::from_lib::config(&err(None))), shown);
     assert_eq!(
-        plain(&super::from_lib::config(&err)),
-        "error: views.a.columns: unknown column: 'fiel'\n\
-         hint: did you mean file?\n\
-         hint: use one of: file, title\n"
+        plain(&super::from_lib::config(&err(Some(
+            "declare [tasks.fields.x-goals] first".into()
+        )))),
+        shown
     );
 }
 
@@ -282,11 +297,7 @@ fn a_recurrence_error_fails_with_its_own_words() {
             "error: can't expand rrule: bad rule\n",
         ),
     ];
-    for (err, expected) in cases {
-        let diag = Diag::from(err);
-        assert_eq!(diag.kind(), Kind::Failed);
-        assert_eq!(plain(&diag), expected);
-    }
+    assert_failures(cases.to_vec());
 }
 
 #[test]

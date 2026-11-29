@@ -487,3 +487,14 @@ expression a collector's `returns` spells: `"number"`, `"bool"`, `"date"`, or
 `values` covers every element. `mt add` offers a required one as a
 #link(u("/templates/"))[slot]. A #link(u("/filters/"))[filter] can read the
 value whether you declared the field or not.
+
+A declared field is also a column name: `--columns x-machine` accepts it, and
+so does a view's `columns` and an `[[ls.rules]]` `columns` override. A dotted
+path into a record needs its key quoted in `[ls.columns]`, because an
+unquoted dotted key nests tables instead of naming one column:
+
+// docs:hand-typed the quoted spelling is the point; no fixture carries a dotted column yet
+```toml
+[ls.columns."x-goals.product.readable-tasks.effect"]
+when = "nonempty()"
+```

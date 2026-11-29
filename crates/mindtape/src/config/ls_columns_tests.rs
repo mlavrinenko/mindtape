@@ -2,9 +2,10 @@
 
 use std::collections::BTreeMap;
 
-use super::{ColumnConfig, validate_ls_columns};
+use super::{ColumnConfig, column_names, validate_ls_columns};
 use crate::Problem;
 use crate::config::ls::LsConfig;
+use crate::config::tasks::FieldConfig;
 use crate::parse_config;
 
 /// An `[ls]` config carrying one column with the given `when`.
@@ -28,17 +29,26 @@ fn only(problems: &[Problem]) -> &str {
     &problems.first().unwrap().text
 }
 
+/// The problems `ls` draws with no `[tasks.fields]` declared.
+fn problems_of(ls: &LsConfig) -> Vec<Problem> {
+    validate_ls_columns(ls, &BTreeMap::new())
+}
+
+/// The single problem a column `name` with `when` draws, as its message.
+fn only_message(name: &str, when: &str) -> String {
+    let problems = problems_of(&ls_with_when(name, when));
+    only(&problems).to_owned()
+}
+
 #[test]
 fn a_valid_when_reports_nothing() {
     let ls = ls_with_when("file", r#"named() || (!tty() && format() == "table")"#);
-    assert!(validate_ls_columns(&ls).is_empty());
+    assert!(problems_of(&ls).is_empty());
 }
 
 #[test]
 fn an_unparseable_when_names_the_column() {
-    let ls = ls_with_when("file", "ttty()");
-    let problems = validate_ls_columns(&ls);
-    let msg = only(&problems);
+    let msg = only_message("file", "ttty()");
     assert!(msg.contains("ls.columns.file.when"), "{msg}");
     assert!(msg.contains("ttty"), "{msg}");
 }
@@ -50,7 +60,7 @@ fn an_unparseable_when_names_the_column() {
 #[test]
 fn a_task_field_in_a_when_fails_at_load() {
     let ls = ls_with_when("assignee", r#"status == "wip""#);
-    let problems = validate_ls_columns(&ls);
+    let problems = validate_ls_columns(&ls, &BTreeMap::new());
     let msg = only(&problems);
     assert!(msg.contains("ls.columns.assignee.when"), "{msg}");
 }
@@ -62,9 +72,7 @@ fn a_task_field_in_a_when_fails_at_load() {
 #[test]
 fn a_blank_when_is_refused_rather_than_read_as_always() {
     for blank in ["", "   "] {
-        let ls = ls_with_when("due", blank);
-        let problems = validate_ls_columns(&ls);
-        let msg = only(&problems);
+        let msg = only_message("due", blank);
         assert!(msg.contains("ls.columns.due.when"), "{msg}");
         assert!(msg.contains("empty expression"), "{msg}");
     }
@@ -78,7 +86,7 @@ fn an_absent_when_reports_nothing() {
         columns: BTreeMap::from([("file".to_owned(), ColumnConfig::default())]),
         ..LsConfig::default()
     };
-    assert!(validate_ls_columns(&ls).is_empty());
+    assert!(problems_of(&ls).is_empty());
 }
 
 /// An unknown column name still reports, and reports only once. The validator
@@ -86,9 +94,7 @@ fn an_absent_when_reports_nothing() {
 /// bury the real problem under derived noise.
 #[test]
 fn an_unknown_column_with_a_when_reports_only_the_unknown_name() {
-    let ls = ls_with_when("fiel", "ttty()");
-    let problems = validate_ls_columns(&ls);
-    let msg = only(&problems);
+    let msg = only_message("fiel", "ttty()");
     assert!(msg.contains("unknown column: 'fiel'"), "{msg}");
 }
 
@@ -136,4 +142,114 @@ fn the_floor_gives_every_column_a_when() {
         crate::Config::default().ls.columns.is_empty(),
         "Config::default() bypasses the floor, so it describes no column"
     );
+}
+
+// --- a declared `x-` field is a column, and each refusal names its next step
+// (`truth/tasks/2026-11/accept-an-x-field-as-a-column-name.typ`) --
+
+/// The `[tasks.fields]` table `toml` declares.
+fn fields(toml: &str) -> BTreeMap<String, FieldConfig> {
+    crate::parse_config(toml).unwrap().tasks.fields
+}
+
+/// The single problem `column` draws over the `[tasks.fields]` table `toml`
+/// declares.
+fn column_refusal(column: &str, toml: &str) -> Problem {
+    let ls = ls_with_when(column, "nonempty()");
+    let problems = validate_ls_columns(&ls, &fields(toml));
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    problems.into_iter().next().unwrap()
+}
+
+#[test]
+fn a_declared_x_column_passes() {
+    let ls = ls_with_when("x-machine", "nonempty()");
+    let fields = fields("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n");
+    assert!(validate_ls_columns(&ls, &fields).is_empty());
+}
+
+/// A dotted key needs quoting in TOML, or it nests tables instead of naming
+/// one column.
+#[test]
+fn a_quoted_dotted_column_key_passes() {
+    let config = crate::parse_config(
+        "[tasks.fields.x-goals]\ntype = { product = { effect = \"string\" } }\n\
+         [ls.columns.\"x-goals.product.effect\"]\nwhen = 'nonempty()'\n",
+    )
+    .unwrap();
+    assert!(config.validate().is_ok());
+}
+
+#[test]
+fn a_declared_x_column_in_columns_order_passes() {
+    let ls = LsConfig {
+        columns_order: vec!["x-machine".to_owned(), "title".to_owned()],
+        ..LsConfig::default()
+    };
+    let fields = fields("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n");
+    assert!(validate_ls_columns(&ls, &fields).is_empty());
+}
+
+/// The refusal lists the built-ins and the project's declared `x-` fields. A
+/// near miss then points at the field the project wrote.
+#[test]
+fn an_undeclared_x_column_lists_the_declared_ones() {
+    let problem = column_refusal(
+        "x-machin",
+        "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n",
+    );
+    assert!(
+        problem.text.contains("unknown column: 'x-machin'"),
+        "{problem}"
+    );
+    let unknown = problem.unknown.as_ref().unwrap();
+    assert_eq!(unknown.nearest.as_deref(), Some("x-machine"));
+    assert_eq!(unknown.names.last().map(String::as_str), Some("x-machine"));
+}
+
+#[test]
+fn a_dotted_column_with_an_undeclared_root_names_the_table_to_declare() {
+    assert_eq!(
+        column_refusal("x-goals.product.effect", "").hint.as_deref(),
+        Some("declare [tasks.fields.x-goals] first")
+    );
+}
+
+/// `--columns x-goals` would print an empty column. The refusal offers a leaf
+/// instead.
+#[test]
+fn a_declared_record_root_names_a_leaf() {
+    let toml = "[tasks.fields.x-goals]\ntype = { product = \"string\" }\n";
+    assert_eq!(
+        column_refusal("x-goals", toml).hint.as_deref(),
+        Some("name a leaf, such as x-goals.product")
+    );
+}
+
+#[test]
+fn a_record_root_with_no_leaves_says_so() {
+    assert_eq!(
+        column_refusal("x-goals", "[tasks.fields.x-goals]\ntype = {}\n")
+            .hint
+            .as_deref(),
+        Some("`x-goals` is a record with no leaves")
+    );
+}
+
+#[test]
+fn a_path_a_declared_type_lacks_names_the_type() {
+    let toml = "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n";
+    assert_eq!(
+        column_refusal("x-machine.foo", toml).hint.as_deref(),
+        Some("`x-machine` is declared `type = string`")
+    );
+}
+
+#[test]
+fn column_names_lists_the_builtins_then_the_declared_fields() {
+    let fields = fields("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n");
+    let names = column_names(&fields);
+    let (builtins, declared) = names.split_at(crate::config::ls::LS_COLUMNS.len());
+    assert_eq!(builtins, crate::config::ls::LS_COLUMNS);
+    assert_eq!(declared, ["x-machine"]);
 }

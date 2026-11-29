@@ -2,10 +2,11 @@
 
 use std::collections::BTreeMap;
 
-use super::{Facet, LsConfig, LsRule, parse_import_view, validate_ls_rules};
+use super::{Facet, LsConfig, LsRule, is_column, parse_import_view, validate_ls_rules};
 use crate::Problem;
 use crate::config::Config;
 use crate::config::ls_columns::{ColumnConfig, validate_ls_columns};
+use crate::config::tasks::FieldConfig;
 use crate::config::views::ViewSpec;
 use crate::parse_config;
 
@@ -328,24 +329,111 @@ fn unknown_rule_column_far_miss_omits_the_suggestion() {
     assert_no_suggestion(&problems);
 }
 
-#[test]
-fn unknown_ls_columns_key_near_miss_offers_a_suggestion() {
+/// The problems one `[ls.columns.<name>]` key draws, with no `[tasks.fields]`
+/// declared.
+fn problems_for_column_key(name: &str) -> Vec<Problem> {
     let ls = LsConfig {
-        columns: BTreeMap::from([("staatus".to_owned(), ColumnConfig::default())]),
+        columns: BTreeMap::from([(name.to_owned(), ColumnConfig::default())]),
         ..LsConfig::default()
     };
-    let problems = validate_ls_columns(&ls);
-    assert_has(&problems, "ls.columns.staatus: unknown column: 'staatus'");
-    assert_suggests(&problems, "status");
+    validate_ls_columns(&ls, &BTreeMap::new())
+}
+
+/// The problems one `[ls] columns-order` entry draws, with no `[tasks.fields]`
+/// declared.
+fn problems_for_columns_order(name: &str) -> Vec<Problem> {
+    let mut ls = LsConfig::default();
+    ls.columns_order.push(name.to_owned());
+    validate_ls_columns(&ls, &BTreeMap::new())
+}
+
+/// A `[ls.columns]` key and a `columns-order` entry take one vocabulary. Both
+/// report the same way: a near miss points at the built-in, and a far miss
+/// lists every name to pick from.
+#[test]
+fn an_unknown_ls_column_lists_the_names_to_pick_from() {
+    let near = problems_for_column_key("staatus");
+    assert_has(&near, "ls.columns.staatus: unknown column: 'staatus'");
+    assert_suggests(&near, "status");
+    let far = problems_for_columns_order("zzzzzzzz");
+    assert_has(&far, "ls.columns-order: unknown column: 'zzzzzzzz'");
+    assert_no_suggestion(&far);
+}
+
+// --- the column vocabulary: a built-in, a declared `x-` field, or a dotted
+// path into a declared record
+// (`truth/tasks/2026-11/accept-an-x-field-as-a-column-name.typ`) --
+
+/// The `[tasks.fields]` table `toml` declares.
+fn fields(toml: &str) -> BTreeMap<String, FieldConfig> {
+    parse_config(toml).unwrap().tasks.fields
 }
 
 #[test]
-fn unknown_ls_columns_order_far_miss_omits_the_suggestion() {
-    let ls = LsConfig {
-        columns_order: vec!["zzzzzzzz".to_owned()],
-        ..LsConfig::default()
+fn every_builtin_name_is_a_column() {
+    for name in super::LS_COLUMNS {
+        assert!(is_column(name, &BTreeMap::new()), "{name}");
+    }
+}
+
+#[test]
+fn a_declared_x_field_is_a_column() {
+    let fields = fields("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n");
+    assert!(is_column("x-machine", &fields));
+}
+
+#[test]
+fn a_dotted_path_into_a_declared_record_is_a_column() {
+    let fields = fields("[tasks.fields.x-goals]\ntype = { product = { effect = \"string\" } }\n");
+    assert!(is_column("x-goals.product.effect", &fields));
+}
+
+#[test]
+fn an_undeclared_x_field_is_not_a_column() {
+    assert!(!is_column("x-machine", &BTreeMap::new()));
+}
+
+#[test]
+fn a_dotted_path_with_an_undeclared_root_is_not_a_column() {
+    assert!(!is_column("x-goals.product.effect", &BTreeMap::new()));
+}
+
+/// `--columns x-goals` would print an empty column, so a record root is no
+/// column even though `[tasks.fields]` declares it.
+#[test]
+fn a_declared_record_root_is_not_a_column() {
+    let fields = fields("[tasks.fields.x-goals]\ntype = { product = \"string\" }\n");
+    assert!(!is_column("x-goals", &fields));
+}
+
+#[test]
+fn a_path_a_declared_scalar_does_not_carry_is_not_a_column() {
+    let fields = fields("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n");
+    assert!(!is_column("x-machine.foo", &fields));
+}
+
+#[test]
+fn a_path_a_declared_record_does_not_carry_is_not_a_column() {
+    let fields = fields("[tasks.fields.x-goals]\ntype = { product = \"string\" }\n");
+    assert!(!is_column("x-goals.nope", &fields));
+}
+
+/// A declared list is a column: its cell is the joined text, not a record.
+#[test]
+fn a_declared_list_field_is_a_column() {
+    let fields = fields("[tasks.fields.x-owners]\ntype = [\"string\"]\n");
+    assert!(is_column("x-owners", &fields));
+}
+
+/// A `[[ls.rules]]` `columns` entry takes the same vocabulary as `--columns`.
+#[test]
+fn a_rule_accepts_a_declared_x_column() {
+    let rule = LsRule {
+        columns: vec!["x-machine".to_owned()],
+        ..LsRule::default()
     };
-    let problems = validate_ls_columns(&ls);
-    assert_has(&problems, "ls.columns-order: unknown column: 'zzzzzzzz'");
-    assert_no_suggestion(&problems);
+    let config = parse_config("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n").unwrap();
+    let problems =
+        super::validate_ls_rules_with(std::slice::from_ref(&rule), &config, &BTreeMap::new());
+    assert!(problems.is_empty(), "{problems:?}");
 }

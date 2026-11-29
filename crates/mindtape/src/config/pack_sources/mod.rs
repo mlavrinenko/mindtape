@@ -228,7 +228,7 @@ fn refuse_outside_project(layer: &Layer, path: &Path, root: &Path) -> Result<(),
         message,
         place,
         unknown: None,
-        hint: Some("declare pack sources in the project's .mindtape/config.toml"),
+        hint: Some("declare pack sources in the project's .mindtape/config.toml".into()),
     })
 }
 

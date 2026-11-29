@@ -57,3 +57,39 @@ fn an_unknown_column_names_the_nearest_column() {
         "error: unknown column: 'titel'\nhint: did you mean title?\n",
     );
 }
+
+/// A declared `x-` field is a legal `--columns` name. The renderer drops it
+/// until `show-an-x-field-as-an-ls-column` gives it a cell, and the listing
+/// still succeeds
+/// (`truth/tasks/2026-11/accept-an-x-field-as-a-column-name.typ`).
+#[test]
+fn a_declared_x_field_is_a_legal_column_name() {
+    let dir = support::scaffold_project("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n");
+    let output = support::run(dir.path(), &["ls", "--columns", "slug#,x-machine"]);
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+}
+
+/// A near miss on a declared field points at it, not at the built-ins.
+#[test]
+fn an_unknown_column_suggests_a_declared_x_field() {
+    let dir = support::scaffold_project("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n");
+    support::assert_stderr(
+        dir.path(),
+        &["ls", "--columns", "x-machin"],
+        2,
+        "error: unknown column: 'x-machin'\nhint: did you mean x-machine?\n",
+    );
+}
+
+/// A dotted path whose root the config does not declare names the table to
+/// declare.
+#[test]
+fn an_unknown_column_names_the_table_to_declare() {
+    support::assert_stderr(
+        project().path(),
+        &["ls", "--columns", "x-goals.product.effect"],
+        2,
+        "error: unknown column: 'x-goals.product.effect'\n\
+         hint: declare [tasks.fields.x-goals] first\n",
+    );
+}

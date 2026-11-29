@@ -196,7 +196,7 @@ pub(super) fn config(err: &ConfigError) -> Diag {
             place,
             unknown,
             hint,
-        } => invalid(message, place.as_ref(), unknown.as_ref(), *hint),
+        } => invalid(message, place.as_ref(), unknown.as_ref(), hint.as_deref()),
     }
 }
 
@@ -207,7 +207,7 @@ fn invalid(
     message: &str,
     place: Option<&ConfigPlace>,
     unknown: Option<&Unknown>,
-    hint: Option<&'static str>,
+    hint: Option<&str>,
 ) -> Diag {
     let mut diag = Diag::failed("");
     if let Some(place) = place {
@@ -215,8 +215,8 @@ fn invalid(
     }
     let diag = diag.reason(message).unknown(unknown);
     match hint {
-        Some(hint) => diag.hint(Hint::new(hint)),
-        None => diag,
+        Some(hint) if diag.has_hint_room() => diag.hint(Hint::library(hint)),
+        _ => diag,
     }
 }
 

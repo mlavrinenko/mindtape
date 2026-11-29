@@ -31,12 +31,15 @@
 //! which makes the floor the complete statement of what `mt ls` shows. A
 //! column nobody described is a column nobody asked for.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::config::ls::{LS_COLUMNS, LsConfig};
+use crate::config::ls::{LS_COLUMNS, LsConfig, is_column};
+use crate::config::tasks::FieldConfig;
+use crate::config::value_type::ValueType;
 use crate::filter::condition::Condition;
+use crate::model::fields;
 use crate::problem::Problem;
 use crate::suggest::Unknown;
 
@@ -57,7 +60,7 @@ pub struct ColumnConfig {
 }
 
 /// Validate `[ls.columns]` keys, their `when` expressions, and `[ls]`
-/// `columns-order` against [`LS_COLUMNS`]. The check reports unknown column
+/// `columns-order` against [`is_column`]. The check reports unknown column
 /// names, duplicates within `columns-order`, and unparseable `when`
 /// expressions.
 ///
@@ -67,19 +70,19 @@ pub struct ColumnConfig {
 /// column that does not appear looks exactly like a column that was not meant
 /// to.
 #[must_use]
-pub fn validate_ls_columns(ls: &LsConfig) -> Vec<Problem> {
+pub fn validate_ls_columns(ls: &LsConfig, fields: &BTreeMap<String, FieldConfig>) -> Vec<Problem> {
     let mut problems = Vec::new();
     for (name, column) in &ls.columns {
-        if LS_COLUMNS.contains(&name.as_str()) {
+        if is_column(name, fields) {
             validate_column_when(name, column, &mut problems);
         } else {
-            problems.push(unknown_column(name).under(&format!("ls.columns.{name}")));
+            problems.push(unknown_column(name, fields).under(&format!("ls.columns.{name}")));
         }
     }
     let mut seen = BTreeSet::new();
     for name in &ls.columns_order {
-        if !LS_COLUMNS.contains(&name.as_str()) {
-            problems.push(unknown_column(name).under("ls.columns-order"));
+        if !is_column(name, fields) {
+            problems.push(unknown_column(name, fields).under("ls.columns-order"));
         } else if !seen.insert(name.as_str()) {
             problems.push(Problem::new(format!(
                 "ls.columns-order: duplicate column: {}",
@@ -111,16 +114,58 @@ fn validate_column_when(name: &str, column: &ColumnConfig, problems: &mut Vec<Pr
     }
 }
 
-/// The `unknown column` message body (no field-path prefix): the fixed
-/// [`LS_COLUMNS`] enumeration plus a nearest-match suggestion when one clears
-/// the similarity floor. Shared by every `[ls]` column-name validation site
-/// (`[[ls.rules]]` entries and `[ls.columns]` / `[ls] columns-order`) so the
-/// wording and the suggestion wiring live once
-/// (`truth/tasks/2026-09/adopt-nearest-match-suggestions-at-the-remaining-unknown-name-errors.typ`).
+/// Every legal column name: the built-in [`LS_COLUMNS`] entries, then the
+/// `x-<ns>` fields `[tasks.fields]` declares, in name order. What
+/// [`unknown_column`] offers a caller to pick from.
 #[must_use]
-pub(crate) fn unknown_column(name: &str) -> Problem {
-    Problem::new(format!("unknown column: {}", crate::config::quote(name)))
-        .with(Unknown::among(name, LS_COLUMNS.iter().copied()))
+pub fn column_names(fields: &BTreeMap<String, FieldConfig>) -> Vec<&str> {
+    let mut names: Vec<&str> = LS_COLUMNS.to_vec();
+    names.extend(
+        fields
+            .keys()
+            .filter(|name| fields::is_extra(name))
+            .map(String::as_str),
+    );
+    names
+}
+
+/// The `unknown column` refusal for `name`: the built-in [`LS_COLUMNS`]
+/// enumeration plus the `x-<ns>` fields `[tasks.fields]` declares, and the
+/// next step the name's shape calls for.
+///
+/// A bare name gets a nearest-match suggestion when one clears the similarity
+/// floor. A dotted path whose root the config does not declare names the table
+/// to declare. A declared record root names a leaf, because `--columns
+/// x-goals` would print an empty column. A path the declared type does not
+/// carry names the type. Shared by every `[ls]` column-name validation site
+/// (`[[ls.rules]]` entries, `[ls.columns]`, `[ls] columns-order`, `[views]
+/// columns`) and by `mt ls --columns`, so the wording and the suggestion
+/// wiring live once
+/// (`truth/tasks/2026-09/adopt-nearest-match-suggestions-at-the-remaining-unknown-name-errors.typ`).
+///
+/// [`LS_COLUMNS`]: crate::config::ls::LS_COLUMNS
+#[must_use]
+pub fn unknown_column(name: &str, fields: &BTreeMap<String, FieldConfig>) -> Problem {
+    let problem = Problem::new(format!("unknown column: {}", crate::config::quote(name)));
+    let root = fields::root_of(name);
+    match fields.get(root) {
+        None if root == name => problem.with(Unknown::among(name, column_names(fields))),
+        None => problem.hint(format!("declare [tasks.fields.{root}] first")),
+        Some(field) => problem.hint(declared_hint(name, root, field.ty.ty())),
+    }
+}
+
+/// The next step for a name whose root `[tasks.fields]` declares. A bare
+/// record root gets a leaf to name instead. Any other miss gets the type the
+/// root holds.
+fn declared_hint(name: &str, root: &str, ty: &ValueType) -> String {
+    match ty {
+        ValueType::Record(leaves) if name == root => match leaves.keys().next() {
+            Some(leaf) => format!("name a leaf, such as {root}.{leaf}"),
+            None => format!("`{root}` is a record with no leaves"),
+        },
+        _ => format!("`{root}` is declared `type = {}`", ty.describe()),
+    }
 }
 
 #[cfg(test)]

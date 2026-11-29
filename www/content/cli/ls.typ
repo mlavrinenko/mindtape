@@ -62,6 +62,16 @@ below, and `mt` evaluates it against the rows it's about to print. A column
 with no `when` never shows. A #link(u("/config/#layers"))[config layer]
 replaces a `when` whole, so `when = 'false'` hides a column.
 
+A column name is one of the built-ins, or an `x-<ns>` field your config
+declares in `[tasks.fields]`. `--columns x-machine` accepts a declared field,
+and so does a view's `columns` and an `[[ls.rules]]` `columns` override. A
+dotted path reads a leaf of a declared record, as in
+`--columns x-goals.product.effect`. A column needs a declaration, always. An
+`x-` name your config doesn't declare draws the nearest declared one as a
+hint, and a dotted path whose root it doesn't declare names the table to
+declare. A declared record root draws a leaf to name instead, because
+`--columns x-goals` would print an empty column.
+
 The built-in expressions: `slug#` and `title` are `true`. `status`, `priority`
 and `due` are `nonempty()`. `assignee` is `contested()`, so it shows when the
 rows have different assignees. `ready` is `blocked()`. Naming the `assignee`

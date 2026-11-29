@@ -30,7 +30,7 @@ impl Config {
                 problems.push(msg.under("ls.default-sort"));
             }
         }
-        problems.extend(validate_ls_columns(&self.ls));
+        problems.extend(validate_ls_columns(&self.ls, &self.tasks.fields));
         problems.extend(validate_views_with(&self.views, self));
         problems.extend(validate_view_statuses(&self.views, &self.tasks.status));
         problems.extend(validate_dicts(&self.dicts));

@@ -12,7 +12,10 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::config::Config;
 use crate::config::ls_columns::{ColumnConfig, unknown_column};
+use crate::config::tasks::FieldConfig;
+use crate::config::value_type::ValueType;
 use crate::config::views::ViewSpec;
+use crate::model::fields;
 use crate::problem::Problem;
 use crate::sort::validate_sort_spec_with;
 use crate::suggest::Unknown;
@@ -37,6 +40,31 @@ pub const LS_COLUMNS: [&str; 11] = [
     "slug#", "status", "ready", "priority", "due", "assignee", "title", "why", "children",
     "progress", "file",
 ];
+
+/// Whether `name` names an `mt ls` column: a built-in [`LS_COLUMNS`] entry, a
+/// bare `x-<ns>` field `[tasks.fields]` declares, or a dotted path into a
+/// declared record.
+///
+/// A column needs a declaration, always. The vocabulary refuses a bare `x-`
+/// field the config does not declare. It refuses a dotted path whose root it
+/// does not declare, and one whose leaf the declared type does not carry. It
+/// refuses a declared record root too, because `--columns x-goals` would print
+/// an empty column. [`unknown_column`] supplies the words for every refusal.
+#[must_use]
+pub fn is_column(name: &str, fields: &BTreeMap<String, FieldConfig>) -> bool {
+    if LS_COLUMNS.contains(&name) {
+        return true;
+    }
+    column_type(name, fields).is_some_and(|ty| !matches!(ty, ValueType::Record(_)))
+}
+
+/// The type `name` resolves to under the field `[tasks.fields]` declares for
+/// its root, or `None` when the config doesn't declare that root or the path
+/// misses.
+fn column_type<'a>(name: &str, fields: &'a BTreeMap<String, FieldConfig>) -> Option<&'a ValueType> {
+    let field = fields.get(fields::root_of(name))?;
+    fields::path_type(field.ty.ty(), name)
+}
 
 /// Defaults for `mt ls`.
 #[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, schemars::JsonSchema)]
@@ -342,10 +370,10 @@ fn validate_rule(
         &rule.columns,
         views,
         |col| {
-            if LS_COLUMNS.contains(&col) {
+            if is_column(col, &config.tasks.fields) {
                 Ok(())
             } else {
-                Err(unknown_column(col))
+                Err(unknown_column(col, &config.tasks.fields))
             }
         },
     ));

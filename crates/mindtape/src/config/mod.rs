@@ -133,10 +133,12 @@ pub use crate::config::go::GoConfig;
 pub use crate::config::locate::ConfigPlace;
 pub(crate) use crate::config::locate::quote;
 pub use crate::config::ls::{
-    Facet, HyperlinkChoice, ImportView, LS_COLUMNS, LsConfig, LsRule, ReadyConfig,
+    Facet, HyperlinkChoice, ImportView, LS_COLUMNS, LsConfig, LsRule, ReadyConfig, is_column,
     parse_import_view, validate_ls_rules,
 };
-pub use crate::config::ls_columns::{ColumnConfig, validate_ls_columns};
+pub use crate::config::ls_columns::{
+    ColumnConfig, column_names, unknown_column, validate_ls_columns,
+};
 pub use crate::config::origins::{KeyOrigin, ParamOrigin};
 pub use crate::config::params::{PackEntry, PackWith, ParamValue};
 pub use crate::config::priority::PriorityConfig;

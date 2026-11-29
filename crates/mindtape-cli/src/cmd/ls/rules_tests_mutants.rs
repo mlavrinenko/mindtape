@@ -139,12 +139,94 @@ fn resolve_columns_far_miss_omits_the_suggestion() {
     assert!(!msg.contains("did you mean"), "{msg}");
 }
 
-/// The far-miss hint lists the same columns `--columns` accepts.
+/// The far-miss hint lists the same columns `--columns` accepts: the built-ins,
+/// then the project's declared `x-` fields.
 #[test]
 fn the_column_hint_lists_every_column() {
+    let config = parse_config("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n").unwrap();
     assert_eq!(
-        super::COLUMN_NAMES,
-        format!("columns are {}", mindtape::LS_COLUMNS.join(", "))
+        super::column_hint(&config),
+        format!("columns are {}, x-machine", mindtape::LS_COLUMNS.join(", "))
+    );
+}
+
+// --- a declared `x-` field as a `--columns` name
+// (`truth/tasks/2026-11/accept-an-x-field-as-a-column-name.typ`) --
+
+/// The refusal `--columns` gives `spec` over the config `toml` declares, as the
+/// CLI prints it.
+fn column_refusal(spec: &str, toml: &str) -> String {
+    let config = parse_config(toml).unwrap();
+    let err = super::resolve_columns(spec, &config).unwrap_err();
+    crate::diag::plain(&err)
+}
+
+#[test]
+fn resolve_columns_accepts_a_declared_x_field() {
+    let config = parse_config("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n").unwrap();
+    assert_eq!(
+        super::resolve_columns("slug#,x-machine", &config).unwrap(),
+        vec!["slug#".to_owned(), "x-machine".to_owned()]
+    );
+}
+
+#[test]
+fn resolve_columns_accepts_a_dotted_path_into_a_declared_record() {
+    let config =
+        parse_config("[tasks.fields.x-goals]\ntype = { product = { effect = \"string\" } }\n")
+            .unwrap();
+    assert_eq!(
+        super::resolve_columns("x-goals.product.effect", &config).unwrap(),
+        vec!["x-goals.product.effect".to_owned()]
+    );
+}
+
+/// A near miss on a declared field points at it, not at the built-ins.
+#[test]
+fn resolve_columns_suggests_a_declared_x_field() {
+    assert_eq!(
+        column_refusal(
+            "x-machin",
+            "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n"
+        ),
+        "error: unknown column: 'x-machin'\nhint: did you mean x-machine?\n"
+    );
+}
+
+/// A dotted path whose root the config does not declare names the table to
+/// declare, rather than offering a nearest built-in.
+#[test]
+fn resolve_columns_names_the_table_to_declare() {
+    assert_eq!(
+        column_refusal("x-goals.product.effect", ""),
+        "error: unknown column: 'x-goals.product.effect'\n\
+         hint: declare [tasks.fields.x-goals] first\n"
+    );
+}
+
+/// `--columns x-goals` would print an empty column. The refusal offers a leaf
+/// instead.
+#[test]
+fn resolve_columns_names_a_leaf_for_a_record_root() {
+    assert_eq!(
+        column_refusal(
+            "x-goals",
+            "[tasks.fields.x-goals]\ntype = { product = \"string\" }\n"
+        ),
+        "error: unknown column: 'x-goals'\nhint: name a leaf, such as x-goals.product\n"
+    );
+}
+
+/// A path a declared scalar does not carry names the type it holds.
+#[test]
+fn resolve_columns_names_the_declared_type_for_a_miss() {
+    assert_eq!(
+        column_refusal(
+            "x-machine.foo",
+            "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n"
+        ),
+        "error: unknown column: 'x-machine.foo'\n\
+         hint: `x-machine` is declared `type = string`\n"
     );
 }
 
