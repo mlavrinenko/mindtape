@@ -146,15 +146,15 @@ exits non-zero prints its output and a warning, and the flip still exits zero.
 `message` replaces that warning's advice, as it does before the write.
 
 That is the phase a project refreshes what its own write staled. This repo
-closes a task with `mt done`, which writes the task file. Two untagged
-#just.check() arms read `truth/tasks/**`. The write stales them, and the
-pre-commit hook re-runs both. The hook that closes a task refreshes them in its
-`after` phase:
+flips a task with `mt wip` or `mt done`, and either write stales the two
+untagged #just.check() arms that read `truth/tasks/**`. The pre-commit hook
+re-runs both. The hook below refreshes them in its `after` phase. It has no
+`when`, which makes every flip run it:
 
 #raw(
   render-slices(
     own,
-    (("refresh-arms", "refresh the arms the close staled"),),
+    (("refresh-arms", "refresh the arms the flip staled"),),
     comment: "#",
   ),
   lang: "toml",

@@ -401,19 +401,21 @@ actions = [
   { run = "mmz --is-fresh --tag gate", gate = true, message = "run `just check`, then flip again" },
 ]
 
-# The close writes the task file, which stales the two untagged arms that read
+# Every flip writes the task file, which stales the two untagged arms that read
 # `truth/tasks/**`: `just mt-check` and `just docs::vale-tasks`. The pre-commit
-# hook re-runs both, and a close that left them stale overruns its 10 s budget.
-# So the flip that staled them refreshes them, once the batch has landed. The
-# after phase cannot refuse the write, so a failing arm warns and the close
-# still lands.
+# hook re-runs both, and a flip that left them stale overruns its 10 s budget.
+# So the flip that staled them refreshes them, whatever the status, once the
+# batch has landed. The after phase cannot refuse the write, so a failing arm
+# warns and the flip still lands.
+#
+# No `when`: an empty one fires on every flip, and `mt wip` stales the arms as
+# surely as `mt done` does.
 #
 # `mt allow` covers these commands like every other `run`: a clone runs none of
 # them until the user reads them and approves.
+# docs:slice hooks/refresh-arms
 [[on.flip]]
 name = "refresh-the-task-arms"
-when = 'into("done") || into("cancelled") || into("failed")'
-# docs:slice hooks/refresh-arms
 after = [
   { run = "just mmz mt-check" },
   { run = "just mmz docs::vale-tasks" },

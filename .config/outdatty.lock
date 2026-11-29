@@ -65,7 +65,7 @@ groups:
       skills/mindtape/evals/README.md: 1d42d470984ba44ffce0420bffcfb4f843e6625882bd0085b440d43d8f60eb47
       skills/mindtape/evals/evals.json: 658cdbd32c6a2c9671be99a6e9da99a0651b9ddedf59413004deca0e88d0004a
       www/content/cli/allow.typ: 18cd635359176628455a95445c17084a149738642915f239c6c9fdf708d97eca
-      www/content/hooks.typ: a35ab829cf58a79cf97379b93c37170fb89cfbad072316a3d6f0fd5b55f4c958
+      www/content/hooks.typ: 28c77918c05c9988134cb080988f97765f0eacb92dde3301917c68313bbe82b2
       www/content/wait-on-upstream.typ: 7ca6183faaa31d78c2885276ac4c27ad15dba8336a59e4d74c122cd41e6f0d8e
       www/utils/cli-notes.typ: 1800945800ab58b472b83c75a82d8e90c5b459f874cc408964ff4a13453a779a
   cli-check-docs:
@@ -138,7 +138,7 @@ groups:
       docs/src/skill.typ: f8bb51218dbcf18f257cc8cd43a10eeccd621d92443b412df72de54b3687f341
       skills/mindtape/evals/evals.json: 658cdbd32c6a2c9671be99a6e9da99a0651b9ddedf59413004deca0e88d0004a
       www/content/cli/flip.typ: 91b648123dc153ae7ef64d3666aeba37993fe8ed722027912cf62451b4d7166b
-      www/content/hooks.typ: a35ab829cf58a79cf97379b93c37170fb89cfbad072316a3d6f0fd5b55f4c958
+      www/content/hooks.typ: 28c77918c05c9988134cb080988f97765f0eacb92dde3301917c68313bbe82b2
       www/content/links.typ: 0d27e778be846c07b2f32eb50ce8b14e77126b2a7cb16b7ad56efce11f270415
       www/content/quickstart.typ: 42bbadd7446c9cd2d27f16b44dadf1d9bd57d92cefa0b07cc31d1ca9af1789cb
       www/content/statuses.typ: 4d7130a064c883caacf439d5e8c2ba117391836ab8dec864468bbb5559d8e689
@@ -443,12 +443,12 @@ groups:
     source:
       .githooks/commit-msg: 4f385b9ac1487f7230b11bb92cc269d055af19f3ea983ba2037ba99c8bc6516b
       .githooks/local-paths: 3fed9f65a80f886ec6fa219ac250234b875faa01a6aab6ecc229cc83264e205e
-      .githooks/pre-commit: 31ba7425a4ced8a8357d03f517755724a9c33fb65564b01d0fbb73d3f44b5835
+      .githooks/pre-commit: 14b990351d7a7e6f02cbae59c8c2c00da81e35ef25cfe5fc85ab3423176af227
       .just/scripts/outdatty-review-trailer.sh: a645af24f532f8e2e21d4267de2658415af9832432e248be582ecc277282a7ee
     dependents:
-      docs/src/contributing.typ: 5505f979d3b341710d1d114fb436d80d35888c2936e8d44e04c8b9a657ebc748
+      docs/src/contributing.typ: 42c03688be4906026b144893e749c642ab3fd13b0fcf1b62ca835666a526da7b
       docs/src/contributing/commit-messages.typ: fad91cf24ea6a0f21a4cb053989aef3e1135db045c1ae4d5baae652e984338d2
-      docs/src/contributing/gates.typ: 05e017d7a3293b0bb7f79db1ee4a1a1df2ff3d9ea3bd6588e8e32913e9636624
+      docs/src/contributing/gates.typ: 8d4d9ebf3e7203ffda2f94b0c96fb9b52a06d612572351859252f51f435e8061
   goals-recipe:
     source:
       examples/goals/.mindtape/config.toml: 6a770d009cd6bf6d0310a94c0882aeb21769775c4c8fff0c199cf92fe7ba049e

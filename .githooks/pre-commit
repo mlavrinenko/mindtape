@@ -33,11 +33,13 @@
 #    only commit skips assertion 1 and this is the run that sees the file. Its
 #    record still hits when `just check` ran after the last task edit.
 #
-#    Both arms read `truth/tasks/**`, so the flip that closes a task stales
-#    them. `mt flip` refreshes them through its `after` hook, and a record that
-#    re-runs here means that hook did not run (see `mt allow`). MMZ_REPORT says
-#    which arms ran rather than hit, so a budget failure names them instead of
-#    leaving a reader to guess which step a flip staled.
+#    Both arms read `truth/tasks/**`, so any flip stales them, `mt wip` as much
+#    as `mt done`. `mt flip` refreshes them through its `after` hook, so a
+#    record that re-runs here means one of two things: the tree holds a flip
+#    whose after hook did not run (see `mt allow`), or a task write followed
+#    `just check`. MMZ_REPORT says which arms ran rather than hit, so a budget
+#    failure names them instead of leaving a reader to guess which step a flip
+#    staled.
 #
 # 6. The whole hook fits MINDTAPE_PRECOMMIT_BUDGET_MS (10s by default). A
 #    commit after `just check` must stay cheap: the gate records pass 1, the
@@ -65,6 +67,22 @@ step() {
     return "$status"
 }
 
+# Whether the working tree holds a flip: a task file whose `status:` line
+# differs from HEAD's. The arms read the working tree, so that write is what
+# staled them, and it is the write whose after hook refreshes them. A task file
+# HEAD does not hold is a new task, not a flip, so only modified files count.
+flip_in_tree() {
+    local path before after
+    while IFS= read -r path; do
+        before="$(git show "HEAD:$path" 2>/dev/null | sed -n 's/^  status: //p' | head -n 1)"
+        after="$(sed -n 's/^  status: //p' "$path" | head -n 1)"
+        if [ "$before" != "$after" ]; then
+            return 0
+        fi
+    done < <(git diff HEAD --name-only --diff-filter=M -- truth/tasks)
+    return 1
+}
+
 on_exit() {
     local status=$? elapsed_ms
     elapsed_ms=$((($(date +%s%N) - start_ns) / 1000000))
@@ -79,7 +97,11 @@ on_exit() {
         done
         if ((${#task_arms[@]})); then
             printf 'pre-commit: the task arms re-ran: %s\n' "${task_arms[*]}" >&2
-            printf "pre-commit: \`mt flip\` refreshes them after a status write, so a re-run here means its after hook did not (see \`mt allow\`).\n" >&2
+            if flip_in_tree; then
+                printf "pre-commit: the flip in this tree staled them, and its after hook did not refresh them (see \`mt allow\`).\n" >&2
+            else
+                printf "pre-commit: a task write after \`just check\` staled them; run \`just check\` again before committing.\n" >&2
+            fi
         fi
         printf "pre-commit: make the slow step cheap: memoize it through mmz, or build what it needs in \`just check\`.\n" >&2
         printf 'pre-commit: do not raise the budget to hide it. See docs/contributing/gates.md, "Pre-commit assertions".\n' >&2
