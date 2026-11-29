@@ -227,7 +227,7 @@ fn slot_kind(ty: &ValueType) -> &'static str {
 /// the type check would then refuse it.
 fn is_string_field(ty: &ValueType) -> bool {
     match ty {
-        ValueType::Atom(ValueAtom::String | ValueAtom::Path) => true,
+        ValueType::Atom(ValueAtom::String) => true,
         ValueType::List(inner) => matches!(inner.as_ref(), ValueType::Atom(ValueAtom::String)),
         ValueType::Atom(_) | ValueType::Record(_) => false,
     }
