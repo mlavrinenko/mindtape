@@ -206,17 +206,15 @@ pub fn reject_unknown_keys(
     config: &Config,
 ) -> Result<()> {
     for (name, op) in ops {
-        if let Some(field) = writable::get_in(name, config) {
-            check_shape(name, &field, op, config)?;
-        }
-    }
-    for (name, _) in ops {
         if name == "dir" {
             return Err(Diag::usage("mt add does not write this field")
                 .value(name.clone())
                 .hint(Hint::new(add_elsewhere("dir").unwrap_or(
                     "a directory is not a task field; use --dir when adding",
                 ))));
+        }
+        if let Some(field) = writable::get_in(name, config) {
+            check_shape(&field, op, config)?;
         }
     }
     let mut known: Vec<String> = specs.iter().map(|spec| spec.name.clone()).collect();
@@ -259,14 +257,14 @@ pub fn reject_unknown_keys(
 ///
 /// # Errors
 /// The shared writer's own refusal, so `mt add` and `mt set` word it once.
-fn check_shape(name: &str, field: &Writable, op: &FieldOp, config: &Config) -> Result<()> {
+fn check_shape(field: &Writable, op: &FieldOp, config: &Config) -> Result<()> {
     match (field.shape(config), op) {
         (Some(Shape::List(_)), _) | (Some(_), FieldOp::Set(_)) => Ok(()),
         (Some(_), FieldOp::Append(_)) => Err(Diag::usage("+= appends to a list field")
-            .value(name.to_owned())
+            .value(field.name().to_owned())
             .hint(Hint::new("replace the value with <field>=<value>"))),
         (None, _) => Err(Diag::from(writable::WritableError::Record {
-            field: name.to_owned(),
+            field: field.name().to_owned(),
         })),
     }
 }
