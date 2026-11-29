@@ -7726,17 +7726,35 @@
     },
     {
       "file": "crates/mindtape-cli/src/cmd/set.rs",
+      "function": "annotation",
+      "line": 145,
+      "cyclomatic": 6.0,
+      "coverage": 100.0,
+      "crap": 6.0,
+      "crate": "mindtape-cli"
+    },
+    {
+      "file": "crates/mindtape-cli/src/cmd/set.rs",
+      "function": "list_annotation",
+      "line": 159,
+      "cyclomatic": 5.0,
+      "coverage": 100.0,
+      "crap": 5.0,
+      "crate": "mindtape-cli"
+    },
+    {
+      "file": "crates/mindtape-cli/src/cmd/set.rs",
       "function": "long_about",
-      "line": 120,
+      "line": 121,
       "cyclomatic": 4.0,
-      "coverage": 95.23809523809523,
-      "crap": 4.001727675197063,
+      "coverage": 94.44444444444444,
+      "crap": 4.002743484224966,
       "crate": "mindtape-cli"
     },
     {
       "file": "crates/mindtape-cli/src/cmd/set.rs",
       "function": "op_text",
-      "line": 101,
+      "line": 102,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -7745,7 +7763,7 @@
     {
       "file": "crates/mindtape-cli/src/cmd/set.rs",
       "function": "parse_assignment",
-      "line": 95,
+      "line": 96,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -7754,7 +7772,7 @@
     {
       "file": "crates/mindtape-cli/src/cmd/set.rs",
       "function": "run",
-      "line": 64,
+      "line": 65,
       "cyclomatic": 8.0,
       "coverage": 100.0,
       "crap": 8.0,
@@ -7763,7 +7781,7 @@
     {
       "file": "crates/mindtape-cli/src/cmd/set.rs",
       "function": "writable",
-      "line": 151,
+      "line": 175,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -7772,7 +7790,7 @@
     {
       "file": "crates/mindtape-cli/src/cmd/set.rs",
       "function": "writable_fields",
-      "line": 114,
+      "line": 115,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -15548,7 +15566,7 @@
     {
       "file": "crates/mindtape/src/config/ls_columns.rs",
       "function": "column_leaf",
-      "line": 214,
+      "line": 216,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -15566,7 +15584,7 @@
     {
       "file": "crates/mindtape/src/config/ls_columns.rs",
       "function": "declared_hint",
-      "line": 188,
+      "line": 190,
       "cyclomatic": 6.0,
       "coverage": 100.0,
       "crap": 6.0,
@@ -15584,7 +15602,7 @@
     {
       "file": "crates/mindtape/src/config/ls_columns.rs",
       "function": "is_list_of_records",
-      "line": 235,
+      "line": 237,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -15593,7 +15611,7 @@
     {
       "file": "crates/mindtape/src/config/ls_columns.rs",
       "function": "unknown_column",
-      "line": 170,
+      "line": 172,
       "cyclomatic": 5.0,
       "coverage": 100.0,
       "crap": 5.0,

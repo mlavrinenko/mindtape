@@ -34,7 +34,8 @@ use clap::Args;
 use mindtape::Config;
 use mindtape::FieldOp;
 use mindtape::RawValue;
-use mindtape::model::writable::{self, Shape, Writable};
+use mindtape::ValueAtom;
+use mindtape::model::writable::{self, ListSource, Shape, Writable};
 
 use crate::cmd::add::values_ops::field_op;
 use crate::diag::{Command, Diag, Hint, Result, next_line};
@@ -120,12 +121,9 @@ pub(crate) fn writable_fields(config: &Config) -> impl Iterator<Item = &str> {
 pub(crate) fn long_about(config: &Config) -> String {
     let names: Vec<String> = writable::names_in(config)
         .filter_map(|name| writable::get_in(name, config))
-        .map(|field| match field.shape(config) {
-            Some(Shape::Num) => format!("`{}` (as a number)", field.name()),
-            Some(Shape::Bool) => format!("`{}` (as true or false)", field.name()),
-            Some(Shape::Date) => format!("`{}` (as YYYY-MM-DD)", field.name()),
-            Some(Shape::List(_)) => format!("`{}` (as a list)", field.name()),
-            _ => format!("`{}`", field.name()),
+        .map(|field| match field.shape(config).and_then(annotation) {
+            Some(annotation) => format!("`{}` {annotation}", field.name()),
+            None => format!("`{}`", field.name()),
         })
         .collect();
     let list = match names.split_last() {
@@ -139,6 +137,32 @@ pub(crate) fn long_about(config: &Config) -> String {
          `mt flip` for `status`. mt checks the new value before it writes, so a \
          refused one leaves the file as it was."
     )
+}
+
+/// What one value of a field looks like, as the help says it after the field's
+/// name. A text field carries no annotation, because a bare name already says
+/// it takes text.
+fn annotation(shape: Shape) -> Option<&'static str> {
+    match shape {
+        Shape::Text => None,
+        Shape::Num => Some("(as a number)"),
+        Shape::Bool => Some("(as true or false)"),
+        Shape::Date => Some("(as YYYY-MM-DD)"),
+        Shape::List(source) => Some(list_annotation(source)),
+    }
+}
+
+/// What one item of a list field looks like. A list of text keeps the bare
+/// `(as a list)`, which already says its items are text. Any other element type
+/// names itself and says to pass one item at a time: `=` replaces the whole
+/// list with that one item, and `+=` adds it.
+fn list_annotation(source: ListSource) -> &'static str {
+    match source.element() {
+        None | Some(ValueAtom::String | ValueAtom::Path) => "(as a list)",
+        Some(ValueAtom::Int | ValueAtom::Number) => "(as a number, one at a time)",
+        Some(ValueAtom::Bool) => "(as true or false, one at a time)",
+        Some(ValueAtom::Date) => "(as a YYYY-MM-DD date, one at a time)",
+    }
 }
 
 /// The writable field `name` names: a core field, or an `x-` field the project

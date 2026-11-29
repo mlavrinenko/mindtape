@@ -5,10 +5,31 @@
 #![allow(clippy::unwrap_used)]
 
 use mindtape::Config;
+use mindtape::ValueAtom;
+use mindtape::config::FieldConfig;
 use mindtape::model::writable::{self as writer, FieldOp};
-use mindtape::test_support::{bare_task, declared_fields_config, tempdir};
+use mindtape::test_support::{bare_task, declared_fields_config, list_of, tempdir};
 
 use super::{long_about, op_text, parse_assignment, writable, writable_fields};
+
+/// [`declared_fields_config`] with `x-ship` declared as a list of dates and
+/// `x-flags` as a list of booleans.
+fn list_config() -> Config {
+    let mut config = declared_fields_config();
+    for (name, ty) in [
+        ("x-ship", list_of(ValueAtom::Date)),
+        ("x-flags", list_of(ValueAtom::Bool)),
+    ] {
+        config.tasks.fields.insert(
+            name.to_owned(),
+            FieldConfig {
+                ty: ty.into(),
+                ..FieldConfig::default()
+            },
+        );
+    }
+    config
+}
 
 /// Render one assignment against a task carrying `tags`, the way `run` does.
 fn rendered(token: &str, tags: &[&str]) -> Result<Option<String>, crate::diag::Diag> {
@@ -215,26 +236,52 @@ fn the_long_help_names_every_writable_field() {
     }
 }
 
+/// Assert that `help` annotates each `(field, annotation)` pair. A field's
+/// shape then reads beside its name.
+fn assert_annotations(help: &str, pairs: &[(&str, &str)]) {
+    for (field, annotation) in pairs {
+        assert!(
+            help.contains(&format!("`{field}` {annotation}")),
+            "{field}: {help}"
+        );
+    }
+}
+
 /// The help says what each shape takes: `x-shipped` wants `true` or `false`,
 /// `x-due` a `YYYY-MM-DD` date, and `x-points` a number. A text field has no
 /// annotation.
 #[test]
 fn the_long_help_says_what_each_shape_takes() {
     let help = long_about(&declared_fields_config());
-    for (field, annotation) in [
-        ("priority", "(as a number)"),
-        ("tags", "(as a list)"),
-        ("due", "(as YYYY-MM-DD)"),
-        ("x-shipped", "(as true or false)"),
-        ("x-due", "(as YYYY-MM-DD)"),
-        ("x-owners", "(as a list)"),
-    ] {
-        assert!(
-            help.contains(&format!("`{field}` {annotation}")),
-            "{field}: {help}"
-        );
-    }
+    assert_annotations(
+        &help,
+        &[
+            ("priority", "(as a number)"),
+            ("tags", "(as a list)"),
+            ("due", "(as YYYY-MM-DD)"),
+            ("x-shipped", "(as true or false)"),
+            ("x-due", "(as YYYY-MM-DD)"),
+            ("x-owners", "(as a list)"),
+        ],
+    );
     assert!(!help.contains("`title` ("), "{help}");
+}
+
+/// A list field's annotation says what one item is. A reader then passes one at
+/// a time, not a comma-separated list the field would refuse. A list of text
+/// keeps the bare `(as a list)`, which already says its items are text.
+#[test]
+fn the_long_help_says_what_a_list_field_s_items_are() {
+    assert_annotations(
+        &long_about(&list_config()),
+        &[
+            ("x-ship", "(as a YYYY-MM-DD date, one at a time)"),
+            ("x-flags", "(as true or false, one at a time)"),
+            ("x-scores", "(as a number, one at a time)"),
+            ("x-owners", "(as a list)"),
+            ("tags", "(as a list)"),
+        ],
+    );
 }
 
 /// The help a project with no `x-` field gets lists the core fields alone, and

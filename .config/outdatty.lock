@@ -278,7 +278,7 @@ groups:
       www/utils/cli-notes.typ: 1800945800ab58b472b83c75a82d8e90c5b459f874cc408964ff4a13453a779a
   cli-set-docs:
     source:
-      crates/mindtape-cli/src/cmd/set.rs: 9d6b1750e1710936ed72b792edefd8d81e3fa81bbd4fb84e5509d6f54aaaae56
+      crates/mindtape-cli/src/cmd/set.rs: fcffb5a4d2498bb16444230f75ed9bd6dd01411d20d3bed302c06c3392d9a07c
     dependents:
       docs/src/skill.typ: 347160fcc879aafed018049e3de3d6e1e2eb4c667c5afad93ff42c585558534a
       skills/mindtape/evals/evals.json: a6fe5a4f3fea2a582733ae17d0e7feda6cf3184da368d3491487b645f1c30c5c

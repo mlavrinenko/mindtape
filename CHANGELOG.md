@@ -454,6 +454,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`mt set --help` says what one item of a list field is.** A `type =
+  ["date"]` field read `(as a list)`, and `mt set <task>
+  x-ship=2026-5-5,2026-6-6` failed as a date. The annotation states the
+  element type: the field reads `(as a YYYY-MM-DD date, one at a time)`, and a
+  list of text keeps `(as a list)`.
+
 - **A dotted column on a core field names the column list, not a table that
   cannot exist.** `mt ls --columns estimate.foo` said `declare
   [tasks.fields.estimate] first`, and that declaration is refused:
