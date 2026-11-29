@@ -50,13 +50,15 @@ SH
     set -e
     rm -rf "$dir"
     actual=$(printf '%s\n' "$actual" |
-        sed -E "s|^$dir/||; s|^([^:]+):([0-9]+):[0-9]+:([A-Za-z.]+):.*|\1:\2:\3|")
+        sed -E "s|^$dir/||; s|^([^:]+):([0-9]+):[0-9]+:([A-Za-z.]+):.*|\1:\2:\3|" |
+        sort)
     expected='demo.rs:1:Prose.History
 demo.rs:4:Prose.History
 demo.rs:5:Prose.History
 demo.rs:11:Prose.Shouting
 demo.sh:2:Prose.History
 demo.sh:8:Prose.Shouting'
+    expected=$(printf '%s\n' "$expected" | sort)
     if [ "$actual" != "$expected" ]; then
         printf 'check-code-prose: the control fixture gave\n%s\nexpected\n%s\n' \
             "$actual" "$expected" >&2
