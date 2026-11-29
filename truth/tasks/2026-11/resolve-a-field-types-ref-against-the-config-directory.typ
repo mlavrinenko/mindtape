@@ -51,6 +51,7 @@ hint: [tasks.fields.x-points] declares it
 
 - `crates/mindtape/src/config/value_type/shape.rs`: a `Ref` variant, and the eight reads answering it.
 - `crates/mindtape/src/config/value_type/parse.rs`: `$ref` and `$defs` in the subset, and the refusal of a reference the base cannot resolve.
+- `crates/mindtape/src/config/schema_subset.rs`: `check`, `Walk`, `Place` and `escape` return, walking into each file a `$ref` names so a keyword inside one is refused too. `refuse-an-unsupported-keyword-with-its-workaround` removes them, because nothing recursed until this task lands.
 - `crates/mindtape/src/config/schema_validator.rs`: `FieldValidators::build` compiling the raw schema a `Ref` carries.
 - `crates/mindtape/src/config/value_type/tests_refusals.rs`: the reference cases.
 
