@@ -26789,7 +26789,7 @@
     {
       "file": "crates/mindtape/src/template/add_slots.rs",
       "function": "choice_edits",
-      "line": 339,
+      "line": 342,
       "cyclomatic": 10.0,
       "coverage": 100.0,
       "crap": 10.0,
@@ -26807,7 +26807,7 @@
     {
       "file": "crates/mindtape/src/template/add_slots.rs",
       "function": "estimate_slot",
-      "line": 288,
+      "line": 291,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -26816,7 +26816,7 @@
     {
       "file": "crates/mindtape/src/template/add_slots.rs",
       "function": "field_slot",
-      "line": 246,
+      "line": 249,
       "cyclomatic": 4.0,
       "coverage": 100.0,
       "crap": 4.0,
@@ -26834,7 +26834,7 @@
     {
       "file": "crates/mindtape/src/template/add_slots.rs",
       "function": "inherit_field_choices",
-      "line": 314,
+      "line": 317,
       "cyclomatic": 2.0,
       "coverage": 100.0,
       "crap": 2.0,
@@ -26843,7 +26843,7 @@
     {
       "file": "crates/mindtape/src/template/add_slots.rs",
       "function": "is_string_field",
-      "line": 231,
+      "line": 234,
       "cyclomatic": 4.0,
       "coverage": 100.0,
       "crap": 4.0,
