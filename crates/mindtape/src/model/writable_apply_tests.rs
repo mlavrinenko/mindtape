@@ -7,43 +7,73 @@ use typst_harvest::HVal;
 use crate::config::Config;
 use crate::config::value_type::{ValueAtom, ValueType};
 use crate::model::numeric::NumValue;
-use crate::model::writable::{ExtraField, FieldOp, Writable};
+use crate::model::writable::{ExtraField, FieldOp, Writable, WritableField};
 use crate::template::RawValue;
 use crate::test_support::{bare_task, declared_field, declared_fields_config, writable_field};
 
 use super::{apply_op, apply_op_in};
+
+/// A `Set` of one scalar on a core field.
+fn set(name: &str, value: &str) -> (&'static WritableField, FieldOp) {
+    (
+        writable_field(name),
+        FieldOp::Set(RawValue::Str(value.to_owned())),
+    )
+}
+
+/// A `Set` of a whole array on a core field.
+fn set_list(name: &str, items: &[&str]) -> (&'static WritableField, FieldOp) {
+    let items = items.iter().map(|item| (*item).to_owned()).collect();
+    (writable_field(name), FieldOp::Set(RawValue::List(items)))
+}
 
 #[test]
 fn apply_sets_and_appends_the_task_fields() {
     let mut task = bare_task("subject");
 
     for (field, op) in [
-        (
-            writable_field("title"),
-            FieldOp::Set(RawValue::Str("Renamed".to_owned())),
-        ),
-        (
-            writable_field("priority"),
-            FieldOp::Set(RawValue::Str("8".to_owned())),
-        ),
-        (
-            writable_field("due"),
-            FieldOp::Set(RawValue::Str("2026-12-01".to_owned())),
-        ),
-        (
-            writable_field("tags"),
-            FieldOp::Set(RawValue::List(vec!["backend".to_owned()])),
-        ),
+        set("title", "Renamed"),
+        set("kind", "feat"),
+        set("assignee", "ada"),
+        set("priority", "8"),
+        set("difficulty", "2.5"),
+        set("due", "2026-12-01"),
+        set("start", "2026-11-01"),
+        set_list("tags", &["backend"]),
+        set_list("waits-on", &["ci:abc"]),
         (writable_field("tags"), FieldOp::Append("auth".to_owned())),
         (writable_field("tags"), FieldOp::Append("auth".to_owned())),
+        (
+            writable_field("waits-on"),
+            FieldOp::Append("ci:def".to_owned()),
+        ),
     ] {
         apply_op(&mut task, field, &op).unwrap();
     }
 
     assert_eq!(task.title, "Renamed");
+    assert_eq!(task.kind.as_deref(), Some("feat"));
+    assert_eq!(task.assignee.as_deref(), Some("ada"));
     assert_eq!(task.priority, Some(NumValue::Num(8.0)));
+    assert_eq!(task.difficulty, Some(NumValue::Num(2.5)));
     assert_eq!(task.due.as_deref(), Some("2026-12-01"));
+    assert_eq!(task.start.as_deref(), Some("2026-11-01"));
     assert_eq!(task.tags, ["backend", "auth"]);
+    assert_eq!(task.waits_on, ["ci:abc", "ci:def"]);
+}
+
+/// `apply_op_in` writes a core field through the same coercion as `apply_op`.
+#[test]
+fn apply_op_in_writes_a_core_field() {
+    let mut task = bare_task("subject");
+    apply_op_in(
+        &mut task,
+        &Writable::Core(writable_field("title")),
+        &FieldOp::Set(RawValue::Str("Renamed".to_owned())),
+        &Config::default(),
+    )
+    .unwrap();
+    assert_eq!(task.title, "Renamed");
 }
 
 /// A value the field's shape cannot spell never reaches the task.
@@ -76,7 +106,6 @@ fn a_field_the_writer_does_not_know_is_a_shape_error() {
         super::set(&mut task, &UNKNOWN, &RawValue::Str("x".to_owned())),
         Err(crate::model::writable::WritableError::WrongShape { .. })
     ));
-    assert!(super::list_mut(&mut task, "nope").is_none());
 }
 
 /// `append_to_task` refuses a `+=` on a scalar by name.

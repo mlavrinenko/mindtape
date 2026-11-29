@@ -36,30 +36,11 @@ pub fn render_op(
     op: &FieldOp,
     task: &Task,
 ) -> Result<Option<String>, WritableError> {
-    match (field.shape, op) {
-        (Shape::List(ListSource::Core(current)), FieldOp::Append(item)) => {
-            Ok(append(current(task), item))
-        }
-        (Shape::List(_), FieldOp::Set(value)) => Ok(Some(array(field.name, value)?)),
-        // A `WritableField` from `WRITABLE` never carries `ListSource::Extra`,
-        // so this arm is the scalar refusal alone.
-        (_, FieldOp::Append(_)) => Err(WritableError::AppendToScalar {
-            field: field.name.to_owned(),
-        }),
-        (Shape::Text, FieldOp::Set(value)) => Ok(Some(typ_str(&scalar_text(field.name, value)?))),
-        (Shape::Num, FieldOp::Set(value)) => Ok(Some(format_num(number(
-            field.name,
-            &scalar_text(field.name, value)?,
-        )?))),
-        (Shape::Date, FieldOp::Set(value)) => Ok(Some(date_literal(
-            field.name,
-            &scalar_text(field.name, value)?,
-        )?)),
-        (Shape::Bool, FieldOp::Set(value)) => Ok(Some(bool_literal(
-            field.name,
-            &scalar_text(field.name, value)?,
-        )?)),
-    }
+    let items = match field.shape {
+        Shape::List(ListSource::Core(current)) => current(task),
+        _ => &[],
+    };
+    render_shape(field.name, field.shape, op, items)
 }
 
 /// [`render_op`] for either kind of field: a core one, or a declared `x-` one
@@ -88,10 +69,23 @@ fn render_extra(
     task: &Task,
     config: &Config,
 ) -> Result<Option<String>, WritableError> {
-    let name = extra.name();
     let shape = extra.shape_or_refuse(config)?;
+    render_shape(extra.name(), shape, op, &extra_items(extra, task))
+}
+
+/// One write to a field of `shape`, rendered as the literal the task file
+/// holds. `items` is the field's current list, which `+=` appends to.
+///
+/// Both kinds of field come through here. A shape's spelling then exists once,
+/// and a core field and a declared one cannot drift.
+fn render_shape(
+    name: &str,
+    shape: Shape,
+    op: &FieldOp,
+    items: &[String],
+) -> Result<Option<String>, WritableError> {
     match (shape, op) {
-        (Shape::List(_), FieldOp::Append(item)) => Ok(append(&extra_items(extra, task), item)),
+        (Shape::List(_), FieldOp::Append(item)) => Ok(append(items, item)),
         (Shape::List(_), FieldOp::Set(value)) => Ok(Some(array(name, value)?)),
         (_, FieldOp::Append(_)) => Err(WritableError::AppendToScalar {
             field: name.to_owned(),
@@ -114,13 +108,11 @@ fn render_extra(
 /// (possibly empty) array.
 #[must_use]
 pub fn current_raw(field: &WritableField, task: &Task) -> Option<RawValue> {
-    match field.shape {
-        Shape::Text => text_field(field, task).map(|text| RawValue::Str(text.to_owned())),
-        Shape::Num => num_field(field, task).map(num_raw),
-        Shape::Date => date_field(field, task).map(|text| RawValue::Str(text.to_owned())),
-        Shape::List(ListSource::Core(items)) => Some(RawValue::List(items(task).to_vec())),
-        Shape::List(ListSource::Extra) | Shape::Bool => None,
-    }
+    Some(match held(field, task)? {
+        Held::Text(text) | Held::Date(text) => RawValue::Str(text.to_owned()),
+        Held::Num(value) => num_raw(value),
+        Held::Items(items) => RawValue::List(items.to_vec()),
+    })
 }
 
 /// [`current_raw`] for either kind of field.
@@ -137,18 +129,40 @@ pub fn current_raw_in(field: &Writable, task: &Task, config: &Config) -> Option<
 /// absent, so a caller can leave an omitted field omitted.
 #[must_use]
 pub fn current_literal(field: &WritableField, task: &Task) -> Option<String> {
-    match field.shape {
-        Shape::Text => text_field(field, task).map(typ_str),
-        Shape::Num => num_field(field, task).map(num_literal),
-        Shape::Date => date_field(field, task)
-            .map(|text| date_literal(field.name, text).unwrap_or_else(|_| typ_str(text))),
-        Shape::List(ListSource::Core(items)) => Some(typ_array(
-            &items(task)
-                .iter()
-                .map(|item| typ_str(item))
-                .collect::<Vec<_>>(),
-        )),
-        Shape::List(ListSource::Extra) | Shape::Bool => None,
+    Some(match held(field, task)? {
+        Held::Text(text) => typ_str(text),
+        Held::Date(text) => date_or_quoted(field.name, text),
+        Held::Num(value) => num_literal(value),
+        Held::Items(items) => array_of(items),
+    })
+}
+
+/// A core field's current value, as the kind of slot it fills.
+enum Held<'a> {
+    /// A text field's value.
+    Text(&'a str),
+    /// A date field's value, which a literal spells as an `on(y, m, d)` call.
+    Date(&'a str),
+    /// A numeric field's value.
+    Num(&'a NumValue),
+    /// A list field's items.
+    Items(&'a [String]),
+}
+
+/// The value a core field holds, `None` when the task leaves a scalar unset
+/// and for a name the table does not hold.
+fn held<'a>(field: &WritableField, task: &'a Task) -> Option<Held<'a>> {
+    match field.name {
+        "title" => Some(Held::Text(&task.title)),
+        "kind" => task.kind.as_deref().map(Held::Text),
+        "assignee" => task.assignee.as_deref().map(Held::Text),
+        "priority" => task.priority.as_ref().map(Held::Num),
+        "difficulty" => task.difficulty.as_ref().map(Held::Num),
+        "waits-on" => Some(Held::Items(&task.waits_on)),
+        "tags" => Some(Held::Items(&task.tags)),
+        "due" => task.due.as_deref().map(Held::Date),
+        "start" => task.start.as_deref().map(Held::Date),
+        _ => None,
     }
 }
 
@@ -252,9 +266,13 @@ pub(super) fn list_items(field: &str, value: &RawValue) -> Result<Vec<String>, W
 
 /// A whole array literal from one `=` value.
 fn array(field: &str, value: &RawValue) -> Result<String, WritableError> {
-    let items = list_items(field, value)?;
+    Ok(array_of(&list_items(field, value)?))
+}
+
+/// A list field's items as a whole array literal.
+fn array_of(items: &[String]) -> String {
     let items: Vec<String> = items.iter().map(|item| typ_str(item)).collect();
-    Ok(typ_array(&items))
+    typ_array(&items)
 }
 
 /// `+=`: the field's current items plus `item`, or `None` when it already
@@ -265,9 +283,9 @@ fn append(current: &[String], item: &str) -> Option<String> {
     if current.iter().any(|held| held == item) {
         return None;
     }
-    let mut items: Vec<String> = current.iter().map(|held| typ_str(held)).collect();
-    items.push(typ_str(item));
-    Some(typ_array(&items))
+    let mut items = current.to_vec();
+    items.push(item.to_owned());
+    Some(array_of(&items))
 }
 
 /// A bare numeric literal, rendered the way the task emitter renders one.
@@ -301,32 +319,10 @@ pub(super) fn bool_literal(field: &str, text: &str) -> Result<String, WritableEr
     }
 }
 
-/// A text field's current value, `None` when absent.
-fn text_field<'a>(field: &WritableField, task: &'a Task) -> Option<&'a str> {
-    match field.name {
-        "title" => Some(&task.title),
-        "kind" => task.kind.as_deref(),
-        "assignee" => task.assignee.as_deref(),
-        _ => None,
-    }
-}
-
-/// A numeric field's current value.
-fn num_field<'a>(field: &WritableField, task: &'a Task) -> Option<&'a NumValue> {
-    match field.name {
-        "priority" => task.priority.as_ref(),
-        "difficulty" => task.difficulty.as_ref(),
-        _ => None,
-    }
-}
-
-/// A date field's current value.
-fn date_field<'a>(field: &WritableField, task: &'a Task) -> Option<&'a str> {
-    match field.name {
-        "due" => task.due.as_deref(),
-        "start" => task.start.as_deref(),
-        _ => None,
-    }
+/// A date field's literal, or the quoted text when the task holds a date the
+/// writer cannot read.
+fn date_or_quoted(field: &str, text: &str) -> String {
+    date_literal(field, text).unwrap_or_else(|_| typ_str(text))
 }
 
 /// A numeric field's current value as a [`RawValue`].

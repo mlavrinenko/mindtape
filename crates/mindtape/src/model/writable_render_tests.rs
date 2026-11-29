@@ -8,9 +8,7 @@ use crate::config::Config;
 use crate::config::value_type::{ValueAtom, ValueType};
 use crate::model::Task;
 use crate::model::numeric::NumValue;
-use crate::model::writable::{
-    ExtraField, FieldOp, ListSource, Shape, Writable, WritableError, WritableField,
-};
+use crate::model::writable::{ExtraField, FieldOp, Shape, Writable, WritableError, WritableField};
 use crate::template::RawValue;
 use crate::test_support::{bare_task, declared_field, declared_fields_config, writable_field};
 
@@ -136,21 +134,17 @@ fn an_append_to_a_scalar_names_the_field() {
     ));
 }
 
-/// A `WritableField` the table never builds with a declared list source is a
-/// shape error, not a silent append to nothing.
+/// A `WritableField` the table does not hold reads as nothing, so a caller
+/// that reaches one leaves the slot alone rather than writing a guess.
 #[test]
-fn a_core_field_with_a_declared_list_source_is_a_shape_error() {
-    const ODD: WritableField = WritableField {
+fn a_field_the_table_does_not_hold_reads_as_nothing() {
+    const UNKNOWN: WritableField = WritableField {
         name: "nope",
-        shape: Shape::List(ListSource::Extra),
+        shape: Shape::Text,
     };
     let task = bare_task("subject");
-    assert!(matches!(
-        render_op(&ODD, &FieldOp::Append("a".to_owned()), &task),
-        Err(WritableError::AppendToScalar { .. })
-    ));
-    assert_eq!(current_raw(&ODD, &task), None);
-    assert_eq!(current_literal(&ODD, &task), None);
+    assert_eq!(current_raw(&UNKNOWN, &task), None);
+    assert_eq!(current_literal(&UNKNOWN, &task), None);
 }
 
 /// A declared field renders the literal its type spells: a string quoted, a
@@ -270,6 +264,23 @@ fn current_raw_and_current_literal_read_what_the_task_holds() {
     assert_eq!(
         current_raw(writable_field("priority"), &task),
         Some(RawValue::Str("3".to_owned()))
+    );
+}
+
+/// `current_raw_in` and `current_literal_in` read a core field through the
+/// same rules as the plain readers.
+#[test]
+fn current_raw_in_and_current_literal_in_read_a_core_field() {
+    let mut task = bare_task("subject");
+    task.due = Some("2026-03-04".to_owned());
+    let field = Writable::Core(writable_field("due"));
+    assert_eq!(
+        current_raw_in(&field, &task, &Config::default()),
+        Some(RawValue::Str("2026-03-04".to_owned()))
+    );
+    assert_eq!(
+        current_literal_in(&field, &task, &Config::default()).as_deref(),
+        Some("on(2026, 3, 4)")
     );
 }
 

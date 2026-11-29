@@ -12,7 +12,7 @@ use crate::config::Config;
 use crate::config::value_type::{ValueAtom, ValueType};
 use crate::model::Task;
 use crate::model::numeric::NumValue;
-use crate::model::writable::{ExtraField, FieldOp, Shape, Writable, WritableError, WritableField};
+use crate::model::writable::{ExtraField, FieldOp, Writable, WritableError, WritableField};
 use crate::template::RawValue;
 
 use super::writable_render::{
@@ -63,9 +63,8 @@ fn apply_extra(
     config: &Config,
 ) -> Result<(), WritableError> {
     let name = extra.name();
-    let shape = extra.shape_or_refuse(config)?;
-    match (shape, op) {
-        (Shape::List(_), FieldOp::Append(item)) => {
+    match (declared(extra, config)?, op) {
+        (Declared::List, FieldOp::Append(item)) => {
             let mut items = extra_items(extra, task);
             if !items.iter().any(|held| held == item) {
                 items.push(item.clone());
@@ -73,7 +72,7 @@ fn apply_extra(
             task.extras.insert(name.to_owned(), held_array(items));
             Ok(())
         }
-        (Shape::List(_), FieldOp::Set(value)) => {
+        (Declared::List, FieldOp::Set(value)) => {
             let items = list_items(name, value)?;
             task.extras.insert(name.to_owned(), held_array(items));
             Ok(())
@@ -81,12 +80,39 @@ fn apply_extra(
         (_, FieldOp::Append(_)) => Err(WritableError::AppendToScalar {
             field: name.to_owned(),
         }),
-        (_, FieldOp::Set(value)) => {
+        (Declared::Scalar(atom), FieldOp::Set(value)) => {
             let text = scalar_text(name, value)?;
-            let held = extra_hval(name, extra.ty_in(config), &text)?;
+            let held = extra_hval(name, atom, &text)?;
             task.extras.insert(name.to_owned(), held);
             Ok(())
         }
+    }
+}
+
+/// What a declared field holds, past the record and dotted-path refusal.
+enum Declared {
+    /// One scalar, held as this atom.
+    Scalar(ValueAtom),
+    /// A list of one type.
+    List,
+}
+
+/// The kind of value a declared field holds.
+///
+/// # Errors
+/// A record field and a dotted path, which no single literal spells.
+fn declared(extra: &ExtraField, config: &Config) -> Result<Declared, WritableError> {
+    if !extra.is_leaf() {
+        return Err(WritableError::Record {
+            field: extra.path.clone(),
+        });
+    }
+    match extra.ty_in(config) {
+        ValueType::Atom(atom) => Ok(Declared::Scalar(*atom)),
+        ValueType::List(_) => Ok(Declared::List),
+        ValueType::Record(_) => Err(WritableError::Record {
+            field: extra.path.clone(),
+        }),
     }
 }
 
@@ -95,24 +121,21 @@ fn held_array(items: Vec<String>) -> HVal {
     HVal::Array(items.into_iter().map(HVal::Str).collect())
 }
 
-/// One scalar as the [`HVal`] the declared type holds, so a task `mt add` is
+/// One scalar as the [`HVal`] the declared atom holds, so a task `mt add` is
 /// about to render carries the value its own type accepts.
-fn extra_hval(field: &str, ty: &ValueType, text: &str) -> Result<HVal, WritableError> {
-    match ty {
-        ValueType::Atom(ValueAtom::String | ValueAtom::Path) => Ok(HVal::Str(text.to_owned())),
-        ValueType::Atom(ValueAtom::Int) => Ok(HVal::Int(whole(field, text)?)),
-        ValueType::Atom(ValueAtom::Number) => Ok(HVal::Float(number(field, text)?)),
-        ValueType::Atom(ValueAtom::Date) => {
+fn extra_hval(field: &str, atom: ValueAtom, text: &str) -> Result<HVal, WritableError> {
+    match atom {
+        ValueAtom::String | ValueAtom::Path => Ok(HVal::Str(text.to_owned())),
+        ValueAtom::Int => Ok(HVal::Int(whole(field, text)?)),
+        ValueAtom::Number => Ok(HVal::Float(number(field, text)?)),
+        ValueAtom::Date => {
             date_literal(field, text)?;
             Ok(HVal::Date(text.to_owned()))
         }
-        ValueType::Atom(ValueAtom::Bool) => {
+        ValueAtom::Bool => {
             bool_literal(field, text)?;
             Ok(HVal::Bool(text == "true"))
         }
-        ValueType::List(_) | ValueType::Record(_) => Err(WritableError::WrongShape {
-            field: field.to_owned(),
-        }),
     }
 }
 
@@ -128,29 +151,29 @@ fn whole(field: &str, text: &str) -> Result<i64, WritableError> {
 
 /// Set one core field from a [`RawValue`].
 fn set(task: &mut Task, field: &WritableField, value: &RawValue) -> Result<(), WritableError> {
-    if let Shape::List(_) = field.shape {
-        let items = list_items(field.name, value)?;
-        let target = list_mut(task, field.name).ok_or_else(|| WritableError::WrongShape {
-            field: field.name.to_owned(),
-        })?;
-        *target = items;
-        return Ok(());
+    match field.name {
+        "waits-on" => task.waits_on = list_items(field.name, value)?,
+        "tags" => task.tags = list_items(field.name, value)?,
+        _ => return set_scalar(task, field, value),
     }
+    Ok(())
+}
+
+/// Set one core scalar field from a [`RawValue`].
+fn set_scalar(
+    task: &mut Task,
+    field: &WritableField,
+    value: &RawValue,
+) -> Result<(), WritableError> {
     let text = scalar_text(field.name, value)?;
     match field.name {
         "title" => task.title = text,
-        "priority" => task.priority = Some(num_value(field.name, &text)?),
-        "difficulty" => task.difficulty = Some(num_value(field.name, &text)?),
         "kind" => task.kind = Some(text),
         "assignee" => task.assignee = Some(text),
-        "due" => {
-            date_literal(field.name, &text)?;
-            task.due = Some(text);
-        }
-        "start" => {
-            date_literal(field.name, &text)?;
-            task.start = Some(text);
-        }
+        "priority" => task.priority = Some(num_value(field.name, &text)?),
+        "difficulty" => task.difficulty = Some(num_value(field.name, &text)?),
+        "due" => task.due = Some(date_value(field.name, &text)?),
+        "start" => task.start = Some(date_value(field.name, &text)?),
         _ => {
             return Err(WritableError::WrongShape {
                 field: field.name.to_owned(),
@@ -160,32 +183,32 @@ fn set(task: &mut Task, field: &WritableField, value: &RawValue) -> Result<(), W
     Ok(())
 }
 
+/// A date field's value from its text, refusing a date the writer cannot read.
+fn date_value(field: &str, text: &str) -> Result<String, WritableError> {
+    date_literal(field, text)?;
+    Ok(text.to_owned())
+}
+
 /// Append one item to a core list field, doing nothing when the field holds
 /// it.
 fn append_to_task(task: &mut Task, field: &WritableField, item: &str) -> Result<(), WritableError> {
-    if !matches!(field.shape, Shape::List(_)) {
-        return Err(WritableError::AppendToScalar {
-            field: field.name.to_owned(),
-        });
-    }
-    let items = list_mut(task, field.name).ok_or_else(|| WritableError::WrongShape {
-        field: field.name.to_owned(),
-    })?;
+    let items = match field.name {
+        "waits-on" => &mut task.waits_on,
+        "tags" => &mut task.tags,
+        _ => {
+            return Err(WritableError::AppendToScalar {
+                field: field.name.to_owned(),
+            });
+        }
+    };
     if !items.iter().any(|held| held == item) {
         items.push(item.to_owned());
     }
     Ok(())
 }
 
-/// The mutable items of a core list field, by name.
-fn list_mut<'a>(task: &'a mut Task, name: &str) -> Option<&'a mut Vec<String>> {
-    match name {
-        "waits-on" => Some(&mut task.waits_on),
-        "tags" => Some(&mut task.tags),
-        _ => None,
-    }
-}
-
+/// A numeric field's value from its text, refusing a label the field cannot
+/// hold.
 fn num_value(field: &str, text: &str) -> Result<NumValue, WritableError> {
     number(field, text).map(NumValue::Num)
 }
