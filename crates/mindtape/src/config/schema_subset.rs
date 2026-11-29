@@ -1,14 +1,14 @@
 //! The JSON Schema keyword subset a field's `type` or a collector's `returns`
 //! may spell.
 //!
-//! Mindtape reads a schema, not only validates against it, so the subset is an
-//! allowlist: every keyword outside it is refused by name. A denylist cannot be
-//! total, because `$dynamicRef` and `$id` would walk in.
+//! `mt` reads a schema, not only validates against it. Every keyword outside the
+//! subset gets a refusal that names it. A denylist cannot be total, because
+//! `$dynamicRef` and `$id` would walk in.
 //!
-//! The structural keywords are the ones the reads answer, the constraints go to
-//! the validator unread, and the annotations are carried. `$ref` is structural,
-//! so [`check`] recurses into the file it names, and [`load_refs`] reads each
-//! such file once for both the walk and the validator.
+//! The structural keywords are the ones the reads answer. The constraints go to
+//! the validator unread, and the annotations stay as written. `$ref` is
+//! structural, so [`check`] recurses into the file it names, and [`load_refs`]
+//! reads each such file once for both the walk and the validator.
 
 // The side table that calls this lands in a later task, so the binary build has
 // no caller yet. The tests are the one build that does.
@@ -22,7 +22,7 @@ use serde_json::{Map, Value};
 use crate::problem::Problem;
 use crate::suggest::Unknown;
 
-/// Every keyword a schema may spell: the structural ones Mindtape reads, the
+/// Every keyword a schema may spell: the structural ones `mt` reads, the
 /// constraints it hands to the validator, and the annotations it carries.
 pub(crate) const ALLOWED: [&str; 32] = [
     // Structural.
@@ -145,7 +145,7 @@ pub(crate) fn check(schema: &Value, key: &str, base: &Path) -> Vec<Problem> {
 ///
 /// # Errors
 /// Returns a [`Problem`] naming the path of a `$ref` file that is missing, or
-/// that holds no JSON.
+/// that doesn't hold JSON.
 pub(crate) fn load_refs(schema: &Value, base: &Path) -> Result<BTreeMap<PathBuf, Value>, Problem> {
     let mut files = BTreeMap::new();
     let mut seen = BTreeSet::new();
@@ -153,8 +153,8 @@ pub(crate) fn load_refs(schema: &Value, base: &Path) -> Result<BTreeMap<PathBuf,
     Ok(files)
 }
 
-/// [`load_refs`] over one node: the file its `$ref` names, then every
-/// subschema. `seen` ends a cycle of two files that reference each other.
+/// [`load_refs`] over one node: the file its `$ref` names, then every nested
+/// schema. `seen` ends a cycle of two files that reference each other.
 fn collect(
     node: &Value,
     base: &Path,
@@ -179,7 +179,7 @@ fn collect(
 }
 
 /// The child schemas of `map`: the ones a keyword in the subset nests. Every
-/// other keyword holds a value, so the walk never reads an `enum` entry as a
+/// other keyword holds a value. The walk never reads an `enum` entry as a
 /// schema.
 fn subschemas(map: &Map<String, Value>) -> Vec<&Value> {
     let mut out = Vec::new();
@@ -206,8 +206,8 @@ fn external(base: &Path, reference: &str) -> Option<PathBuf> {
     Some(resolve(base, path))
 }
 
-/// `path` joined to `base`, with `.` and `..` read out, so the file the walk
-/// reads is the one the validator's URI resolves to.
+/// `path` joined to `base`, with `.` and `..` read out. The walk and the
+/// validator then agree on which file a `$ref` names.
 fn resolve(base: &Path, path: &str) -> PathBuf {
     let mut out = PathBuf::new();
     for part in base.join(path).components() {
@@ -265,14 +265,14 @@ struct Walk<'a> {
     base: &'a Path,
     /// Every file a `$ref` reached, read once.
     files: &'a BTreeMap<PathBuf, Value>,
-    /// The files already walked, so a cycle ends.
+    /// The files already walked. A repeat visit ends the cycle.
     seen: BTreeSet<PathBuf>,
     /// The problems found so far.
     problems: Vec<Problem>,
 }
 
 impl Walk<'_> {
-    /// Every keyword of `node`, and every subschema it nests.
+    /// Every keyword of `node`, and every nested schema it holds.
     fn node(&mut self, node: &Value, place: &Place) {
         let Some(map) = node.as_object() else {
             return;
@@ -329,7 +329,7 @@ struct Place {
     /// The key so far: `tasks.fields.x.type` inline, `schemas/x.json#` in a
     /// file.
     text: String,
-    /// Whether `text` ends in `#`, so a child appends a JSON pointer segment
+    /// Whether `text` ends in `#`. A child then appends a JSON pointer segment
     /// rather than a dotted one.
     pointer: bool,
 }
@@ -365,7 +365,7 @@ impl Place {
     }
 
     /// The key a refusal of `keyword` leads with: the keyword's own dotted key
-    /// inline, or the subschema's pointer in a file.
+    /// inline, or the pointer of the nested schema in a file.
     fn refusal(&self, keyword: &str) -> String {
         if self.pointer {
             self.text.clone()

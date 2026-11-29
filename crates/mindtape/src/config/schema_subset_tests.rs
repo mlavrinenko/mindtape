@@ -1,11 +1,11 @@
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
 use super::{check, load_refs};
-use crate::test_support::{tempdir, write_file};
+use crate::test_support::{tempdir, tempdir_with_files};
 use serde_json::json;
 use std::path::Path;
 
-/// A directory no test writes to, for a schema with no `$ref`.
+/// A directory the tests never write to, for a schema with no `$ref`.
 fn nowhere() -> &'static Path {
     Path::new("/nonexistent-config-dir")
 }
@@ -85,12 +85,10 @@ fn suggests_a_near_miss_keyword() {
 
 #[test]
 fn recurses_into_a_referenced_file() {
-    let dir = tempdir();
-    write_file(
-        dir.path(),
+    let dir = tempdir_with_files(&[(
         "schemas/x-goals.json",
         r#"{"properties": {"effect": {"oneOf": [{"type": "string"}]}}}"#,
-    );
+    )]);
     let schema = json!({"$ref": "schemas/x-goals.json"});
     let problems = check(&schema, "tasks.fields.x.type", dir.path());
     assert_eq!(problems.len(), 1);
@@ -119,9 +117,10 @@ fn reports_a_missing_file() {
 
 #[test]
 fn a_reference_cycle_ends() {
-    let dir = tempdir();
-    write_file(dir.path(), "a.json", r#"{"$ref": "b.json"}"#);
-    write_file(dir.path(), "b.json", r#"{"$ref": "a.json"}"#);
+    let dir = tempdir_with_files(&[
+        ("a.json", r#"{"$ref": "b.json"}"#),
+        ("b.json", r#"{"$ref": "a.json"}"#),
+    ]);
     let schema = json!({"$ref": "a.json"});
     assert!(check(&schema, "tasks.fields.x.type", dir.path()).is_empty());
     assert_eq!(load_refs(&schema, dir.path()).expect("both read").len(), 2);
@@ -129,8 +128,7 @@ fn a_reference_cycle_ends() {
 
 #[test]
 fn a_parent_step_resolves_against_the_config_directory() {
-    let dir = tempdir();
-    write_file(dir.path(), "shared/x.json", r#"{"not": {}}"#);
+    let dir = tempdir_with_files(&[("shared/x.json", r#"{"not": {}}"#)]);
     let schema = json!({"$ref": "../shared/x.json"});
     let problems = check(&schema, "tasks.fields.x.type", &dir.path().join("schemas"));
     assert_eq!(problems.len(), 1);

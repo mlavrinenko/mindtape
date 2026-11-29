@@ -2,12 +2,12 @@
 //! `returns`.
 //!
 //! [`compile`] builds the validator the `accepts` read answers with. It takes
-//! the directory a `$ref` resolves against, percent-encodes it to a `file://`
-//! URI, and reads every `$ref` target itself before the validator compiles:
-//! `resolve-file` would otherwise read the file at compile time, and the reads
-//! and the validator could disagree about which file they saw. The bytes the
-//! pre-flight read parsed are the bytes the validator gets, through a
-//! [`Registry`].
+//! the directory a `$ref` resolves against and percent-encodes it to a
+//! `file://` URI. It then reads every `$ref` target itself, before the
+//! validator compiles. `resolve-file` would otherwise read the file at compile
+//! time, and the reads and the validator could disagree about which file they
+//! saw. The bytes the pre-flight read parsed are the bytes the validator gets,
+//! through a [`Registry`].
 //!
 //! Format assertion is on, because `validator_for` leaves it off and
 //! `type = "date"` would then accept `"not-a-date"`.
@@ -46,7 +46,7 @@ impl SchemaValidator {
 ///
 /// # Errors
 /// Returns a [`Problem`] naming the path of a `$ref` file that is missing or
-/// holds no JSON, or the JSON pointer of a schema the validator refuses.
+/// doesn't hold JSON, or the JSON pointer of a schema the validator refuses.
 pub fn compile(schema: &Value, base: &Path) -> Result<SchemaValidator, Problem> {
     let files = schema_subset::load_refs(schema, base)?;
     let mut builder = Registry::new();
@@ -92,7 +92,7 @@ fn path_to_uri(path: &Path) -> String {
 }
 
 /// `base` as the URI a `$ref` resolves against: [`path_to_uri`] with a trailing
-/// `/`, so a relative reference resolves inside the directory rather than
+/// slash. A relative reference then resolves inside the directory rather than
 /// beside it.
 fn base_uri(base: &Path) -> String {
     let mut uri = path_to_uri(base);
@@ -133,7 +133,7 @@ mod tests {
     use serde_json::json;
     use std::path::Path;
 
-    /// A directory no test writes to, for a schema with no `$ref`.
+    /// A directory the tests never write to, for a schema with no `$ref`.
     fn nowhere() -> &'static Path {
         Path::new("/nonexistent-config-dir")
     }
@@ -154,8 +154,8 @@ mod tests {
         let dir = tempdir();
         let schema = json!({"$ref": "gone.json"});
         let problem = compile(&schema, dir.path()).expect_err("the file is missing");
-        assert!(problem.text.contains("gone.json"), "{}", problem.text);
-        assert!(problem.text.contains("no such file"), "{}", problem.text);
+        let tail = "gone.json: no such file; write the path relative to the config file";
+        assert!(problem.text.ends_with(tail), "{}", problem.text);
     }
 
     #[test]
