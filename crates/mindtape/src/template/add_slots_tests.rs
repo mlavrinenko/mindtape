@@ -442,6 +442,15 @@ fn an_assignee_slot_keeps_its_choices_and_environment() {
 }
 
 #[test]
+fn a_single_choice_keeps_its_singleton_comma() {
+    let slot = slot_for(
+        "[tasks.fields.x-stage]\nvalues = [\"alpha\"]\nrequired = true\n",
+        "x-stage",
+    );
+    assert!(slot.call.contains("choices: (\"alpha\",)"), "{}", slot.call);
+}
+
+#[test]
 fn each_framework_leaf_s_example_sits_inside_its_range() {
     let slot = slot_for(
         "[tasks.priority]\nframework = \"ice\"\nallow-manual = false\nrequired = true\n",
