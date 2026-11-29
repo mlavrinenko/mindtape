@@ -11,7 +11,7 @@
   kind: "milestone",
   tags: ("mt", "tooling", "gating", "stateless"),
   assignee: "agent",
-  status: proposed(2026, 11, 28),
+  status: done(2026, 11, 29)[all eight leaves landed],
 )
 
 == AS-IS
