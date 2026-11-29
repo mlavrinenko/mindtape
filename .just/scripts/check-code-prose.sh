@@ -11,7 +11,9 @@
 # and every tracked shell script.
 #
 # The control proves each reader picks the lines it should and keeps each
-# line number.
+# line number. Vale reads its files concurrently and prints a finding when
+# that file finishes, so the order of the lines is not part of the assertion.
+# The control sorts both sides and compares the sets.
 #
 set -eo pipefail
 

@@ -377,7 +377,7 @@ groups:
   doc-gate-scripts-docs:
     source:
       .just/scripts/_doc-blocks-lib.sh: 7c591401e110c13de133e257df6323eb1f0bb6c386c457b3d711f37e6125050a
-      .just/scripts/check-code-prose.sh: 7e3e7e283152a04887a15ceab72683753e33783d9f18b499ad95ceb87c8a5931
+      .just/scripts/check-code-prose.sh: 7b1b58831f237872797e0b2d953dd17cc6cd836c734c1f4ca04a5ff11e854d8a
       .just/scripts/check-doc-blocks.sh: f244eae699ea0f4420782f97a9f29420d390f97b9334e9bbde72de76b9e491a8
       .just/scripts/check-doc-coverage.sh: 36139364bb5c4e3393a77a56cb075c0976645c42d8ee4f02ff12021c74235669
       .just/scripts/check-doc-facts.sh: 0fd9c2152831b3e29694e87c33b529ab5243eebb9b6c1fae7e2497ebccda42b8

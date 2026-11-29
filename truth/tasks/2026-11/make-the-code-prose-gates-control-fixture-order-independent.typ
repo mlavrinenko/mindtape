@@ -18,7 +18,7 @@
   ),
   tags: ("found", "tooling", "stateless"),
   assignee: "agent",
-  status: wip(2026, 11, 29),
+  status: done(2026, 11, 29),
 )
 
 == AS-IS
