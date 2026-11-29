@@ -54,7 +54,7 @@ hint: [tasks.fields.x-points] declares it
 
 == Out of scope
 
-- `$ref` in a field's `type`. `Shape::from_schema` refuses the keyword, and a field cannot spell one yet. A sibling task adds the shape that carries it.
+- `$ref` in a field's `type`. `Shape::from_schema` refuses the keyword, and a field cannot spell one yet. `resolve-a-field-types-ref-against-the-config-directory` adds the shape that carries it.
 - The collector's `returns`. `crates/mindtape/src/collect/typst.rs` keeps `Shape::accepts` until its own task.
 - `truth/goal-dsl.typ` and the `x-goals` dogfood. That system is out of scope.
 
