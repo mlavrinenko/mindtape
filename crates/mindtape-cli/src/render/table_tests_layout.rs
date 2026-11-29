@@ -29,12 +29,14 @@ fn slug_and_title_columns() -> Vec<Column> {
     vec![
         Column {
             id: ColumnId::StemHash,
+            header: "SLUG#".into(),
             cells: vec![],
             width: 3,
             link_uris: None,
         },
         Column {
             id: ColumnId::Title,
+            header: "TITLE".into(),
             cells: vec![],
             width: 200,
             link_uris: None,
@@ -54,12 +56,14 @@ fn apply_highlight_inverts_handle_cell() {
     let mut columns = vec![
         Column {
             id: ColumnId::StemHash,
+            header: "SLUG#".into(),
             cells: vec![spec.clone()],
             width: 2,
             link_uris: None,
         },
         Column {
             id: ColumnId::Status,
+            header: "STATUS".into(),
             cells: vec![CellSpec {
                 text: "wip".into(),
                 glyph: None,
@@ -90,6 +94,7 @@ fn apply_highlight_skips_when_none_flagged() {
     };
     let mut columns = vec![Column {
         id: ColumnId::StemHash,
+        header: "SLUG#".into(),
         cells: vec![spec],
         width: 2,
         link_uris: None,
@@ -124,12 +129,14 @@ fn flex_columns_handles_non_flex_only() {
     let mut columns = vec![
         Column {
             id: ColumnId::StemHash,
+            header: "SLUG#".into(),
             cells: vec![],
             width: 4,
             link_uris: None,
         },
         Column {
             id: ColumnId::Status,
+            header: "STATUS".into(),
             cells: vec![],
             width: 6,
             link_uris: None,
@@ -167,12 +174,14 @@ fn render_grid_header_last_column_not_padded() {
     let cols = vec![
         Column {
             id: ColumnId::StemHash,
+            header: "SLUG#".into(),
             cells: vec![],
             width: 2,
             link_uris: None,
         },
         Column {
             id: ColumnId::Title,
+            header: "TITLE".into(),
             cells: vec![],
             width: 10,
             link_uris: None,
@@ -191,6 +200,7 @@ fn render_grid_last_column_not_padded() {
     let cols = vec![
         Column {
             id: ColumnId::StemHash,
+            header: "SLUG#".into(),
             cells: vec![CellSpec {
                 text: "1a".into(),
                 glyph: None,
@@ -201,6 +211,7 @@ fn render_grid_last_column_not_padded() {
         },
         Column {
             id: ColumnId::Title,
+            header: "TITLE".into(),
             cells: vec![CellSpec {
                 text: "Hi".into(),
                 glyph: None,
@@ -224,18 +235,21 @@ fn flex_columns_uses_multiplication_for_gaps() {
     let mut cols = vec![
         Column {
             id: ColumnId::StemHash,
+            header: "SLUG#".into(),
             cells: vec![],
             width: 2,
             link_uris: None,
         },
         Column {
             id: ColumnId::Status,
+            header: "STATUS".into(),
             cells: vec![],
             width: 4,
             link_uris: None,
         },
         Column {
             id: ColumnId::Title,
+            header: "TITLE".into(),
             cells: vec![],
             width: 100,
             link_uris: None,
@@ -253,6 +267,7 @@ fn flex_columns_uses_multiplication_for_gaps() {
 fn render_grid_single_column_shows_header_then_content() {
     let col = Column {
         id: ColumnId::Title,
+        header: "TITLE".into(),
         cells: vec![CellSpec {
             text: "My task".into(),
             glyph: None,

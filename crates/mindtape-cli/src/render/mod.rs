@@ -142,11 +142,13 @@ pub(crate) fn widest<'a>(items: impl Iterator<Item = &'a str>) -> usize {
 
 pub mod color;
 pub mod columns;
+pub mod extra;
 pub mod field;
 pub mod fields;
 pub mod file_path;
 pub mod file_uri;
 pub mod glyph;
+pub mod headers;
 pub mod link;
 pub mod sep;
 pub mod table;

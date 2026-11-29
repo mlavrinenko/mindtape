@@ -1,0 +1,81 @@
+//! The cell of a declared `x-` field in the `ls` table.
+//!
+//! A built-in column's cell is a Rust arm in [`crate::render::columns`]. An
+//! `x-` column has no arm: `[tasks.fields]` declares its type, and the cell
+//! renders by that type. One reader, [`mindtape::extra`], resolves the value
+//! and walks a dotted path, so a column and a filter agree on what a field
+//! holds and on which paths a declared type carries.
+//!
+//! The table and CSV read the same value and differ in one place: a date. The
+//! table shows it through `[ls] date-format`, and CSV leaves its ISO text, the
+//! way the `due` column's CSV cell does.
+
+use mindtape::config::{ValueAtom, ValueType};
+use mindtape::{Config, FieldValue, Task, extra, extra_type, format_iso, format_num, path_type};
+
+use super::field::CellSpec;
+
+/// What a list cell joins its elements with. The same separator
+/// [`mindtape::waits_on`] puts between a task's blockers.
+const LIST_SEP: &str = ", ";
+
+/// The `ls` table's cell for the `x-` column `name`: the value read by the
+/// type `[tasks.fields]` declares, rendered the way that type reads.
+///
+/// A number reads as its digits, a bool as `true` or `false`, a date through
+/// `[ls] date-format`, a list joined, and a string as written. A missing value
+/// is blank, as a built-in column's is.
+#[must_use]
+pub fn cell(task: &Task, name: &str, config: &Config) -> CellSpec {
+    CellSpec {
+        text: text(task, name, config, Some(date_format(config))),
+        glyph: None,
+        color: None,
+    }
+}
+
+/// The plain value CSV emits for the `x-` column `name`: as [`cell`], with a
+/// date left as its ISO text.
+#[must_use]
+pub fn raw(task: &Task, name: &str, config: &Config) -> String {
+    text(task, name, config, None)
+}
+
+/// `[ls] date-format`, or the default `YYYY-MM-DD`.
+fn date_format(config: &Config) -> &str {
+    config.ls.date_format.as_deref().unwrap_or("YYYY-MM-DD")
+}
+
+/// The text `name` reads on `task`. A date goes through `date_format` when that
+/// is `Some`.
+fn text(task: &Task, name: &str, config: &Config, date_format: Option<&str>) -> String {
+    let ty = extra_type(config, name);
+    let leaf = ty.and_then(|ty| path_type(ty, name));
+    render(&extra(task, name, ty), leaf, date_format)
+}
+
+/// One value as its column reads it. A record leaf is blank, because
+/// [`mindtape::is_column`] refuses a record root and a path that resolves to a
+/// record.
+fn render(value: &FieldValue, leaf: Option<&ValueType>, date_format: Option<&str>) -> String {
+    match value {
+        FieldValue::Num(num) => format_num(*num),
+        FieldValue::Str(text) => match (leaf, date_format) {
+            (Some(ValueType::Atom(ValueAtom::Date)), Some(fmt)) => format_iso(text, fmt),
+            _ => text.clone(),
+        },
+        FieldValue::List(items) => {
+            let entry = leaf.and_then(ValueType::entry_type);
+            items
+                .iter()
+                .map(|item| render(item, entry, date_format))
+                .collect::<Vec<_>>()
+                .join(LIST_SEP)
+        }
+        FieldValue::Record | FieldValue::Missing => String::new(),
+    }
+}
+
+#[cfg(test)]
+#[path = "extra_tests.rs"]
+mod tests;

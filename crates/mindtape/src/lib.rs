@@ -125,7 +125,7 @@ pub use loader::{
 };
 pub use loader::{Loaded, load_many, load_one, map_parallel};
 pub use model::canonical::CanonicalTask;
-pub use model::fields::field_names;
+pub use model::fields::{FieldValue, extra, extra_type, field_names, path_type};
 pub use model::handle::{Resolution, StemHashes};
 pub use model::marker::ShapeError;
 pub use model::numeric::{

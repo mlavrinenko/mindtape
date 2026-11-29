@@ -1,9 +1,12 @@
 #![allow(clippy::unwrap_used)]
 
-use mindtape::config::{Legend, LegendEntry};
+use std::collections::BTreeMap;
+
+use mindtape::config::{Legend, LegendEntry, ValueAtom, ValueType};
 use mindtape::model::numeric::NumValue;
-use mindtape::test_support::{bare_task, dep_edge, floor_config};
+use mindtape::test_support::{bare_task, dep_edge, floor_config, typed_field};
 use mindtape::{ColumnConfig, Config, Readiness, Status, Task};
+use typst_harvest::HVal;
 
 use super::super::TestCtx;
 use super::super::color::parse_color;
@@ -271,4 +274,106 @@ fn slug_column_prints_the_contexts_stem_hash() {
         out.lines().nth(1).is_some_and(|row| row.starts_with(hash)),
         "the row should open with {hash}: {out}"
     );
+}
+
+// declared `x-` columns
+//
+// The header is the shortest unique suffix of the key, and the cell renders by
+// the declared type. Both are resolved over the whole visible order, so two
+// columns sharing a leaf lengthen together.
+
+/// A config declaring `x-goals` as a record of two records, each holding an
+/// `effect`, and listing both leaves beside `title`.
+fn colliding_goals() -> Config {
+    let leaf = || {
+        ValueType::Record(BTreeMap::from([(
+            "effect".to_owned(),
+            ValueType::Atom(ValueAtom::String),
+        )]))
+    };
+    let mut config = floor_config();
+    config.tasks.fields.insert(
+        "x-goals".to_owned(),
+        typed_field(ValueType::Record(BTreeMap::from([
+            ("process".to_owned(), leaf()),
+            ("product".to_owned(), leaf()),
+        ]))),
+    );
+    config.ls.columns_order = vec![
+        "x-goals.product.effect".to_owned(),
+        "x-goals.process.effect".to_owned(),
+        "title".to_owned(),
+    ];
+    config
+}
+
+/// The floor with `x-machine` declared as a string, listing `title` and
+/// `x-machine` in that order.
+fn machine_config() -> Config {
+    let mut config = floor_config();
+    config.ls.columns_order = vec!["title".to_owned(), "x-machine".to_owned()];
+    config.tasks.fields.insert(
+        "x-machine".to_owned(),
+        typed_field(ValueType::Atom(ValueAtom::String)),
+    );
+    config
+}
+
+#[test]
+fn a_declared_x_column_renders_its_short_header_and_cell() {
+    let mut task = task("a", "Build", "wip");
+    task.extras
+        .insert("x-machine".to_owned(), HVal::Str("alpha".to_owned()));
+    let out = render(&[task], TestCtx::with_config(machine_config()).ctx()).unwrap();
+    let mut lines = out.lines();
+    assert_eq!(lines.next().unwrap(), "TITLE  MACHINE");
+    assert_eq!(lines.next().unwrap(), "Build  alpha");
+}
+
+#[test]
+fn two_x_columns_sharing_a_leaf_lengthen_together() {
+    let mut product = task("a", "Build", "wip");
+    product.extras.insert(
+        "x-goals".to_owned(),
+        HVal::Dict(BTreeMap::from([
+            (
+                "product".to_owned(),
+                HVal::Dict(BTreeMap::from([(
+                    "effect".to_owned(),
+                    HVal::Str("faster".to_owned()),
+                )])),
+            ),
+            (
+                "process".to_owned(),
+                HVal::Dict(BTreeMap::from([(
+                    "effect".to_owned(),
+                    HVal::Str("calmer".to_owned()),
+                )])),
+            ),
+        ])),
+    );
+    let out = render(&[product], TestCtx::with_config(colliding_goals()).ctx()).unwrap();
+    let mut lines = out.lines();
+    assert_eq!(
+        lines.next().unwrap(),
+        "PRODUCT.EFFECT  PROCESS.EFFECT  TITLE"
+    );
+    assert_eq!(
+        lines.next().unwrap(),
+        "faster          calmer          Build"
+    );
+}
+
+#[test]
+fn a_blank_x_cell_leaves_the_column_blank() {
+    let out = render(
+        &[task("a", "Build", "wip")],
+        TestCtx::with_config(machine_config()).ctx(),
+    )
+    .unwrap();
+    let mut lines = out.lines();
+    assert_eq!(lines.next().unwrap(), "TITLE  MACHINE");
+    // A blank last cell leaves the inter-column gap behind it, as a blank
+    // built-in column already does, so the row is trimmed before comparing.
+    assert_eq!(lines.next().unwrap().trim_end(), "Build");
 }

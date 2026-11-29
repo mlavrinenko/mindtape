@@ -58,9 +58,11 @@ through it.
 
 Each column shows when its `[ls.columns.<name>] when` expression holds. The
 expression uses the condition language described under Conditional rules
-below, and `mt` evaluates it against the rows it's about to print. A column
-with no `when` never shows. A #link(u("/config/#layers"))[config layer]
-replaces a `when` whole, so `when = 'false'` hides a column.
+below, and `mt` evaluates it against the rows it's about to print. A built-in
+column with no `when` never shows. An `x-` column with no `when` of its own
+shows only when you name it, so a bare `mt ls` keeps its built-in look. A
+#link(u("/config/#layers"))[config layer] replaces a `when` whole, so
+`when = 'false'` hides a column.
 
 A column name is one of the built-ins, or an `x-<ns>` field your config
 declares in `[tasks.fields]`. `--columns x-machine` accepts a declared field,
@@ -71,6 +73,21 @@ dotted path reads a leaf of a declared record, as in
 hint, and a dotted path whose root it doesn't declare names the table to
 declare. A declared record root draws a leaf to name instead, because
 `--columns x-goals` would print an empty column.
+
+An `x-` column's header is the shortest suffix of its key that no other column
+in the table shares, with the `x-` prefix dropped. `x-machine` reads `MACHINE`,
+and a lone `x-goals.product.readable-tasks.effect` reads `EFFECT`. Two columns
+ending in `effect` lengthen together, so `x-goals.product.effect` and
+`x-goals.process.effect` read `PRODUCT.EFFECT` and `PROCESS.EFFECT`. A column
+that runs out of segments falls back to its full key, `x-` prefix included:
+`x-b.c` beside `x-a.b.c` reads `X-B.C`, and `x-status` beside the built-in
+`status` reads `X-STATUS`. The header is for a reader. `--format csv` emits the
+column under its key instead, which is stable and unambiguous.
+
+An `x-` column's cell renders by the field's declared `type`: a number as its
+digits, a `bool` as `true` or `false`, a `date` through `[ls] date-format`, a
+list joined with commas, and a `string` as written. A task with no value for
+the field leaves the cell blank, as a built-in column's is.
 
 The built-in expressions: `slug#` and `title` are `true`. `status`, `priority`
 and `due` are `nonempty()`. `assignee` is `contested()`, so it shows when the

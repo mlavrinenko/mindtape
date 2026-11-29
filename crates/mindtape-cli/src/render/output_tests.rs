@@ -1,12 +1,17 @@
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
+
+//! `render`: the table, JSON and CSV formats over one task list.
+//!
+//! The table cases pin the column set and the cells a reader sees. The CSV
+//! cases pin the plain value a program keeps, which diverges from the table on
+//! purpose for `slug#`, `file` and a declared `x-` field's date.
+
 use std::collections::BTreeMap;
 
 use mindtape::model::numeric::NumValue;
-use mindtape::test_support::{bare_task, floor_config};
-use mindtape::{Status, Task};
+use mindtape::test_support::{bare_task, declared_fields_config, floor_config};
+use mindtape::{Config, Readiness, Status, Task};
 use typst_harvest::HVal;
-
-use mindtape::{Config, Readiness};
 
 use crate::render::TestCtx;
 
@@ -268,7 +273,7 @@ fn csv_file_cell_equals_the_json_file_key() {
     task.file = "truth/tasks/t1.typ".into();
 
     let csv = render(
-        &[task.clone()],
+        std::slice::from_ref(&task),
         OutputFormat::Csv,
         TestCtx::with_config(config).ctx(),
         None,
@@ -342,4 +347,87 @@ fn csv_assignee_column_appears_on_a_mixed_listing() {
     );
     assert_eq!(lines.next().unwrap(), "t1,wip,8,2026-07-01,agent,Build");
     assert_eq!(lines.next().unwrap(), "t2,wip,8,2026-07-01,max,Build");
+}
+
+// declared `x-` columns
+//
+// CSV emits an `x-` column under its key, not the table's short header: the
+// key is stable and unambiguous. The cell is the plain value, so a date keeps
+// its ISO text the way the `due` column's does.
+
+/// `[ls] columns-order` naming `columns`, over the declared-field fixture with
+/// the embedded floor's visibility. The fixture alone carries no `[ls.columns]`
+/// entry, so a built-in column would never show.
+fn listing(columns: &[&str]) -> Config {
+    let mut config = declared_fields_config();
+    config.ls.columns = floor_config().ls.columns;
+    config.ls.columns_order = columns.iter().map(|name| (*name).to_owned()).collect();
+    config
+}
+
+/// The CSV lines `task` renders under `columns`.
+fn csv_lines(task: Task, columns: &[&str]) -> Vec<String> {
+    let out = render(
+        &[task],
+        OutputFormat::Csv,
+        TestCtx::with_config(listing(columns)).ctx(),
+        None,
+    )
+    .unwrap();
+    out.lines().map(str::to_owned).collect()
+}
+
+#[test]
+fn csv_emits_an_x_column_under_its_key() {
+    let mut task = sample();
+    task.extras
+        .insert("x-machine".to_owned(), HVal::Str("alpha".to_owned()));
+    assert_eq!(
+        csv_lines(task, &["slug#", "title", "x-machine"]),
+        ["id,title,x-machine", "t1,Build,alpha"]
+    );
+}
+
+#[test]
+fn csv_emits_a_dotted_x_column_under_its_key() {
+    let mut task = sample();
+    task.extras.insert(
+        "x-goals".to_owned(),
+        HVal::Dict(BTreeMap::from([("impact".to_owned(), HVal::Int(3))])),
+    );
+    assert_eq!(
+        csv_lines(task, &["slug#", "x-goals.impact"]),
+        ["id,x-goals.impact", "t1,3"]
+    );
+}
+
+/// A task holding `x-due`, and the fixture with `[ls] date-format` set.
+fn dated_task(columns: &[&str]) -> (Task, Config) {
+    let mut config = listing(columns);
+    config.ls.date_format = Some("DD.MM.YYYY".to_owned());
+    let mut task = sample();
+    task.extras
+        .insert("x-due".to_owned(), HVal::Date("2026-11-28".to_owned()));
+    (task, config)
+}
+
+#[test]
+fn a_date_reads_through_the_format_in_the_table_and_as_iso_in_csv() {
+    let (task, config) = dated_task(&["x-due"]);
+    let csv = render(
+        std::slice::from_ref(&task),
+        OutputFormat::Csv,
+        TestCtx::with_config(config.clone()).ctx(),
+        None,
+    )
+    .unwrap();
+    assert_eq!(csv.lines().collect::<Vec<_>>(), ["x-due", "2026-11-28"]);
+    let table = render(
+        &[task],
+        OutputFormat::Table,
+        TestCtx::with_config(config).ctx(),
+        None,
+    )
+    .unwrap();
+    assert_eq!(table.lines().collect::<Vec<_>>(), ["DUE", "28.11.2026"]);
 }

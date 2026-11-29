@@ -346,8 +346,10 @@ fn keys(name: &str) -> impl Iterator<Item = &str> + '_ {
 /// for a bare name, else each record key. `None` when the type lacks the path.
 ///
 /// [`crate::config::ls::is_column`] resolves a column name through it, so a
-/// column and a filter agree on which paths a declared type carries.
-pub(crate) fn path_type<'a>(root: &'a ValueType, name: &str) -> Option<&'a ValueType> {
+/// column and a filter agree on which paths a declared type carries. The `ls`
+/// renderer reads a column's leaf type through it too. A date cell then formats
+/// through `[ls] date-format`, and a list cell descends into its entry type.
+pub fn path_type<'a>(root: &'a ValueType, name: &str) -> Option<&'a ValueType> {
     keys(name).try_fold(root, |ty, key| ty.field(key))
 }
 

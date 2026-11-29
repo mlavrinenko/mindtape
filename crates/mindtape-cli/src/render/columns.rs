@@ -1,9 +1,9 @@
 //! Column descriptors for the `ls` table.
 //!
-//! One place maps each [`mindtape::LS_COLUMNS`] name to its header label and
-//! its per-task [`CellSpec`] builder. `table.rs` drives rendering off a
-//! resolved list of these, so column order and visibility are data, not
-//! hardcoded control flow.
+//! One place maps each [`mindtape::LS_COLUMNS`] name to its per-task
+//! [`CellSpec`] builder, and each declared `x-` field to the cell its declared
+//! type reads. `table.rs` drives rendering off a resolved list of these, so
+//! column order and visibility are data, not hardcoded control flow.
 //!
 //! # Why visibility resolves here
 //!
@@ -17,27 +17,34 @@
 //!
 //! No visibility policy lives in this file. The per-column defaults are lines
 //! of `crates/mindtape/src/config/defaults.toml`, and a column with no `when` at all
-//! does not render.
+//! does not render. The one exception is an `x-` column, which has no floor
+//! entry: with no `[ls.columns]` entry of its own it defaults to `named()`, so
+//! a bare `mt ls` keeps its built-in look.
 
 use crate::diag::Result;
 use mindtape::{
-    ColumnFacts, Condition, ConditionEnv, Config, ReadyState, StemHashes, Task, format_iso,
-    today_iso, waits_on,
+    ColumnFacts, Condition, ConditionEnv, Config, ReadyState, StemHashes, Task, column_names,
+    format_iso, is_column, today_iso, waits_on,
 };
 
 use super::RenderCtx;
 use super::color::parse_color;
+use super::extra;
 use super::field::{CellSpec, Field};
 use super::fields::{Status as StatusField, priority_cell_spec};
 use super::file_path;
 use crate::diag::Diag;
 
-/// The fixed set of `ls` columns. Slice order is the built-in render order and
-/// matches [`mindtape::LS_COLUMNS`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// The `when` an `x-` column falls back to when `[ls.columns]` does not
+/// describe it: it shows only when the caller named it.
+const NAMED: &str = "named()";
+
+/// The `ls` columns: the built-in set, plus one arm per declared `x-` field.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ColumnId {
     /// The set member a row comes from: first, and only on a set's listing
-    /// ([`RenderCtx::project`]). No config names it, so it is not in [`ORDER`].
+    /// ([`RenderCtx::project`]). No config names it, so it is not in
+    /// [`BUILTIN`].
     Project,
     StemHash,
     Status,
@@ -50,6 +57,10 @@ pub enum ColumnId {
     Children,
     Progress,
     File,
+    /// A declared `x-<ns>` field, or a dotted path into a declared record. The
+    /// payload is the key the config accepted, so `[ls.columns]` and CSV both
+    /// read it back verbatim.
+    Extra(String),
 }
 
 /// Built-in column order, used when `[ls] columns-order` is unset. `File` is
@@ -61,7 +72,7 @@ pub enum ColumnId {
 /// tacked on at the end like `File`. When it renders at all, the rows disagree
 /// about it, and that is metadata to read alongside status and priority, not a
 /// trailing path.
-pub const ORDER: [ColumnId; 11] = [
+const BUILTIN: [ColumnId; 11] = [
     ColumnId::StemHash,
     ColumnId::Status,
     ColumnId::Ready,
@@ -75,10 +86,39 @@ pub const ORDER: [ColumnId; 11] = [
     ColumnId::File,
 ];
 
+/// The render order for one run: [`BUILTIN`] with the `x-` fields
+/// `[tasks.fields]` declares inserted before `File`.
+///
+/// A declared field lands in the tail rather than beside the built-in it
+/// resembles, because nothing says which built-in that is. Its `when` decides
+/// whether it shows, and with no `[ls.columns]` entry it defaults to
+/// `named()`. The tail then costs a bare `mt ls` nothing.
+#[must_use]
+pub fn order(config: &Config) -> Vec<ColumnId> {
+    let mut order: Vec<ColumnId> = BUILTIN.to_vec();
+    let file = order.pop();
+    order.extend(declared(config));
+    order.extend(file);
+    order
+}
+
+/// The `x-` fields `[tasks.fields]` declares that a column can show, in name
+/// order. A declared record root is not one: [`is_column`] refuses it, because
+/// it would print an empty column.
+fn declared(config: &Config) -> impl Iterator<Item = ColumnId> + '_ {
+    column_names(&config.tasks.fields)
+        .into_iter()
+        .filter(|name| {
+            !mindtape::LS_COLUMNS.contains(name) && is_column(name, &config.tasks.fields)
+        })
+        .map(|name| ColumnId::Extra(name.to_owned()))
+}
+
 impl ColumnId {
-    /// Config / `columns-order` name (matches [`mindtape::LS_COLUMNS`]).
+    /// Config / `columns-order` name (matches [`mindtape::LS_COLUMNS`], plus a
+    /// declared `x-` field's own key).
     #[must_use]
-    pub fn key(self) -> &'static str {
+    pub fn key(&self) -> &str {
         match self {
             ColumnId::Project => "project",
             ColumnId::StemHash => "slug#",
@@ -92,46 +132,34 @@ impl ColumnId {
             ColumnId::Children => "children",
             ColumnId::Progress => "progress",
             ColumnId::File => "file",
-        }
-    }
-
-    /// Header label printed in the table's first line.
-    #[must_use]
-    pub fn header(self) -> &'static str {
-        match self {
-            ColumnId::Project => "PROJECT",
-            ColumnId::StemHash => "SLUG#",
-            ColumnId::Status => "STATUS",
-            ColumnId::Ready => "READY",
-            ColumnId::Priority => "PRIORITY",
-            ColumnId::Due => "DUE",
-            ColumnId::Assignee => "ASSIGNEE",
-            ColumnId::Title => "TITLE",
-            ColumnId::Why => "WHY",
-            ColumnId::Children => "CHILDREN",
-            ColumnId::Progress => "PROGRESS",
-            ColumnId::File => "FILE",
+            ColumnId::Extra(name) => name,
         }
     }
 
     /// Resolve a `columns-order` name to its column. Config validation already
     /// rejects unknown names, so callers can treat `None` as a no-op.
     #[must_use]
-    pub fn from_key(key: &str) -> Option<Self> {
-        ORDER.into_iter().find(|col| col.key() == key)
+    pub fn from_key(key: &str, config: &Config) -> Option<Self> {
+        BUILTIN
+            .iter()
+            .find(|col| col.key() == key)
+            .cloned()
+            .or_else(|| {
+                is_column(key, &config.tasks.fields).then(|| ColumnId::Extra(key.to_owned()))
+            })
     }
 
     /// The flex column absorbs remaining terminal width, and the rest size to
     /// their natural content. Only `title` flexes today.
     #[must_use]
-    pub fn is_flex(self) -> bool {
+    pub fn is_flex(&self) -> bool {
         matches!(self, ColumnId::Title)
     }
 
     /// Build this column's cell for one task. `hash` is the task's stem hash,
     /// the `slug#` column's text.
     #[must_use]
-    pub fn cell(self, hash: &str, task: &Task, ctx: RenderCtx<'_>) -> CellSpec {
+    pub fn cell(&self, hash: &str, task: &Task, ctx: RenderCtx<'_>) -> CellSpec {
         let (config, readiness) = (ctx.config, ctx.readiness);
         match self {
             ColumnId::Project => plain(ctx.project.unwrap_or_default().to_owned()),
@@ -146,6 +174,7 @@ impl ColumnId {
             ColumnId::Children => plain(children_text(task)),
             ColumnId::Progress => plain(progress_text(task)),
             ColumnId::File => plain(file_path::cell_text(ctx.root, &task.file)),
+            ColumnId::Extra(name) => extra::cell(task, name, config),
         }
     }
 
@@ -158,7 +187,7 @@ impl ColumnId {
     /// `contested`, which makes a half-filled column contested. The blanks are
     /// exactly what a reader wants to see there.
     #[must_use]
-    pub fn facts(self, rows: &[(String, &Task)], ctx: RenderCtx<'_>, named: bool) -> ColumnFacts {
+    pub fn facts(&self, rows: &[(String, &Task)], ctx: RenderCtx<'_>, named: bool) -> ColumnFacts {
         let mut facts = ColumnFacts {
             named,
             blocked: rows.iter().any(|(_, task)| ctx.readiness.is_blocked(task)),
@@ -182,24 +211,27 @@ impl ColumnId {
     /// Resolve this column's visibility for one run: evaluate
     /// `[ls.columns.<key>] when` against the facts `env` carries.
     ///
-    /// A column the config does not describe, with no entry or an entry with no
-    /// `when`, does not render. The embedded floor carries one per column, so
-    /// reaching that case means a config layer deleted the column's answer, not
-    /// that a built-in one is waiting.
+    /// A built-in column the config does not describe, with no entry or an
+    /// entry with no `when`, does not render. The embedded floor carries one
+    /// per built-in, so reaching that case means a config layer deleted the
+    /// column's answer, not that a built-in one is waiting. An `x-` column has
+    /// no floor entry, so it falls back to [`NAMED`].
     ///
     /// # Errors
     /// Returns an error that specifies the column if the expression fails to
     /// parse or evaluate. Config load already validates every one of them, so
     /// this only recurs for a config built in memory rather than parsed.
-    fn visible(self, config: &Config, env: &ConditionEnv) -> Result<bool> {
+    fn visible(&self, config: &Config, env: &ConditionEnv) -> Result<bool> {
         let key = self.key();
-        let Some(expr) = config
+        let expr = match config
             .ls
             .columns
             .get(key)
             .and_then(|column| column.when.as_deref())
-        else {
-            return Ok(false);
+        {
+            Some(expr) => expr,
+            None if matches!(self, ColumnId::Extra(_)) => NAMED,
+            None => return Ok(false),
         };
         Condition::parse(expr)
             .and_then(|condition| condition.matches(env))
@@ -247,22 +279,22 @@ pub fn resolve_order(rows: &[(String, &Task)], ctx: RenderCtx<'_>) -> Result<Vec
     // order is explicit it IS the requested list, so every column reaching the
     // loop below was named by the caller.
     let named = !ctx.config.ls.columns_order.is_empty();
-    let order: Vec<ColumnId> = if named {
+    let wanted: Vec<ColumnId> = if named {
         ctx.config
             .ls
             .columns_order
             .iter()
-            .filter_map(|key| ColumnId::from_key(key))
+            .filter_map(|key| ColumnId::from_key(key, ctx.config))
             .collect()
     } else {
-        ORDER.to_vec()
+        order(ctx.config)
     };
     let mut env = ctx.env.clone();
-    let mut visible = Vec::with_capacity(order.len() + 1);
+    let mut visible = Vec::with_capacity(wanted.len() + 1);
     if ctx.project.is_some() {
         visible.push(ColumnId::Project);
     }
-    for col in order {
+    for col in wanted {
         env.column = col.facts(rows, ctx, named);
         if col.visible(ctx.config, &env)? {
             visible.push(col);
@@ -304,11 +336,11 @@ pub fn union_order(shown: &[Vec<ColumnId>]) -> Vec<ColumnId> {
     let mut union: Vec<ColumnId> = Vec::new();
     for listing in shown {
         let mut at = 0;
-        for &col in listing {
-            if let Some(found) = union.iter().position(|&seen| seen == col) {
+        for col in listing {
+            if let Some(found) = union.iter().position(|seen| seen == col) {
                 at = found + 1;
             } else {
-                union.insert(at, col);
+                union.insert(at, col.clone());
                 at += 1;
             }
         }

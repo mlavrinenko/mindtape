@@ -1,0 +1,171 @@
+#![allow(clippy::unwrap_used)]
+
+//! The `x-` column's cell: one value read by the type `[tasks.fields]`
+//! declares, rendered the way that type reads.
+//!
+//! The fixture is [`declared_fields_config`], which declares one field of each
+//! shape a cell can render, plus a record for a dotted path. A serialized date
+//! reads back as text. The date cases pin that a warm load formats it the way a
+//! cold load's `datetime` formats.
+
+use std::collections::BTreeMap;
+
+use mindtape::config::{ValueAtom, ValueType};
+use mindtape::test_support::{bare_task, declared_fields_config, typed_field};
+use mindtape::{Config, FieldValue, Task};
+use typst_harvest::HVal;
+
+use super::{cell, raw, render};
+
+/// [`declared_fields_config`] with `[ls] date-format` set.
+fn dated(date_format: &str) -> Config {
+    let mut config = declared_fields_config();
+    config.ls.date_format = Some(date_format.to_owned());
+    config
+}
+
+/// A config declaring one `x-` field of `ty`, with `[ls] date-format` set.
+fn declaring(name: &str, ty: ValueType, date_format: &str) -> Config {
+    let mut config = dated(date_format);
+    config.tasks.fields.insert(name.to_owned(), typed_field(ty));
+    config
+}
+
+/// A task carrying `name` as `value`.
+fn holding(name: &str, value: HVal) -> Task {
+    let mut task = bare_task("t");
+    task.extras.insert(name.to_owned(), value);
+    task
+}
+
+/// A task carrying `name` as a list of `items`.
+fn holding_list(name: &str, items: Vec<HVal>) -> Task {
+    holding(name, HVal::Array(items))
+}
+
+/// The table cell's text for `name` on `task`.
+fn text(task: &Task, name: &str, config: &Config) -> String {
+    cell(task, name, config).text
+}
+
+#[test]
+fn a_scalar_reads_by_its_declared_type() {
+    let config = declared_fields_config();
+    let cases = [
+        ("x-machine", HVal::Str("alpha".to_owned()), "alpha"),
+        ("x-points", HVal::Float(3.0), "3"),
+        ("x-points", HVal::Float(2.5), "2.5"),
+        ("x-count", HVal::Int(7), "7"),
+        ("x-shipped", HVal::Bool(true), "true"),
+        ("x-shipped", HVal::Bool(false), "false"),
+    ];
+    for (name, value, expected) in cases {
+        assert_eq!(
+            text(&holding(name, value), name, &config),
+            expected,
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn a_list_joins_its_elements() {
+    let config = declared_fields_config();
+    let owners = holding_list(
+        "x-owners",
+        vec![HVal::Str("alpha".to_owned()), HVal::Str("beta".to_owned())],
+    );
+    assert_eq!(text(&owners, "x-owners", &config), "alpha, beta");
+    let scores = holding_list("x-scores", vec![HVal::Int(3), HVal::Float(2.5)]);
+    assert_eq!(text(&scores, "x-scores", &config), "3, 2.5");
+}
+
+#[test]
+fn a_date_reads_through_the_configured_format() {
+    let config = dated("DD.MM.YYYY");
+    let cold = holding("x-due", HVal::Date("2026-11-28".to_owned()));
+    let warm = holding("x-due", HVal::Str("2026-11-28".to_owned()));
+    assert_eq!(text(&cold, "x-due", &config), "28.11.2026");
+    assert_eq!(text(&warm, "x-due", &config), "28.11.2026");
+}
+
+#[test]
+fn a_date_defaults_to_iso() {
+    let task = holding("x-due", HVal::Date("2026-11-28".to_owned()));
+    assert_eq!(
+        text(&task, "x-due", &declared_fields_config()),
+        "2026-11-28"
+    );
+}
+
+#[test]
+fn csv_leaves_a_date_as_its_iso_text() {
+    let task = holding("x-due", HVal::Date("2026-11-28".to_owned()));
+    assert_eq!(raw(&task, "x-due", &dated("DD.MM.YYYY")), "2026-11-28");
+}
+
+#[test]
+fn a_date_list_formats_every_element() {
+    let config = declaring(
+        "x-dates",
+        ValueType::List(Box::new(ValueType::Atom(ValueAtom::Date))),
+        "DD.MM.YYYY",
+    );
+    let task = holding_list(
+        "x-dates",
+        vec![
+            HVal::Date("2026-01-02".to_owned()),
+            HVal::Date("2026-03-04".to_owned()),
+        ],
+    );
+    assert_eq!(text(&task, "x-dates", &config), "02.01.2026, 04.03.2026");
+}
+
+#[test]
+fn a_dotted_path_reads_its_leaf() {
+    let task = holding(
+        "x-goals",
+        HVal::Dict(BTreeMap::from([("impact".to_owned(), HVal::Int(3))])),
+    );
+    assert_eq!(
+        text(&task, "x-goals.impact", &declared_fields_config()),
+        "3"
+    );
+}
+
+#[test]
+fn a_missing_value_is_blank() {
+    let config = declared_fields_config();
+    assert_eq!(text(&bare_task("t"), "x-machine", &config), "");
+    let empty = holding("x-goals", HVal::Dict(BTreeMap::new()));
+    assert_eq!(text(&empty, "x-goals.impact", &config), "");
+}
+
+#[test]
+fn an_undeclared_field_reads_by_its_value() {
+    // A declaration adds validation, not readability: with no `[tasks.fields]`
+    // entry the `HVal` variant decides, and a date keeps its ISO text because
+    // nothing says it is one.
+    let undeclared = holding("x-ns", HVal::Date("2026-11-28".to_owned()));
+    assert_eq!(
+        text(&undeclared, "x-ns", &dated("DD.MM.YYYY")),
+        "2026-11-28"
+    );
+}
+
+#[test]
+fn a_record_leaf_and_a_missing_value_render_blank() {
+    // A column never reaches a record: `is_column` refuses a record root and a
+    // path that resolves to one. The arm stays blank rather than printing a
+    // dict's `repr`.
+    assert_eq!(render(&FieldValue::Record, None, None), "");
+    assert_eq!(render(&FieldValue::Missing, None, None), "");
+}
+
+#[test]
+fn an_x_cell_carries_no_glyph_or_colour() {
+    let task = holding("x-machine", HVal::Str("alpha".to_owned()));
+    let spec = cell(&task, "x-machine", &declared_fields_config());
+    assert!(spec.glyph.is_none());
+    assert!(spec.color.is_none());
+}

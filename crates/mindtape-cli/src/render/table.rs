@@ -15,15 +15,21 @@ use super::color::{Painter, is_color_active};
 use super::columns::{ColumnId, joined_rows, resolve_order, row_hyperlink_targets, rows};
 use super::field::{CellSpec, DensityMode, cell_content, content_width, render_cell};
 use super::glyph::GlyphMode;
+use super::headers::headers;
 use super::link::Linker;
 use super::width::{display_width, pad_to_width, truncate_to_width};
 
 const GAP: &str = "  ";
 const TITLE_MIN: usize = 16;
 
-/// A resolved visible column holds its id, per-row cells, and display width.
+/// A resolved visible column holds its id, its header, per-row cells, and
+/// display width.
 struct Column {
     id: ColumnId,
+    /// The label the table prints for this column: a built-in's fixed one, or
+    /// an `x-` key's shortest unique suffix ([`headers`]). It resolves before
+    /// the widths, because a column is as wide as its header.
+    header: String,
     cells: Vec<CellSpec>,
     width: usize,
     /// Per-row hyperlink target URI, populated for the `slug#` and `file`
@@ -191,17 +197,21 @@ fn group_columns(
     // rows ever drifted between them.
     let row_uris = visible
         .iter()
-        .any(|&id| is_linked_column(id))
+        .any(is_linked_column)
         .then(|| row_hyperlink_targets(rows, ctx));
+    // The header is a property of the whole order, not of one column, so the
+    // vector is resolved once here and zipped with the ids.
+    let headers = headers(visible, ctx.config);
     visible
         .iter()
-        .map(|&id| {
+        .zip(headers)
+        .map(|(id, header)| {
             let cells: Vec<CellSpec> = rows
                 .iter()
                 .map(|(hash, task)| id.cell(hash, task, ctx))
                 .collect();
             let width = col_width(
-                id.header(),
+                &header,
                 cells
                     .iter()
                     .map(|cell| content_width(cell, glyph_mode, full)),
@@ -212,7 +222,8 @@ fn group_columns(
                 None
             };
             Column {
-                id,
+                id: id.clone(),
+                header,
                 cells,
                 width,
                 link_uris,
@@ -224,7 +235,7 @@ fn group_columns(
 /// Whether `id` is one of the two columns OSC 8 wraps. Fixed by design (see
 /// `truth/tasks/2026-07/hyperlink-the-handle-column.typ`), and there is no
 /// per-column `link` key to consult.
-fn is_linked_column(id: ColumnId) -> bool {
+fn is_linked_column(id: &ColumnId) -> bool {
     matches!(id, ColumnId::StemHash | ColumnId::File)
 }
 
@@ -283,9 +294,9 @@ fn render_grid(
         .enumerate()
         .map(|(idx, col)| {
             if idx == last {
-                col.id.header().to_owned()
+                col.header.clone()
             } else {
-                pad_to_width(col.id.header(), col.width)
+                pad_to_width(&col.header, col.width)
             }
         })
         .collect();

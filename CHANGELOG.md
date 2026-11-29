@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A declared `x-` field renders as an `mt ls` column.** The column vocabulary
+  accepted a project's own field, and the renderer dropped it, so the field
+  reached `--json` and nothing else. `mt ls --columns slug#,title,x-machine`
+  now prints it, and `--format csv` emits it under its key, so a spreadsheet
+  reads the field beside the built-ins. The header is the shortest suffix of
+  the key that no other column in the table shares, with the `x-` prefix
+  dropped: `x-machine` reads `MACHINE`, a lone
+  `x-goals.product.readable-tasks.effect` reads `EFFECT`, and two columns
+  ending in `effect` read `PRODUCT.EFFECT` and `PROCESS.EFFECT`. A column that
+  runs out of segments falls back to its full key, so `x-b.c` beside `x-a.b.c`
+  reads `X-B.C` and `x-status` beside the built-in `status` reads `X-STATUS`.
+  The cell renders by the field's declared `type`: a number as its digits, a
+  `bool` as `true` or `false`, a `date` through `[ls] date-format`, a list
+  joined with commas, and a `string` as written, with a missing value blank. A
+  bare `mt ls` shows a declared column only when its `when` holds, and an `x-`
+  column with no `[ls.columns]` entry of its own defaults to `named()`, so the
+  default table stays as it is.
+
 - **`values`, `default` and `example` take the literal a field's `type`
   spells.** A `values` entry was a string, so a `number` field's allowed values
   took text form and compared as text: `values = ["3.0"]` loaded, then matched
@@ -48,9 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the nearest declared one, a dotted path whose root is undeclared names the
   table to declare, and a declared record root names a leaf, because
   `--columns x-goals` would print an empty column. `[ls.columns."<dotted>"]`
-  takes the same name, quoted so TOML reads it as one key. The cell arrives
-  with `show-an-x-field-as-an-ls-column`, so the renderer still drops the
-  column.
+  takes the same name, quoted so TOML reads it as one key.
 
 - **`mt set` writes a project's own `x-` field.** A declared field was the one
   name `mt set` called unknown, so it stayed a hand edit that skipped the

@@ -13,6 +13,7 @@ use crate::cmd::schema::{LS, SET_LS};
 use crate::render::RenderCtx;
 use crate::render::columns::{ColumnId, joined_rows};
 use crate::render::envelope::Envelope;
+use crate::render::extra;
 pub(crate) use crate::render::payload::JsonContext;
 use crate::render::payload::{AppliedJson, TruncatedJson, canonical_tasks, ls_payload};
 
@@ -333,10 +334,12 @@ fn json_value(
 ///   Rendering that path from where the reader stands is `--format path`'s
 ///   whole job, and the table's.
 ///
-/// Fields with no [`mindtape::LS_COLUMNS`] entry (`kind`, `estimate`, `tags`,
-/// derived tags, and any `x-<ns>` extra) have no column to drive from. They are
-/// not represented here, same as the table. `--format json` is the escape
-/// hatch: it always emits every field.
+/// Fields with no [`mindtape::LS_COLUMNS`] entry (`kind`, `estimate`, `tags`
+/// and derived tags) have no column to drive from. They are not represented
+/// here, same as the table. A declared `x-` field does have one, and emits
+/// under its key rather than the table's short header, because the key is
+/// stable and unambiguous. `--format json` is the escape hatch: it always
+/// emits every field.
 fn render_csv(tasks: &[Task], ctx: RenderCtx<'_>) -> Result<String> {
     render_csv_groups(&[(tasks, ctx)])
 }
@@ -346,13 +349,10 @@ fn render_csv(tasks: &[Task], ctx: RenderCtx<'_>) -> Result<String> {
 fn render_csv_groups(groups: &[(&[Task], RenderCtx<'_>)]) -> Result<String> {
     let (rows, columns) = joined_rows(groups)?;
     let mut writer = csv::Writer::from_writer(Vec::new());
-    writer.write_record(columns.iter().copied().map(csv_header))?;
+    writer.write_record(columns.iter().map(csv_header))?;
     for ((_, ctx), rows) in groups.iter().zip(&rows) {
         for (_, task) in rows {
-            let row: Vec<String> = columns
-                .iter()
-                .map(|&id| csv_value(id, task, *ctx))
-                .collect();
+            let row: Vec<String> = columns.iter().map(|id| csv_value(id, task, *ctx)).collect();
             writer.write_record(row)?;
         }
     }
@@ -363,7 +363,11 @@ fn render_csv_groups(groups: &[(&[Task], RenderCtx<'_>)]) -> Result<String> {
 /// CSV header text for a resolved column: its [`ColumnId::key`], except for
 /// `StemHash`. There `id` describes the CSV cell's content (the task's stable
 /// id), where the table's `slug#` holds a hash that can lengthen.
-fn csv_header(id: ColumnId) -> &'static str {
+///
+/// An `x-` column keeps its key, dotted path and all, rather than the table's
+/// short header: the key is stable and unambiguous, and the short header is
+/// for a reader.
+fn csv_header(id: &ColumnId) -> &str {
     match id {
         ColumnId::StemHash => "id",
         other => other.key(),
@@ -374,7 +378,7 @@ fn csv_header(id: ColumnId) -> &'static str {
 /// mapping decision on [`render_csv`]), not the table's styled [`CellSpec`].
 ///
 /// [`CellSpec`]: crate::render::field::CellSpec
-fn csv_value(id: ColumnId, task: &Task, ctx: RenderCtx<'_>) -> String {
+fn csv_value(id: &ColumnId, task: &Task, ctx: RenderCtx<'_>) -> String {
     let (config, readiness) = (ctx.config, ctx.readiness);
     match id {
         ColumnId::Project => ctx.project.unwrap_or_default().to_owned(),
@@ -389,6 +393,7 @@ fn csv_value(id: ColumnId, task: &Task, ctx: RenderCtx<'_>) -> String {
         ColumnId::Children => task.children.to_string(),
         ColumnId::Progress => task.progress().map(|p| p.to_string()).unwrap_or_default(),
         ColumnId::File => task.file_key(),
+        ColumnId::Extra(name) => extra::raw(task, name, config),
     }
 }
 

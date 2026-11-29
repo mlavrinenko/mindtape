@@ -10,8 +10,9 @@
 //! about this column, but what the resolver decides once the config and the
 //! expressions have had their say.
 
-use mindtape::test_support::{bare_task, dep_edge, floor_config};
+use mindtape::test_support::{bare_task, declared_fields_config, dep_edge, floor_config};
 use mindtape::{ColumnConfig, Config, Readiness, Task, parse_config};
+use typst_harvest::HVal;
 
 use super::super::TestCtx;
 use super::{ColumnId, resolve_order};
@@ -40,8 +41,8 @@ fn order(config: Config, tasks: &[Task], tty: bool, format: &str) -> Vec<ColumnI
 }
 
 /// One column's presence in the resolved set for a captured (`!tty`) table.
-fn captured(config: Config, tasks: &[Task], column: ColumnId) -> bool {
-    order(config, tasks, false, "table").contains(&column)
+fn captured(config: Config, tasks: &[Task], column: &ColumnId) -> bool {
+    order(config, tasks, false, "table").contains(column)
 }
 
 /// The floor with one column's `when` replaced. A scalar replaces wholesale
@@ -73,7 +74,7 @@ fn titled(id: &str, title: &str) -> Task {
 #[test]
 fn the_floor_shows_file_in_a_captured_table() {
     let tasks = [titled("t", "T")];
-    assert!(captured(parse_config("").unwrap(), &tasks, ColumnId::File));
+    assert!(captured(parse_config("").unwrap(), &tasks, &ColumnId::File));
 }
 
 #[test]
@@ -109,7 +110,7 @@ fn the_floor_shows_file_on_a_terminal_once_it_is_named() {
 #[test]
 fn a_project_when_replaces_the_floor_s() {
     let config = parse_config("[ls.columns.file]\nwhen = 'false'\n").unwrap();
-    assert!(!captured(config, &[titled("t", "T")], ColumnId::File));
+    assert!(!captured(config, &[titled("t", "T")], &ColumnId::File));
 }
 
 // what an absent `when` means
@@ -132,7 +133,7 @@ fn an_entry_carrying_no_when_never_renders() {
         .ls
         .columns
         .insert("title".to_owned(), ColumnConfig::default());
-    assert!(!captured(config, &[titled("t", "T")], ColumnId::Title));
+    assert!(!captured(config, &[titled("t", "T")], &ColumnId::Title));
 }
 
 /// Config load validates every `when`, so reaching this needs a config built
@@ -154,10 +155,10 @@ fn an_unevaluable_when_names_the_column() {
 #[test]
 fn nonempty_reads_this_column_s_cells() {
     let config = || when("priority", "!nonempty()");
-    assert!(captured(config(), &[titled("a", "A")], ColumnId::Priority));
+    assert!(captured(config(), &[titled("a", "A")], &ColumnId::Priority));
     let mut scored = titled("b", "B");
     scored.priority = Some(mindtape::model::numeric::NumValue::Num(5.0));
-    assert!(!captured(config(), &[scored], ColumnId::Priority));
+    assert!(!captured(config(), &[scored], &ColumnId::Priority));
 }
 
 /// `contested()` reads whether the rows disagree.
@@ -165,9 +166,9 @@ fn nonempty_reads_this_column_s_cells() {
 fn contested_reads_whether_the_rows_disagree() {
     let config = || when("title", "!contested()");
     let mixed = [titled("a", "A"), titled("b", "B")];
-    assert!(!captured(config(), &mixed, ColumnId::Title));
+    assert!(!captured(config(), &mixed, &ColumnId::Title));
     let agreed = [titled("a", "Same"), titled("b", "Same")];
-    assert!(captured(config(), &agreed, ColumnId::Title));
+    assert!(captured(config(), &agreed, &ColumnId::Title));
 }
 
 /// `named()` reads the request (whether the caller asked for this column),
@@ -179,9 +180,9 @@ fn named_reads_the_requested_order() {
     let config = || when("status", "!named()");
     let mut asked = config();
     asked.ls.columns_order = vec!["status".to_owned(), "title".to_owned()];
-    assert!(!captured(asked, &tasks, ColumnId::Status));
+    assert!(!captured(asked, &tasks, &ColumnId::Status));
     // Unasked: the built-in order, so `named()` is false and the column shows.
-    assert!(captured(config(), &tasks, ColumnId::Status));
+    assert!(captured(config(), &tasks, &ColumnId::Status));
 }
 
 /// `blocked()` reads the listing, so a column with nothing in it can still
@@ -190,12 +191,12 @@ fn named_reads_the_requested_order() {
 fn blocked_reads_the_listing_not_the_column() {
     let config = || when("due", "blocked()");
     let clear = [titled("a", "A")];
-    assert!(!captured(config(), &clear, ColumnId::Due));
+    assert!(!captured(config(), &clear, &ColumnId::Due));
 
     let mut waiting = titled("b", "B");
     waiting.links = vec![dep_edge("a.typ")];
     let stuck = [titled("a", "A"), waiting];
-    assert!(captured(config(), &stuck, ColumnId::Due));
+    assert!(captured(config(), &stuck, &ColumnId::Due));
 }
 
 /// Each column resolves against its own facts: one run, one expression text,
@@ -216,4 +217,90 @@ fn facts_do_not_leak_between_columns() {
     let order = order(config, &[titled("a", "A")], false, "table");
     assert!(order.contains(&ColumnId::Title));
     assert!(!order.contains(&ColumnId::Priority));
+}
+
+// declared `x-` columns
+//
+// A declared field joins the default order, and its `when` decides whether it
+// shows. With no `[ls.columns]` entry it defaults to `named()`, so a bare
+// `mt ls` keeps its built-in look.
+
+/// The keys of `order`, in order.
+fn keys(order: &[ColumnId]) -> Vec<&str> {
+    order.iter().map(ColumnId::key).collect()
+}
+
+#[test]
+fn the_default_order_puts_declared_fields_before_file() {
+    // `x-goals` is a declared record, and a column needs a leaf, so it is the
+    // one declared name the tail leaves out.
+    assert_eq!(
+        keys(&super::order(&declared_fields_config())),
+        [
+            "slug#",
+            "status",
+            "ready",
+            "priority",
+            "due",
+            "assignee",
+            "title",
+            "why",
+            "children",
+            "progress",
+            "x-count",
+            "x-due",
+            "x-machine",
+            "x-owners",
+            "x-points",
+            "x-scores",
+            "x-shipped",
+            "file",
+        ]
+    );
+}
+
+#[test]
+fn a_declared_x_column_stays_hidden_until_named() {
+    let machine = ColumnId::Extra("x-machine".to_owned());
+    let tasks = [titled("t", "T")];
+    assert!(!captured(declared_fields_config(), &tasks, &machine));
+    let mut named = declared_fields_config();
+    named.ls.columns_order = vec!["slug#".to_owned(), "x-machine".to_owned()];
+    assert!(captured(named, &tasks, &machine));
+}
+
+#[test]
+fn a_declared_x_column_shows_on_a_bare_listing_when_its_when_holds() {
+    let mut config = declared_fields_config();
+    config.ls.columns.insert(
+        "x-machine".to_owned(),
+        ColumnConfig {
+            when: Some("nonempty()".to_owned()),
+        },
+    );
+    let machine = ColumnId::Extra("x-machine".to_owned());
+    let mut task = titled("t", "T");
+    task.extras
+        .insert("x-machine".to_owned(), HVal::Str("alpha".to_owned()));
+    assert!(captured(config, &[task], &machine));
+}
+
+#[test]
+fn from_key_mints_an_extra_for_a_declared_name() {
+    let config = declared_fields_config();
+    assert_eq!(
+        ColumnId::from_key("x-machine", &config),
+        Some(ColumnId::Extra("x-machine".to_owned()))
+    );
+    assert_eq!(
+        ColumnId::from_key("x-goals.impact", &config),
+        Some(ColumnId::Extra("x-goals.impact".to_owned()))
+    );
+}
+
+#[test]
+fn from_key_keeps_a_built_in_and_refuses_an_undeclared_name() {
+    let config = declared_fields_config();
+    assert_eq!(ColumnId::from_key("title", &config), Some(ColumnId::Title));
+    assert_eq!(ColumnId::from_key("x-nope", &config), None);
 }

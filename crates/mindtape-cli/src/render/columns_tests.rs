@@ -19,7 +19,7 @@ fn rows<'a>(data: &[(&'a str, &'a Task)]) -> Vec<(String, &'a Task)> {
 /// the floor said anything. `named` is the request fact `resolve_order` derives
 /// from `[ls] columns-order`. The environment is otherwise blank, which is the
 /// captured-but-formatless shape (`!tty()`, no `format()`).
-fn shows(col: ColumnId, rows: &[(String, &Task)], readiness: &Readiness, named: bool) -> bool {
+fn shows(col: &ColumnId, rows: &[(String, &Task)], readiness: &Readiness, named: bool) -> bool {
     let fixture = TestCtx {
         readiness: readiness.clone(),
         ..TestCtx::default()
@@ -59,12 +59,17 @@ fn status_is_not_flex() {
 
 #[test]
 fn slug_always_renders() {
-    assert!(shows(ColumnId::StemHash, &[], &Readiness::default(), false));
+    assert!(shows(
+        &ColumnId::StemHash,
+        &[],
+        &Readiness::default(),
+        false
+    ));
 }
 
 #[test]
 fn title_always_renders() {
-    assert!(shows(ColumnId::Title, &[], &Readiness::default(), false));
+    assert!(shows(&ColumnId::Title, &[], &Readiness::default(), false));
 }
 
 #[test]
@@ -72,7 +77,7 @@ fn ready_hidden_when_nothing_is_blocked() {
     let task = bare_task("t");
     let readiness = Readiness::compute(std::slice::from_ref(&task), &Config::default());
     assert!(
-        !shows(ColumnId::Ready, &rows(&[("1c", &task)]), &readiness, false),
+        !shows(&ColumnId::Ready, &rows(&[("1c", &task)]), &readiness, false),
         "ready column must not render when no task is blocked"
     );
 }
@@ -105,7 +110,7 @@ fn priority_renders_when_set() {
     let readiness = Readiness::compute(std::slice::from_ref(&task), &Config::default());
     assert!(
         shows(
-            ColumnId::Priority,
+            &ColumnId::Priority,
             &rows(&[("1c", &task)]),
             &readiness,
             false
@@ -120,7 +125,7 @@ fn priority_hidden_when_unset() {
     let readiness = Readiness::compute(std::slice::from_ref(&task), &Config::default());
     assert!(
         !shows(
-            ColumnId::Priority,
+            &ColumnId::Priority,
             &rows(&[("1c", &task)]),
             &readiness,
             false
@@ -137,7 +142,7 @@ fn file_hidden_under_built_in_order() {
     let task = bare_task("t");
     assert!(
         !shows(
-            ColumnId::File,
+            &ColumnId::File,
             &rows(&[("1c", &task)]),
             &Readiness::default(),
             false
@@ -151,7 +156,7 @@ fn file_renders_when_order_explicit() {
     let task = bare_task("t");
     assert!(
         shows(
-            ColumnId::File,
+            &ColumnId::File,
             &rows(&[("1c", &task)]),
             &Readiness::default(),
             true
@@ -236,7 +241,7 @@ fn assigned(id: &str, who: Option<&str>) -> Task {
 fn assignee_shows(a: Option<&str>, b: Option<&str>) -> bool {
     let (a, b) = (assigned("a", a), assigned("b", b));
     shows(
-        ColumnId::Assignee,
+        &ColumnId::Assignee,
         &rows(&[("1a", &a), ("2b", &b)]),
         &Readiness::default(),
         false,
@@ -330,7 +335,7 @@ fn assignee_hidden_on_a_single_row() {
     let task = assigned("t", Some("agent"));
     assert!(
         !shows(
-            ColumnId::Assignee,
+            &ColumnId::Assignee,
             &rows(&[("1c", &task)]),
             &Readiness::default(),
             false
@@ -444,5 +449,4 @@ fn the_project_column_leads_only_a_set_listing() {
     assert_eq!(in_set.first(), Some(&ColumnId::Project), "{in_set:?}");
     assert_eq!(ColumnId::Project.cell("a1", &task, ctx).text, "home");
     assert_eq!(ColumnId::Project.key(), "project");
-    assert_eq!(ColumnId::Project.header(), "PROJECT");
 }

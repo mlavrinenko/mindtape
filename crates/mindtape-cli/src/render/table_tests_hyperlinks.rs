@@ -69,6 +69,7 @@ fn slug_and_file_columns_share_the_same_row_target() {
 fn columns_without_link_uris_are_never_wrapped() {
     let cols = vec![Column {
         id: ColumnId::Status,
+        header: "STATUS".into(),
         cells: vec![plain_cell("wip")],
         width: 3,
         link_uris: None,
@@ -100,18 +101,21 @@ fn hyperlink_wrap_does_not_disturb_column_layout() {
         vec![
             Column {
                 id: ColumnId::StemHash,
+                header: "SLUG#".into(),
                 cells: vec![plain_cell("1a")],
                 width: 2,
                 link_uris: linked.then(|| vec![uri.to_owned()]),
             },
             Column {
                 id: ColumnId::Title,
+                header: "TITLE".into(),
                 cells: vec![plain_cell("Rewrite auth")],
                 width: 20,
                 link_uris: None,
             },
             Column {
                 id: ColumnId::File,
+                header: "FILE".into(),
                 cells: vec![plain_cell("truth/tasks/x.typ")],
                 width: 20,
                 link_uris: linked.then(|| vec![uri.to_owned()]),
@@ -160,6 +164,7 @@ fn highlighted_handle_cell_still_links_and_keeps_its_shape() {
     let build = |linked: bool| {
         let mut columns = vec![Column {
             id: ColumnId::StemHash,
+            header: "SLUG#".into(),
             cells: vec![plain_cell("1a")],
             width: 4,
             link_uris: linked.then(|| vec![uri.to_owned()]),

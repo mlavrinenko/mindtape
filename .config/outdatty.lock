@@ -238,14 +238,14 @@ groups:
       www/content/quickstart.typ: 42bbadd7446c9cd2d27f16b44dadf1d9bd57d92cefa0b07cc31d1ca9af1789cb
   cli-output-docs:
     source:
-      crates/mindtape-cli/src/render/output.rs: bead857b852f81e045b2bfd2d3ae019b85f251566f569e33f078a5361b9ace37
+      crates/mindtape-cli/src/render/output.rs: 0b9b0cb71cc71c45b8a359ab0f00d85b099480ba04ecb9f17d28fd19e698f9b6
       crates/mindtape-cli/src/render/payload.rs: 083a661071e3b6b401fbd8380074d6f030a9124383ffbab34fa2ab0d3f719593
     dependents:
-      www/content/agents.typ: 6b56e7fc0f4e54308818d3a593bd4d18ce414372cbcf7f87912c13394e43343f
-      www/content/cli/ls.typ: 87ebc0c29c9e5d961ce069e7c78b887397e6106dec3d6f9c8c6f9529e1f7c936
-      www/content/import-export.typ: b10e38ea0f24336e8f930e2c2a86f9eb9603e86a919dd22535ce092d163ceeb2
+      www/content/agents.typ: cffdfb91aa063873ec7b19caa7b70515944a4a9b2a4afdc0372310e079314b3f
+      www/content/cli/ls.typ: e2d507b6cb7171367dcb971998e4f48061440af0ced03a7490957a7b654935b6
+      www/content/import-export.typ: 980820320bbbc8cc599afd7457ca9d34df0ebfdbf0463173463086055398af83
       www/content/read-many-projects.typ: 51fa3b1cff5ec97d1cf8c283a1c604f60afe0c5a84879be61350371b407ff425
-      www/content/schema.typ: 2d009ca8a861a81d353ec2dfd1cc6dcdb0f8aec324cbc02219702f6a38c2c8f4
+      www/content/schema.typ: 4e926010926508f00e9666eb08cdcc7c63b31759f5ebb085694d35bc41546797
   cli-preset-docs:
     source:
       crates/mindtape-cli/src/cmd/preset.rs: 536d07a02f4ed14e726df271e52178d6ef498e674c8de9db8b1676d8a2976461
@@ -402,10 +402,10 @@ groups:
       www/content/filters.typ: 6b9f494d63240ca3ac74aed6a7f7b456d1c1c737d6225ef9586600e081ac3cbc
   filter-fields-docs:
     source:
-      crates/mindtape/src/model/fields.rs: 70a5d54b40b1bf20f2db3dd53989e0642c853a57faf8c14ed6062efa34b08a1e
+      crates/mindtape/src/model/fields.rs: f91b33bd1c1435234be83460b696908eb6ca80557e168d349a6dcb6e4f48b69a
     dependents:
       skills/mindtape/references/filters.md: c0ddc6e435ad288a92a6748c30167f1a5b4c895048286b726c8b271f00acf605
-      www/content/cli/ls.typ: de5bff516bd2d66142c54278dd08ba7155aada680f23fb382a2d6ddfb3ab3522
+      www/content/cli/ls.typ: e2d507b6cb7171367dcb971998e4f48061440af0ced03a7490957a7b654935b6
       www/utils/filter-field-notes.typ: d43926971752ff2d22eeded008a9e114b0b66c5dc1a2fb94e724a548a497e944
   flow-preset-docs:
     source:
