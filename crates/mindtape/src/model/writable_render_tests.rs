@@ -318,12 +318,20 @@ fn a_declared_list_reads_as_an_array_whatever_the_task_holds() {
     assert_eq!(raw("x-owners", &task), Some(RawValue::List(Vec::new())));
 }
 
-/// A declared field's value renders as the task file already spells it when
-/// the type is not a date, so a number round-trips.
+/// A declared field reads back the literal its type spells, not the spelling
+/// the file happens to hold: a whole number reads `3`, the literal `mt set`
+/// writes, and a null keeps `none`.
 #[test]
-fn a_declared_field_renders_its_held_value_verbatim() {
-    let task = task_with(&[("x-points", HVal::Float(2.5))]);
-    assert_eq!(literal("x-points", &task).as_deref(), Some("2.5"));
+fn a_declared_field_reads_back_the_literal_its_type_spells() {
+    for (name, held, expected) in [
+        ("x-points", HVal::Float(3.0), "3"),
+        ("x-points", HVal::Float(2.5), "2.5"),
+        ("x-count", HVal::Int(7), "7"),
+        ("x-machine", HVal::Null, "none"),
+    ] {
+        let task = task_with(&[(name, held)]);
+        assert_eq!(literal(name, &task).as_deref(), Some(expected), "{name}");
+    }
 }
 
 /// A date the type cannot read stays quoted. A message then still shows what

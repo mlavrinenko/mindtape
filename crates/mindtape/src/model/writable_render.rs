@@ -4,7 +4,12 @@
 //! [`render_op`] renders one write to a core field and [`render_op_in`] to
 //! either kind, so `mt set` and `mt add` cannot drift on an escaping rule or a
 //! date's spelling. [`current_raw`] and [`current_literal`] read the other way:
-//! a template slot takes the raw form, and a no-op check takes the literal.
+//! a template slot takes the raw form, and the upsert that inserts a field
+//! takes the literal.
+//!
+//! Both directions render one value through `atom_literal`. A field's literal
+//! has one spelling whichever command writes it: a whole number reads `3`, a
+//! date `on(y, m, d)`, and a list's items as its element type spells them.
 //!
 //! The coercion helpers here are `pub(super)` because `writable_apply.rs`
 //! writes a value into a [`Task`] with the same rules. One spelling of a
@@ -19,7 +24,7 @@ use crate::emit::format::{hval_to_typ, typ_array, typ_str};
 use crate::model::Task;
 use crate::model::numeric::{NumValue, format_num};
 use crate::model::writable::{
-    ExtraField, FieldOp, ListSource, Shape, Writable, WritableError, WritableField,
+    ExtraField, FieldOp, ListSource, Shape, Writable, WritableError, WritableField, scalar_atom,
 };
 use crate::template::RawValue;
 
@@ -205,15 +210,51 @@ pub fn scalar_raw(value: &HVal) -> Option<RawValue> {
 
 /// A declared `x-` field's current value as a Typst literal, rendered by the
 /// type its config declares.
+///
+/// [`render_shape`] renders a write the same way: a list descends to its
+/// element type, and every item goes through [`atom_literal`]. A whole number
+/// reads `3`, a date `on(y, m, d)`, and a `["date"]` list holds dates rather
+/// than strings. A value the type cannot read keeps the spelling the file
+/// already has.
 fn extra_literal(extra: &ExtraField, task: &Task, config: &Config) -> Option<String> {
     let value = extra_value(extra, task)?;
-    Some(match extra.ty_in(config) {
-        ValueType::Atom(ValueAtom::Date) => value
-            .as_str()
-            .and_then(|text| date_literal(extra.name(), text).ok())
-            .unwrap_or_else(|| hval_to_typ(value)),
-        _ => hval_to_typ(value),
+    let ty = extra.ty_in(config);
+    Some(match value {
+        HVal::Array(items) => held_array(extra.name(), ty, items),
+        _ => held_scalar(extra.name(), ty, value),
     })
+}
+
+/// One held scalar as the literal the field's declared type spells, or as the
+/// file already spells it when the type cannot read it.
+fn held_scalar(field: &str, ty: &ValueType, value: &HVal) -> String {
+    match ty.entry_type() {
+        Some(ValueType::Atom(atom)) => held_literal(field, *atom, value),
+        _ => hval_to_typ(value),
+    }
+}
+
+/// One held value as the literal its atom spells, or as the file already
+/// spells it when the atom cannot read it.
+fn held_literal(field: &str, atom: ValueAtom, value: &HVal) -> String {
+    item_text(value).map_or_else(
+        || hval_to_typ(value),
+        |text| atom_literal(field, atom, &text).unwrap_or_else(|_| typ_str(&text)),
+    )
+}
+
+/// A held array as a whole array literal, each item rendered as the element
+/// type the field declares.
+fn held_array(field: &str, ty: &ValueType, items: &[HVal]) -> String {
+    let atom = ty.entry_type().and_then(scalar_atom);
+    let rendered: Vec<String> = items
+        .iter()
+        .map(|item| match atom {
+            Some(atom) => held_literal(field, atom, item),
+            None => hval_to_typ(item),
+        })
+        .collect();
+    typ_array(&rendered)
 }
 
 /// The value a declared `x-` field holds, or `None` for a record leaf and for

@@ -9,13 +9,24 @@
 use typst_harvest::HVal;
 
 use crate::config::Config;
-use crate::config::value_type::ValueAtom;
+use crate::config::value_type::{ValueAtom, ValueType};
+use crate::model::Task;
 use crate::model::writable::{ExtraField, FieldOp, Writable, WritableError};
 use crate::template::RawValue;
 use crate::test_support::{bare_task, list_of};
 
-use super::render_op_in;
 use super::tests::{refused, rendered, set, task_with};
+use super::{current_literal_in, render_op_in};
+
+/// The literal a declared field of `ty` reads back from `task`, by the type it
+/// carries.
+fn read_back(name: &str, ty: ValueType, task: &Task) -> Option<String> {
+    let field = Writable::Extra(ExtraField {
+        path: name.to_owned(),
+        ty,
+    });
+    current_literal_in(&field, task, &Config::default())
+}
 
 /// A `["number"]` list renders each item bare, so the value that lands is the
 /// value the type allows. `+=` reads the numbers the task already holds and
@@ -133,4 +144,62 @@ fn an_append_reaches_a_declared_list_and_refuses_a_declared_scalar() {
         refused("x-machine", &FieldOp::Append("alpha".to_owned()), &task),
         WritableError::AppendToScalar { .. }
     ));
+}
+
+/// A declared list reads back the literal its element type spells, the one a
+/// write renders: a whole number bare, a date as `on(y, m, d)`. `mt add`
+/// inserts the value it read back, so a `["date"]` list holds dates rather
+/// than strings.
+#[test]
+fn a_declared_list_reads_back_by_its_element_type() {
+    for (atom, held, expected) in [
+        (ValueAtom::Number, HVal::Float(4.0), "(4,)"),
+        (
+            ValueAtom::Date,
+            HVal::Str("2026-3-3".to_owned()),
+            "(on(2026, 3, 3),)",
+        ),
+        (
+            ValueAtom::Date,
+            HVal::Date("2026-03-03".to_owned()),
+            "(on(2026, 3, 3),)",
+        ),
+        (ValueAtom::Bool, HVal::Bool(true), "(true,)"),
+        (ValueAtom::String, HVal::Str("ada".to_owned()), "(\"ada\",)"),
+    ] {
+        let task = task_with(&[("x-machine", HVal::Array(vec![held]))]);
+        assert_eq!(
+            read_back("x-machine", list_of(atom), &task).as_deref(),
+            Some(expected),
+            "{atom:?}"
+        );
+    }
+}
+
+/// An item the element type cannot read keeps the spelling the file has. A
+/// hand-edited list still round-trips.
+#[test]
+fn a_list_item_the_element_type_cannot_read_keeps_its_spelling() {
+    let task = task_with(&[(
+        "x-scores",
+        HVal::Array(vec![HVal::Int(1), HVal::Str("two".to_owned())]),
+    )]);
+    assert_eq!(
+        read_back("x-scores", list_of(ValueAtom::Number), &task).as_deref(),
+        Some("(1, \"two\")")
+    );
+}
+
+/// A list of records has no element atom. Each item keeps the dict literal the
+/// file spells.
+#[test]
+fn a_list_of_records_reads_back_as_its_dicts() {
+    let task = task_with(&[(
+        "x-goals",
+        HVal::Array(vec![HVal::Dict(std::collections::BTreeMap::new())]),
+    )]);
+    let ty = ValueType::List(Box::new(ValueType::Record(
+        std::collections::BTreeMap::new(),
+    )));
+    assert_eq!(read_back("x-goals", ty, &task).as_deref(), Some("((:),)"));
 }

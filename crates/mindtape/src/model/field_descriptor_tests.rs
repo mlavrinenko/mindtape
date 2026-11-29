@@ -102,7 +102,7 @@ fn an_example_renders_by_the_declared_type() {
         ])),
         ..FieldConfig::default()
     };
-    assert_eq!(machine(&config(many)).example.as_deref(), Some("(1, 2, )"));
+    assert_eq!(machine(&config(many)).example.as_deref(), Some("(1, 2)"));
 }
 
 /// Every wrong-typed atom, as `(type, value, message, hint)`.

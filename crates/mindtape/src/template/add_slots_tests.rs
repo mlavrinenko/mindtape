@@ -376,7 +376,7 @@ fn a_list_field_s_example_is_a_list() {
         "x-machine",
     );
     assert!(slot.call.contains("kind: \"multichoice\""), "{}", slot.call);
-    assert_eq!(example_of(&slot).as_deref(), Some("(\"alpha\", )"));
+    assert_eq!(example_of(&slot).as_deref(), Some("(\"alpha\",)"));
 }
 
 /// A `number` field takes a `float` slot, and its `values` reach the prompt

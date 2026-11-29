@@ -463,6 +463,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   name a leaf, such as x-records.a`. The config page says a dotted column's
   `when` decides whether it renders, not whether it exists, so the column
   needs naming in `--columns`, `[ls] columns-order`, a view or a rule.
+
+- **`mt add` and `mt set` render a field the same way.** `mt add` read a
+  declared field's current value back through a second renderer, so the two
+  commands spelled one value two ways: `mt set` wrote `x-points: 3` and `mt add`
+  wrote `x-points: 3.0`, and a `type = ["date"]` list landed as
+  `("2026-3-3",)`, a string where the config declares a date. Both now render
+  through one function, so a whole number reads `3` and a date
+  `on(2026, 3, 3)`. `mt add --describe` shows `e.g. ("max", "ana")` instead of
+  a trailing comma and space, `mt set --help` says what a `bool`, a `date` and
+  a list field take, `mt add`'s unknown-key hint names `mt set --help`, which
+  lists the fields, and an `x-` column drops a list item it cannot render
+  rather than leaving its separator behind.
 - **A `["number"]` list field is writable.** The list shape carried no element
   type, so `mt set <task> x-scores=4` on a `type = ["number"]` field rendered
   `("4",)` and `mt check` refused it, `+=` dropped the numbers the task already

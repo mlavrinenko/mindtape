@@ -12,6 +12,7 @@ use crate::config::field_literal::FieldLiteral;
 use crate::config::tasks::FieldExample;
 use crate::config::value_type::{ValueAtom, ValueType};
 use crate::config::{Config, Requirement, RequirementRule};
+use crate::emit::format::typ_array;
 use crate::filter::Filter;
 use crate::model::Task;
 use crate::model::fields::{FieldValue, from_extra};
@@ -172,13 +173,12 @@ fn date_literal(text: &str) -> String {
 fn example_source(ty: &ValueType, example: &FieldExample) -> String {
     match example {
         FieldExample::One(literal) => literal_of(ty, literal),
-        FieldExample::Many(items) => {
-            let inner: String = items
+        FieldExample::Many(items) => typ_array(
+            &items
                 .iter()
-                .map(|item| format!("{}, ", literal_of(ty, item)))
-                .collect();
-            format!("({inner})")
-        }
+                .map(|item| literal_of(ty, item))
+                .collect::<Vec<_>>(),
+        ),
     }
 }
 
