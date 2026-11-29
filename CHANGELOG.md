@@ -454,6 +454,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **One list of stored filters serves the warning channel and the `derived`
+  check.** Two enumerations disagreed: `warnings::filters` read
+  `[[tasks.rules]]`, `views`, `[[ls.rules]]`, `[[on.flip]]`, `[[on.rm]]` and the
+  required-field filters, and `unknown_derived_refs` read the body rules,
+  `views`, `[[ls.rules]]` and `[rm] default-filter`. A body rule's `when` never
+  reached the warning channel, so a misspelled `x-` name there passed silently,
+  and the derived check missed `[[tasks.rules]]`, `[[on.flip]]`, `[[on.rm]]`,
+  `required` and `values-when`. `unknown_derived_refs` now reads the one list,
+  which gains both body rule arrays and `[rm] default-filter`, so a filter in
+  any stored position fails on an undeclared `derived.<name>` and names the
+  nearest declared collector.
+
 - **`mt set --help` says what one item of a list field is.** A `type =
   ["date"]` field read `(as a list)`, and `mt set <task>
   x-ship=2026-5-5,2026-6-6` failed as a date. The annotation states the

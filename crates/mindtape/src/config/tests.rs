@@ -354,6 +354,26 @@ fn a_dotted_path_warns_on_its_root_alone() {
 }
 
 #[test]
+fn a_body_rule_when_warns_too() {
+    // `warnings::filters` missed both body rule arrays, so a misspelled `x-`
+    // name in a `when` passed silently.
+    for (section, shape) in [
+        ("headers", "action = \"require\"\npath = [\"Summary\"]\n"),
+        ("content", "path = [\"Summary\"]\nassert = \"non-empty\"\n"),
+    ] {
+        let toml = format!(
+            "{MACHINE}[[tasks.body.{section}.rules]]\nname = \"r\"\n{shape}when = 'x-machnie == \"alpha\"'\n"
+        );
+        let warnings = parse_config(&toml).unwrap().warnings();
+        assert_eq!(warnings.len(), 1, "{section}: {warnings:?}");
+        assert!(
+            warnings[0].starts_with(&format!("tasks.body.{section}.rules[0].when: `x-machnie`")),
+            "{section}: {warnings:?}"
+        );
+    }
+}
+
+#[test]
 fn a_filter_naming_a_path_the_declared_type_lacks_fails_the_load() {
     let toml = format!("{MACHINE}[views.mine]\nfilter = 'x-machine.leaf == \"alpha\"'\n");
     let problem = parse_config(&toml).unwrap().validate().unwrap_err();

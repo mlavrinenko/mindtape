@@ -96,49 +96,30 @@ fn hook_names<H: crate::config::hooks::HookFields>(hooks: &[H], section: &str) -
     .collect()
 }
 
-/// The first `x-<ns>` path each saved filter reads that the type
-/// `[tasks.fields]` declares for its root does not carry, one problem per
-/// expression. The dry runs cover `[[tasks.rules]]`, `required` and
-/// `[[on.flip]]`. These are the filters only parsed elsewhere.
-fn unknown_extra_paths(config: &Config) -> Vec<Problem> {
+/// Each stored filter's first problem from `check`, one per expression, each
+/// prefixed by the dotted TOML path of the filter it is about.
+fn stored_filter_problems(
+    config: &Config,
+    check: impl Fn(&str, &Config) -> Option<Problem>,
+) -> Vec<Problem> {
     crate::config::warnings::filters(config)
         .into_iter()
-        .filter_map(|(at, source)| {
-            crate::filter::unknown_extra_path(&source, config).map(|problem| problem.under(&at))
-        })
+        .filter_map(|(at, source)| check(&source, config).map(|problem| problem.under(&at)))
         .collect()
 }
 
-/// The first undeclared `derived.<name>` each saved task filter reads, one
-/// problem per expression. The dry runs cover `[[tasks.rules]]`, `required`
-/// and `[[on.flip]]`. These are the filters only parsed elsewhere.
+/// The first `x-<ns>` path each stored filter reads that the type
+/// `[tasks.fields]` declares for its root does not carry, one problem per
+/// expression. It reads [`crate::config::warnings::filters`], the one set the
+/// warning channel reads too.
+fn unknown_extra_paths(config: &Config) -> Vec<Problem> {
+    stored_filter_problems(config, crate::filter::unknown_extra_path)
+}
+
+/// The first undeclared `derived.<name>` each stored filter reads, one problem
+/// per expression. It reads [`crate::config::warnings::filters`], the one set
+/// the warning channel reads too. A filter in any stored position fails here,
+/// and a new position reaches this check and the warning channel at once.
 fn unknown_derived_refs(config: &Config) -> Vec<Problem> {
-    let mut problems = Vec::new();
-    let mut check = |at: String, source: &str| {
-        if let Some(problem) = crate::filter::unknown_derived(source, config) {
-            problems.push(problem.under(&at));
-        }
-    };
-    for (index, rule) in config.tasks.body.headers.rules.iter().enumerate() {
-        if let Some(when) = &rule.when {
-            check(format!("tasks.body.headers.rules[{index}].when"), when);
-        }
-    }
-    for (index, rule) in config.tasks.body.content.rules.iter().enumerate() {
-        if let Some(when) = &rule.when {
-            check(format!("tasks.body.content.rules[{index}].when"), when);
-        }
-    }
-    for (name, view) in &config.views {
-        check(format!("views.{name}.filter"), &view.filter);
-    }
-    for (index, rule) in config.ls.rules.iter().enumerate() {
-        if let Some(filter) = &rule.filter {
-            check(format!("ls.rules[{index}].filter"), filter);
-        }
-    }
-    if let Some(filter) = &config.rm.default_filter {
-        check("rm.default-filter".to_owned(), filter);
-    }
-    problems
+    stored_filter_problems(config, crate::filter::unknown_derived)
 }

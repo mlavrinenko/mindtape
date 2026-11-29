@@ -17545,17 +17545,26 @@
     },
     {
       "file": "crates/mindtape/src/config/semantic.rs",
-      "function": "unknown_derived_refs",
-      "line": 115,
-      "cyclomatic": 9.0,
+      "function": "stored_filter_problems",
+      "line": 101,
+      "cyclomatic": 1.0,
       "coverage": 100.0,
-      "crap": 9.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/config/semantic.rs",
+      "function": "unknown_derived_refs",
+      "line": 123,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
       "crate": "mindtape"
     },
     {
       "file": "crates/mindtape/src/config/semantic.rs",
       "function": "unknown_extra_paths",
-      "line": 103,
+      "line": 115,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -18094,11 +18103,65 @@
     },
     {
       "file": "crates/mindtape/src/config/warnings.rs",
+      "function": "body_rule_filters",
+      "line": 84,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/config/warnings.rs",
       "function": "filters",
       "line": 28,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/config/warnings.rs",
+      "function": "hook_filters",
+      "line": 130,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/config/warnings.rs",
+      "function": "ls_rule_filters",
+      "line": 120,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/config/warnings.rs",
+      "function": "stored",
+      "line": 48,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/config/warnings.rs",
+      "function": "task_rule_filters",
+      "line": 64,
       "cyclomatic": 2.0,
       "coverage": 100.0,
       "crap": 2.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/config/warnings.rs",
+      "function": "view_filters",
+      "line": 111,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
       "crate": "mindtape"
     },
     {

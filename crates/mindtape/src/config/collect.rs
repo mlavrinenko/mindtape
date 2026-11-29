@@ -444,5 +444,9 @@ fn valid_name(name: &str) -> bool {
 mod tests;
 
 #[cfg(test)]
+#[path = "collect_tests_derived.rs"]
+mod derived_tests;
+
+#[cfg(test)]
 #[path = "collect_query_tests.rs"]
 mod query_tests;
