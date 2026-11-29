@@ -72,7 +72,11 @@ dotted path reads a leaf of a declared record, as in
 `x-` name your config doesn't declare draws the nearest declared one as a
 hint, and a dotted path whose root it doesn't declare names the table to
 declare. A declared record root draws a leaf to name instead, because
-`--columns x-goals` would print an empty column.
+`--columns x-goals` would print an empty column. A list of records has no
+column at all: a dotted path doesn't descend into a list, and its refusal
+points at a filter or a sort. A `[tasks.fields.kind]` entry narrows the field,
+not a column, because `kind` is a core field and only your own `x-` fields
+reach the renderer.
 
 An `x-` column's header is the shortest suffix of its key that no other column
 in the table shares, with the `x-` prefix dropped. `x-machine` reads `MACHINE`,
