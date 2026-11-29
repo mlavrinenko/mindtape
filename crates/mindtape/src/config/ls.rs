@@ -51,12 +51,18 @@ pub const LS_COLUMNS: [&str; 11] = [
 /// refuses a declared record root too, and a list of records, because
 /// `--columns x-goals` would print an empty column. [`unknown_column`] supplies
 /// the words for every refusal.
+///
+/// A declared core field is no column either. `[tasks.fields.kind]` narrows a
+/// field the task model owns, and the `x-` cell renderer reads `task.extras`,
+/// which never holds a core field: `--columns kind` would print a blank column
+/// under a header. Only an `x-<ns>` name reaches the renderer, so only one is a
+/// column.
 #[must_use]
 pub fn is_column(name: &str, fields: &BTreeMap<String, FieldConfig>) -> bool {
     if LS_COLUMNS.contains(&name) {
         return true;
     }
-    column_type(name, fields).is_some_and(|ty| entry_record(ty).is_none())
+    fields::is_extra(name) && column_type(name, fields).is_some_and(|ty| entry_record(ty).is_none())
 }
 
 /// The type `name` resolves to under the field `[tasks.fields]` declares for

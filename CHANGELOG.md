@@ -454,15 +454,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A column the renderer cannot fill is refused at the name.** Two names
+  passed the column validator and printed an empty cell. `[tasks.fields.kind]`
+  narrows a core field, and `is_column` resolved the name through the declared
+  type, but the `x-` cell renderer reads `task.extras`, which never holds a
+  core field: `mt ls --columns slug#,kind` printed a blank `KIND` column. A
+  declared core field is no column, and the refusal offers the column
+  vocabulary. A list of records had no column spelling at all, because
+  `ValueType::field` does not descend into a list, and its refusal named a leaf
+  that was refused too: `--columns x-records` said `name a leaf, such as
+  x-records.a`, and `x-records.a` failed. The leaf hint fires only when a leaf
+  of the type is a column, so a record root names one that works, and a list of
+  records says it has no column and points at a filter or a sort.
 - **A column list offers only names the validator accepts.** `mt ls --columns
   x-nope` listed every declared `x-` field, record roots included, while
   `is_column` refused a record root, so picking one from the list earned a
   second refusal. The enumeration now filters through the same validator. A
   list of records is refused beside a record root, because its cell would be
-  blank too, and its refusal names a leaf: `--columns x-records` reads `hint:
-  name a leaf, such as x-records.a`. The config page says a dotted column's
-  `when` decides whether it renders, not whether it exists, so the column
-  needs naming in `--columns`, `[ls] columns-order`, a view or a rule.
+  blank too, and its refusal says the type has no column. The config page says
+  a dotted column's `when` decides whether it renders, not whether it exists,
+  so the column needs naming in `--columns`, `[ls] columns-order`, a view or a
+  rule.
 
 - **`mt add` and `mt set` render a field the same way.** `mt add` read a
   declared field's current value back through a second renderer, so the two

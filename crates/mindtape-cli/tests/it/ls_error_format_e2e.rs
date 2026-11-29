@@ -95,14 +95,36 @@ fn an_unknown_column_names_the_table_to_declare() {
 }
 
 /// A list of records is no more a column than a record root: its cell would be
-/// blank. The refusal offers a leaf instead.
+/// blank. `ValueType::field` does not descend into a list, so a leaf of it is
+/// no column either, and the refusal says so instead of naming one.
 #[test]
 fn a_list_of_records_is_refused_as_a_column() {
     let dir = support::scaffold_project("[tasks.fields.x-records]\ntype = [{ a = \"string\" }]\n");
+    for name in ["x-records", "x-records.a"] {
+        support::assert_stderr(
+            dir.path(),
+            &["ls", "--columns", name],
+            2,
+            &format!(
+                "error: unknown column: '{name}'\n\
+                 hint: a list of records has no column; read a leaf in a filter or a sort\n"
+            ),
+        );
+    }
+}
+
+/// `[tasks.fields.kind]` narrows a core field, and the `x-` cell renderer reads
+/// `task.extras`, which never holds one. The name is no column. The refusal
+/// offers the column vocabulary instead of printing a blank column.
+#[test]
+fn a_declared_core_field_is_refused_as_a_column() {
+    let dir = support::scaffold_project("[tasks.fields.kind]\nvalues = [\"feat\", \"fix\"]\n");
     support::assert_stderr(
         dir.path(),
-        &["ls", "--columns", "x-records"],
+        &["ls", "--columns", "slug#,kind"],
         2,
-        "error: unknown column: 'x-records'\nhint: name a leaf, such as x-records.a\n",
+        "error: unknown column: 'kind'\n\
+         hint: columns are slug#, status, ready, priority, due, assignee, title, why, \
+         children, progress, file\n",
     );
 }

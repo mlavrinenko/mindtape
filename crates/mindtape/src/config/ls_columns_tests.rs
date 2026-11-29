@@ -236,15 +236,56 @@ fn a_record_root_with_no_leaves_says_so() {
     );
 }
 
-/// A list of records fails for the same reason a record root does. The refusal
-/// offers a leaf instead.
+/// A list of records has no column spelling at all: `ValueType::field` does not
+/// descend into a list, and `x-records.a` fails beside `x-records`. The refusal
+/// says so rather than naming a leaf that would earn a second refusal.
 #[test]
-fn a_declared_list_of_records_names_a_leaf() {
+fn a_declared_list_of_records_says_it_has_no_column() {
     let toml = "[tasks.fields.x-records]\ntype = [{ a = \"string\" }]\n";
+    for name in ["x-records", "x-records.a"] {
+        assert_eq!(
+            column_refusal(name, toml).hint.as_deref(),
+            Some("a list of records has no column; read a leaf in a filter or a sort"),
+            "{name}"
+        );
+    }
+}
+
+/// A record root's leaf is a column only when the path resolves to a scalar. A
+/// leaf that is itself a record has no cell. The hint walks past it to the
+/// scalar below rather than naming a second refusal.
+#[test]
+fn a_nested_record_root_names_the_leaf_that_is_a_column() {
+    let toml = "[tasks.fields.x-goals]\ntype = { product = { effect = \"string\" } }\n";
     assert_eq!(
-        column_refusal("x-records", toml).hint.as_deref(),
-        Some("name a leaf, such as x-records.a")
+        column_refusal("x-goals", toml).hint.as_deref(),
+        Some("name a leaf, such as x-goals.product.effect")
     );
+}
+
+/// A record whose only leaf is a list of records has no column anywhere in it.
+/// The hint states the type instead of a leaf that would earn a refusal.
+#[test]
+fn a_record_root_with_no_column_leaf_names_the_type() {
+    let toml = "[tasks.fields.x-goals]\ntype = { items = [{ a = \"string\" }] }\n";
+    assert_eq!(
+        column_refusal("x-goals", toml).hint.as_deref(),
+        Some("`x-goals` is declared `type = { items = [{ a = string }] }`")
+    );
+}
+
+/// `[tasks.fields.kind]` configures a core field, and the `x-` cell renderer
+/// reads `task.extras`, which never holds one. The name is no column. The
+/// refusal offers the column vocabulary rather than a next step that would
+/// print a blank column.
+#[test]
+fn a_declared_core_field_gets_the_column_vocabulary() {
+    let problem = column_refusal("kind", "[tasks.fields.kind]\nvalues = [\"feat\"]\n");
+    assert!(problem.text.contains("unknown column: 'kind'"), "{problem}");
+    assert_eq!(problem.hint, None);
+    let unknown = problem.unknown.as_ref().unwrap();
+    assert_eq!(unknown.nearest, None);
+    assert_eq!(unknown.names, crate::config::ls::LS_COLUMNS);
 }
 
 #[test]
@@ -274,9 +315,10 @@ fn column_names_lists_the_builtins_then_the_accepted_fields() {
 }
 
 /// `[tasks.fields.kind]` configures a core field, not an `x-` slot. The
-/// enumeration never offers it as a column.
+/// vocabulary refuses it as a column, and the enumeration never offers it.
 #[test]
 fn column_names_skips_a_declared_core_field() {
     let fields = fields("[tasks.fields.kind]\nvalues = [\"feat\"]\n");
+    assert!(!crate::config::ls::is_column("kind", &fields));
     assert_eq!(column_names(&fields), crate::config::ls::LS_COLUMNS);
 }

@@ -236,16 +236,37 @@ fn resolve_columns_names_the_declared_type_for_a_miss() {
     );
 }
 
-/// A list of records makes the same empty column as a record root. The refusal
-/// offers a leaf instead.
+/// A list of records makes the same empty column as a record root, and
+/// `ValueType::field` does not descend into a list, so a leaf of it is no
+/// column either. The refusal says so instead of naming a second refusal.
 #[test]
-fn resolve_columns_names_a_leaf_for_a_list_of_records() {
+fn resolve_columns_says_a_list_of_records_has_no_column() {
+    for name in ["x-records", "x-records.a"] {
+        assert_eq!(
+            column_refusal(
+                name,
+                "[tasks.fields.x-records]\ntype = [{ a = \"string\" }]\n"
+            ),
+            format!(
+                "error: unknown column: '{name}'\n\
+                 hint: a list of records has no column; read a leaf in a filter or a sort\n"
+            )
+        );
+    }
+}
+
+/// `[tasks.fields.kind]` configures a core field, and the `x-` cell renderer
+/// reads `task.extras`, which never holds one. The name is no column. The
+/// refusal offers the column vocabulary rather than a next step that would
+/// print a blank column.
+#[test]
+fn resolve_columns_refuses_a_declared_core_field() {
     assert_eq!(
-        column_refusal(
-            "x-records",
-            "[tasks.fields.x-records]\ntype = [{ a = \"string\" }]\n"
-        ),
-        "error: unknown column: 'x-records'\nhint: name a leaf, such as x-records.a\n"
+        column_refusal("slug#,kind", "[tasks.fields.kind]\nvalues = [\"feat\"]\n"),
+        format!(
+            "error: unknown column: 'kind'\nhint: columns are {}\n",
+            mindtape::LS_COLUMNS.join(", ")
+        )
     );
 }
 

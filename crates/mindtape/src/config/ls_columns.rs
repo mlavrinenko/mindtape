@@ -154,9 +154,11 @@ pub(crate) fn entry_record(ty: &ValueType) -> Option<&BTreeMap<String, ValueType
 ///
 /// A bare name gets a nearest-match suggestion when one clears the similarity
 /// floor. A dotted path whose root the config does not declare names the table
-/// to declare. A declared record root, or a list of records, names a leaf,
-/// because `--columns x-goals` would print an empty column. A path the
-/// declared type does not carry names the type. Shared by every `[ls]`
+/// to declare. A declared record root names a leaf that is a column, because
+/// `--columns x-goals` would print an empty column, and a list of records says
+/// it has no column at all. A path the declared type does not carry names the
+/// type. A declared core field is no column either. Its name gets the
+/// enumeration like any other name the vocabulary lacks. Shared by every `[ls]`
 /// column-name validation site
 /// (`[[ls.rules]]` entries, `[ls.columns]`, `[ls] columns-order`, `[views]
 /// columns`) and by `mt ls --columns`, so the wording and the suggestion
@@ -168,24 +170,70 @@ pub(crate) fn entry_record(ty: &ValueType) -> Option<&BTreeMap<String, ValueType
 pub fn unknown_column(name: &str, fields: &BTreeMap<String, FieldConfig>) -> Problem {
     let problem = Problem::new(format!("unknown column: {}", crate::config::quote(name)));
     let root = fields::root_of(name);
-    match fields.get(root) {
-        None if root == name => problem.with(Unknown::among(name, column_names(fields))),
-        None => problem.hint(format!("declare [tasks.fields.{root}] first")),
-        Some(field) => problem.hint(declared_hint(name, root, field.ty.ty())),
+    if fields::is_extra(root)
+        && let Some(field) = fields.get(root)
+    {
+        return problem.hint(declared_hint(name, root, field.ty.ty(), fields));
     }
+    if root != name && !fields.contains_key(root) {
+        return problem.hint(format!("declare [tasks.fields.{root}] first"));
+    }
+    problem.with(Unknown::among(name, column_names(fields)))
 }
 
-/// The next step for a name whose root `[tasks.fields]` declares. A bare
-/// record root, or a bare list of records, gets a leaf to name instead. Any
-/// other miss gets the type the root holds.
-fn declared_hint(name: &str, root: &str, ty: &ValueType) -> String {
-    match entry_record(ty) {
-        Some(leaves) if name == root => match leaves.keys().next() {
-            Some(leaf) => format!("name a leaf, such as {root}.{leaf}"),
-            None => format!("`{root}` is a record with no leaves"),
-        },
-        _ => format!("`{root}` is declared `type = {}`", ty.describe()),
+/// The next step for a name whose root `[tasks.fields]` declares as an `x-`
+/// field. A bare record root names a leaf that is a column. A list of records
+/// has no column spelling at all, so it says so. Any other miss gets the type
+/// the root holds.
+fn declared_hint(
+    name: &str,
+    root: &str,
+    ty: &ValueType,
+    fields: &BTreeMap<String, FieldConfig>,
+) -> String {
+    if name == root
+        && let Some(leaf) = column_leaf(root, ty, fields)
+    {
+        return format!("name a leaf, such as {leaf}");
     }
+    if name == root && matches!(ty, ValueType::Record(leaves) if leaves.is_empty()) {
+        return format!("`{root}` is a record with no leaves");
+    }
+    if is_list_of_records(ty) {
+        return "a list of records has no column; read a leaf in a filter or a sort".to_owned();
+    }
+    format!("`{root}` is declared `type = {}`", ty.describe())
+}
+
+/// The first leaf of `ty` that [`is_column`] accepts, as a path from `root`, or
+/// `None` when no leaf of the type is a column.
+///
+/// A record's leaf is a column only when the path resolves to a scalar. A leaf
+/// that is itself a record, or a list of records, has no cell. Naming it would
+/// earn a second refusal, which is what this hint exists to avoid.
+fn column_leaf(
+    root: &str,
+    ty: &ValueType,
+    fields: &BTreeMap<String, FieldConfig>,
+) -> Option<String> {
+    let ValueType::Record(leaves) = ty else {
+        return None;
+    };
+    leaves.keys().find_map(|leaf| {
+        let path = format!("{root}.{leaf}");
+        if is_column(&path, fields) {
+            Some(path)
+        } else {
+            column_leaf(&path, leaves.get(leaf)?, fields)
+        }
+    })
+}
+
+/// Whether `ty` is a list whose entry is a record. [`ValueType::field`] does
+/// not descend into a list, so such a type has no column spelling at all:
+/// neither the list nor a leaf of it.
+fn is_list_of_records(ty: &ValueType) -> bool {
+    matches!(ty, ValueType::List(inner) if entry_record(inner).is_some())
 }
 
 #[cfg(test)]
