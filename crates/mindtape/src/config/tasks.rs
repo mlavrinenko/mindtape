@@ -186,9 +186,9 @@ serialize_labels!(IdFormat {
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, schemars::JsonSchema)]
 #[serde(default, rename_all = "kebab-case", deny_unknown_fields)]
 pub struct FieldConfig {
-    /// What the field holds, in the same type expression a collector's
-    /// `returns` spells. `"string"` unless the project declares otherwise, and
-    /// `["string"]` for a list.
+    /// What the field holds, in the same JSON Schema a collector's `returns`
+    /// spells. `"string"` unless the project declares otherwise, and
+    /// `{ type = "array", items = "string" }` for a list.
     #[serde(rename = "type")]
     pub ty: DeclaredType,
     /// Allowed values. Empty accepts any value. An entry `@<dict>` stands for

@@ -119,7 +119,7 @@ returns = { type = "array", items = "string" }
 [[tasks.collectors]]
 name = "module"
 query = { typst = "tools.typ", function = "module", field = "body" }
-returns = { module = "string", names = ["string"] }
+returns = { type = "object", properties = { module = "string", names = { type = "array", items = "string" } } }
 
 [[tasks.collectors]]
 name = "todo"

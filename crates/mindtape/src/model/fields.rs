@@ -275,7 +275,7 @@ pub fn from_extra(value: &HVal, ty: Option<&Shape>) -> Option<FieldValue> {
     }
 }
 
-/// One scalar read as `atom`, or missing when the union names no single atom.
+/// One scalar read as `atom`, or missing when the union allows more than one.
 fn atom_value(value: &HVal, atom: Option<Atom>) -> FieldValue {
     let Some(atom) = atom else {
         return FieldValue::Missing;

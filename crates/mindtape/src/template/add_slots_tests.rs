@@ -1,9 +1,12 @@
 //! Tests for config-required slot derivation.
 #![allow(clippy::unwrap_used)]
 
-use crate::config::parse_config;
+use std::collections::BTreeMap;
 
-use super::{RequiredSlot, required_core_slots};
+use crate::config::parse_config;
+use crate::config::value_type::Shape;
+
+use super::{RequiredSlot, is_string_field, required_core_slots};
 
 fn fields(config: &crate::config::Config) -> Vec<String> {
     required_core_slots(config, None)
@@ -472,4 +475,26 @@ fn each_framework_leaf_s_example_sits_inside_its_range() {
             "{name} = {example}"
         );
     }
+}
+
+/// A union field and a record field both fill a text slot, and neither offers
+/// a choice: a choice quotes its value, which a union or a record cannot hold.
+#[test]
+fn a_union_or_record_field_yields_a_text_slot() {
+    let config = parse_config(
+        "[tasks.fields.x-machine]\ntype = [\"string\", \"null\"]\nrequired = true\n\n\
+         [tasks.fields.x-goals]\ntype = { type = \"object\", properties = { a = \"string\" } }\n\
+         required = true\n",
+    )
+    .unwrap();
+    let slots = required_core_slots(&config, None);
+    assert_eq!(slots.len(), 2);
+    for slot in &slots {
+        assert!(slot.call.contains("kind: \"string\""), "{}", slot.call);
+    }
+}
+/// A choice slot cannot render a record.
+#[test]
+fn a_record_field_is_no_string_field() {
+    assert!(!is_string_field(&Shape::record(BTreeMap::new())));
 }

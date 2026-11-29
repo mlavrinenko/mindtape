@@ -55,7 +55,7 @@ fn config_show_json_wraps_the_merged_table() {
         value["$schema"]
             .as_str()
             .unwrap_or_default()
-            .ends_with("/config-show/1.schema.json"),
+            .ends_with("/config-show/2.schema.json"),
         "{value}"
     );
     assert_eq!(value["config"]["project"]["code"], "demo");
@@ -110,18 +110,26 @@ fn config_show_resolved_prints_the_level_a_rule_reports_at() {
 
 #[test]
 fn config_show_resolved_json_mirrors_the_toml() {
-    let dir = tempdir_with_config("[project]\ncode = \"demo\"\n");
+    let dir = tempdir_with_config(
+        "[project]\ncode = \"demo\"\n\n\
+         [tasks.fields.x-points]\ntype = { type = \"array\", items = \"number\" }\n",
+    );
 
     let text = support::stdout(dir.path(), &["config", "show", "--resolved", "--json"]);
     let value: serde_json::Value = serde_json::from_str(&text).unwrap();
 
-    support::assert_schema(&value, "config-show");
+    support::assert_schema_at(&value, "config-show", 2);
     assert_eq!(value["config"]["project"]["code"], "demo");
     assert_eq!(value["config"]["format"]["enabled"], true);
     assert_eq!(
         value["config"]["tasks"]["estimate"]["units"],
         serde_json::json!([]),
         "a section no layer set still prints its defaults: {value}"
+    );
+    assert_eq!(
+        value["config"]["tasks"]["fields"]["x-points"]["type"],
+        serde_json::json!({"type": "array", "items": {"type": "number"}}),
+        "a declared type prints the JSON Schema it stands for: {value}"
     );
 }
 

@@ -16,8 +16,8 @@ use crate::support;
 /// written as its own literal.
 const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
      [tasks.fields.x-points]\ntype = \"number\"\nvalues = [1, 2, 3]\n\n\
-     [tasks.fields.x-count]\ntype = \"int\"\nvalues = [\"3\"]\n\n\
-     [tasks.fields.x-shipped]\ntype = \"bool\"\nvalues = [true]\n\n\
+     [tasks.fields.x-count]\ntype = \"integer\"\nvalues = [\"3\"]\n\n\
+     [tasks.fields.x-shipped]\ntype = \"boolean\"\nvalues = [true]\n\n\
      [tasks.fields.x-due]\ntype = \"date\"\nvalues = [\"2026-1-1\"]\n\n\
      [tasks.fields.x-scores]\ntype = { type = \"array\", items = \"number\" }\nvalues = [3, 4]\n";
 

@@ -2,10 +2,10 @@
 //! reads over it.
 //!
 //! A shape is a scalar, a list of one shape, or a record of named fields. The
-//! enum is closed, so the compiler proves the eight reads cover every shape.
-//! A scalar carries the [`Atoms`] its `type` allows, which is one atom or a
-//! union of them. The keywords the reads never look at — `enum`, `minimum`,
-//! `pattern` and the annotations — ride along in [`Constraints`], which
+//! enum has three variants, and the compiler proves the eight reads cover every
+//! shape. A scalar carries the [`Atoms`] its `type` allows, which is one atom or
+//! a union of them. The keywords the reads never look at (`enum`, `minimum`,
+//! `pattern` and the annotations) ride along in [`Constraints`], which
 //! [`Shape::describe`] and the validator read.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -19,7 +19,7 @@ use super::atoms::{Atom, Atoms, quoted};
 /// The keywords a [`Shape`] carries that the eight reads never look at: the
 /// constraints the validator enforces and the annotations a reader sees.
 ///
-/// A `const` is stored as the one-element `enum` it means.
+/// A `const` sits in the map as the one-element `enum` it means.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Constraints(BTreeMap<String, Value>);
 
@@ -60,28 +60,28 @@ impl Constraints {
 /// A record's fields, the properties it requires, and what it does with a name
 /// it does not declare.
 ///
-/// `additional` is `None` for `additionalProperties: false`, the default: a
-/// Mindtape record is closed, so [`Shape::field`] answers `None` for a name the
-/// record does not declare. An open record carries the shape every undeclared
-/// name takes.
+/// `additional` is `None` for `additionalProperties: false`, the default.
+/// `Mindtape` closes a record, and [`Shape::field`] answers `None` for an
+/// undeclared name. An open record carries the shape every undeclared name
+/// takes.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Record {
     /// The declared fields, by name.
     properties: BTreeMap<String, Shape>,
     /// The names a value must carry.
     required: BTreeSet<String>,
-    /// The shape an undeclared name takes, or `None` when the record is closed.
+    /// The shape an undeclared name takes, or `None` for a closed record.
     additional: Option<Box<Shape>>,
 }
 
 impl Record {
-    /// A closed record whose every property is required, the shape a
-    /// programmatically built config declares.
+    /// A closed record with no required name, the shape a config that writes no
+    /// `required` declares.
     #[must_use]
     pub fn new(properties: BTreeMap<String, Shape>) -> Self {
         Self {
-            required: properties.keys().cloned().collect(),
             properties,
+            required: BTreeSet::new(),
             additional: None,
         }
     }
@@ -113,13 +113,13 @@ impl Record {
         &self.required
     }
 
-    /// The shape an undeclared name takes, or `None` when the record is closed.
+    /// The shape an undeclared name takes, or `None` for a closed record.
     #[must_use]
     pub fn additional(&self) -> Option<&Shape> {
         self.additional.as_deref()
     }
 
-    /// Whether the record declares no field at all.
+    /// Whether the record's `properties` is empty.
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.properties.is_empty()
@@ -219,7 +219,7 @@ impl Shape {
         Self::List(Box::new(items), Constraints::default())
     }
 
-    /// A closed record whose every property is required.
+    /// A closed record with no required name, the shape the same TOML declares.
     #[must_use]
     pub fn record(properties: BTreeMap<String, Self>) -> Self {
         Self::Record(Record::new(properties), Constraints::default())
@@ -247,7 +247,8 @@ impl Shape {
     /// Whether this is exactly `atom`, with no `null` and no second atom.
     #[must_use]
     pub fn is_atom(&self, atom: Atom) -> bool {
-        self.atoms().and_then(Atoms::single) == Some(atom)
+        self.atoms()
+            .is_some_and(|atoms| atoms.single() == Some(atom) && !atoms.is_nullable())
     }
 
     /// Whether this is a scalar, which a filter may compare and `--sort` may
@@ -291,25 +292,25 @@ impl Shape {
         }
     }
 
-    /// Whether this is the output of a regex query: a list of strings or of
-    /// paths.
+    /// Whether a regex query's output fits: a list of strings or of paths,
+    /// neither of them nullable.
     #[must_use]
     pub fn is_regex_output(&self) -> bool {
         matches!(
             self,
-            Self::List(items, _)
-                if matches!(items.atoms().and_then(Atoms::single), Some(Atom::String | Atom::Path))
+            Self::List(items, _) if items.is_atom(Atom::String) || items.is_atom(Atom::Path)
         )
     }
 
-    /// Whether this is a list of paths, which `count_paths()` reads.
+    /// Whether this is a list of paths, which `count_paths()` reads. A nullable
+    /// path is not one: `count_paths()` would count the `null`s.
     #[must_use]
     pub fn is_path_list(&self) -> bool {
         matches!(self, Self::List(items, _) if items.is_atom(Atom::Path))
     }
 
-    /// Whether `value` matches this shape. The constraints are the validator's
-    /// business, so `enum`, `minimum` and the rest do not narrow it here.
+    /// Whether `value` matches this shape. The constraints belong to the
+    /// validator, and `enum`, `minimum` and the rest do not narrow it here.
     #[must_use]
     pub fn accepts(&self, value: &HVal) -> bool {
         match self {
@@ -328,11 +329,13 @@ impl Shape {
     #[must_use]
     pub fn describe(&self) -> String {
         match self {
-            Self::Atom(atoms, constraints) if constraints.is_empty() && atoms.is_bare() => {
-                atoms.type_value()
-            }
             Self::Atom(atoms, constraints) => {
-                let mut parts = vec![format!("type = {}", atoms.type_value())];
+                if constraints.is_empty()
+                    && let Some(atom) = atoms.bare()
+                {
+                    return atom.spelled();
+                }
+                let mut parts = vec![format!("type = {}", toml_value(&atoms.type_schema()))];
                 if let Some(format) = atoms.format() {
                     parts.push(format!("format = {}", quoted(format)));
                 }
@@ -365,11 +368,7 @@ impl fmt::Display for Shape {
 
 /// `parts` as a TOML inline table.
 fn inline(parts: &[String]) -> String {
-    if parts.is_empty() {
-        "{}".to_owned()
-    } else {
-        format!("{{ {} }}", parts.join(", "))
-    }
+    format!("{{ {} }}", parts.join(", "))
 }
 
 /// `name` as a TOML key: bare when it can be, quoted otherwise.
@@ -382,7 +381,7 @@ fn toml_key(name: &str) -> String {
 }
 
 /// `value` as TOML inline syntax: a table for an object, an array for a list,
-/// and the scalar's own JSON spelling otherwise.
+/// and the JSON spelling of a scalar otherwise.
 fn toml_value(value: &Value) -> String {
     match value {
         Value::Object(entries) => {

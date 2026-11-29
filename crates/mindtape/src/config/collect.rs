@@ -360,7 +360,7 @@ fn validate_regex(
     }
     if !spec.returns.is_regex_output() {
         problems.push(Problem::new(format!(
-            "{path}.returns: a regex query returns [\"string\"] or [\"path\"], not {}",
+            "{path}.returns: a regex query returns `{{ type = \"array\", items = \"string\" }}` or `{{ type = \"array\", items = \"path\" }}`, not {}",
             spec.returns.describe()
         )));
     }
@@ -394,7 +394,7 @@ fn validate_ast_grep(
     }
     if !spec.returns.is_path_list() {
         problems.push(Problem::new(format!(
-            "{path}.returns: an ast-grep query returns [\"path\"], not {}",
+            "{path}.returns: an ast-grep query returns `{{ type = \"array\", items = \"path\" }}`, not {}",
             spec.returns.describe()
         )));
     }

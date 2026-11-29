@@ -180,9 +180,14 @@ pub const MARKUP_HAZARDS: &str = "create-*star* _u_ $x$ #h [b] <a> >g @at";
 
 /// `value["$schema"]` must point at the `name` output.
 pub fn assert_schema(value: &serde_json::Value, name: &str) {
+    assert_schema_at(value, name, 1);
+}
+
+/// [`assert_schema`] for an output whose shape version is past its first.
+pub fn assert_schema_at(value: &serde_json::Value, name: &str, version: u32) {
     let schema = value["$schema"].as_str().unwrap_or_default();
     assert!(
-        schema.ends_with(&format!("/{name}/1.schema.json")),
+        schema.ends_with(&format!("/{name}/{version}.schema.json")),
         "{value}"
     );
 }

@@ -5,7 +5,7 @@
 use typst_harvest::HVal;
 
 use crate::config::Config;
-use crate::config::value_type::{Atom, Shape};
+use crate::config::value_type::{Atom, Atoms, Shape};
 use crate::model::Task;
 use crate::model::numeric::NumValue;
 use crate::model::writable::{ExtraField, FieldOp, Writable, WritableError, WritableField};
@@ -310,4 +310,18 @@ fn a_hand_built_extra_writes_by_its_carried_type() {
     let field = hand_built(Shape::atom(Atom::Bool));
     apply_op_in(&mut task, &field, &assign("false"), &Config::default()).unwrap();
     assert_eq!(task.extras.get("x-machine"), Some(&HVal::Bool(false)));
+}
+
+/// A union of atoms has no single element atom. A write refuses it.
+#[test]
+fn a_union_atom_is_refused() {
+    let mut task = bare_task("subject");
+    let field = hand_built(Shape::Atom(
+        Atoms::new(vec![Atom::String, Atom::Int], false),
+        Default::default(),
+    ));
+    assert!(matches!(
+        apply_op_in(&mut task, &field, &assign("a"), &Config::default()),
+        Err(WritableError::Record { .. })
+    ));
 }

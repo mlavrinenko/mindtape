@@ -32,7 +32,7 @@ source .just/scripts/_jq-reports-lib.sh
 
 bash .just/scripts/_jq-reports-control.sh
 
-schema=schema/output/config-show/1.schema.json
+schema=schema/output/config-show/2.schema.json
 reports_dir=contrib/jq/reports
 fixtures_dir=contrib/jq/fixtures
 fixture=$fixtures_dir/config.resolved.json

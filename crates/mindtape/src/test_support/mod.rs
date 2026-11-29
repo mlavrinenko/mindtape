@@ -70,6 +70,15 @@ pub fn list_of(atom: Atom) -> Shape {
     Shape::list(Shape::atom(atom))
 }
 
+/// A scalar type of two atoms, as `type = ["string", "integer"]` spells it.
+#[must_use]
+pub fn union_of(first: Atom, second: Atom) -> Shape {
+    Shape::Atom(
+        Atoms::new(vec![first, second], false),
+        Constraints::default(),
+    )
+}
+
 /// A `[tasks.fields.<name>]` entry whose only setting is its type.
 #[must_use]
 pub fn typed_field(ty: Shape) -> FieldConfig {
@@ -173,7 +182,7 @@ macro_rules! typst_task {
 use crate::config::Config;
 use crate::config::field_literal::FieldLiteral;
 use crate::config::tasks::{FieldConfig, FieldExample};
-use crate::config::value_type::{Atom, Shape};
+use crate::config::value_type::{Atom, Atoms, Constraints, Shape};
 use crate::link::Link;
 use crate::model::numeric::{InputValue, NumValue};
 use crate::model::{BodyMarker, Status, Task};

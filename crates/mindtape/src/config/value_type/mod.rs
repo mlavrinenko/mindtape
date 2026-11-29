@@ -1,13 +1,13 @@
 //! The type a field's `type` or a collector's `returns` spells, as a JSON
 //! Schema.
 //!
-//! [`Shape`] is the closed set of shapes Mindtape reads — a scalar atom, a list
-//! and a record — and [`Shape::from_schema`] reads a JSON Schema into it,
-//! refusing what the set cannot express. [`DeclaredType`] wraps a shape with
-//! whether the config wrote the key.
+//! [`Shape`] is the closed set of shapes `Mindtape` reads: a scalar atom, a list
+//! and a record. [`Shape::from_schema`] reads a JSON Schema into it, refusing
+//! what the set cannot express. [`DeclaredType`] wraps a shape with whether the
+//! config wrote the key.
 //!
-//! Files: `atoms.rs` holds the scalar vocabulary a `type` spells; `shape.rs`
-//! holds the enum, the eight reads and `describe`; `parse.rs` reads a schema
+//! Files: `atoms.rs` holds the scalar vocabulary a `type` spells. `shape.rs`
+//! holds the enum, the eight reads and `describe`. `parse.rs` reads a schema
 //! into it and writes it back.
 
 mod atoms;
@@ -25,13 +25,18 @@ impl<'de> Deserialize<'de> for Shape {
         D: Deserializer<'de>,
     {
         let schema = serde_json::Value::deserialize(deserializer)?;
-        Self::from_schema(&schema).map_err(serde::de::Error::custom)
+        Self::from_schema(&schema).map_err(|problem| {
+            serde::de::Error::custom(match &problem.hint {
+                Some(hint) => format!("{problem}; {hint}"),
+                None => problem.text,
+            })
+        })
     }
 }
 
-/// A bare atom writes back as the shorthand it was read from, so a config that
-/// wrote `type = "number"` reads it back unchanged. Every other shape writes
-/// the schema it stands for.
+/// A bare atom writes back as the shorthand the config wrote, so
+/// `type = "number"` reads back unchanged. Every other shape writes the schema
+/// it stands for.
 impl Serialize for Shape {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         if let Self::Atom(atoms, constraints) = self
@@ -56,10 +61,16 @@ impl schemars::JsonSchema for Shape {
 
     fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
         schemars::json_schema!({
-            "description": "A JSON Schema: the atom shorthand `\"number\"`, or an \
-                inline table such as `{ type = \"array\", items = \"path\" }`.",
+            "description": "A JSON Schema: the atom shorthand `\"number\"`, a `type` array \
+                such as `[\"string\", \"null\"]`, or an inline table such as \
+                `{ type = \"array\", items = \"path\" }`.",
             "oneOf": [
-                {"type": "string"},
+                {"enum": ["boolean", "integer", "number", "string", "path", "date"]},
+                {
+                    "type": "array",
+                    "items": {"enum": ["null", "boolean", "integer", "number", "string"]},
+                    "minItems": 1
+                },
                 {"type": "object"}
             ]
         })
@@ -142,3 +153,7 @@ impl schemars::JsonSchema for DeclaredType {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_record;
+#[cfg(test)]
+mod tests_refusals;

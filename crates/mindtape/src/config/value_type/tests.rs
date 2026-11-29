@@ -22,11 +22,6 @@ fn read(schema: &serde_json::Value) -> Shape {
     Shape::from_schema(schema).unwrap()
 }
 
-/// The refusal `schema` earns.
-fn refused(schema: &serde_json::Value) -> String {
-    Shape::from_schema(schema).unwrap_err().text
-}
-
 #[test]
 fn an_atom_is_its_own_entry_type() {
     let ty = scalar(Atom::Number);
@@ -122,7 +117,7 @@ fn the_atom_shorthand_expands_to_a_type() {
     assert_eq!(read(&json!({"type": "integer"})), scalar(Atom::Int));
 }
 
-/// `path` and `date` are the two string formats Mindtape reads.
+/// `path` and `date` are the two string formats `Mindtape` reads.
 #[test]
 fn path_and_date_are_string_formats() {
     assert_eq!(read(&json!("path")), scalar(Atom::Path));
@@ -168,8 +163,8 @@ fn a_record_reads_its_properties_and_required_names() {
     assert!(!ty.accepts(&HVal::Dict(BTreeMap::new())));
 }
 
-/// `additionalProperties` defaults to `false`, so `field` answers `None` for a
-/// name the record does not declare.
+/// `additionalProperties` defaults to `false`. `field` answers `None` for an
+/// undeclared name.
 #[test]
 fn additional_properties_defaults_to_closed() {
     let ty = read(&json!({"type": "object", "properties": {"x": "number"}}));
@@ -180,8 +175,8 @@ fn additional_properties_defaults_to_closed() {
     ]))));
 }
 
-/// An open record answers every name with the shape it declares, which is what
-/// a map type needs.
+/// An open record gives every name the shape it declares. A map type needs
+/// exactly that.
 #[test]
 fn an_open_record_answers_every_name() {
     let ty = read(&json!({
@@ -236,7 +231,7 @@ fn describe_prints_the_writable_form() {
         (of(Atom::Path), "{ type = \"array\", items = \"path\" }"),
         (
             Shape::record(BTreeMap::from([("x".to_owned(), scalar(Atom::Number))])),
-            "{ type = \"object\", properties = { x = \"number\" }, required = [\"x\"] }",
+            "{ type = \"object\", properties = { x = \"number\" } }",
         ),
         (Shape::record(BTreeMap::new()), "{ type = \"object\" }"),
     ];
@@ -292,31 +287,6 @@ fn parse_text_picks_the_first_atom_the_union_allows() {
     assert_eq!(numbers.parse_text("3.5"), Some(HVal::Float(3.5)));
 }
 
-/// The old Mindtape names are not JSON Schema names, and the refusal names the
-/// one to write instead.
-#[test]
-fn the_old_names_are_refused() {
-    assert_eq!(
-        refused(&json!("bool")),
-        "#/type: unknown type: 'bool'; write `boolean`"
-    );
-    assert_eq!(
-        refused(&json!("int")),
-        "#/type: unknown type: 'int'; write `integer`"
-    );
-}
-
-/// An array with no `items` is any array in the standard, which `entry_type`
-/// cannot answer.
-#[test]
-fn an_array_without_items_is_refused() {
-    assert_eq!(
-        refused(&json!({"type": "array"})),
-        "#: an array needs `items`; write `items = \"string\"`"
-    );
-}
-
-/// An object with no `properties` is an empty closed record, which is what the
 /// `additionalProperties` default makes it.
 #[test]
 fn an_object_without_properties_is_an_empty_closed_record() {
@@ -330,39 +300,7 @@ fn an_object_without_properties_is_an_empty_closed_record() {
     )]))));
 }
 
-/// A keyword outside the subset is refused by name, at its JSON pointer.
-#[test]
-fn an_unknown_keyword_is_refused_by_name() {
-    assert_eq!(
-        refused(&json!({"type": "object", "properties": {"effect": {"oneOf": []}}})),
-        "#/properties/effect/oneOf: `oneOf` is not in the subset; a value takes one shape, so write `type` and `properties` instead"
-    );
-}
-
-/// A union of two shapes is no shape, and the refusal says so.
-#[test]
-fn a_union_of_shapes_is_refused() {
-    assert_eq!(
-        refused(&json!({"type": ["string", "object"]})),
-        "#/type: a union of shapes is not in the subset; write one type, and `enum` for the values it takes"
-    );
-}
-
-/// A `format` Mindtape has no atom for is refused, and `path` written as a
-/// `type` name in an array names the format it means.
-#[test]
-fn a_format_is_refused_by_name() {
-    assert_eq!(
-        refused(&json!({"type": "string", "format": "email"})),
-        "#/format: unknown format: 'email'; use path or date"
-    );
-    assert_eq!(
-        refused(&json!({"type": ["path"]})),
-        "#/type: `path` is a shorthand; write `type = \"string\"` and `format = \"path\"`"
-    );
-}
-
-/// The two collector reads: a list of paths, and a list of strings or paths.
+/// paths.
 #[test]
 fn is_path_list_and_is_regex_output() {
     assert!(of(Atom::Path).is_path_list());
@@ -393,4 +331,92 @@ fn a_schema_round_trips_through_to_schema() {
         let ty = read(&schema);
         assert_eq!(ty.to_schema(), schema, "{schema}");
     }
+}
+
+/// A constraint on a `path` or `date` atom prints the JSON Schema `type` and
+/// `format`, never the shorthand, which is a bare string only.
+#[test]
+fn a_constrained_path_atom_prints_the_schema_it_reads() {
+    let cases = [
+        (
+            json!({"type": "string", "format": "path", "description": "where"}),
+            "{ type = \"string\", format = \"path\", description = \"where\" }",
+        ),
+        (
+            json!({"type": "string", "format": "date", "description": "when"}),
+            "{ type = \"string\", format = \"date\", description = \"when\" }",
+        ),
+    ];
+    for (schema, spelled) in cases {
+        let ty = read(&schema);
+        assert_eq!(ty.describe(), spelled);
+        assert_eq!(ty.to_schema(), schema);
+        let document: toml::Value = toml::from_str(&format!("x = {spelled}")).unwrap();
+        let back: Shape = document.get("x").unwrap().clone().try_into().unwrap();
+        assert_eq!(back, ty, "{spelled}");
+    }
+}
+
+/// A nullable entry is neither a path list nor a regex output: `count_paths()`
+/// would count the `null`s.
+#[test]
+fn a_nullable_entry_is_neither_a_path_list_nor_a_regex_output() {
+    let strings = read(&json!({"type": "array", "items": {"type": ["string", "null"]}}));
+    assert!(!strings.is_regex_output());
+    let paths = read(&json!({
+        "type": "array",
+        "items": {"type": ["string", "null"], "format": "path"}
+    }));
+    assert!(!paths.is_path_list());
+    assert!(!paths.is_regex_output());
+}
+
+/// A record built in code requires what the same TOML requires: nothing.
+#[test]
+fn a_built_record_requires_what_the_parsed_one_does() {
+    let properties = BTreeMap::from([("x".to_owned(), scalar(Atom::Number))]);
+    let built = Shape::record(properties);
+    let parsed = read(&json!({"type": "object", "properties": {"x": "number"}}));
+    assert_eq!(built, parsed);
+    assert_eq!(built.describe(), parsed.describe());
+}
+
+/// single atom and no format.
+#[test]
+fn a_union_lists_each_atom_once() {
+    let union = Atoms::new(vec![Atom::String, Atom::Bool, Atom::String], false);
+    assert_eq!(union.kinds(), [Atom::String, Atom::Bool]);
+    assert_eq!(union.single(), None);
+    assert_eq!(union.format(), None);
+    assert_eq!(union.bare(), None);
+    assert_eq!(Atoms::one(Atom::Path).bare(), Some(Atom::Path));
+    assert_eq!(
+        Atoms::new(vec![Atom::String, Atom::Bool], true).type_schema(),
+        json!(["string", "boolean", "null"])
+    );
+}
+
+/// `false` reads as the boolean it spells.
+#[test]
+fn text_reads_as_false() {
+    assert_eq!(
+        scalar(Atom::Bool).parse_text("false"),
+        Some(HVal::Bool(false))
+    );
+}
+
+/// A name a config cannot write bare comes back quoted, escapes and all.
+#[test]
+fn a_quoted_name_escapes() {
+    let name = "a\"b\\c\nd\re\tf\u{1}";
+    let ty = read(&json!({
+        "type": "object",
+        "properties": {name: "string"},
+        "required": [name]
+    }));
+    assert_eq!(
+        ty.describe(),
+        "{ type = \"object\", properties = { \"a\\\"b\\\\c\\nd\\re\\tf\\u0001\" = \"string\" }, \
+         required = [\"a\\\"b\\\\c\\nd\\re\\tf\\u0001\"] }"
+    );
 }

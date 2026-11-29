@@ -232,7 +232,7 @@ fn resolve_columns_names_the_declared_type_for_a_miss() {
             "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n"
         ),
         "error: unknown column: 'x-machine.foo'\n\
-         hint: `x-machine` is declared `type = string`\n"
+         hint: `x-machine` is declared `type = \"string\"`\n"
     );
 }
 

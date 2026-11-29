@@ -8,7 +8,7 @@ use crate::config::{Atom, Shape};
 use crate::config::{Config, parse_config};
 use crate::model::Status;
 use crate::model::numeric::NumValue;
-use crate::test_support::bare_task;
+use crate::test_support::{bare_task, union_of};
 use typst_harvest::HVal;
 
 fn config() -> Config {
@@ -359,4 +359,14 @@ fn from_extra_reads_a_value_by_its_declared_type() {
         Some(FieldValue::Missing)
     );
     assert_eq!(from_extra(&HVal::Null, None), Some(FieldValue::Missing));
+}
+
+/// A union of atoms has no single atom to read a value as.
+#[test]
+fn from_extra_reads_nothing_without_an_atom() {
+    let union = union_of(Atom::String, Atom::Int);
+    assert_eq!(
+        from_extra(&HVal::Int(3), Some(&union)),
+        Some(FieldValue::Missing)
+    );
 }

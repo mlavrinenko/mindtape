@@ -54,7 +54,7 @@ severity = "error"
 name = "changes"
 when = "!terminal"
 query = { section = "Changes", pattern = "(?m)^\\s*-\\s+`([^`]+)`" }
-returns = ["path"]
+returns = { type = "array", items = "path" }
 
 [tasks.estimate]
 units = ["src-files"]

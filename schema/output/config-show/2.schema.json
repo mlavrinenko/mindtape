@@ -461,7 +461,7 @@
           "description": "What the collector reads."
         },
         "returns": {
-          "$ref": "#/$defs/ValueType",
+          "$ref": "#/$defs/Shape",
           "description": "The type of the value the collector produces."
         },
         "when": {
@@ -1334,9 +1334,9 @@
           "x-expression": "filter"
         },
         "type": {
-          "$ref": "#/$defs/ValueType",
+          "$ref": "#/$defs/Shape",
           "default": "string",
-          "description": "What the field holds, in the same type expression a collector's\n`returns` spells. `\"string\"` unless the project declares otherwise, and\n`[\"string\"]` for a list."
+          "description": "What the field holds, in the same JSON Schema a collector's `returns`\nspells. `\"string\"` unless the project declares otherwise, and\n`{ type = \"array\", items = \"string\" }` for a list."
         },
         "values": {
           "default": [],
@@ -2762,6 +2762,37 @@
         }
       ]
     },
+    "Shape": {
+      "description": "A JSON Schema: the atom shorthand `\"number\"`, a `type` array such as `[\"string\", \"null\"]`, or an inline table such as `{ type = \"array\", items = \"path\" }`.",
+      "oneOf": [
+        {
+          "enum": [
+            "boolean",
+            "integer",
+            "number",
+            "string",
+            "path",
+            "date"
+          ]
+        },
+        {
+          "items": {
+            "enum": [
+              "null",
+              "boolean",
+              "integer",
+              "number",
+              "string"
+            ]
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        {
+          "type": "object"
+        }
+      ]
+    },
     "TagsConfig": {
       "additionalProperties": false,
       "description": "Optional tag allow-list.",
@@ -3104,38 +3135,6 @@
       ],
       "type": "object"
     },
-    "ValueType": {
-      "description": "A type expression: one of `bool`, `int`, `number`, `string`, `path` and `date`; a one-element array `[T]` for a list; or a table `{ field = T }` for a record.",
-      "oneOf": [
-        {
-          "enum": [
-            "bool",
-            "int",
-            "number",
-            "string",
-            "path",
-            "date"
-          ],
-          "type": "string"
-        },
-        {
-          "description": "A list of one type, written `[T]`.",
-          "items": {
-            "$ref": "#/$defs/ValueType"
-          },
-          "maxItems": 1,
-          "minItems": 1,
-          "type": "array"
-        },
-        {
-          "additionalProperties": {
-            "$ref": "#/$defs/ValueType"
-          },
-          "description": "A record of named fields, written `{ field = T }`.",
-          "type": "object"
-        }
-      ]
-    },
     "ViewSpec": {
       "additionalProperties": false,
       "description": "One named query bundle.",
@@ -3234,7 +3233,7 @@
       "type": "object"
     }
   },
-  "$id": "https://raw.githubusercontent.com/mlavrinenko/mindtape/main/schema/output/config-show/1.schema.json",
+  "$id": "https://raw.githubusercontent.com/mlavrinenko/mindtape/main/schema/output/config-show/2.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "The object `mt config show --json` prints: the merged config under `config`, shaped as `.mindtape/config.toml`.",
   "properties": {

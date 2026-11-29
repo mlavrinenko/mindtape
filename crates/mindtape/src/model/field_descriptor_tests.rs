@@ -2,15 +2,16 @@
 
 use std::collections::BTreeMap;
 
+use serde_json::json;
 use typst_harvest::HVal;
 
-use super::{canonical_text, descriptors, literal_of};
+use super::{canonical_text, descriptors, literal_of, named};
 use crate::config::field_literal::FieldLiteral;
 use crate::config::tasks::{FieldConfig, FieldExample};
 use crate::config::value_type::{Atom, Shape};
 use crate::config::{Config, parse_config};
 use crate::model::Task;
-use crate::test_support::{defaulted_field, typed_field, valued_field};
+use crate::test_support::{defaulted_field, typed_field, union_of, valued_field};
 
 fn atom(atom: Atom) -> Shape {
     Shape::atom(atom)
@@ -166,15 +167,14 @@ fn a_list_field_names_a_list_of_its_element() {
     );
 }
 
-/// A record describes its fields, and an empty one describes nothing between
-/// the braces.
+/// A record describes its fields. An empty one leaves the braces bare.
 #[test]
 fn a_record_field_names_a_record() {
     for (fields, spelled) in [
         (BTreeMap::new(), "{ type = \"object\" }"),
         (
             BTreeMap::from([("impact".to_owned(), Shape::atom(Atom::Number))]),
-            "{ type = \"object\", properties = { impact = \"number\" }, required = [\"impact\"] }",
+            "{ type = \"object\", properties = { impact = \"number\" } }",
         ),
     ] {
         let field = typed_field(Shape::record(fields));
@@ -458,6 +458,27 @@ fn an_empty_record_describes_without_a_double_space() {
     );
     assert_eq!(
         Shape::record(BTreeMap::from([("x".to_owned(), atom(Atom::Number))])).describe(),
-        "{ type = \"object\", properties = { x = \"number\" }, required = [\"x\"] }"
+        "{ type = \"object\", properties = { x = \"number\" } }"
     );
+}
+
+/// A list of a union or of a record spells itself, not an atom it has none
+/// of.
+#[test]
+fn a_list_of_a_union_or_a_record_is_named_by_its_spelling() {
+    assert_eq!(
+        named(&Shape::list(union_of(Atom::String, Atom::Int))),
+        "a list of { type = [\"string\", \"integer\"] }"
+    );
+    assert_eq!(
+        named(&Shape::list(Shape::record(BTreeMap::new()))),
+        "a list of { type = \"object\" }"
+    );
+}
+
+/// A nullable union spells the `null` it also takes.
+#[test]
+fn a_nullable_union_is_named_with_its_null() {
+    let nullable = Shape::from_schema(&json!({"type": ["string", "null"]})).unwrap();
+    assert_eq!(named(&nullable), "a string or null");
 }

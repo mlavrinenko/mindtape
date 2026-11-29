@@ -1096,7 +1096,7 @@
         "type": {
           "$ref": "#/$defs/Shape",
           "default": "string",
-          "description": "What the field holds, in the same type expression a collector's\n`returns` spells. `\"string\"` unless the project declares otherwise, and\n`[\"string\"]` for a list."
+          "description": "What the field holds, in the same JSON Schema a collector's `returns`\nspells. `\"string\"` unless the project declares otherwise, and\n`{ type = \"array\", items = \"string\" }` for a list."
         },
         "values": {
           "default": [],
@@ -2523,10 +2523,30 @@
       ]
     },
     "Shape": {
-      "description": "A JSON Schema: the atom shorthand `\"number\"`, or an inline table such as `{ type = \"array\", items = \"path\" }`.",
+      "description": "A JSON Schema: the atom shorthand `\"number\"`, a `type` array such as `[\"string\", \"null\"]`, or an inline table such as `{ type = \"array\", items = \"path\" }`.",
       "oneOf": [
         {
-          "type": "string"
+          "enum": [
+            "boolean",
+            "integer",
+            "number",
+            "string",
+            "path",
+            "date"
+          ]
+        },
+        {
+          "items": {
+            "enum": [
+              "null",
+              "boolean",
+              "integer",
+              "number",
+              "string"
+            ]
+          },
+          "minItems": 1,
+          "type": "array"
         },
         {
           "type": "object"

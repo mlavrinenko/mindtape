@@ -62,7 +62,7 @@ returns = "paths"
 "#,
     )
     .unwrap_err();
-    assert!(err.to_string().contains("unknown type"), "{err}");
+    assert!(err.to_string().contains("is not a type"), "{err}");
 }
 
 #[test]
@@ -236,7 +236,7 @@ fn every_type_atom_describes_itself() {
     )]));
     assert_eq!(
         record.describe(),
-        "{ type = \"object\", properties = { count = \"number\" }, required = [\"count\"] }"
+        "{ type = \"object\", properties = { count = \"number\" } }"
     );
     assert_eq!(record.field("count"), Some(&Shape::atom(Atom::Number)));
     assert_eq!(record.field("missing"), None);
@@ -286,7 +286,17 @@ fn accepts_matrix_checks_every_atom() {
             HVal::Int(1)
         )])))
     );
-    assert!(!record.accepts(&HVal::Dict(std::collections::BTreeMap::new())));
+    assert!(
+        record.accepts(&HVal::Dict(std::collections::BTreeMap::new())),
+        "a record that requires no name accepts an empty dict"
+    );
+    let required = Shape::from_schema(&serde_json::json!({
+        "type": "object",
+        "properties": {"count": "integer"},
+        "required": ["count"],
+    }))
+    .unwrap();
+    assert!(!required.accepts(&HVal::Dict(std::collections::BTreeMap::new())));
     assert!(!record.accepts(&HVal::Int(1)));
 }
 
@@ -304,8 +314,8 @@ returns = { type = "array", items = "string" }
     assert!(matches!(&spec.query, CollectorQuery::Regex(query) if query.section.path().len() == 2));
 }
 
-/// A `type` array names JSON Schema types alone, so an empty one names no
-/// shape and `path` is a shorthand a table spells.
+/// A `type` array spells JSON Schema types alone. An empty one is no shape,
+/// and `path` is a shorthand a table spells.
 #[test]
 fn a_type_array_names_only_json_schema_types() {
     for (returns, want) in [

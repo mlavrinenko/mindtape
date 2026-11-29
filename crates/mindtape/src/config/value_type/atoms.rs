@@ -23,7 +23,7 @@ pub enum Atom {
 
 impl Atom {
     /// The atom as a config spells it: the JSON Schema type name, or `path` and
-    /// `date` for the two string formats Mindtape reads.
+    /// `date` for the two string formats `Mindtape` reads.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -56,7 +56,7 @@ impl Atom {
     }
 
     /// The atom as a TOML string, the shorthand `describe` prints.
-    fn spelled(self) -> String {
+    pub(super) fn spelled(self) -> String {
         quoted(self.as_str())
     }
 
@@ -77,7 +77,7 @@ impl Atom {
 /// The scalar atoms a `type` allows, in the order the schema listed them, and
 /// whether it also allows `null`.
 ///
-/// One atom is the common case; `type = ["string", "null"]` is a union of one
+/// One atom is the common case. `type = ["string", "null"]` is a union of one
 /// atom and `null`, which is the nullable spelling.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Atoms {
@@ -124,7 +124,7 @@ impl Atoms {
         self.nullable
     }
 
-    /// The one atom the union allows, or `None` for a union of several.
+    /// The one atom the union allows, or `None` when it allows more than one.
     #[must_use]
     pub fn single(&self) -> Option<Atom> {
         match self.kinds.as_slice() {
@@ -139,29 +139,13 @@ impl Atoms {
         self.kinds.contains(&atom)
     }
 
-    /// Whether the union is one atom and no `null`, which `describe` prints as
-    /// the shorthand.
-    pub(super) fn is_bare(&self) -> bool {
-        self.single().is_some() && !self.nullable
-    }
-
-    /// The `type` keyword as a config spells it: the shorthand for one atom,
-    /// and the array for a union.
-    pub(super) fn type_value(&self) -> String {
-        if let Some(atom) = self.single()
-            && !self.nullable
-        {
-            return atom.spelled();
+    /// The one atom the union allows when it allows no `null`, which `describe`
+    /// prints as the shorthand.
+    pub(super) fn bare(&self) -> Option<Atom> {
+        match self.single() {
+            Some(atom) if !self.nullable => Some(atom),
+            _ => None,
         }
-        let mut names: Vec<String> = self
-            .kinds
-            .iter()
-            .map(|atom| quoted(atom.type_name()))
-            .collect();
-        if self.nullable {
-            names.push(quoted("null"));
-        }
-        format!("[{}]", names.join(", "))
     }
 
     /// The `type` keyword as the schema writes it.

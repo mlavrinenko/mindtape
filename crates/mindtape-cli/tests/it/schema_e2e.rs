@@ -232,7 +232,8 @@ fn live_collection_outputs_validate_against_their_schemas() {
     let mut text = std::fs::read_to_string(&config).unwrap();
     text.push_str(
         "\n[views.hot]\nfilter = 'priority > 2'\n\n\
-         [dicts.labels]\nvalues = [\"bug\", \"feat\"]\n",
+         [dicts.labels]\nvalues = [\"bug\", \"feat\"]\n\n\
+         [tasks.fields.x-points]\ntype = { type = \"array\", items = \"number\" }\n",
     );
     std::fs::write(&config, text).unwrap();
 

@@ -65,7 +65,7 @@ required = "!terminal"
 name = "callers"
 when = "!terminal"
 query = { ast_grep = { language = "rust", pattern = "parse_task($$$ARGS)", glob = "@source" } }
-returns = ["path"]
+returns = { type = "array", items = "path" }
 
 [[tasks.rules]]
 name = "callers-stay-local"
