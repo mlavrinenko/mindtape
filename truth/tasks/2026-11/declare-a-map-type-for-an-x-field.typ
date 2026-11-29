@@ -28,7 +28,7 @@ A record type spells out every field, so an open map like `x-goals` has no decla
 - 🟢 `type = { * = { effect = "string", reason = "string" } }` declares an open map: every entry has the same type.
 - 🟢 `accepts` checks every entry against the value type, so a leaf of the wrong shape fails the check.
 - 🟢 `ValueType::field` returns the map's value type for any key. A dotted read resolves without naming the key.
-- 🟢 A column on an undeclared root loses its warning branch, because `x-goals` has a declaration.
+- 🟢 `x-goals` becomes declarable, so this repo's own field passes a check and can be a column.
 
 ```toml
 [tasks.fields.x-goals]
@@ -45,8 +45,9 @@ error: tasks/2026-11/build-the-merge-driver.typ:3: x-goals: takes a record, got 
 - `crates/mindtape/src/config/value_type.rs`: `ValueType::Map(Box<ValueType>)`, its `accepts` arm (every entry), its `field` arm (the value type for any key), its `describe` arm (`{ * = T }`), its `Deserialize` arm (a table whose only key is `*`), its `Serialize` arm and its `JsonSchema` arm.
 - `crates/mindtape/src/model/field_descriptor.rs`: `breaches` reads a map as a record, and refuses a wrong-shaped entry.
 - `crates/mindtape/src/config/tasks.rs`: `validate_field_names` refuses `values`, `default` and `example` on a map, as it does on a record.
-- `crates/mindtape-cli/src/cmd/ls/rules.rs`: `is_column` drops the undeclared-root warning branch, since the config declares `x-goals`.
-- `crates/mindtape/src/config/warnings.rs`: the column arm loses its undeclared-root case.
+- `crates/mindtape/src/model/fields.rs`: `from_extra` reads a map's entry by the value type, and `carries_path` accepts any key under a map.
+- `crates/mindtape/src/model/writable.rs`, `writable_render.rs`, `writable_apply.rs`, `crates/mindtape/src/template/add_slots.rs`: the `shape_of`, `slot_kind` and `extra_hval` matches gain a `Map` arm, which refuses a write the same way a record does.
+- `crates/mindtape/src/config/ls_columns.rs`: `entry_record` answers a map's value type. A map root then points at a leaf the way a record root does.
 - `schema/config.schema.json`: regenerated with `MINDTAPE_BLESS=1 cargo test -p mindtape schema_matches_golden`.
 - `www/content/config.typ`: the extension-field section gains the map spelling.
 
