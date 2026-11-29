@@ -115,29 +115,49 @@ fn validate_column_when(name: &str, column: &ColumnConfig, problems: &mut Vec<Pr
 }
 
 /// Every legal column name: the built-in [`LS_COLUMNS`] entries, then the
-/// `x-<ns>` fields `[tasks.fields]` declares, in name order. What
-/// [`unknown_column`] offers a caller to pick from.
+/// `x-<ns>` fields `[tasks.fields]` declares that [`is_column`] accepts, in
+/// name order. What [`unknown_column`] offers a caller to pick from.
+///
+/// The filter is [`is_column`]'s own. The enumeration never offers a name the
+/// validator refuses, and a declared record root or a list of records stays
+/// out of it.
 #[must_use]
 pub fn column_names(fields: &BTreeMap<String, FieldConfig>) -> Vec<&str> {
     let mut names: Vec<&str> = LS_COLUMNS.to_vec();
     names.extend(
         fields
             .keys()
-            .filter(|name| fields::is_extra(name))
+            .filter(|name| fields::is_extra(name) && is_column(name, fields))
             .map(String::as_str),
     );
     names
 }
 
+/// The record `ty` holds at its entry: `ty` itself for a record root, the
+/// entry type for a list of records. `None` when `ty` renders a cell.
+///
+/// [`is_column`] refuses a type this answers `Some` for, and [`declared_hint`]
+/// names one of its leaves. A record has no cell to show: the `x-` column
+/// renderer maps one to blank, so `--columns x-goals` would print an empty
+/// column, and a list of records the same.
+pub(crate) fn entry_record(ty: &ValueType) -> Option<&BTreeMap<String, ValueType>> {
+    match ty {
+        ValueType::Record(leaves) => Some(leaves),
+        ValueType::List(inner) => entry_record(inner),
+        ValueType::Atom(_) => None,
+    }
+}
+
 /// The `unknown column` refusal for `name`: the built-in [`LS_COLUMNS`]
-/// enumeration plus the `x-<ns>` fields `[tasks.fields]` declares, and the
-/// next step the name's shape calls for.
+/// enumeration plus the `x-<ns>` fields `[tasks.fields]` declares and
+/// [`is_column`] accepts, and the next step the name's shape calls for.
 ///
 /// A bare name gets a nearest-match suggestion when one clears the similarity
 /// floor. A dotted path whose root the config does not declare names the table
-/// to declare. A declared record root names a leaf, because `--columns
-/// x-goals` would print an empty column. A path the declared type does not
-/// carry names the type. Shared by every `[ls]` column-name validation site
+/// to declare. A declared record root, or a list of records, names a leaf,
+/// because `--columns x-goals` would print an empty column. A path the
+/// declared type does not carry names the type. Shared by every `[ls]`
+/// column-name validation site
 /// (`[[ls.rules]]` entries, `[ls.columns]`, `[ls] columns-order`, `[views]
 /// columns`) and by `mt ls --columns`, so the wording and the suggestion
 /// wiring live once
@@ -156,11 +176,11 @@ pub fn unknown_column(name: &str, fields: &BTreeMap<String, FieldConfig>) -> Pro
 }
 
 /// The next step for a name whose root `[tasks.fields]` declares. A bare
-/// record root gets a leaf to name instead. Any other miss gets the type the
-/// root holds.
+/// record root, or a bare list of records, gets a leaf to name instead. Any
+/// other miss gets the type the root holds.
 fn declared_hint(name: &str, root: &str, ty: &ValueType) -> String {
-    match ty {
-        ValueType::Record(leaves) if name == root => match leaves.keys().next() {
+    match entry_record(ty) {
+        Some(leaves) if name == root => match leaves.keys().next() {
             Some(leaf) => format!("name a leaf, such as {root}.{leaf}"),
             None => format!("`{root}` is a record with no leaves"),
         },

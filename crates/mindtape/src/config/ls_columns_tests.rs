@@ -236,6 +236,17 @@ fn a_record_root_with_no_leaves_says_so() {
     );
 }
 
+/// A list of records fails for the same reason a record root does. The refusal
+/// offers a leaf instead.
+#[test]
+fn a_declared_list_of_records_names_a_leaf() {
+    let toml = "[tasks.fields.x-records]\ntype = [{ a = \"string\" }]\n";
+    assert_eq!(
+        column_refusal("x-records", toml).hint.as_deref(),
+        Some("name a leaf, such as x-records.a")
+    );
+}
+
 #[test]
 fn a_path_a_declared_type_lacks_names_the_type() {
     let toml = "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n";
@@ -245,11 +256,27 @@ fn a_path_a_declared_type_lacks_names_the_type() {
     );
 }
 
+/// The enumeration is the built-ins, then the declared `x-` fields
+/// [`super::is_column`] accepts, in name order. A declared record root and a
+/// list of records fail that check, and neither appears: picking one from the
+/// `use one of:` list would earn a second refusal.
 #[test]
-fn column_names_lists_the_builtins_then_the_declared_fields() {
-    let fields = fields("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n");
+fn column_names_lists_the_builtins_then_the_accepted_fields() {
+    let fields = fields(
+        "[tasks.fields.x-goals]\ntype = { product = \"string\" }\n\
+         [tasks.fields.x-records]\ntype = [{ a = \"string\" }]\n\
+         [tasks.fields.x-machine]\nvalues = [\"alpha\"]\n",
+    );
     let names = column_names(&fields);
     let (builtins, declared) = names.split_at(crate::config::ls::LS_COLUMNS.len());
     assert_eq!(builtins, crate::config::ls::LS_COLUMNS);
     assert_eq!(declared, ["x-machine"]);
+}
+
+/// `[tasks.fields.kind]` configures a core field, not an `x-` slot. The
+/// enumeration never offers it as a column.
+#[test]
+fn column_names_skips_a_declared_core_field() {
+    let fields = fields("[tasks.fields.kind]\nvalues = [\"feat\"]\n");
+    assert_eq!(column_names(&fields), crate::config::ls::LS_COLUMNS);
 }

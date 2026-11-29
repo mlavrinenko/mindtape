@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::config::Config;
-use crate::config::ls_columns::{ColumnConfig, unknown_column};
+use crate::config::ls_columns::{ColumnConfig, entry_record, unknown_column};
 use crate::config::tasks::FieldConfig;
 use crate::config::value_type::ValueType;
 use crate::config::views::ViewSpec;
@@ -48,14 +48,15 @@ pub const LS_COLUMNS: [&str; 11] = [
 /// A column needs a declaration, always. The vocabulary refuses a bare `x-`
 /// field the config does not declare. It refuses a dotted path whose root it
 /// does not declare, and one whose leaf the declared type does not carry. It
-/// refuses a declared record root too, because `--columns x-goals` would print
-/// an empty column. [`unknown_column`] supplies the words for every refusal.
+/// refuses a declared record root too, and a list of records, because
+/// `--columns x-goals` would print an empty column. [`unknown_column`] supplies
+/// the words for every refusal.
 #[must_use]
 pub fn is_column(name: &str, fields: &BTreeMap<String, FieldConfig>) -> bool {
     if LS_COLUMNS.contains(&name) {
         return true;
     }
-    column_type(name, fields).is_some_and(|ty| !matches!(ty, ValueType::Record(_)))
+    column_type(name, fields).is_some_and(|ty| entry_record(ty).is_none())
 }
 
 /// The type `name` resolves to under the field `[tasks.fields]` declares for

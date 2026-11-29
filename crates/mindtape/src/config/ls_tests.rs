@@ -406,6 +406,15 @@ fn a_declared_record_root_is_not_a_column() {
     assert!(!is_column("x-goals", &fields));
 }
 
+/// A list of records is the same empty column as a record root: the `x-` cell
+/// renderer maps each record to blank, so `--columns x-records` would print a
+/// column of nothing.
+#[test]
+fn a_declared_list_of_records_is_not_a_column() {
+    let fields = fields("[tasks.fields.x-records]\ntype = [{ a = \"string\" }]\n");
+    assert!(!is_column("x-records", &fields));
+}
+
 #[test]
 fn a_path_a_declared_scalar_does_not_carry_is_not_a_column() {
     let fields = fields("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n");

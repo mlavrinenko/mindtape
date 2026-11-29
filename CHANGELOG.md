@@ -454,6 +454,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A column list offers only names the validator accepts.** `mt ls --columns
+  x-nope` listed every declared `x-` field, record roots included, while
+  `is_column` refused a record root, so picking one from the list earned a
+  second refusal. The enumeration now filters through the same validator. A
+  list of records is refused beside a record root, because its cell would be
+  blank too, and its refusal names a leaf: `--columns x-records` reads `hint:
+  name a leaf, such as x-records.a`. The config page says a dotted column's
+  `when` decides whether it renders, not whether it exists, so the column
+  needs naming in `--columns`, `[ls] columns-order`, a view or a rule.
 - **A `["number"]` list field is writable.** The list shape carried no element
   type, so `mt set <task> x-scores=4` on a `type = ["number"]` field rendered
   `("4",)` and `mt check` refused it, `+=` dropped the numbers the task already

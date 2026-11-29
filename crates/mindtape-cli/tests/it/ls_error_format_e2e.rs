@@ -93,3 +93,16 @@ fn an_unknown_column_names_the_table_to_declare() {
          hint: declare [tasks.fields.x-goals] first\n",
     );
 }
+
+/// A list of records is no more a column than a record root: its cell would be
+/// blank. The refusal offers a leaf instead.
+#[test]
+fn a_list_of_records_is_refused_as_a_column() {
+    let dir = support::scaffold_project("[tasks.fields.x-records]\ntype = [{ a = \"string\" }]\n");
+    support::assert_stderr(
+        dir.path(),
+        &["ls", "--columns", "x-records"],
+        2,
+        "error: unknown column: 'x-records'\nhint: name a leaf, such as x-records.a\n",
+    );
+}

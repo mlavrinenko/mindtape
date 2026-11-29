@@ -140,10 +140,16 @@ fn resolve_columns_far_miss_omits_the_suggestion() {
 }
 
 /// The far-miss hint lists the same columns `--columns` accepts: the built-ins,
-/// then the project's declared `x-` fields.
+/// then the project's declared `x-` fields. A declared record root and a list
+/// of records fail that check, and neither appears.
 #[test]
 fn the_column_hint_lists_every_column() {
-    let config = parse_config("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n").unwrap();
+    let config = parse_config(
+        "[tasks.fields.x-goals]\ntype = { product = \"string\" }\n\
+         [tasks.fields.x-records]\ntype = [{ a = \"string\" }]\n\
+         [tasks.fields.x-machine]\nvalues = [\"alpha\"]\n",
+    )
+    .unwrap();
     assert_eq!(
         super::column_hint(&config),
         format!("columns are {}, x-machine", mindtape::LS_COLUMNS.join(", "))
@@ -227,6 +233,19 @@ fn resolve_columns_names_the_declared_type_for_a_miss() {
         ),
         "error: unknown column: 'x-machine.foo'\n\
          hint: `x-machine` is declared `type = string`\n"
+    );
+}
+
+/// A list of records makes the same empty column as a record root. The refusal
+/// offers a leaf instead.
+#[test]
+fn resolve_columns_names_a_leaf_for_a_list_of_records() {
+    assert_eq!(
+        column_refusal(
+            "x-records",
+            "[tasks.fields.x-records]\ntype = [{ a = \"string\" }]\n"
+        ),
+        "error: unknown column: 'x-records'\nhint: name a leaf, such as x-records.a\n"
     );
 }
 
