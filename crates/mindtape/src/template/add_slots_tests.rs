@@ -187,7 +187,7 @@ fn required_extra_yields_choice_slot_named_after_it() {
     assert_eq!(slot.config_path, "[tasks.fields.x-machine]");
     assert_eq!(
         slot.call,
-        r#"slot("x-machine", kind: "choice", choices: ("alpha", "desk", ), default: "alpha", example: "desk")"#
+        r#"slot("x-machine", kind: "choice", choices: ("alpha", "desk"), default: "alpha", example: "desk")"#
     );
     assert_eq!(slot.default.as_deref(), Some("\"alpha\""));
 }
@@ -430,7 +430,7 @@ fn an_assignee_slot_keeps_its_choices_and_environment() {
         "assignee",
     );
     assert!(
-        slot.call.contains("choices: (\"max\", \"agent\", )"),
+        slot.call.contains("choices: (\"max\", \"agent\")"),
         "{}",
         slot.call
     );

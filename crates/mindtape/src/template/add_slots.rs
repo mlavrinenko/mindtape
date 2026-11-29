@@ -14,6 +14,7 @@ use typst_edit::{Call, Edit, EditError, apply, find_calls, find_method_calls};
 
 use crate::config::value_type::{ValueAtom, ValueType};
 use crate::config::{Config, Requirement};
+use crate::emit::format::typ_array;
 use crate::framework::{Framework, Input, InputKind};
 use crate::model::field_descriptor::{self as field_descriptor, Descriptor};
 use crate::model::fields;
@@ -175,7 +176,7 @@ fn leaf_slot(framework: &str, input: &str, spec: &Input) -> String {
             let choices = choice_list(&spec.values);
             let example = spec.values.first().map_or("", String::as_str);
             format!(
-                r#"slot("{input}", kind: "choice", choices: ({choices}), prompt: "{prompt}", example: {example:?})"#
+                r#"slot("{input}", kind: "choice", choices: {choices}, prompt: "{prompt}", example: {example:?})"#
             )
         }
     }
@@ -193,9 +194,11 @@ fn scale_slot(name: &str, field: &NumericField) -> String {
     )
 }
 
-/// `values` as the inside of a Typst array literal of strings.
+/// `values` as a Typst array literal of strings, through the one renderer that
+/// owns the singleton-comma rule.
 fn choice_list(values: &[String]) -> String {
-    values.iter().map(|value| format!("{value:?}, ")).collect()
+    let elems: Vec<String> = values.iter().map(|value| format!("{value:?}")).collect();
+    typ_array(&elems)
 }
 
 /// The DSL spelling of a numeric field's scale. It mirrors `ScaleKind`'s own
@@ -266,7 +269,7 @@ fn field_slot(field: &Descriptor) -> RequiredSlot {
             "choice"
         };
         let choices = choice_list(&field.allowed);
-        format!(r#"slot("{name}", kind: "{choice}", choices: ({choices}){fallback}{env}{example})"#)
+        format!(r#"slot("{name}", kind: "{choice}", choices: {choices}{fallback}{env}{example})"#)
     } else {
         let choices = field.allowed.join(", ");
         format!(
@@ -344,7 +347,7 @@ fn choice_edits(slot: &Call, field: &Descriptor) -> Option<Vec<Edit>> {
         ("string", "choice")
     };
     let after_name = slot.positional(0)?.value_range.end;
-    let choices = format!(", choices: ({})", choice_list(values));
+    let choices = format!(", choices: {}", choice_list(values));
     match slot.named("kind").map(|arg| (arg, arg.value.as_str())) {
         None => Some(vec![Edit::new(
             after_name..after_name,
