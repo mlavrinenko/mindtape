@@ -263,8 +263,20 @@ fn check_shape(field: &Writable, op: &FieldOp, config: &Config) -> Result<()> {
         (Some(_), FieldOp::Append(_)) => Err(Diag::usage("+= appends to a list field")
             .value(field.name().to_owned())
             .hint(Hint::new("replace the value with <field>=<value>"))),
-        (None, _) => Err(Diag::from(writable::WritableError::Record {
+        (None, _) => Err(Diag::from(hand_edit(field))),
+    }
+}
+
+/// The refusal a field no single literal spells earns: a record field, or a
+/// dotted path into one. A core field always has a shape, so it reads as a
+/// record field here.
+fn hand_edit(field: &Writable) -> writable::WritableError {
+    match field {
+        Writable::Extra(extra) if !extra.is_leaf() => writable::WritableError::Leaf {
+            field: extra.path.clone(),
+        },
+        _ => writable::WritableError::Record {
             field: field.name().to_owned(),
-        })),
+        },
     }
 }

@@ -58,14 +58,15 @@ fn reject_unknown_keys_knows_the_declared_fields() {
 }
 
 /// A record field and a dotted path name the hand edit rather than reading as
-/// an unknown key. A `+=` on a declared scalar earns its own refusal.
+/// an unknown key, and each says which shape it is. A `+=` on a declared
+/// scalar earns its own refusal.
 #[test]
 fn reject_unknown_keys_refuses_a_record_and_a_scalar_append() {
     let specs = specs_of(BUILTIN_TASK); // one `title` slot
     let config = x_config();
-    for key in ["x-goals", "x-goals.impact"] {
+    for (key, shape) in [("x-goals", "record field"), ("x-goals.impact", "record leaf")] {
         let err = refuse(&[(key, "3")], &config);
-        assert!(err.contains("hand edit"), "{key}: {err}");
+        assert!(err.contains(shape), "{key}: {err}");
         assert!(err.contains("mt check"), "{key}: {err}");
     }
     let err = crate::diag::plain(
