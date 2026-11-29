@@ -29,7 +29,8 @@ A record leaf is a hand edit, because the writer replaces a whole argument and n
 - 🟢 `mt set <task> x-goals.product.readable-tasks.effect=helps` rewrites that leaf in place.
 - 🟢 The other leaves, their order, their line breaks and their prose stay as the author wrote them.
 - 🟢 The literal comes from the leaf's declared type, as it does for a scalar field.
-- 🟢 `mt set` refuses a leaf the task does not carry, naming the hand edit: adding a key to a dict is a different edit.
+- 🟢 `mt set` writes a leaf the task does not carry yet, appending the key at the end of the dict literal, so a required record field stops being a dead end.
+- 🟢 `mt set` writes a whole record the task does not carry, as a new `task.with(…)` argument, so `mt add --set x-box.x=1 --set x-box.y=2` files a task with both leaves.
 - 🟢 The write goes through `pre_write`, so a value the project refuses never reaches the file.
 
 ```
@@ -41,7 +42,7 @@ next: mt eval build-the-merge-driver
 == Changes
 
 - `crates/mindtape-cli/src/task_edit.rs`: a dict-key span edit beside `rewrite_field`. It finds the `task.with(…)` argument, walks the dict literal to the key, and replaces the value's span. `typst-edit` already rewrites at known spans.
-- `crates/mindtape-cli/src/cmd/set.rs`: `writable(name, config)` resolves a dotted path to its leaf, and the refusal for a missing leaf spells out the hand edit.
+- `crates/mindtape-cli/src/cmd/set.rs`: `writable(name, config)` resolves a dotted path to its leaf. A leaf the dict lacks appends its key at the end of the literal. A record the task lacks becomes a new argument, through `upsert_named_arg`.
 - `crates/mindtape/src/model/writable.rs`: `Writable::Extra` already carries the path. `render_op_in` gains the leaf's type.
 - `crates/mindtape-cli/src/cmd/set_tests.rs`: the red test first, a leaf rewritten in place with the surrounding layout unchanged.
 - `crates/mindtape-cli/src/cmd/add/*`: `mt add -- x-goals.product.effect=helps` follows, once the edit exists.
@@ -54,9 +55,10 @@ next: mt eval build-the-merge-driver
 
 == Out of scope
 
-- Adding a key the task does not carry. That is a different edit, and it needs a placement decision.
+- A key the declared type does not carry. The write refuses it, the same as a scalar field's type.
+- A key's position in the middle of a dict. A new key appends at the end. The author's order survives.
 - A list leaf's element. `+=` on a leaf is its own task.
-- `mt add`'s slot for a leaf. `mt add` fills a whole field.
+- `mt add`'s slot for a leaf. `mt add` fills a whole field, and `--set` reaches a leaf through the same writer.
 
 == Dogfood
 

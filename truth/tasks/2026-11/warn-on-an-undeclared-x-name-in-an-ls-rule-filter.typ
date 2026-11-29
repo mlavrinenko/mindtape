@@ -18,7 +18,11 @@
   ),
   tags: ("found", "mt", "tooling", "stateless"),
   assignee: "agent",
-  status: proposed(2026, 11, 29),
+  status: cancelled(
+    2026,
+    11,
+    29,
+  )[Split: the warning landed in 4aa299b2, the unification is unify-the-stored-filter-lists],
 )
 
 == AS-IS

@@ -11,7 +11,11 @@
   difficulty: 2,
   tags: ("mt", "cli", "tooling", "stateless"),
   assignee: "agent",
-  status: proposed(2026, 11, 29),
+  status: cancelled(
+    2026,
+    11,
+    29,
+  )[F owns it: write-a-record-leaf-with-mt-set covers a key the task lacks],
 )
 
 == AS-IS
