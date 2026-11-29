@@ -16,8 +16,8 @@
 use std::collections::BTreeMap;
 use std::path::{Component, Path, PathBuf};
 
-use mindtape::model::writable;
-use mindtape::{Candidate, RawValue, SlotSpec, Task};
+use mindtape::model::writable::{self, FieldOp, Writable};
+use mindtape::{Candidate, Config, RawValue, SlotSpec, Task};
 
 use crate::diag::{Diag, Hint, Kind, Result};
 use crate::util::Project;
@@ -67,11 +67,12 @@ pub(super) fn build(
 /// A value the writer refuses for its field.
 pub(super) fn apply_fields(
     task: &mut Task,
-    fields: &[(&'static writable::WritableField, Vec<writable::FieldOp>)],
+    fields: &[(Writable, Vec<FieldOp>)],
+    config: &Config,
 ) -> Result<()> {
     for (field, ops) in fields {
         for op in ops {
-            writable::apply_op(task, field, op).map_err(Diag::from)?;
+            writable::apply_op_in(task, field, op, config).map_err(Diag::from)?;
         }
     }
     Ok(())

@@ -40,11 +40,13 @@ YAML
 
 ## Use slot names or writable fields as keys
 
-A `--set` or `-f` key must name a slot of the active template, or a core
-field `mt set` writes: `title`, `priority`, `difficulty`, `kind`, `assignee`,
-`waits-on`, `tags`, `due` and `start`. A field the template has no slot for is
+A `--set` or `-f` key must name a slot of the active template, or a field
+`mt set` writes: `title`, `priority`, `difficulty`, `kind`, `assignee`,
+`waits-on`, `tags`, `due`, `start`, and every `x-<ns>` field the project
+declares with a scalar or a list type. A field the template has no slot for is
 inserted after fill, so `mt add fix bug --set priority=3` writes
-`priority: 3`. Any other key is refused and nothing is written:
+`priority: 3`. A record field and a dotted path are refused with a hint naming
+the hand edit. Any other key is refused and nothing is written:
 `mt add fix bug --set duee=2026-01-01` fails with
 `error: unknown slot or field: 'duee'` and a `hint:` to run
 `mt add --describe`.
@@ -74,11 +76,12 @@ The scalar fields also have direct flags, which mean the same as `--set`:
 `--priority`, `--difficulty`, `--kind`, `--assignee`, `--due` and `--start`.
 Pass one field once: a flag plus a `--set` token naming it is refused.
 
-When a template fills a core field through a whole-value slot under another
-name, as in `kind: slot("type")`, a core-field flag or token fills that slot.
-The slot name and the core name count as one field, so a direct flag plus a
-`--set` token for either spelling is refused. A positional title fills an
-aliased title slot too, and the file stem still comes from the title.
+When a template fills a field through a whole-value slot under another name,
+as in `kind: slot("type")` or `x-machine: slot("machine")`, a token or flag
+naming the field fills that slot. The slot name and the field name count as one
+field, so a direct flag plus a `--set` token for either spelling is refused. A
+positional title fills an aliased title slot too, and the file stem still comes
+from the title.
 
 A project may declare `[[on.add]]` hooks that fill a field or choose the
 directory after your values are read. An explicit `=` value (a `--set`, a

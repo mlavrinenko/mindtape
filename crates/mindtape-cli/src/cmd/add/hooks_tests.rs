@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use mindtape::config::add_hooks::DeriveAction;
-use mindtape::model::writable::{self, Shape};
+use mindtape::model::writable::{self, Shape, Writable};
 use mindtape::{Config, Task};
 use typst_harvest::HVal;
 
@@ -16,6 +16,17 @@ use super::{
     Derivation, Outcome, Run, expand, field, field_derive, field_error, field_value, fires,
     macro_value,
 };
+
+/// The writable field `name` names in a project that doesn't declare any `x-`
+/// field.
+fn core(name: &str) -> Writable {
+    Writable::Core(writable::get(name).unwrap())
+}
+
+/// The text the `task` template's `{name}` macro reads from `task`.
+fn macro_text(name: &str, task: &Task, config: &Config) -> Option<String> {
+    macro_value(name, "task", task, config)
+}
 
 fn run<'a>(config: &'a Config, explicit: &'a BTreeSet<String>) -> Run<'a> {
     Run {
@@ -61,15 +72,20 @@ fn a_derive_without_a_field_is_refused_and_an_explicit_set_wins() {
 
 #[test]
 fn a_derived_value_must_fit_its_field() {
-    let list = writable::get("tags").unwrap();
+    let config = Config::default();
+    let list = core("tags");
     assert_eq!(
-        field_value(list, &HVal::Array(vec![HVal::Str("a".to_owned())])),
+        field_value(
+            &list,
+            &HVal::Array(vec![HVal::Str("a".to_owned())]),
+            &config
+        ),
         Some(mindtape::RawValue::List(vec!["a".to_owned()]))
     );
-    assert!(matches!(list.shape, Shape::List(_)));
-    assert_eq!(field_value(list, &HVal::Int(1)), None);
+    assert!(matches!(list.shape(&config), Some(Shape::List(_))));
+    assert_eq!(field_value(&list, &HVal::Int(1), &config), None);
 
-    let kind = writable::get("kind").unwrap();
+    let kind = core("kind");
     for (value, expected) in [
         (
             HVal::Str("bug".to_owned()),
@@ -84,56 +100,92 @@ fn a_derived_value_must_fit_its_field() {
         (HVal::Bool(true), Some(mindtape::RawValue::Bool(true))),
         (HVal::Null, None),
     ] {
-        assert_eq!(field_value(kind, &value), expected);
+        assert_eq!(field_value(&kind, &value, &config), expected);
     }
 }
 
+/// A `dir` macro reads the template name and a scalar field's text. A declared
+/// `x-` field counts, and a list or an undeclared name does not.
 #[test]
 fn dir_macros_read_the_template_and_scalars() {
+    let config = mindtape::config::parse_config(
+        "[tasks.fields.x-machine]\ntype = \"string\"\n\n\
+         [tasks.fields.x-owners]\ntype = [\"string\"]\n",
+    )
+    .unwrap();
     let task = Task {
         kind: Some("bug".to_owned()),
+        tags: vec!["backend".to_owned()],
+        extras: [("x-machine".to_owned(), HVal::Str("alpha".to_owned()))]
+            .into_iter()
+            .collect(),
         ..Task::default()
     };
-    assert_eq!(
-        macro_value("template", "task", &task).as_deref(),
-        Some("task")
-    );
-    assert_eq!(macro_value("kind", "task", &task).as_deref(), Some("bug"));
-    assert_eq!(macro_value("assignee", "task", &task), None);
-    assert_eq!(macro_value("nope", "task", &task), None);
+    for (name, want) in [
+        ("template", Some("task")),
+        ("kind", Some("bug")),
+        ("x-machine", Some("alpha")),
+        ("assignee", None),
+        ("tags", None),
+        ("x-owners", None),
+        ("x-nope", None),
+        ("nope", None),
+    ] {
+        assert_eq!(macro_text(name, &task, &config).as_deref(), want, "{name}");
+    }
 }
 
 /// A date macro reads the process's pinned or system date, never the draft.
 #[test]
 fn a_dir_date_macro_reads_the_process_date() {
+    let config = Config::default();
     let task = Task::default();
     let (year, month, day) = mindtape::today_ymd();
-    assert_eq!(
-        macro_value("date", "task", &task),
-        Some(format!("{year:04}-{month:02}-{day:02}"))
-    );
-    assert_eq!(
-        macro_value("date:YYYY-MM", "task", &task),
-        Some(format!("{year:04}-{month:02}"))
-    );
-    assert_eq!(
-        macro_value("yy", "task", &task),
-        Some(format!("{:02}", year % 100))
-    );
-    assert_eq!(macro_value("dd", "task", &task), Some(format!("{day:02}")));
+    for (name, want) in [
+        ("date", format!("{year:04}-{month:02}-{day:02}")),
+        ("date:YYYY-MM", format!("{year:04}-{month:02}")),
+        ("yy", format!("{:02}", year % 100)),
+        ("dd", format!("{day:02}")),
+    ] {
+        assert_eq!(
+            macro_value(name, "task", &task, &config),
+            Some(want),
+            "{name}"
+        );
+    }
 }
 
 #[test]
 fn an_unclosed_dir_macro_is_refused() {
+    let config = Config::default();
     let task = Task::default();
-    let err = expand("tasks/{kind", "task", &task, "fixes").unwrap_err();
+    let err = expand("tasks/{kind", "task", &task, "fixes", &config).unwrap_err();
     assert!(crate::diag::plain(&err).contains("fixes"), "{err}");
 }
 
 #[test]
 fn an_unknown_field_is_refused_by_name() {
-    let err = field("nope", "fixes").unwrap_err();
+    let err = field("nope", "fixes", &Config::default()).unwrap_err();
     assert!(crate::diag::plain(&err).contains("nope"), "{err}");
+}
+
+/// A declared `x-` field is a field an action may name, and a record field is
+/// not: no single literal spells one.
+#[test]
+fn an_action_names_a_declared_x_field() {
+    let config = mindtape::config::parse_config(
+        "[tasks.fields.x-machine]\ntype = \"string\"\n\n\
+         [tasks.fields.x-goals]\ntype = { impact = \"number\" }\n",
+    )
+    .unwrap();
+    assert_eq!(
+        field("x-machine", "fixes", &config).unwrap().name(),
+        "x-machine"
+    );
+    assert_eq!(
+        field("x-goals", "fixes", &config).unwrap().name(),
+        "x-goals"
+    );
 }
 
 #[test]
@@ -189,21 +241,6 @@ fn a_malformed_when_is_refused_by_the_hook_label() {
         assert!(text.contains(needle), "{text}");
         assert_eq!(err.kind(), Kind::Failed);
     }
-}
-
-#[test]
-fn a_dir_macro_reads_text_and_refuses_a_list() {
-    let task = Task {
-        kind: Some("bug".to_owned()),
-        tags: vec!["backend".to_owned()],
-        ..Task::default()
-    };
-    assert_eq!(
-        macro_value("template", "fix", &task).as_deref(),
-        Some("fix")
-    );
-    assert_eq!(macro_value("kind", "fix", &task).as_deref(), Some("bug"));
-    assert_eq!(macro_value("tags", "fix", &task), None);
 }
 
 #[test]

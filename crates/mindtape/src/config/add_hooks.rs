@@ -210,13 +210,16 @@ pub fn template_names(config: &Config, root: &Path) -> Vec<String> {
     names.into_iter().collect()
 }
 
-/// Whether `name` is a writable scalar a `dir` template may expand: `text`,
-/// number and date fields, except the ones that come from a file's location.
+/// Whether `name` is a writable scalar a `dir` template may expand. That is a
+/// core `text`, number or date field, or a declared `x-` field of one of those
+/// types. A field that comes from a file's location never counts.
 #[must_use]
-pub fn is_add_safe(name: &str) -> bool {
-    writable::get(name).is_some_and(|field| {
-        matches!(field.shape, Shape::Text | Shape::Num | Shape::Date)
-            && !crate::filter::path_dependent_fields().contains(&name)
+pub fn is_add_safe(name: &str, config: &Config) -> bool {
+    writable::get_in(name, config).is_some_and(|field| {
+        matches!(
+            field.shape(config),
+            Some(Shape::Text | Shape::Num | Shape::Date)
+        ) && !crate::filter::path_dependent_fields().contains(&name)
     })
 }
 
@@ -363,9 +366,17 @@ impl Checker<'_> {
                 .push(format!("{at}.derive.field: a derive action needs a field"));
             return;
         };
-        if writable::get(name).is_none() {
-            self.problems
-                .push(format!("{at}.derive.field: unknown writable field: {name}"));
+        match writable::get_in(name, self.config) {
+            None => self
+                .problems
+                .push(format!("{at}.derive.field: unknown writable field: {name}")),
+            Some(field) if field.shape(self.config).is_none() => self.problems.push(format!(
+                "{at}.derive.field: {}",
+                writable::WritableError::Record {
+                    field: name.to_owned()
+                }
+            )),
+            Some(_) => {}
         }
         if action.set.contains_key(name) {
             self.problems
@@ -384,7 +395,7 @@ impl Checker<'_> {
     fn dir(&mut self, dir: &DirValue, at: &str) {
         match dir {
             DirValue::Path(text) => {
-                if let Err(message) = validate_dir(text) {
+                if let Err(message) = validate_dir(text, self.config) {
                     self.problems.push(format!("{at}.dir: {message}"));
                 }
             }
@@ -409,12 +420,13 @@ impl Checker<'_> {
                 .push(format!("{at}.set.dir: dir is a destination, not a field"));
             return;
         }
-        let Some(field) = writable::get(name) else {
+        let Some(field) = writable::get_in(name, self.config) else {
             self.problems
                 .push(format!("{at}.set.{name}: unknown writable field"));
             return;
         };
-        if let Err(error) = writable::render_op(field, &FieldOp::Set(value.raw()), &self.probe) {
+        let op = FieldOp::Set(value.raw());
+        if let Err(error) = writable::render_op_in(&field, &op, &self.probe, self.config) {
             self.problems.push(format!("{at}.set.{name}: {error}"));
         }
     }
@@ -423,15 +435,27 @@ impl Checker<'_> {
     /// item. A list field has no further failure mode, so the shape check is
     /// the whole rule.
     fn append(&mut self, name: &str, items: &[String], at: &str) {
-        let Some(field) = writable::get(name) else {
+        let Some(field) = writable::get_in(name, self.config) else {
             self.problems
                 .push(format!("{at}.append.{name}: unknown writable field"));
             return;
         };
-        if !matches!(field.shape, Shape::List(_)) {
-            self.problems
-                .push(format!("{at}.append.{name}: += appends to a list field"));
-            return;
+        match field.shape(self.config) {
+            Some(Shape::List(_)) => {}
+            Some(_) => {
+                self.problems
+                    .push(format!("{at}.append.{name}: += appends to a list field"));
+                return;
+            }
+            None => {
+                self.problems.push(format!(
+                    "{at}.append.{name}: {}",
+                    writable::WritableError::Record {
+                        field: name.to_owned()
+                    }
+                ));
+                return;
+            }
         }
         if items.is_empty() {
             self.problems.push(format!(
@@ -444,3 +468,7 @@ impl Checker<'_> {
 #[cfg(test)]
 #[path = "add_hooks_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "add_hooks_x_tests.rs"]
+mod x_tests;

@@ -11,8 +11,8 @@
 
 use std::collections::BTreeMap;
 
-use mindtape::model::writable;
-use mindtape::{FieldOp, RawValue, SlotKind, SlotSpec};
+use mindtape::model::writable::{self, Shape, Writable};
+use mindtape::{Config, FieldOp, RawValue, SlotKind, SlotSpec};
 
 use super::tokens::{TokenOp, parse_token};
 use super::values::{parse_source, read_source};
@@ -192,20 +192,25 @@ fn add_elsewhere(name: &str) -> Option<&'static str> {
 /// `--set`/`-f` typo would otherwise silently vanish (the template default
 /// fills in instead) with nothing in the output to notice.
 ///
+/// The writable fields are the project's own: the nine core ones plus every
+/// `x-` field `[tasks.fields]` declares with a shape a single literal spells.
+///
 /// # Errors
-/// Returns an error that cites the unknown key(s), refuses a `+=` on a scalar
-/// writable field by name, or cites the command that owns a field written
+/// Returns an error that cites the unknown key(s). It refuses a `+=` on a
+/// scalar writable field by name, and a record field or a dotted path with the
+/// hand-edit hint. It also cites the command that owns a field written
 /// elsewhere.
-pub fn reject_unknown_keys(ops: &[(String, FieldOp)], specs: &[SlotSpec]) -> Result<()> {
+pub fn reject_unknown_keys(
+    ops: &[(String, FieldOp)],
+    specs: &[SlotSpec],
+    config: &Config,
+) -> Result<()> {
     for (name, op) in ops {
-        if matches!(op, FieldOp::Append(_))
-            && writable::get(name).is_some()
-            && !writable::is_list(name)
-        {
-            return Err(Diag::usage("+= appends to a list field")
-                .value(name.clone())
-                .hint(Hint::new("replace the value with <field>=<value>")));
+        if let Some(field) = writable::get_in(name, config) {
+            check_shape(name, &field, op, config)?;
         }
+    }
+    for (name, _) in ops {
         if name == "dir" {
             return Err(Diag::usage("mt add does not write this field")
                 .value(name.clone())
@@ -215,7 +220,7 @@ pub fn reject_unknown_keys(ops: &[(String, FieldOp)], specs: &[SlotSpec]) -> Res
         }
     }
     let mut known: Vec<String> = specs.iter().map(|spec| spec.name.clone()).collect();
-    known.extend(writable::names().map(str::to_owned));
+    known.extend(writable::names_in(config).map(str::to_owned));
     let mut seen: Vec<&str> = Vec::new();
     for (name, _) in ops {
         if !seen.contains(&name.as_str()) {
@@ -246,4 +251,22 @@ pub fn reject_unknown_keys(ops: &[(String, FieldOp)], specs: &[SlotSpec]) -> Res
         Command::mt().word("add").word("--describe"),
         "to see the slots",
     )))
+}
+
+/// Refuse a write the field's shape cannot hold. That is a `+=` on a
+/// single-valued field, and a record field or a dotted path, which no single
+/// literal spells.
+///
+/// # Errors
+/// The shared writer's own refusal, so `mt add` and `mt set` word it once.
+fn check_shape(name: &str, field: &Writable, op: &FieldOp, config: &Config) -> Result<()> {
+    match (field.shape(config), op) {
+        (Some(Shape::List(_)), _) | (Some(_), FieldOp::Set(_)) => Ok(()),
+        (Some(_), FieldOp::Append(_)) => Err(Diag::usage("+= appends to a list field")
+            .value(name.to_owned())
+            .hint(Hint::new("replace the value with <field>=<value>"))),
+        (None, _) => Err(Diag::from(writable::WritableError::Record {
+            field: name.to_owned(),
+        })),
+    }
 }

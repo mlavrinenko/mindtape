@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use mindtape::test_support::tempdir;
-use mindtape::{AddConfig, RawValue, SlotSpec, discover_slots, parse_config};
+use mindtape::{AddConfig, Config, RawValue, SlotSpec, discover_slots, parse_config};
 
 use super::{
     Ready, Session, field_aliases, fill_until_it_passes,
@@ -204,7 +204,7 @@ impl Fixture {
             project,
             specs: discover_slots(RULE_TEMPLATE),
             collected: collect_values(&[], &[], &[]).unwrap(),
-            aliases: field_aliases(RULE_TEMPLATE),
+            aliases: field_aliases(RULE_TEMPLATE, &Config::default()),
             empty: BTreeMap::new(),
         }
     }
@@ -247,6 +247,7 @@ fn fill_after(bad: &str) -> (Edited, String) {
         source: TEMPLATE,
         seed: &BTreeMap::new(),
         verify: true,
+        config: &Config::default(),
     };
     let edited = fill_until_it_fills(&AddConfig::default(), Some(&editor), &fill, None).unwrap();
     (edited, std::fs::read_to_string(&seen).unwrap())

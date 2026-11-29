@@ -10,6 +10,7 @@
 
 use std::path::Path;
 
+use crate::config::Config;
 use crate::config::add_hooks::is_add_safe;
 use crate::date::format_iso;
 
@@ -140,16 +141,20 @@ pub fn validate_component(value: &str) -> Result<(), String> {
 
 /// Check one static `dir` template: relative, with known macros.
 ///
+/// `config` is what makes a declared `x-` field a macro: `{x-machine}` expands
+/// when `[tasks.fields.x-machine]` declares a scalar, and is an unknown macro
+/// otherwise.
+///
 /// # Errors
 /// Returns a message for an absolute path or an unknown macro.
-pub(super) fn validate_dir(text: &str) -> Result<(), String> {
+pub(super) fn validate_dir(text: &str, config: &Config) -> Result<(), String> {
     validate_relative_dir(text, "dir")?;
     if text.is_empty() {
         return Ok(());
     }
     let template = DirTemplate::parse(text)?;
     for name in template.macros() {
-        if name != TEMPLATE_MACRO && !is_add_safe(name) && !is_date_macro(name) {
+        if name != TEMPLATE_MACRO && !is_add_safe(name, config) && !is_date_macro(name) {
             return Err(format!("unknown dir macro: {{{name}}}"));
         }
     }

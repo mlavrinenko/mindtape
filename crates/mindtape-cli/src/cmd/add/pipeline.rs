@@ -17,8 +17,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use mindtape::model::writable::{self, WritableField};
-use mindtape::{AddConfig, Condition, FillMode, RawValue, SlotSpec, discover_slots};
+use mindtape::model::writable::{self, Writable};
+use mindtape::{AddConfig, Condition, Config, FillMode, RawValue, SlotSpec, discover_slots};
 
 use crate::diag::{Diag, Result};
 use crate::pre_write::Problem;
@@ -104,9 +104,9 @@ pub(super) fn collect_and_render(
 ) -> Result<Ready> {
     let config = &project.config;
     let specs = discover_slots(request.source);
-    let aliases = field_aliases(request.source);
+    let aliases = field_aliases(request.source, config);
     let title_slot = title_slot(&aliases);
-    let seeded = seed(args, &specs, &aliases, &title_slot)?;
+    let seeded = seed(args, &specs, &aliases, &title_slot, config)?;
     let interactive =
         interactive::should_open(args.edit, &config.add, &specs, &seeded.values, tty)?;
     let mut session = Session {
@@ -159,6 +159,7 @@ fn fill_until_it_passes(
         source: session.source,
         seed: session.seed,
         verify: session.verify,
+        config: &session.project.config,
     };
     let mut retry: Option<interactive::Rejected> = None;
     let mut previous: Option<String> = None;
@@ -257,9 +258,10 @@ fn verify(args: &super::AddArgs, project: &Project) -> Result<bool> {
         .map_err(|err| Diag::from(err).context("in add.verify-when", expr))
 }
 
-/// The template's whole-value slot for a core field, keyed by the slot name:
-/// `kind: slot("type")` yields `type`, not `kind`.
-pub(super) fn field_aliases(source: &str) -> BTreeMap<String, String> {
+/// The template's whole-value slot for a writable field, keyed by the slot
+/// name: `kind: slot("type")` yields `type`, not `kind`, and
+/// `x-machine: slot("machine")` yields `machine`.
+pub(super) fn field_aliases(source: &str, config: &Config) -> BTreeMap<String, String> {
     let mut aliases = BTreeMap::new();
     let Ok(call) = task_with(source) else {
         return aliases;
@@ -268,7 +270,7 @@ pub(super) fn field_aliases(source: &str) -> BTreeMap<String, String> {
         let Some(name) = arg.name.as_deref() else {
             continue;
         };
-        if writable::get(name).is_none() {
+        if writable::get_in(name, config).is_none() {
             continue;
         }
         let value = source.get(arg.value_range.clone()).unwrap_or_default();
@@ -357,7 +359,7 @@ pub(super) fn render(input: &Input<'_>) -> Result<Rendered> {
         status,
         verify,
     } = *input;
-    let fields = field_values::touched(collected, specs);
+    let fields = field_values::touched(collected, specs, &project.config);
     // A run that skips verification runs no hook: a hook reads fields the fill
     // has not written, and the task it would read is incomplete.
     let hooks_on = verify && !args.no_hooks && !project.config.on.add.is_empty();
@@ -381,9 +383,9 @@ pub(super) fn render(input: &Input<'_>) -> Result<Rendered> {
         target::refuse_outside_explicit(args.dir.as_deref(), project)?;
     }
     let mut task = draft::build(project, source, values, specs, status)?;
-    draft::apply_fields(&mut task.task, &fields)?;
+    draft::apply_fields(&mut task.task, &fields, &project.config)?;
     let outcome = if hooks_on {
-        let hooked_explicit = hook_explicit(source, explicit);
+        let hooked_explicit = hook_explicit(source, explicit, &project.config);
         let hook_input = hooks::Input {
             root: &project.root,
             template,
@@ -395,7 +397,7 @@ pub(super) fn render(input: &Input<'_>) -> Result<Rendered> {
         hooks::Outcome::default()
     };
 
-    let touched = field_names(&fields, &outcome.touched);
+    let touched = field_names(&fields, &outcome.touched, &project.config);
     finish(&task, input, &touched, outcome.dir)
 }
 
@@ -404,9 +406,9 @@ pub(super) fn render(input: &Input<'_>) -> Result<Rendered> {
 /// is a slot the caller set under another name (`kind: slot("type")` with
 /// `--set type=bug`). The token names stay as written for the caller-facing
 /// hints.
-fn hook_explicit(source: &str, explicit: &BTreeSet<String>) -> BTreeSet<String> {
+fn hook_explicit(source: &str, explicit: &BTreeSet<String>, config: &Config) -> BTreeSet<String> {
     let mut expanded = explicit.clone();
-    for (slot, field) in field_aliases(source) {
+    for (slot, field) in field_aliases(source, config) {
         if explicit.contains(&slot) || explicit.contains(&field) {
             expanded.insert(field);
         }
@@ -430,20 +432,21 @@ fn finish(
     dir: Option<String>,
 ) -> Result<Rendered> {
     let specs = input.specs;
+    let config = &input.project.config;
     let mut final_values = input.values.clone();
     for name in touched {
-        if let Some(field) = writable::get(name)
+        if let Some(field) = writable::get_in(name, config)
             && specs.iter().any(|spec| spec.name == *name)
-            && let Some(raw) = writable::current_raw(field, &task.task)
+            && let Some(raw) = writable::current_raw_in(&field, &task.task, config)
         {
             final_values.insert(name.clone(), raw);
         }
     }
-    let upsert: Vec<&'static WritableField> = touched
+    let upsert: Vec<Writable> = touched
         .iter()
-        .filter_map(|name| writable::get(name))
+        .filter_map(|name| writable::get_in(name, config))
         .collect();
-    let source = field_values::upsert(&task.source, &upsert, &task.task)?;
+    let source = field_values::upsert(&task.source, &upsert, &task.task, config)?;
     let filled = mindtape::fill_with(
         &source,
         &markup_safe(&final_values, specs),
@@ -463,8 +466,9 @@ fn finish(
 
 /// Every field the caller's non-slot operations and the hooks touched.
 fn field_names(
-    fields: &[(&'static WritableField, Vec<writable::FieldOp>)],
+    fields: &[(Writable, Vec<writable::FieldOp>)],
     hook_touched: &BTreeSet<String>,
+    config: &Config,
 ) -> BTreeSet<String> {
     let mut names: BTreeSet<String> = field_values::names(fields)
         .into_iter()
@@ -473,7 +477,7 @@ fn field_names(
     names.extend(
         hook_touched
             .iter()
-            .filter_map(|name| writable::get(name).map(|field| field.name.to_owned())),
+            .filter_map(|name| writable::get_in(name, config).map(|field| field.name().to_owned())),
     );
     names
 }

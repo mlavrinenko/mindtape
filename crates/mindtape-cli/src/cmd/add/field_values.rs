@@ -7,9 +7,14 @@
 //! [`super::draft`]) and applies the ordered operations to it through the
 //! library writer. `mt add` then upserts each touched field into
 //! `task.with(…)` as its rendered literal.
+//!
+//! The field list is the project's own: the nine core fields, then every `x-`
+//! field `[tasks.fields]` declares with a shape a single literal spells. A
+//! record field and a dotted path are absent from it, and
+//! [`super::values::reject_unknown_keys`] refuses them before this module runs.
 
-use mindtape::model::writable::{self, FieldOp, WritableField};
-use mindtape::{SlotSpec, Task};
+use mindtape::model::writable::{self, FieldOp, Writable};
+use mindtape::{Config, SlotSpec, Task};
 
 use super::values::Collected;
 use crate::diag::Result;
@@ -20,17 +25,18 @@ use crate::task_edit::{task_with, upsert_named_arg};
 pub(super) fn touched(
     collected: &Collected,
     specs: &[SlotSpec],
-) -> Vec<(&'static WritableField, Vec<FieldOp>)> {
-    writable::WRITABLE
-        .iter()
+    config: &Config,
+) -> Vec<(Writable, Vec<FieldOp>)> {
+    writable::names_in(config)
+        .filter_map(|name| writable::get_in(name, config))
         .filter_map(|field| {
-            if specs.iter().any(|spec| spec.name == field.name) {
+            if specs.iter().any(|spec| spec.name == field.name()) {
                 return None;
             }
             let ops: Vec<FieldOp> = collected
                 .ops
                 .iter()
-                .filter(|(name, _)| name == field.name)
+                .filter(|(name, _)| name == field.name())
                 .map(|(_, op)| op.clone())
                 .collect();
             (!ops.is_empty()).then_some((field, ops))
@@ -39,8 +45,8 @@ pub(super) fn touched(
 }
 
 /// The field names in `fields`, for the final upsert and the report.
-pub(super) fn names(fields: &[(&'static WritableField, Vec<FieldOp>)]) -> Vec<&'static str> {
-    fields.iter().map(|(field, _)| field.name).collect()
+pub(super) fn names(fields: &[(Writable, Vec<FieldOp>)]) -> Vec<&str> {
+    fields.iter().map(|(field, _)| field.name()).collect()
 }
 
 /// Write every touched field's current value into `source`.
@@ -49,8 +55,9 @@ pub(super) fn names(fields: &[(&'static WritableField, Vec<FieldOp>)]) -> Vec<&'
 /// A source with no `task.with(…)`, or a rewrite that fails.
 pub(super) fn upsert(
     source: &str,
-    fields: &[&'static WritableField],
+    fields: &[Writable],
     task: &Task,
+    config: &Config,
 ) -> Result<String> {
     if fields.is_empty() {
         return Ok(source.to_owned());
@@ -58,10 +65,10 @@ pub(super) fn upsert(
     let call = task_with(source)?;
     let mut edits = Vec::new();
     for field in fields {
-        let Some(value) = writable::current_literal(field, task) else {
+        let Some(value) = writable::current_literal_in(field, task, config) else {
             continue;
         };
-        edits.push(upsert_named_arg(source, &call, field.name, &value)?);
+        edits.push(upsert_named_arg(source, &call, field.name(), &value)?);
     }
     typst_edit::apply(source, edits)
         .map_err(|err| crate::diag::Diag::failed("can't write the field values").cause(&err))

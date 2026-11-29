@@ -84,7 +84,7 @@ pub struct AddArgs {
     #[arg(long = "values", short = 'f', value_name = "PATH")]
     pub values: Vec<String>,
 
-    /// Set a slot or a core field, as `key=value`, `key+=value` or `key@path`.
+    /// Set a slot or a field, as `key=value`, `key+=value` or `key@path`.
     ///
     /// `key+=value` adds to a list, and `key@path` reads the value from a
     /// file. These apply after `--values`, so a `key=value` wins on a shared
@@ -92,7 +92,7 @@ pub struct AddArgs {
     #[arg(long = "set", value_name = "KEY=VALUE")]
     pub set: Vec<String>,
 
-    /// Slots or core fields to set after `--`, written as for `--set`.
+    /// Slots or fields to set after `--`, written as for `--set`.
     ///
     /// One line looks like `mt add "Fix login" -- tags+=auth summary@notes.txt`.
     /// They apply after `--set`.

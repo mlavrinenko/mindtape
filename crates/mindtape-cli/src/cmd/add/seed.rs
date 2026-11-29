@@ -8,7 +8,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use mindtape::model::writable::FieldOp;
-use mindtape::{RawValue, SlotSpec};
+use mindtape::{Config, RawValue, SlotSpec};
 
 use crate::diag::{Diag, Hint, Result};
 
@@ -31,6 +31,7 @@ pub(super) fn seed(
     specs: &[SlotSpec],
     aliases: &BTreeMap<String, String>,
     title_slot: &str,
+    config: &Config,
 ) -> Result<Seeded> {
     let (title_words, tags) = split_positional(args, specs);
     let mut collected = collect_values(&args.values, &args.set, &args.tokens)?;
@@ -44,7 +45,7 @@ pub(super) fn seed(
     route_ops(&mut flags, aliases);
     collected.ops.extend(flags);
     let mut explicit = super::explicit_sets(&collected.ops);
-    reject_unknown_keys(&collected.ops, specs)?;
+    reject_unknown_keys(&collected.ops, specs, config)?;
     let mut values = collected.slot_values(specs)?;
     if let Some(slot) = fill_title_from_args_in(&mut values, &title_words, title_slot) {
         explicit.insert("title".to_owned());

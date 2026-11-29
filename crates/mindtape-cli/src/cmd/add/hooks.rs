@@ -23,7 +23,7 @@ use mindtape::config::add_hooks::{
     AddAction, AddHook, AddValue, DeriveAction, DirTemplate, DirValue, date_macro_value,
     desugar_add_when, validate_derived_dir,
 };
-use mindtape::model::writable::{self, FieldOp, Shape, WritableField};
+use mindtape::model::writable::{self, FieldOp, Shape, Writable};
 use mindtape::rules::typst::{self, TypstCall};
 use mindtape::{Config, Filter, FilterError, RawValue, Readiness, Task, today_ymd};
 use typst_harvest::HVal;
@@ -144,7 +144,7 @@ fn set(
     draft: &mut Task,
     outcome: &mut Outcome,
 ) -> Result<()> {
-    let field = field(name, run.label)?;
+    let field = field(name, run.label, run.config)?;
     if run.explicit_set.contains(name) {
         emit_text(&format!(
             "on.add {}: {name} keeps the explicit value\n",
@@ -152,7 +152,7 @@ fn set(
         ));
         return Ok(());
     }
-    writable::apply_op(draft, field, &FieldOp::Set(value.raw()))
+    writable::apply_op_in(draft, &field, &FieldOp::Set(value.raw()), run.config)
         .map_err(|err| field_error(err, run.label))?;
     outcome.touched.insert(name.to_owned());
     emit_text(&format!("on.add {}: set {name}\n", run.label));
@@ -167,9 +167,9 @@ fn append(
     draft: &mut Task,
     outcome: &mut Outcome,
 ) -> Result<()> {
-    let field = field(name, run.label)?;
+    let field = field(name, run.label, run.config)?;
     for item in items {
-        writable::apply_op(draft, field, &FieldOp::Append(item.clone()))
+        writable::apply_op_in(draft, &field, &FieldOp::Append(item.clone()), run.config)
             .map_err(|err| field_error(err, run.label))?;
     }
     outcome.touched.insert(name.to_owned());
@@ -188,7 +188,7 @@ fn field_derive(
     let Some(name) = derive.field.as_deref() else {
         return Err(error(run.label, "a derive action needs a field"));
     };
-    let field = field(name, run.label)?;
+    let field = field(name, run.label, run.config)?;
     if run.explicit_set.contains(name) {
         emit_text(&format!(
             "on.add {}: {name} keeps the explicit value\n",
@@ -198,8 +198,9 @@ fn field_derive(
     }
     let call = Derivation::of(&derive.typst, &derive.function);
     let value = call.evaluate(run, draft)?;
-    let raw = field_value(field, &value).ok_or_else(|| call.type_error(name, run.label))?;
-    writable::apply_op(draft, field, &FieldOp::Set(raw))
+    let raw =
+        field_value(&field, &value, run.config).ok_or_else(|| call.type_error(name, run.label))?;
+    writable::apply_op_in(draft, &field, &FieldOp::Set(raw), run.config)
         .map_err(|err| call.field_error(err, run.label))?;
     outcome.touched.insert(name.to_owned());
     emit_text(&format!("on.add {}: derive {name} via {call}\n", run.label));
@@ -211,7 +212,7 @@ fn field_derive(
 fn apply_dir(dir: &DirValue, run: &Run<'_>, draft: &mut Task, outcome: &mut Outcome) -> Result<()> {
     match dir {
         DirValue::Path(text) => {
-            let expanded = expand(text, run.template, draft, run.label)?;
+            let expanded = expand(text, run.template, draft, run.label, run.config)?;
             emit_text(&format!("on.add {}: dir = {expanded}\n", run.label));
             outcome.dir = Some(expanded);
         }
@@ -230,8 +231,8 @@ fn apply_dir(dir: &DirValue, run: &Run<'_>, draft: &mut Task, outcome: &mut Outc
 }
 
 /// The writable field an action names, or a clear refusal.
-fn field(name: &str, label: &str) -> Result<&'static WritableField> {
-    writable::get(name)
+fn field(name: &str, label: &str, config: &Config) -> Result<Writable> {
+    writable::get_in(name, config)
         .ok_or_else(|| error(label, format!("an action names an unknown field: {name}")))
 }
 
@@ -251,8 +252,8 @@ fn field_error(err: writable::WritableError, label: &str) -> Diag {
 /// A derived value as the writer's input shape. A list field takes a Typst
 /// array of strings and nothing else. A scalar field takes one scalar. `None`
 /// is a value the field cannot hold.
-fn field_value(field: &WritableField, value: &HVal) -> Option<RawValue> {
-    if matches!(field.shape, Shape::List(_)) {
+fn field_value(field: &Writable, value: &HVal, config: &Config) -> Option<RawValue> {
+    if matches!(field.shape(config), Some(Shape::List(_))) {
         let items: Option<Vec<String>> = value
             .as_array()?
             .iter()
@@ -264,25 +265,32 @@ fn field_value(field: &WritableField, value: &HVal) -> Option<RawValue> {
 }
 
 /// Expand a `dir` template over the draft's current scalar values.
-fn expand(text: &str, template: &str, draft: &Task, label: &str) -> Result<String> {
+fn expand(
+    text: &str,
+    template: &str,
+    draft: &Task,
+    label: &str,
+    config: &Config,
+) -> Result<String> {
     let parsed = DirTemplate::parse(text)
         .map_err(|message| error(label, format!("can't read the dir: {message}")))?;
     parsed
-        .expand(|name| macro_value(name, template, draft))
+        .expand(|name| macro_value(name, template, draft, config))
         .map_err(|message| error(label, format!("can't choose the task directory: {message}")))
 }
 
 /// One `dir` macro's value: the template name, a date macro from the process's
-/// pinned or system date, or the text of a writable scalar.
-fn macro_value(name: &str, template: &str, draft: &Task) -> Option<String> {
+/// pinned or system date, or the text of a writable scalar, a declared `x-`
+/// field included.
+fn macro_value(name: &str, template: &str, draft: &Task, config: &Config) -> Option<String> {
     if name == "template" {
         return Some(template.to_owned());
     }
     if let Some(value) = date_macro_value(name, today_ymd()) {
         return Some(value);
     }
-    let field = writable::get(name)?;
-    match writable::current_raw(field, draft)? {
+    let field = writable::get_in(name, config)?;
+    match writable::current_raw_in(&field, draft, config)? {
         RawValue::Str(text) => Some(text),
         _ => None,
     }

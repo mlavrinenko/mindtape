@@ -226,8 +226,8 @@ config errors. An empty `when` fires on every add.
 
 `dir` is a project-root-relative template. `{template}` expands to the template
 name, and `{title}`, `{priority}`, `{difficulty}`, `{kind}`, `{assignee}`,
-`{due}` and `{start}` expand to the task's fields, after the action's `set` and
-`append`. `{date}`, `{date:FMT}`, `{yy}`, `{mm}` and `{dd}` expand to the date,
+`{due}`, `{start}` and any declared `x-` field of a scalar type expand to the
+task's fields, after the action's `set` and `append`. `{date}`, `{date:FMT}`, `{yy}`, `{mm}` and `{dd}` expand to the date,
 in the same #link(u("/config/#task-file-names"))[format as `[tasks.naming] stem`].
 That date is today's, or the one `MINDTAPE_NOW` pins. Then
 `dir = "tasks/{date:YYYY}-{date:MM}"` files a task under its month. A macro's

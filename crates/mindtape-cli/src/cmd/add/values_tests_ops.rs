@@ -2,27 +2,82 @@
 //! The source parsers and their dispatch live in `values_tests.rs`.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
-use mindtape::{FieldOp, RawValue, discover_slots};
+use mindtape::{Config, FieldOp, RawValue, discover_slots};
 
 use super::{BUILTIN_TASK, collect_values, reject_unknown_keys};
-use crate::cmd::add::support_tests::{collected, list, ops, reject_plain, slot_values, specs_of};
+use crate::cmd::add::support_tests::{
+    collected, list, ops, reject_plain, slot_values, specs_of, x_config,
+};
+
+/// The refusal `reject_unknown_keys` reports for `pairs` under `config`.
+fn refuse(pairs: &[(&str, &str)], config: &Config) -> String {
+    let specs = specs_of(BUILTIN_TASK); // one `title` slot
+    crate::diag::plain(&reject_unknown_keys(&ops(pairs), &specs, config).unwrap_err())
+}
 
 #[test]
 fn reject_unknown_keys_allows_known_slots_and_writable_fields() {
     let specs = specs_of(BUILTIN_TASK); // one `title` slot
-    assert!(reject_unknown_keys(&ops(&[("title", "Fine"), ("due", "2026-01-01")]), &specs).is_ok());
+    let config = Config::default();
+    assert!(
+        reject_unknown_keys(
+            &ops(&[("title", "Fine"), ("due", "2026-01-01")]),
+            &specs,
+            &config
+        )
+        .is_ok()
+    );
 }
 
 #[test]
 fn reject_unknown_keys_errors_naming_the_key_and_known_slots() {
-    let specs = specs_of(BUILTIN_TASK); // one `title` slot
-    let err = crate::diag::plain(
-        &reject_unknown_keys(&ops(&[("title", "Fine"), ("weights", "3")]), &specs).unwrap_err(),
-    );
+    let err = refuse(&[("title", "Fine"), ("weights", "3")], &Config::default());
     assert_eq!(
         err,
         "error: unknown slot or field: 'weights'\nhint: run mt add --describe to see the slots\n"
     );
+}
+
+/// A declared `x-` field is a key `mt add` accepts, and a near miss of one
+/// earns a suggestion. The refusal lists the project's own fields beside the
+/// core ones.
+#[test]
+fn reject_unknown_keys_knows_the_declared_fields() {
+    let specs = specs_of(BUILTIN_TASK); // one `title` slot
+    let config = x_config();
+    assert!(
+        reject_unknown_keys(
+            &ops(&[("x-machine", "alpha"), ("x-owners", "max")]),
+            &specs,
+            &config
+        )
+        .is_ok()
+    );
+    let err = refuse(&[("x-machin", "alpha")], &config);
+    assert!(err.contains("did you mean x-machine?"), "{err}");
+}
+
+/// A record field and a dotted path name the hand edit rather than reading as
+/// an unknown key. A `+=` on a declared scalar earns its own refusal.
+#[test]
+fn reject_unknown_keys_refuses_a_record_and_a_scalar_append() {
+    let specs = specs_of(BUILTIN_TASK); // one `title` slot
+    let config = x_config();
+    for key in ["x-goals", "x-goals.impact"] {
+        let err = refuse(&[(key, "3")], &config);
+        assert!(err.contains("hand edit"), "{key}: {err}");
+        assert!(err.contains("mt check"), "{key}: {err}");
+    }
+    let err = crate::diag::plain(
+        &reject_unknown_keys(
+            &[("x-machine".to_owned(), FieldOp::Append("alpha".to_owned()))],
+            &specs,
+            &config,
+        )
+        .unwrap_err(),
+    );
+    assert!(err.contains("x-machine"), "{err}");
+    assert!(err.contains("list"), "{err}");
 }
 
 #[test]
@@ -39,6 +94,7 @@ fn an_append_to_a_scalar_writable_field_is_refused_by_name() {
         &reject_unknown_keys(
             &[("priority".to_owned(), FieldOp::Append("8".to_owned()))],
             &specs,
+            &Config::default(),
         )
         .unwrap_err(),
     );
@@ -59,7 +115,8 @@ fn reject_unknown_keys_near_miss_offers_a_suggestion() {
 fn reject_unknown_keys_far_miss_omits_the_suggestion() {
     let specs = specs_of(BUILTIN_TASK); // one `title` slot
     let err = crate::diag::plain(
-        &reject_unknown_keys(&ops(&[("zzzzzzzz", "Nope")]), &specs).unwrap_err(),
+        &reject_unknown_keys(&ops(&[("zzzzzzzz", "Nope")]), &specs, &Config::default())
+            .unwrap_err(),
     );
     assert!(!err.contains("did you mean"), "{err}");
 }
@@ -78,7 +135,7 @@ fn reject_unknown_keys_with_no_slots_omits_the_suggestion() {
 fn bracket_append_spelling_is_an_unknown_key_like_any_other() {
     let collected = collected(&["tags[]=docs"]);
     let specs = specs_of(BUILTIN_TASK); // one `title` slot, no `tags[]`
-    let err = reject_unknown_keys(&collected.ops, &specs)
+    let err = reject_unknown_keys(&collected.ops, &specs, &Config::default())
         .unwrap_err()
         .to_string();
     assert!(err.contains("tags[]"), "{err}");
@@ -88,10 +145,7 @@ fn bracket_append_spelling_is_an_unknown_key_like_any_other() {
 /// are notes, so none disappears on the first re-run.
 #[test]
 fn reject_unknown_keys_names_every_unknown_key() {
-    let specs = specs_of(BUILTIN_TASK);
-    let err = crate::diag::plain(
-        &reject_unknown_keys(&ops(&[("alpha", "1"), ("beta", "2")]), &specs).unwrap_err(),
-    );
+    let err = refuse(&[("alpha", "1"), ("beta", "2")], &Config::default());
     assert!(
         err.starts_with("error: unknown slot or field: 'alpha'\n"),
         "{err}"

@@ -180,8 +180,9 @@ fn a_skipped_verification_accepts_an_empty_required_slot() {
     let specs = mindtape::discover_slots(source);
     let values = BTreeMap::from([("b".to_owned(), RawValue::Int(2))]);
 
-    assert!(super::refuse_buffer(&values, &specs, source, false).is_ok());
-    let refused = super::refuse_buffer(&values, &specs, source, true).unwrap_err();
+    let config = mindtape::Config::default();
+    assert!(super::refuse_buffer(&values, &specs, source, false, &config).is_ok());
+    let refused = super::refuse_buffer(&values, &specs, source, true, &config).unwrap_err();
     assert!(
         refused.to_string().contains("missing a required slot: 'a'"),
         "{refused}"

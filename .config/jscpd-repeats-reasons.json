@@ -1,6 +1,7 @@
 {
   "0760e4c5834324f6": "a call to an existing helper; the repetition is the call site, not an implementation",
   "0b683b89b28c7be8": "an assertion chain; the command and predicate differ, so a helper would only move them into arguments",
+  "0f8c88d777e5f3dd": "a file header: a per-module attribute and import list; no helper can remove it",
   "10a7f44c03ba5f5c": "an assertion chain; the command and predicate differ, so a helper would only move them into arguments",
   "133199008a735bff": "a file header: a per-module attribute and import list; no helper can remove it",
   "26d26cf2d2502a2d": "a test function header; the names differ, so no helper removes it",

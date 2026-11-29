@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 use std::process::Command;
 
-use mindtape::{AddConfig, FieldOp, FillMode, InteractiveMode, RawValue, SlotSpec};
+use mindtape::{AddConfig, Config, FieldOp, FillMode, InteractiveMode, RawValue, SlotSpec};
 
 use super::scaffold::{is_unfilled_required, scaffold};
 use super::values::reject_unknown_keys;
@@ -155,6 +155,7 @@ pub(super) struct Fill<'a> {
     pub(super) source: &'a str,
     pub(super) seed: &'a BTreeMap<String, RawValue>,
     pub(super) verify: bool,
+    pub(super) config: &'a Config,
 }
 
 /// Open the editor until the buffer it saves parses and fills. A refusal
@@ -181,7 +182,13 @@ pub(super) fn fill_until_it_fills(
                 continue;
             }
         };
-        match refuse_buffer(&edited.values, fill.specs, fill.source, fill.verify) {
+        match refuse_buffer(
+            &edited.values,
+            fill.specs,
+            fill.source,
+            fill.verify,
+            fill.config,
+        ) {
             Ok(()) => return Ok(edited),
             Err(error) => retry = Some(Rejected::from_error(edited.buffer, &error)),
         }
@@ -199,6 +206,7 @@ fn refuse_buffer(
     specs: &[SlotSpec],
     source: &str,
     verify: bool,
+    config: &Config,
 ) -> Result<()> {
     // The unknown-key refusal takes the `--set` shape, so a buffer typo gets
     // the same message, did-you-mean and hints as a `--set` typo.
@@ -206,7 +214,7 @@ fn refuse_buffer(
         .iter()
         .map(|(name, value)| (name.clone(), FieldOp::Set(value.clone())))
         .collect();
-    reject_unknown_keys(&ops, specs)?;
+    reject_unknown_keys(&ops, specs, config)?;
     let mode = FillMode::for_verification(verify);
     mindtape::fill_with(source, &markup_safe(values, specs), mode).map_err(Diag::from)?;
     Ok(())

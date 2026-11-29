@@ -218,22 +218,25 @@ title `a@b`. A list slot takes one value as a one-item list, so `tags=bug`
 files that single tag. A title word that starts with `+`, as in
 `mt add Fix login +auth`, goes
 to the `tags` slot if the template has one. If you name neither a slot nor a
-core field, `mt add` refuses and points at `mt add --describe`.
+field `mt set` writes, `mt add` refuses and points at `mt add --describe`.
 
-A token may also set a core field the template has no slot for.
+A token may also set a field the template has no slot for.
 `mt add --set due=2026-12-01` inserts `due` in the filed task, and
 `--set tags+=bug` appends to the tags the template already writes, or to a
 `tags` slot's `default`, or inserts the list when the template writes none.
 These are the fields `mt set` writes: `title`,
 `priority`, `difficulty`, `kind`, `assignee`, `waits-on`, `tags`, `due` and
-`start`. `mt add` refuses a `+=` on a single-valued field. `dir` is not a field:
-`mt add --set dir=…` refuses and points at `--dir`.
+`start`, plus every `x-<ns>` field the project declares with a scalar or a list
+type. `mt add` refuses a `+=` on a single-valued field. It refuses a record
+field and a dotted path too, and the hint points at the hand edit. `dir` is not
+a field: `mt add --set dir=…` refuses and points at `--dir`.
 
-When the template fills a core field through a whole-value slot under another
-name, as in `kind: slot("type")`, a core-field token or flag fills that slot.
-The slot name and the core name count as one field, so `mt add` refuses a
-direct flag plus a `--set` token for either spelling. A positional title fills an
-aliased title slot the same way, and the file stem still comes from the title.
+When the template fills a field through a whole-value slot under another name,
+as in `kind: slot("type")` or `x-machine: slot("machine")`, a token or flag
+naming the field fills that slot. The slot name and the field name count as one
+field, so `mt add` refuses a direct flag plus a `--set` token for either
+spelling. A positional title fills an aliased title slot the same way, and the
+file stem still comes from the title.
 
 The scalar fields also have direct flags: `--due`, `--start`, `--assignee`,
 `--kind`, `--priority` and `--difficulty`. Each is an alias for

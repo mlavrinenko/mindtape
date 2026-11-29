@@ -1,0 +1,66 @@
+//! The `[[on.add]]` field vocabulary a project's own `x-` fields extend: the
+//! `set`, `append`, `derive` and `dir` checks against a declared field, and the
+//! hand-edit refusal a record field earns.
+
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use crate::config::add_hooks::validate_add_hooks;
+use crate::config::parse_config;
+use crate::test_support::{tempdir, write_file};
+
+/// One unnamed hook with `when` and one action.
+fn hook(when: &str, action: &str) -> String {
+    format!("[[on.add]]\nwhen = '{when}'\nactions = [{action}]\n")
+}
+
+/// A declared `x-` field is a field an action may `set`, `append` or `derive`.
+/// A record field earns the hand-edit hint instead.
+#[test]
+fn an_action_reaches_a_declared_x_field() {
+    let dir = tempdir();
+    let root = dir.path().to_path_buf();
+    write_file(&root, "add.typ", "#let classify(draft) = \"alpha\"\n");
+    let fields = "[tasks.fields.x-machine]\ntype = \"string\"\n\n\
+                  [tasks.fields.x-owners]\ntype = [\"string\"]\n\n\
+                  [tasks.fields.x-goals]\ntype = { impact = \"number\" }\n";
+    let check = |action: &str| {
+        let config = parse_config(&format!("{fields}{}", hook("", action))).unwrap();
+        validate_add_hooks(&config, &root)
+    };
+
+    for (action, want) in [
+        ("{ set = { x-machine = \"alpha\" } }", None),
+        ("{ append = { x-owners = [\"max\"] } }", None),
+        (
+            "{ derive = { typst = \"add.typ\", function = \"classify\", field = \"x-machine\" } }",
+            None,
+        ),
+        ("{ dir = \"tasks/{x-machine}\" }", None),
+        (
+            "{ set = { x-goals = \"3\" } }",
+            Some("on.add[0].actions[0].set.x-goals: a record field is a hand edit"),
+        ),
+        (
+            "{ append = { x-goals = [\"3\"] } }",
+            Some("on.add[0].actions[0].append.x-goals: a record field is a hand edit"),
+        ),
+        (
+            "{ derive = { typst = \"add.typ\", function = \"classify\", field = \"x-goals\" } }",
+            Some("on.add[0].actions[0].derive.field: a record field is a hand edit"),
+        ),
+        (
+            "{ append = { x-machine = [\"alpha\"] } }",
+            Some("on.add[0].actions[0].append.x-machine: += appends to a list field"),
+        ),
+        (
+            "{ dir = \"tasks/{x-goals}\" }",
+            Some("on.add[0].actions[0].dir: unknown dir macro: {x-goals}"),
+        ),
+    ] {
+        match (check(action), want) {
+            (Ok(()), None) => {}
+            (Err(err), Some(needle)) => assert!(err.contains(needle), "{action}: {err}"),
+            (got, want) => panic!("{action}: expected {want:?}, got {got:?}"),
+        }
+    }
+}

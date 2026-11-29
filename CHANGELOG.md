@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`mt add` reaches a project's own `x-` field.** A declared field was the one
+  name `mt add` called unknown, so a project could not fill it when it filed a
+  task. `mt add "Fix login" -- x-machine=alpha` and `mt add --set x-machine=alpha`
+  now write the literal the field's declared `type` spells, and `--set
+  x-owners+=max` appends to a declared list. The refusal for an unknown key
+  lists the project's declared `x-` fields beside the core ones, and a record
+  field or a dotted path is refused with a hint naming the hand edit. A
+  template that declares `slot("x-machine", …)` keeps working: the slot wins
+  over the field, and a `task.with(…)` argument named `x-machine` aliases its
+  slot, so `x-machine: slot("machine")` fills `--set machine=alpha`. An
+  `[[on.add]]` action may `set`, `append` or `derive` a declared field, and a
+  `dir` template may expand one, so `dir = "tasks/{x-machine}"` works.
+
 - **`mt set` writes a project's own `x-` field.** A declared field was the one
   name `mt set` called unknown, so it stayed a hand edit that skipped the
   validation every other write runs. `mt set <task> x-machine=alpha` now writes

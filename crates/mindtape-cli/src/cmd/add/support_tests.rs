@@ -260,7 +260,10 @@ pub(crate) fn ops(pairs: &[(&str, &str)]) -> Vec<(String, FieldOp)> {
 /// template's slots.
 pub(crate) fn reject_plain(pairs: &[(&str, &str)]) -> String {
     let specs = discover_slots(super::values::BUILTIN_TASK);
-    crate::diag::plain(&super::values::reject_unknown_keys(&ops(pairs), &specs).unwrap_err())
+    crate::diag::plain(
+        &super::values::reject_unknown_keys(&ops(pairs), &specs, &mindtape::Config::default())
+            .unwrap_err(),
+    )
 }
 
 /// The JSON `describe` renders for `specs`.
@@ -272,6 +275,18 @@ pub(crate) fn describe_json(specs: &[SlotSpec]) -> serde_json::Value {
 /// The text `describe` renders for `specs`.
 pub(crate) fn describe_text(specs: &[SlotSpec]) -> String {
     super::values::describe(specs, super::values::DescribeFormat::Text).unwrap()
+}
+
+/// A project that declares its own fields: a bounded string, a list, a number,
+/// and a record that stays a hand edit.
+pub(crate) fn x_config() -> mindtape::Config {
+    mindtape::config::parse_config(
+        "[tasks.fields.x-machine]\ntype = \"string\"\nvalues = [\"alpha\", \"beta\"]\n\n\
+         [tasks.fields.x-owners]\ntype = [\"string\"]\n\n\
+         [tasks.fields.x-points]\ntype = \"number\"\n\n\
+         [tasks.fields.x-goals]\ntype = { impact = \"number\" }\n",
+    )
+    .unwrap()
 }
 
 /// A [`mindtape::Config`] whose naming dedup mode is `mode`.

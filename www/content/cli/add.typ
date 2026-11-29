@@ -10,7 +10,7 @@ rule. It doesn't leave a file behind.
 #link(u("/concepts/#which-files-count-as-tasks"))[Which files count as tasks]
 defines the paths that qualify.
 
-`--set` names a template slot or a core field `mt set` writes. `mt add` inserts a field the
+`--set` names a template slot or a field `mt set` writes. `mt add` inserts a field the
 template has no slot for after fill, and `mt add --set due=2026-12-01` works on
 any template. `--dir <path>` sets one
 destination: a relative path resolves from the project root, and `mt add` takes

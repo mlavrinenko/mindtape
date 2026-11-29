@@ -2,18 +2,27 @@
 //! [`DirTemplate::parse`] reports, and each one's expansion from a given date.
 #![allow(clippy::unwrap_used)]
 
+use crate::config::Config;
+use crate::config::parse_config;
+
 use super::{DirTemplate, date_macro_value, is_date_macro, validate_dir};
 
-/// Assert that `dir` loads as a hook's destination.
-fn accepts(dir: &str) {
-    if let Err(err) = validate_dir(dir) {
+/// Assert that `dir` loads as a hook's destination under `config`.
+fn accepts_with(config: &Config, dir: &str) {
+    if let Err(err) = validate_dir(dir, config) {
         panic!("expected {dir:?} to load: {err}");
     }
 }
 
+/// Assert that `dir` loads as a hook's destination in a project that declares
+/// no `x-` field.
+fn accepts(dir: &str) {
+    accepts_with(&Config::default(), dir);
+}
+
 /// Assert that `dir` draws a refusal whose error contains `needle`.
 fn refuses(dir: &str, needle: &str) {
-    match validate_dir(dir) {
+    match validate_dir(dir, &Config::default()) {
         Ok(()) => panic!("expected {dir:?} to be refused"),
         Err(err) => assert!(err.contains(needle), "{err}"),
     }
@@ -35,6 +44,28 @@ fn a_dir_accepts_the_date_macros_and_refuses_a_near_miss() {
             &format!("tasks/{{{bad}}}"),
             &format!("unknown dir macro: {{{bad}}}"),
         );
+    }
+}
+
+/// A declared `x-` field is a macro a `dir` template may expand, and an
+/// undeclared one is still an unknown macro.
+#[test]
+fn a_dir_expands_a_declared_x_field() {
+    let config = parse_config(
+        "[tasks.fields.x-machine]\ntype = \"string\"\n\n\
+         [tasks.fields.x-owners]\ntype = [\"string\"]\n\n\
+         [tasks.fields.x-goals]\ntype = { impact = \"number\" }\n",
+    )
+    .unwrap();
+    accepts_with(&config, "tasks/{x-machine}");
+    for bad in ["x-owners", "x-goals", "x-nope"] {
+        match validate_dir(&format!("tasks/{{{bad}}}"), &config) {
+            Ok(()) => panic!("expected {bad:?} to be refused"),
+            Err(err) => assert!(
+                err.contains(&format!("unknown dir macro: {{{bad}}}")),
+                "{err}"
+            ),
+        }
     }
 }
 
