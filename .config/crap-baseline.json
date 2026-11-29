@@ -12381,9 +12381,18 @@
       "file": "crates/mindtape/src/commit/amend.rs",
       "function": "amending",
       "line": 82,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/commit/amend.rs",
+      "function": "ancestry",
+      "line": 92,
       "cyclomatic": 2.0,
-      "coverage": 90.0,
-      "crap": 2.004,
+      "coverage": 100.0,
+      "crap": 2.0,
       "crate": "mindtape"
     },
     {
@@ -12407,7 +12416,7 @@
     {
       "file": "crates/mindtape/src/commit/amend.rs",
       "function": "from_proc",
-      "line": 118,
+      "line": 128,
       "cyclomatic": 7.0,
       "coverage": 100.0,
       "crap": 7.0,
@@ -12416,7 +12425,7 @@
     {
       "file": "crates/mindtape/src/commit/amend.rs",
       "function": "from_ps",
-      "line": 132,
+      "line": 142,
       "cyclomatic": 4.0,
       "coverage": 100.0,
       "crap": 4.0,
@@ -12425,7 +12434,7 @@
     {
       "file": "crates/mindtape/src/commit/amend.rs",
       "function": "is_amend",
-      "line": 97,
+      "line": 107,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -12434,7 +12443,7 @@
     {
       "file": "crates/mindtape/src/commit/amend.rs",
       "function": "is_git_commit",
-      "line": 104,
+      "line": 114,
       "cyclomatic": 2.0,
       "coverage": 100.0,
       "crap": 2.0,
@@ -12443,7 +12452,7 @@
     {
       "file": "crates/mindtape/src/commit/amend.rs",
       "function": "process",
-      "line": 114,
+      "line": 124,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,

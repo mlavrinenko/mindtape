@@ -1,9 +1,38 @@
 #![allow(clippy::unwrap_used)]
 
+use std::cell::{Cell, RefCell};
+
 use super::*;
 
 fn argv(line: &str) -> Vec<String> {
     line.split_whitespace().map(ToOwned::to_owned).collect()
+}
+
+#[test]
+fn the_walk_stops_at_the_first_pid_it_cannot_read() {
+    let seen = RefCell::new(Vec::new());
+    let chain = ancestry(|pid| {
+        seen.borrow_mut().push(pid);
+        (seen.borrow().len() < 3).then(|| (pid + 1, argv(&format!("p{pid}"))))
+    });
+    let own = std::process::id();
+    assert_eq!(seen.into_inner(), [own, own + 1, own + 2]);
+    assert_eq!(
+        chain,
+        [argv(&format!("p{own}")), argv(&format!("p{}", own + 1))],
+        "the walk follows each parent link and keeps the argv it read"
+    );
+}
+
+#[test]
+fn the_walk_stops_at_the_depth_bound() {
+    let calls = Cell::new(0);
+    let chain = ancestry(|pid| {
+        calls.set(calls.get() + 1);
+        Some((pid + 1, argv(&format!("p{pid}"))))
+    });
+    assert_eq!(chain.len(), MAX_DEPTH);
+    assert_eq!(calls.get(), MAX_DEPTH, "the walk reads no further");
 }
 
 #[test]

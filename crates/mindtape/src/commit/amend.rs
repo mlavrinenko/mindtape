@@ -80,16 +80,26 @@ pub fn writing_a_merge(root: &Path) -> Result<bool, CommitMsgError> {
 
 /// Whether the `git commit` running this hook carries `--amend`.
 pub(crate) fn amending() -> bool {
+    is_amend(&ancestry(process))
+}
+
+/// The argument lists of this process's ancestors, nearest first, ending at
+/// the first pid `lookup` cannot read or after [`MAX_DEPTH`] steps.
+///
+/// `lookup` is a parameter so a test reaches both ends of the walk. The real
+/// one, [`process`], runs out of ancestors on a shallow tree and never does on
+/// a deep one, which made the walk's coverage depend on where the gate ran.
+fn ancestry(lookup: impl Fn(u32) -> Option<(u32, Vec<String>)>) -> Vec<Vec<String>> {
     let mut chain = Vec::new();
     let mut pid = std::process::id();
     for _ in 0..MAX_DEPTH {
-        let Some((parent, argv)) = process(pid) else {
+        let Some((parent, argv)) = lookup(pid) else {
             break;
         };
         chain.push(argv);
         pid = parent;
     }
-    is_amend(&chain)
+    chain
 }
 
 /// Whether the nearest `git commit` in `chain` (argument lists, nearest
