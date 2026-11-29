@@ -215,6 +215,26 @@ fn a_dotted_column_with_an_undeclared_root_names_the_table_to_declare() {
     );
 }
 
+/// `[tasks.fields]` takes `kind` and `x-<ns>` names alone, so a dotted path on
+/// any other root has no table to declare. `estimate` lives in
+/// `[tasks.estimate]`, and `[tasks.fields.estimate]` draws a refusal that
+/// points there. The refusal offers the column vocabulary rather than a fix
+/// that would earn a second refusal.
+#[test]
+fn a_dotted_path_on_a_root_tasks_fields_cannot_declare_gets_the_vocabulary() {
+    for name in ["estimate.foo", "foo.bar"] {
+        let problem = column_refusal(name, "");
+        assert!(
+            problem.text.contains(&format!("unknown column: '{name}'")),
+            "{problem}"
+        );
+        assert_eq!(problem.hint, None, "{name}");
+        let unknown = problem.unknown.as_ref().unwrap();
+        assert_eq!(unknown.nearest, None, "{name}");
+        assert_eq!(unknown.names, crate::config::ls::LS_COLUMNS, "{name}");
+    }
+}
+
 /// `--columns x-goals` would print an empty column. The refusal offers a leaf
 /// instead.
 #[test]

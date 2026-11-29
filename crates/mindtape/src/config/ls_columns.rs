@@ -153,13 +153,15 @@ pub(crate) fn entry_record(ty: &ValueType) -> Option<&BTreeMap<String, ValueType
 /// [`is_column`] accepts, and the next step the name's shape calls for.
 ///
 /// A bare name gets a nearest-match suggestion when one clears the similarity
-/// floor. A dotted path whose root the config does not declare names the table
-/// to declare. A declared record root names a leaf that is a column, because
-/// `--columns x-goals` would print an empty column, and a list of records says
-/// it has no column at all. A path the declared type does not carry names the
-/// type. A declared core field is no column either. Its name gets the
-/// enumeration like any other name the vocabulary lacks. Shared by every `[ls]`
-/// column-name validation site
+/// floor. A dotted path whose root is an `x-` field the config does not declare
+/// names the table to declare. A declared record root names a leaf that is a
+/// column, because `--columns x-goals` would print an empty column, and a list
+/// of records says it has no column at all. A path the declared type does not
+/// carry names the type. A declared core field is no column either. Its name
+/// gets the enumeration like any other name the vocabulary lacks. So does a
+/// dotted path on any other root. `[tasks.fields]` takes `kind` and `x-<ns>`
+/// names alone, so naming a table for one would be a fix that fails. Shared by
+/// every `[ls]` column-name validation site
 /// (`[[ls.rules]]` entries, `[ls.columns]`, `[ls] columns-order`, `[views]
 /// columns`) and by `mt ls --columns`, so the wording and the suggestion
 /// wiring live once
@@ -175,7 +177,7 @@ pub fn unknown_column(name: &str, fields: &BTreeMap<String, FieldConfig>) -> Pro
     {
         return problem.hint(declared_hint(name, root, field.ty.ty(), fields));
     }
-    if root != name && !fields.contains_key(root) {
+    if root != name && fields::is_extra(root) {
         return problem.hint(format!("declare [tasks.fields.{root}] first"));
     }
     problem.with(Unknown::among(name, column_names(fields)))

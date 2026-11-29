@@ -454,6 +454,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A dotted column on a core field names the column list, not a table that
+  cannot exist.** `mt ls --columns estimate.foo` said `declare
+  [tasks.fields.estimate] first`, and that declaration is refused:
+  `[tasks.fields]` takes `kind` and `x-<ns>` names alone, and `estimate` is
+  configured in `[tasks.estimate]`. The undeclared-root hint now fires only for
+  an `x-` root, so a dotted path on any other root gets the column
+  enumeration, which is the list of names that work.
+
 - **A column the renderer cannot fill is refused at the name.** Two names
   passed the column validator and printed an empty cell. `[tasks.fields.kind]`
   narrows a core field, and `is_column` resolved the name through the declared
