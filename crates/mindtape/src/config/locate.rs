@@ -205,6 +205,30 @@ impl Sources {
         });
         culprit.unwrap_or(ConfigError::Parse(merged))
     }
+
+    /// The directory of the highest-precedence file that declares `key`: the
+    /// one a `$ref` in the schema at `key` resolves against. `None` when no
+    /// file declares it, as for a key only the embedded floor sets.
+    pub(crate) fn dir_of(&self, key: &str) -> Option<PathBuf> {
+        self.items
+            .iter()
+            .rev()
+            .find(|item| key_line(&item.text, key).is_some())
+            .and_then(|item| origin_dir(&item.origin))
+    }
+}
+
+/// The directory `origin`'s own files resolve from: the one holding a layer's
+/// config file, or a pack's own directory. `None` for the embedded floor and a
+/// built-in pack, which are no file.
+fn origin_dir(origin: &RuleOrigin) -> Option<PathBuf> {
+    match origin {
+        RuleOrigin::Layer(LayerSource::Embedded) => None,
+        RuleOrigin::Layer(
+            LayerSource::Xdg(path) | LayerSource::Dir(path) | LayerSource::Project(path),
+        ) => path.parent().map(Path::to_path_buf),
+        RuleOrigin::Pack(pack) => pack.root().map(Path::to_path_buf),
+    }
 }
 
 /// `path` relative to `root` when it sits under it.

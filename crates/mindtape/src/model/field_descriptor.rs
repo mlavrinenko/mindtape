@@ -9,6 +9,7 @@ use std::borrow::Cow;
 use typst_harvest::HVal;
 
 use crate::config::field_literal::FieldLiteral;
+use crate::config::schema_validator::SchemaValidator;
 use crate::config::tasks::FieldExample;
 use crate::config::value_type::{Atom, Atoms, Shape};
 use crate::config::{Config, Requirement, RequirementRule};
@@ -51,6 +52,9 @@ pub struct Descriptor<'a> {
     pub path: String,
     /// What the field holds, in the type expression its config spells.
     pub ty: Cow<'a, Shape>,
+    /// The compiled validator behind `ty`, when the config came from disk.
+    /// `None` for a config built in memory, where the shape check runs alone.
+    pub(crate) validator: Option<&'a SchemaValidator>,
     /// Whether the config wrote the field's `type` key. `assignee` and `tags`
     /// have no such key, so they read as declared.
     pub ty_declared: bool,
@@ -177,13 +181,14 @@ pub fn descriptors(config: &Config) -> Vec<Descriptor<'_>> {
     let mut out: Vec<Descriptor<'_>> = tasks
         .fields
         .iter()
-        .map(|(name, field)| field_descriptor(name, field, &when))
+        .map(|(name, field)| field_descriptor(name, field, &when, config.field_validator(name)))
         .collect();
     let assignee = &tasks.assignee;
     out.push(Descriptor {
         name: Cow::Borrowed("assignee"),
         path: "[tasks.assignee]".to_owned(),
         ty: Cow::Owned(Shape::atom(Atom::String)),
+        validator: None,
         ty_declared: true,
         allowed: Cow::Borrowed(assignee.allowed.as_slice()),
         must: RequirementRule::compile(&assignee.required),
@@ -200,6 +205,7 @@ pub fn descriptors(config: &Config) -> Vec<Descriptor<'_>> {
         name: Cow::Borrowed("tags"),
         path: "[tasks.tags]".to_owned(),
         ty: Cow::Owned(Shape::list(Shape::atom(Atom::String))),
+        validator: None,
         ty_declared: true,
         allowed: Cow::Borrowed(tasks.tags.allowed.as_slice()),
         must: RequirementRule::Fixed(false),
@@ -226,12 +232,14 @@ fn field_descriptor<'a>(
     name: &'a str,
     field: &'a crate::config::tasks::FieldConfig,
     when: &impl Fn(Option<&str>) -> Option<Filter>,
+    validator: Option<&'a SchemaValidator>,
 ) -> Descriptor<'a> {
     let ty = field.ty.ty();
     Descriptor {
         name: Cow::Borrowed(name),
         path: format!("[tasks.fields.{name}]"),
         ty: Cow::Borrowed(ty),
+        validator,
         ty_declared: field.ty.is_declared(),
         allowed: Cow::Owned(
             field
@@ -303,6 +311,9 @@ impl Descriptor<'_> {
         if !self.ty.accepts(value) {
             return vec![self.type_refusal(value)];
         }
+        if let Some(problem) = self.constraint_refusal(value) {
+            return vec![problem];
+        }
         if self.allowed.is_empty() {
             return Vec::new();
         }
@@ -310,6 +321,32 @@ impl Descriptor<'_> {
             HVal::Array(items) => self.list_breaches(items, task),
             scalar => self.scalar_breaches(task, scalar),
         }
+    }
+
+    /// The refusal of a value the shape accepts and the schema's constraints do
+    /// not, or `None` when the value meets them.
+    ///
+    /// The shape check runs first and stays: JSON Schema leaves a record open,
+    /// and this project closes it, so the validator alone would let an
+    /// undeclared key through. A config built in memory carries no compiled
+    /// validator, and the shape check then runs alone. A float with no JSON
+    /// spelling, such as `nan`, has no constraints to meet either.
+    fn constraint_refusal(&self, value: &HVal) -> Option<Problem> {
+        let validator = self.validator?;
+        let json = serde_json::to_value(value).ok()?;
+        (!validator.accepts(&json)).then(|| self.constraint_problem(value))
+    }
+
+    /// The refusal of a value outside the constraints its `type` spells, with
+    /// the key that declares them. Only a `[tasks.fields]` descriptor carries a
+    /// compiled validator, so the key is always the one to name.
+    fn constraint_problem(&self, value: &HVal) -> Problem {
+        Problem::new(format!(
+            "{} is outside `type = {}`",
+            value.to_typst(),
+            self.ty.describe()
+        ))
+        .hint(format!("{} declares it", self.path))
     }
 
     /// The refusal of one scalar outside the allowed values, if it is outside
@@ -399,3 +436,7 @@ impl Descriptor<'_> {
 #[cfg(test)]
 #[path = "field_descriptor_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "field_descriptor_validator_tests.rs"]
+mod validator_tests;

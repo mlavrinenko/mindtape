@@ -22,14 +22,14 @@ fn list(atom: Atom) -> Shape {
 }
 
 /// A config whose only setting is one `[tasks.fields.x-machine]` entry.
-fn config(field: FieldConfig) -> Config {
+pub(super) fn config(field: FieldConfig) -> Config {
     let mut config = Config::default();
     config.tasks.fields.insert("x-machine".to_owned(), field);
     config
 }
 
 /// The `x-machine` descriptor of `config`.
-fn machine(config: &Config) -> super::Descriptor<'_> {
+pub(super) fn machine(config: &Config) -> super::Descriptor<'_> {
     descriptors(config)
         .into_iter()
         .find(|field| field.name == "x-machine")
@@ -37,7 +37,10 @@ fn machine(config: &Config) -> super::Descriptor<'_> {
 }
 
 /// The breaches `value` draws at `x-machine` on a task holding it.
-fn breaches(field: &super::Descriptor<'_>, value: &HVal) -> Vec<crate::problem::Problem> {
+pub(super) fn breaches(
+    field: &super::Descriptor<'_>,
+    value: &HVal,
+) -> Vec<crate::problem::Problem> {
     let mut task = Task::default();
     task.extras.insert("x-machine".to_owned(), value.clone());
     field.breaches(&task, value)

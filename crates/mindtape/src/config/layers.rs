@@ -270,6 +270,16 @@ fn build_typed(
     config.user_commands = crate::allow::UserCommands::from_layers(layers);
     config.git.set_root(root);
     config.validate().map_err(ConfigError::invalid)?;
+    // Root-aware, because a `$ref` in a field's `type` resolves against the
+    // directory of the file that declared the field, and `Config::validate`
+    // never receives a root. Runs after `validate`, so a field name or a
+    // literal the config refuses reports before a schema it cannot compile.
+    let field_validators =
+        crate::config::schema_validator::FieldValidators::build(&config.tasks.fields, |name| {
+            field_base(&config.provenance, root, name)
+        })
+        .map_err(ConfigError::invalid)?;
+    config.field_validators = field_validators;
     // Root-aware, because an `emit-imports` path resolves against the project
     // root and `Config::validate` never receives one.
     crate::config::tasks::validate_emit_imports(&config.tasks, root)
@@ -292,6 +302,15 @@ fn build_typed(
     // resolve against `root`.
     crate::config::add_hooks::validate_add_hooks(&config, root).map_err(ConfigError::invalid)?;
     Ok((config, rule_origins))
+}
+
+/// The directory a `$ref` in `name`'s `type` resolves against: the one holding
+/// the config file that declared the field, else the project's own
+/// `.mindtape/`.
+fn field_base(provenance: &Provenance, root: &Path, name: &str) -> PathBuf {
+    provenance
+        .dir_of(&format!("tasks.fields.{name}.type"))
+        .unwrap_or_else(|| root.join(".mindtape"))
 }
 
 /// Assemble the merged TOML document for `root`, with every discovered layer (and

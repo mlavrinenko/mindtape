@@ -101,7 +101,7 @@ pub(crate) mod rm;
 pub(crate) mod roots;
 pub(crate) mod schema;
 mod schema_subset;
-mod schema_validator;
+pub(crate) mod schema_validator;
 mod semantic;
 pub(crate) mod status;
 pub(crate) mod tasks;
@@ -213,6 +213,12 @@ pub struct Config {
     /// [`Config::compiled_dicts`].
     #[serde(skip)]
     pub(crate) dict_cache: DictCache,
+    /// The compiled validator behind each `[tasks.fields.<name>] type`, keyed
+    /// by field name. Derived at load, never declared: like
+    /// [`Config::dict_cache`], it carries no TOML key, no schema property, and
+    /// is never equal-compared. Read it through [`Config::field_validator`].
+    #[serde(skip)]
+    pub(crate) field_validators: crate::config::schema_validator::FieldValidators,
     /// The project root this config belongs to, resolved once by
     /// `crate::config::layers::build_config`. Derived, never declared: like
     /// [`Config::dict_cache`], it carries no TOML key, no schema property, and
@@ -383,6 +389,16 @@ impl Config {
     #[must_use]
     pub fn compiled_dicts(&self) -> &Dicts {
         self.dict_cache.dicts()
+    }
+
+    /// The compiled validator behind `name`'s `type`, or `None` when the config
+    /// has no such field, or when it never loaded from disk.
+    #[must_use]
+    pub(crate) fn field_validator(
+        &self,
+        name: &str,
+    ) -> Option<&crate::config::schema_validator::SchemaValidator> {
+        self.field_validators.get(name)
     }
 
     /// The stems `touches()` met with no matching task, even renamed.

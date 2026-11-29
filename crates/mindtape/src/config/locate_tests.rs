@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 
 use super::{Sources, key_line};
 use crate::config::ConfigError;
-use crate::config::pack_registry::PackOrigin;
+use crate::config::layers::{Layer, LayerSource};
+use crate::config::pack_registry::{PackOrigin, RuleOrigin};
 
 const TEXT: &str = "extends = [\"x\"]\n\n[views.broken]\nsort = [\"a\"]\n\n[[on.flip]]\nwhen = \"w\"\n\n[[on.flip]]\nactions = [{ run = \"true\" }]\n";
 
@@ -82,4 +83,64 @@ fn a_failure_no_file_shows_alone_keeps_the_merged_error() {
     let sources = embedded("mindtape:x", "[ls]\n");
     let merged = toml::from_str::<crate::config::Config>("[projet]\n").unwrap_err();
     assert!(matches!(sources.blame(merged), ConfigError::Parse(_)));
+}
+
+/// A field a pack declares resolves its `$ref` against the pack's own
+/// directory, not the project's.
+#[test]
+fn a_key_resolves_against_the_directory_of_the_file_that_declares_it() {
+    let mut sources = Sources::default();
+    sources.push_pack(
+        &PackOrigin::Path("/p/team.toml".into()),
+        "[tasks.fields.x-points]\ntype = { type = \"integer\", minimum = 1 }\n",
+        Path::new("/p"),
+    );
+    assert_eq!(
+        sources.dir_of("tasks.fields.x-points.type"),
+        Some(PathBuf::from("/p"))
+    );
+}
+
+/// The highest-precedence file that declares the key wins. A project config
+/// then overrides a pack's field.
+#[test]
+fn the_highest_precedence_file_that_declares_a_key_wins() {
+    let mut sources = Sources::default();
+    sources.push_pack(
+        &PackOrigin::Path("/p/team.toml".into()),
+        "[tasks.fields.x-points]\ntype = \"integer\"\n",
+        Path::new("/p"),
+    );
+    sources.push_layer(
+        &Layer {
+            source: LayerSource::Project(PathBuf::from("/proj/.mindtape/config.toml")),
+            text: "[tasks.fields.x-points]\ntype = \"number\"\n".to_owned(),
+        },
+        Path::new("/proj"),
+    );
+    assert_eq!(
+        sources.dir_of("tasks.fields.x-points.type"),
+        Some(PathBuf::from("/proj/.mindtape"))
+    );
+}
+
+/// A key only the embedded floor sets has no file, so no directory.
+#[test]
+fn a_key_only_the_floor_sets_has_no_directory() {
+    let sources = embedded(
+        "mindtape:x",
+        "[tasks.fields.x-points]\ntype = \"integer\"\n",
+    );
+    assert_eq!(sources.dir_of("tasks.fields.x-points.type"), None);
+    assert_eq!(sources.dir_of("tasks.fields.x-absent.type"), None);
+}
+
+/// The embedded floor is no file, so it has no directory. `push_layer` skips
+/// it, and this holds the arm that would answer for it.
+#[test]
+fn the_embedded_floor_has_no_directory() {
+    assert_eq!(
+        super::origin_dir(&RuleOrigin::Layer(LayerSource::Embedded)),
+        None
+    );
 }

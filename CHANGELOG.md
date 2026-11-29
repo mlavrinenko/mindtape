@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A field's `type` constraints are enforced.** `type` takes a JSON Schema, and
+  `mt check` read only the shape it spelled: `type = { type = "integer",
+  minimum = 1 }` accepted `0`, and `enum`, `pattern` and `format` were carried
+  and never asked. Each `[tasks.fields.<name>]` now compiles its schema once per
+  config load, and a value the constraints reject draws a refusal naming the
+  schema and the key that declares it. A schema the validator cannot compile,
+  such as a `pattern` that is not a regex, fails the load under the field's own
+  key. The shape check still runs first, so a value of the wrong type reads as
+  it always did, and a record stays closed: `additionalProperties` defaults to
+  `false` here, the one deviation from JSON Schema.
+
 - **A declared `x-` field renders as an `mt ls` column.** The column vocabulary
   accepted a project's own field, and the renderer dropped it, so the field
   reached `--json` and nothing else. `mt ls --columns slug#,title,x-machine`

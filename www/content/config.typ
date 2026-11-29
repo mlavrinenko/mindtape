@@ -485,10 +485,13 @@ the word a refusal uses for one of `values`. Set `noun = "machine"` and a bad
 value reads "`alpa` is not an allowed machine". `example` is the value `mt add`
 shows in a required field's slot. `default` is the value that slot fills in
 when the template and the caller both leave the field empty. A declared
-field takes one string unless its `type` says otherwise, in the same type
-expression a collector's `returns` spells: `"number"`, `"bool"`, `"date"`, or
-`["string"]` for a list. `mt check` refuses a value of the wrong type, and
-`values` covers every element. `mt add` offers a required one as a
+field takes one string unless its `type` says otherwise. `type` is a JSON
+Schema, the same one a collector's `returns` spells: `"number"`,
+`{ type = "array", items = "string" }` for a list, or
+`{ type = "object", properties = { effect = "string" }, required = ["effect"] }`
+for a record. `mt check` refuses a value of the wrong type, and a value that
+misses a constraint the schema spells, such as `minimum`, `enum` or `pattern`.
+`values` covers every element of a list. `mt add` offers a required one as a
 #link(u("/templates/"))[slot]. A #link(u("/filters/"))[filter] can read the
 value whether you declared the field or not.
 

@@ -11,18 +11,19 @@
 //!
 //! Format assertion is on, because `validator_for` leaves it off and
 //! `type = "date"` would then accept `"not-a-date"`.
+//!
+//! [`FieldValidators`] is the side table a config load fills: one compiled
+//! validator per `[tasks.fields.<name>]`, keyed by field name.
 
-// The side table that calls this lands in a later task, so the binary build has
-// no caller yet. The tests are the one build that does.
-#![cfg_attr(not(test), allow(dead_code))]
-
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use jsonschema::{Registry, Validator};
 use serde_json::Value;
 
 use crate::config::schema_subset;
+use crate::config::tasks::FieldConfig;
 use crate::problem::Problem;
 
 /// A schema compiled once, ready to accept or refuse a value.
@@ -38,6 +39,55 @@ impl SchemaValidator {
     #[must_use]
     pub fn accepts(&self, value: &Value) -> bool {
         self.0.is_valid(value)
+    }
+}
+
+/// The compiled validator behind each `[tasks.fields.<name>] type`, keyed by
+/// field name.
+///
+/// A side table, because [`SchemaValidator`] carries no `PartialEq`,
+/// `Serialize` or `JsonSchema` and so cannot sit inside
+/// [`crate::config::Config`]'s derives. [`FieldValidators::build`] fills it once
+/// per config load, and [`crate::model::field_descriptor::Descriptor`] reads it
+/// on every value.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct FieldValidators(BTreeMap<String, SchemaValidator>);
+
+impl FieldValidators {
+    /// Compile the `type` of every field in `fields`. `base` answers the
+    /// directory a `$ref` in that field's schema resolves against.
+    ///
+    /// # Errors
+    /// Returns the first [`Problem`], led by the config key of the field it
+    /// belongs to.
+    pub(crate) fn build(
+        fields: &BTreeMap<String, FieldConfig>,
+        base: impl Fn(&str) -> PathBuf,
+    ) -> Result<Self, Problem> {
+        let mut out = BTreeMap::new();
+        for (name, field) in fields {
+            let schema = field.ty.ty().to_schema();
+            let validator = compile(&schema, &base(name))
+                .map_err(|problem| problem.under(&format!("tasks.fields.{name}.type")))?;
+            out.insert(name.clone(), validator);
+        }
+        Ok(Self(out))
+    }
+
+    /// The validator behind `name`'s `type`, or `None` when the config has no
+    /// such field.
+    pub(crate) fn get(&self, name: &str) -> Option<&SchemaValidator> {
+        self.0.get(name)
+    }
+}
+
+impl PartialEq for FieldValidators {
+    /// Always equal, as [`crate::config::DictCache`] is. The table is a
+    /// function of the `[tasks.fields]` section `Config` already compares, and
+    /// of the directories the config loaded from, which `Config` equality
+    /// never claims to draw.
+    fn eq(&self, _other: &Self) -> bool {
+        true
     }
 }
 
@@ -128,9 +178,12 @@ fn refused(error: &jsonschema::ValidationError<'_>) -> Problem {
 mod tests {
     #![allow(clippy::unwrap_used)]
 
-    use super::compile;
+    use super::{FieldValidators, compile};
+    use crate::config::tasks::FieldConfig;
+    use crate::config::value_type::Shape;
     use crate::test_support::{tempdir, write_file};
-    use serde_json::json;
+    use serde_json::{Value, json};
+    use std::collections::BTreeMap;
     use std::path::Path;
 
     /// A directory the tests never write to, for a schema with no `$ref`.
@@ -183,5 +236,51 @@ mod tests {
         let schema = json!({"type": 5});
         let problem = compile(&schema, nowhere()).expect_err("`type` takes a string");
         assert!(problem.text.starts_with("#/type: "), "{}", problem.text);
+    }
+
+    /// One `[tasks.fields.<name>]` entry whose `type` is `schema`.
+    fn field(schema: &Value) -> FieldConfig {
+        FieldConfig {
+            ty: Shape::from_schema(schema)
+                .expect("the schema is in the subset")
+                .into(),
+            ..FieldConfig::default()
+        }
+    }
+
+    #[test]
+    fn compiles_every_field_and_answers_by_name() {
+        let fields = BTreeMap::from([(
+            "x-points".to_owned(),
+            field(&json!({"type": "integer", "minimum": 1})),
+        )]);
+        let validators =
+            FieldValidators::build(&fields, |_| nowhere().to_path_buf()).expect("it compiles");
+        let validator = validators.get("x-points").expect("the field is declared");
+        assert!(validator.accepts(&json!(1)));
+        assert!(!validator.accepts(&json!(0)));
+        assert!(validators.get("x-absent").is_none());
+    }
+
+    #[test]
+    fn reports_a_field_schema_the_validator_refuses() {
+        let fields = BTreeMap::from([(
+            "x-machine".to_owned(),
+            field(&json!({"type": "string", "pattern": "("})),
+        )]);
+        let problem = FieldValidators::build(&fields, |_| nowhere().to_path_buf())
+            .expect_err("the pattern is not a regex");
+        assert!(
+            problem.text.starts_with(
+                "tasks.fields.x-machine.type: #: not a schema the validator accepts: "
+            ),
+            "{}",
+            problem.text
+        );
+        assert!(
+            problem.text.contains("is not a \"regex\""),
+            "{}",
+            problem.text
+        );
     }
 }

@@ -11,7 +11,7 @@
   difficulty: 3,
   tags: ("stateless",),
   assignee: "agent",
-  status: proposed(2026, 11, 30),
+  status: done(2026, 11, 30),
 )
 
 == AS-IS
@@ -40,10 +40,10 @@ hint: [tasks.fields.x-points] declares it
 - `crates/mindtape/src/config/schema_validator.rs`: `FieldValidators`, the side table and its builder.
 - `crates/mindtape/src/config/mod.rs`: the `field_validators` field on `Config` and its reader.
 - `crates/mindtape/src/config/layers.rs`: build the table in `build_typed`, and the base directory each field's `$ref` resolves against.
-- `crates/mindtape/src/config/origins.rs`: the directory of the file that set a key or any key under it.
+- `crates/mindtape/src/config/locate.rs`: the directory of the file that declares a key.
 - `crates/mindtape/src/model/field_descriptor.rs`: the validator on `Descriptor`, and the constraint refusal.
-- `crates/mindtape-cli/tests/it/field_type_e2e.rs`: the three refusals and the value that passes.
-- `examples/estimates/.mindtape/config.toml`: a constrained field the fixture holds a valid value for.
+- `crates/mindtape-cli/tests/it/field_type_e2e.rs`: the three refusals, the value that passes, and the shape refusal that stays.
+- `CHANGELOG.md`: the entry under `[Unreleased]`.
 
 == Alternatives
 
@@ -60,7 +60,7 @@ hint: [tasks.fields.x-points] declares it
 
 == Dogfood
 
-Not applicable: no config in the tree writes a constraint yet, so the validator has no project to refuse. `examples/estimates` gains one, and `just check-examples` runs it.
+Not applicable: no config in the tree writes a constraint yet, so the validator has no project to refuse. The end-to-end tests build their own project, and `just check-examples` loads every fixture through the new compile step.
 
 == Goals
 
