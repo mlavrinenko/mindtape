@@ -77,10 +77,18 @@ fn a_writable_shape_comes_from_the_table_or_the_declared_type() {
         Writable::Core(get("tags").unwrap()).shape(&config),
         Some(Shape::List(ListSource::Core(_)))
     ));
-    assert!(matches!(
-        get_in("x-owners", &config).unwrap().shape(&config),
-        Some(Shape::List(ListSource::Extra))
-    ));
+    for (name, atom) in [
+        ("x-owners", ValueAtom::String),
+        ("x-scores", ValueAtom::Number),
+    ] {
+        assert!(
+            matches!(
+                get_in(name, &config).unwrap().shape(&config),
+                Some(Shape::List(ListSource::Extra(inner))) if inner == atom
+            ),
+            "{name}"
+        );
+    }
     assert!(matches!(
         get_in("x-shipped", &config).unwrap().shape(&config),
         Some(Shape::Bool)
@@ -91,6 +99,49 @@ fn a_writable_shape_comes_from_the_table_or_the_declared_type() {
             .unwrap()
             .shape(&config)
             .is_none()
+    );
+}
+
+/// A list of anything but a scalar has no shape, because no single literal
+/// spells one item. A `path` field has none either: the load refuses the type,
+/// and a hand-built field still cannot render one.
+#[test]
+fn a_list_of_a_non_scalar_and_a_path_have_no_shape() {
+    let config = Config::default();
+    for ty in [
+        ValueType::List(Box::new(ValueType::List(Box::new(ValueType::Atom(
+            ValueAtom::String,
+        ))))),
+        ValueType::List(Box::new(ValueType::Record(
+            std::collections::BTreeMap::new(),
+        ))),
+        ValueType::Atom(ValueAtom::Path),
+    ] {
+        let field = ExtraField {
+            path: "x-machine".to_owned(),
+            ty,
+        };
+        assert!(field.shape(&config).is_none(), "{field:?}");
+    }
+}
+
+/// A scalar type is its own atom, and a list or a record has none, so a list
+/// of either spells no single item.
+#[test]
+fn a_scalar_type_is_its_own_atom() {
+    assert_eq!(
+        super::scalar_atom(&ValueType::Atom(ValueAtom::Date)),
+        Some(ValueAtom::Date)
+    );
+    assert_eq!(
+        super::scalar_atom(&ValueType::List(Box::new(ValueType::Atom(
+            ValueAtom::Number
+        )))),
+        None
+    );
+    assert_eq!(
+        super::scalar_atom(&ValueType::Record(std::collections::BTreeMap::new())),
+        None
     );
 }
 
@@ -202,6 +253,22 @@ fn every_refusal_carries_the_field_name() {
         },
         WritableError::Record {
             field: "x-goals".to_owned(),
+        },
+    ] {
+        assert!(!error.to_string().is_empty());
+    }
+}
+
+/// A record field and a record leaf each carry the path the token named, so a
+/// caller can quote it back.
+#[test]
+fn a_hand_edit_refusal_carries_the_path() {
+    for error in [
+        WritableError::Record {
+            field: "x-goals".to_owned(),
+        },
+        WritableError::Leaf {
+            field: "x-goals.impact".to_owned(),
         },
     ] {
         assert!(!error.to_string().is_empty());

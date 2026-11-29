@@ -83,8 +83,12 @@ impl Hint {
     }
 
     /// A next step a library check knows, worded there because it specifies
-    /// the key the project wrote: `hint: declare `type = "number"` in
-    /// [tasks.fields.x-points]`.
+    /// the key the project wrote:
+    ///
+    /// ```text
+    /// hint: [tasks.fields.x-points] declares `type = "number"`
+    /// hint: [tasks.fields.x-points] declares no `type`, so it defaults to "string"
+    /// ```
     pub(crate) fn library(text: &str) -> Self {
         Self(Shape::Library(text.to_owned()))
     }

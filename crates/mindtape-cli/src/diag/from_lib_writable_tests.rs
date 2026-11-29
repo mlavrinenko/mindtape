@@ -1,5 +1,5 @@
 //! Unit tests for the `WritableError` conversion: the field a refusal names,
-//! and the hint a record field carries.
+//! and the hint a record field and a record leaf carry.
 use mindtape::WritableError;
 
 use super::{Diag, Kind, plain};
@@ -33,18 +33,28 @@ fn a_writable_fields_many_values_and_wrong_shape_are_usage_errors() {
     }
 }
 
-/// A record field and a dotted path name the hand edit that writes them until
-/// `mt set` can.
+/// A record field and a dotted path both point at the hand edit that writes
+/// them until `mt set` can, and each says which shape it is.
 #[test]
-fn a_record_field_names_the_hand_edit() {
-    let diag: Diag = WritableError::Record {
-        field: "x-goals".to_owned(),
+fn a_record_field_and_a_record_leaf_name_the_hand_edit() {
+    for (err, expected) in [
+        (
+            WritableError::Record {
+                field: "x-goals".to_owned(),
+            },
+            "error: a record field is a hand edit: 'x-goals'\n\
+             hint: edit the dict by hand and run mt check, until mt set writes a leaf\n",
+        ),
+        (
+            WritableError::Leaf {
+                field: "x-machine.leaf".to_owned(),
+            },
+            "error: a record leaf is a hand edit: 'x-machine.leaf'\n\
+             hint: edit the dict by hand and run mt check, until mt set writes a leaf\n",
+        ),
+    ] {
+        let diag: Diag = err.into();
+        assert_eq!(diag.kind(), Kind::Usage);
+        assert_eq!(plain(&diag), expected);
     }
-    .into();
-    assert_eq!(diag.kind(), Kind::Usage);
-    assert_eq!(
-        plain(&diag),
-        "error: a record field is a hand edit: 'x-goals'\n\
-         hint: edit the dict by hand and run mt check, until mt set writes a leaf\n"
-    );
 }

@@ -31,9 +31,9 @@ pub use process::{
 
 use std::collections::BTreeMap;
 
-/// A config declaring one `x-` field of each shape a write can render, plus a
-/// record and a dotted-path target. The names sort in the order a refusal and
-/// the completer list them.
+/// A config declaring one `x-` field of each shape a write can render, a
+/// string list and a number list among them, plus a record and a dotted-path
+/// target. The names sort in the order a refusal and the completer list them.
 #[must_use]
 pub fn declared_fields_config() -> Config {
     let mut config = Config::default();
@@ -68,6 +68,12 @@ pub fn declared_fields_config() -> Config {
         );
     }
     config
+}
+
+/// A list type of one atom, as `type = ["number"]` spells it.
+#[must_use]
+pub fn list_of(atom: ValueAtom) -> ValueType {
+    ValueType::List(Box::new(ValueType::Atom(atom)))
 }
 
 /// A `[tasks.fields.<name>]` entry whose only setting is its type.

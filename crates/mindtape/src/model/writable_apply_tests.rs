@@ -6,10 +6,13 @@ use typst_harvest::HVal;
 
 use crate::config::Config;
 use crate::config::value_type::{ValueAtom, ValueType};
+use crate::model::Task;
 use crate::model::numeric::NumValue;
-use crate::model::writable::{ExtraField, FieldOp, Writable, WritableField};
+use crate::model::writable::{ExtraField, FieldOp, Writable, WritableError, WritableField};
 use crate::template::RawValue;
-use crate::test_support::{bare_task, declared_field, declared_fields_config, writable_field};
+use crate::test_support::{
+    bare_task, declared_field, declared_fields_config, list_of, writable_field,
+};
 
 use super::{apply_op, apply_op_in};
 
@@ -25,6 +28,41 @@ fn set(name: &str, value: &str) -> (&'static WritableField, FieldOp) {
 fn set_list(name: &str, items: &[&str]) -> (&'static WritableField, FieldOp) {
     let items = items.iter().map(|item| (*item).to_owned()).collect();
     (writable_field(name), FieldOp::Set(RawValue::List(items)))
+}
+
+/// A `Set` of one text value on a declared field.
+fn assign(text: &str) -> FieldOp {
+    FieldOp::Set(RawValue::Str(text.to_owned()))
+}
+
+/// Set a declared list field to `items`, unwrapping the result.
+fn set_list_in(task: &mut Task, name: &str, items: &[&str], config: &Config) {
+    let items = items.iter().map(|item| (*item).to_owned()).collect();
+    applied(task, name, &FieldOp::Set(RawValue::List(items)), config);
+}
+
+/// Apply one write to a declared field, unwrapping the result.
+fn applied(task: &mut Task, name: &str, op: &FieldOp, config: &Config) {
+    apply_op_in(task, &declared_field(name), op, config).unwrap();
+}
+
+/// The refusal one write to a declared field earns.
+fn refused(task: &mut Task, name: &str, op: &FieldOp, config: &Config) -> WritableError {
+    apply_op_in(task, &declared_field(name), op, config).unwrap_err()
+}
+
+/// A `Writable::Extra` built by hand, against a config that does not declare
+/// it.
+fn hand_built(ty: ValueType) -> Writable {
+    Writable::Extra(ExtraField {
+        path: "x-machine".to_owned(),
+        ty,
+    })
+}
+
+/// A list of a list, which no single literal spells.
+fn list_of_list() -> ValueType {
+    ValueType::List(Box::new(list_of(ValueAtom::String)))
 }
 
 #[test]
@@ -148,21 +186,14 @@ fn a_declared_field_lands_as_the_hval_its_type_holds() {
 fn a_declared_list_takes_an_array_and_appends_without_repeating() {
     let mut task = bare_task("subject");
     let config = declared_fields_config();
-    apply_op_in(
-        &mut task,
-        &declared_field("x-owners"),
-        &FieldOp::Set(RawValue::List(vec!["ada".to_owned()])),
-        &config,
-    )
-    .unwrap();
+    set_list_in(&mut task, "x-owners", &["ada"], &config);
     for item in ["max", "max"] {
-        apply_op_in(
+        applied(
             &mut task,
-            &declared_field("x-owners"),
+            "x-owners",
             &FieldOp::Append(item.to_owned()),
             &config,
-        )
-        .unwrap();
+        );
     }
     assert_eq!(
         task.extras.get("x-owners"),
@@ -186,39 +217,89 @@ fn a_declared_field_refuses_what_it_cannot_hold() {
         ("x-shipped", "yes"),
     ] {
         assert!(
-            apply_op_in(
-                &mut task,
-                &declared_field(name),
-                &FieldOp::Set(RawValue::Str(value.to_owned())),
-                &config,
-            )
-            .is_err(),
+            apply_op_in(&mut task, &declared_field(name), &assign(value), &config).is_err(),
             "{name}"
         );
     }
+    for (name, op, message) in [
+        (
+            "x-machine",
+            FieldOp::Append("alpha".to_owned()),
+            "+= appends to a list field",
+        ),
+        ("x-goals", assign("3"), "a record field is a hand edit"),
+        (
+            "x-goals.impact",
+            assign("3"),
+            "a record leaf is a hand edit",
+        ),
+    ] {
+        assert_eq!(
+            refused(&mut task, name, &op, &config).to_string(),
+            message,
+            "{name}"
+        );
+    }
+}
+
+/// A `["number"]` list lands as numbers, so a task `mt add` renders carries
+/// the values its own type accepts. `+=` reads the numbers already there.
+#[test]
+fn a_number_list_lands_as_numbers() {
+    let mut task = bare_task("subject");
+    let config = declared_fields_config();
+    set_list_in(&mut task, "x-scores", &["3", "4.5"], &config);
+    assert_eq!(
+        task.extras.get("x-scores"),
+        Some(&HVal::Array(vec![HVal::Float(3.0), HVal::Float(4.5)]))
+    );
+    applied(
+        &mut task,
+        "x-scores",
+        &FieldOp::Append("5".to_owned()),
+        &config,
+    );
+    assert_eq!(
+        task.extras.get("x-scores"),
+        Some(&HVal::Array(vec![
+            HVal::Float(3.0),
+            HVal::Float(4.5),
+            HVal::Float(5.0),
+        ]))
+    );
+    assert!(matches!(
+        refused(&mut task, "x-scores", &assign("high"), &config),
+        WritableError::NotANumber { .. }
+    ));
+}
+
+/// A list of a list has no element atom. A write refuses it rather than filing
+/// a string where the type declares an array.
+#[test]
+fn a_list_of_a_list_is_refused() {
+    let mut task = bare_task("subject");
+    let field = hand_built(list_of_list());
+    assert!(matches!(
+        apply_op_in(&mut task, &field, &assign("a"), &Config::default()),
+        Err(WritableError::Record { .. })
+    ));
+}
+
+/// The load refuses a `path` field, and a hand-built one still cannot hold a
+/// value: the writer has no path reader.
+#[test]
+fn a_hand_built_path_field_is_refused() {
+    let mut task = bare_task("subject");
+    let field = hand_built(ValueType::Atom(ValueAtom::Path));
     assert!(matches!(
         apply_op_in(
             &mut task,
-            &declared_field("x-machine"),
-            &FieldOp::Append("alpha".to_owned()),
-            &config,
+            &field,
+            &assign("src/main.rs"),
+            &Config::default()
         ),
-        Err(crate::model::writable::WritableError::AppendToScalar { .. })
+        Err(WritableError::WrongShape { .. })
     ));
-    for name in ["x-goals", "x-goals.impact"] {
-        assert!(
-            matches!(
-                apply_op_in(
-                    &mut task,
-                    &declared_field(name),
-                    &FieldOp::Set(RawValue::Str("3".to_owned())),
-                    &config,
-                ),
-                Err(crate::model::writable::WritableError::Record { .. })
-            ),
-            "{name}"
-        );
-    }
 }
 
 /// A `Writable::Extra` built by hand against a config that does not declare it
@@ -226,16 +307,7 @@ fn a_declared_field_refuses_what_it_cannot_hold() {
 #[test]
 fn a_hand_built_extra_writes_by_its_carried_type() {
     let mut task = bare_task("subject");
-    let field = Writable::Extra(ExtraField {
-        path: "x-machine".to_owned(),
-        ty: ValueType::Atom(ValueAtom::Bool),
-    });
-    apply_op_in(
-        &mut task,
-        &field,
-        &FieldOp::Set(RawValue::Str("false".to_owned())),
-        &Config::default(),
-    )
-    .unwrap();
+    let field = hand_built(ValueType::Atom(ValueAtom::Bool));
+    apply_op_in(&mut task, &field, &assign("false"), &Config::default()).unwrap();
     assert_eq!(task.extras.get("x-machine"), Some(&HVal::Bool(false)));
 }

@@ -10,15 +10,21 @@ fn argv(words: &[&str]) -> Vec<OsString> {
     words.iter().map(OsString::from).collect()
 }
 
-/// Only `mt set` with a help flag makes a run read the config. Every other
+/// Only `mt set` with a help request makes a run read the config. Every other
 /// command pays nothing for that help.
 #[test]
-fn only_set_with_a_help_flag_asks_for_its_help() {
+fn only_set_with_a_help_request_asks_for_its_help() {
     assert!(asks_for_set_help(&argv(&["mt", "set", "--help"])));
     assert!(asks_for_set_help(&argv(&["mt", "set", "-h"])));
     assert!(asks_for_set_help(&argv(&[
         "mt", "-w", "x", "set", "--help"
     ])));
+    // `mt help set` is the documented way to read a command's help, so it
+    // lists the project's fields too.
+    assert!(asks_for_set_help(&argv(&["mt", "help", "set"])));
+    assert!(asks_for_set_help(&argv(&["mt", "-w", "x", "help", "set"])));
+    assert!(!asks_for_set_help(&argv(&["mt", "help"])));
+    assert!(!asks_for_set_help(&argv(&["mt", "help", "ls"])));
     assert!(!asks_for_set_help(&argv(&["mt", "--help"])));
     assert!(!asks_for_set_help(&argv(&["mt", "set", "7tw", "title=x"])));
     assert!(!asks_for_set_help(&argv(&["mt", "ls"])));

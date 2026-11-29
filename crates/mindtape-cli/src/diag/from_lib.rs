@@ -303,9 +303,7 @@ impl Diag {
             None => self,
         }
     }
-}
 
-impl Diag {
     /// The check's own words under a breach whose configured message replaced
     /// them, as a note.
     fn detail(self, detail: Option<&str>) -> Self {
@@ -314,9 +312,7 @@ impl Diag {
             None => self,
         }
     }
-}
 
-impl Diag {
     /// The word a dictionary lacks with its nearest entries, and the command
     /// that lists them all, as far as the two-hint limit leaves room.
     pub(crate) fn dict_miss(self, miss: Option<&DictMiss>) -> Self {
@@ -337,9 +333,7 @@ impl Diag {
                 }
             })
     }
-}
 
-impl Diag {
     /// The place a breach or a load failure sits at: a file and line, or the
     /// words for one that has no file (`<new task from template 'task'>:7`).
     pub(crate) fn at_location(self, location: &Location) -> Self {
@@ -417,6 +411,11 @@ impl From<WritableError> for Diag {
                 Diag::usage("this value shape does not fit the field").value(field)
             }
             WritableError::Record { field } => Diag::usage("a record field is a hand edit")
+                .value(field)
+                .hint(Hint::new(
+                    "edit the dict by hand and run mt check, until mt set writes a leaf",
+                )),
+            WritableError::Leaf { field } => Diag::usage("a record leaf is a hand edit")
                 .value(field)
                 .hint(Hint::new(
                     "edit the dict by hand and run mt check, until mt set writes a leaf",

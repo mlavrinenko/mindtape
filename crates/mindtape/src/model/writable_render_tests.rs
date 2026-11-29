@@ -10,7 +10,9 @@ use crate::model::Task;
 use crate::model::numeric::NumValue;
 use crate::model::writable::{ExtraField, FieldOp, Shape, Writable, WritableError, WritableField};
 use crate::template::RawValue;
-use crate::test_support::{bare_task, declared_field, declared_fields_config, writable_field};
+use crate::test_support::{
+    bare_task, declared_field, declared_fields_config, list_of, writable_field,
+};
 
 use super::{
     current_literal, current_literal_in, current_raw, current_raw_in, render_op, render_op_in,
@@ -167,6 +169,59 @@ fn a_declared_field_renders_the_literal_its_type_spells() {
     }
 }
 
+/// A `["number"]` list renders each item bare, so the value that lands is the
+/// value the type allows. `+=` reads the numbers the task already holds and
+/// appends one more.
+#[test]
+fn a_number_list_renders_each_item_bare() {
+    let task = task_with(&[(
+        "x-scores",
+        HVal::Array(vec![HVal::Int(3), HVal::Float(4.0)]),
+    )]);
+    for (op, expected) in [
+        (set("4"), Some("(4,)")),
+        (FieldOp::Append("5".to_owned()), Some("(3, 4, 5)")),
+        (FieldOp::Append("3".to_owned()), None),
+        (
+            FieldOp::Set(RawValue::List(vec!["1".to_owned(), "2.5".to_owned()])),
+            Some("(1, 2.5)"),
+        ),
+    ] {
+        assert_eq!(
+            rendered("x-scores", &op, &task).as_deref(),
+            expected,
+            "{op:?}"
+        );
+    }
+    assert!(matches!(
+        refused("x-scores", &set("high"), &task),
+        WritableError::NotANumber { .. }
+    ));
+}
+
+/// A list of dates and a list of booleans render their own literal. A list of
+/// paths renders text, which a hand-built field can still carry.
+#[test]
+fn a_date_a_bool_and_a_path_list_render_their_own_literal() {
+    let task = bare_task("subject");
+    let config = Config::default();
+    for (atom, value, expected) in [
+        (ValueAtom::Date, "2026-07-01", "(on(2026, 7, 1),)"),
+        (ValueAtom::Bool, "true", "(true,)"),
+        (ValueAtom::Path, "src/main.rs", "(\"src/main.rs\",)"),
+    ] {
+        let field = Writable::Extra(ExtraField {
+            path: "x-machine".to_owned(),
+            ty: list_of(atom),
+        });
+        assert_eq!(
+            render_op_in(&field, &set(value), &task, &config).unwrap(),
+            Some(expected.to_owned()),
+            "{value}"
+        );
+    }
+}
+
 /// `+=` appends to a declared list field and refuses a declared scalar one,
 /// the same as `tags`.
 #[test]
@@ -186,20 +241,19 @@ fn an_append_reaches_a_declared_list_and_refuses_a_declared_scalar() {
     ));
 }
 
-/// A record field and a dotted path earn the hand-edit refusal, until a
-/// dict-key span edit lands.
+/// A record field earns the record refusal and a dotted path the leaf one,
+/// until a dict-key span edit lands.
 #[test]
 fn a_record_field_and_a_dotted_path_are_refused() {
     let task = bare_task("subject");
-    for name in ["x-goals", "x-goals.impact"] {
-        assert!(
-            matches!(
-                refused(name, &set("3"), &task),
-                WritableError::Record { field } if field == name
-            ),
-            "{name}"
-        );
-    }
+    assert!(matches!(
+        refused("x-goals", &set("3"), &task),
+        WritableError::Record { field } if field == "x-goals"
+    ));
+    assert!(matches!(
+        refused("x-goals.impact", &set("3"), &task),
+        WritableError::Leaf { field } if field == "x-goals.impact"
+    ));
 }
 
 /// A declared field refuses a value its type cannot spell, naming the field.

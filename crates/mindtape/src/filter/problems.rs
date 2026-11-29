@@ -141,9 +141,9 @@ pub(crate) fn expr_problem_add(source: &str, probe: &Task, config: &Config) -> O
     }
 }
 
-/// The first name `source` reads that `keep` rejects, in traversal order.
-/// `None` for an expression that does not parse, since another check reports
-/// the syntax error.
+/// The first name `source` reads that `keep` rejects, in name order, because
+/// [`Filter::names`] returns a set. `None` for an expression that does not
+/// parse, since another check reports the syntax error.
 fn first_refused(source: &str, keep: impl Fn(&str) -> bool) -> Option<String> {
     Filter::parse(source)
         .ok()?

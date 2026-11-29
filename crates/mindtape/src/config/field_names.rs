@@ -79,7 +79,7 @@ fn field_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
 /// A `type` the field cannot hold: `path` has no field reader, and `kind` is
 /// one string.
 fn type_problem(name: &str, field: &FieldConfig) -> Option<Problem> {
-    if matches!(field.ty.ty(), ValueType::Atom(ValueAtom::Path)) {
+    if is_path(field.ty.ty()) {
         return Some(Problem::new(format!(
             "tasks.fields.{name}.type: a field has no path reader; use `string`"
         )));
@@ -91,6 +91,16 @@ fn type_problem(name: &str, field: &FieldConfig) -> Option<Problem> {
         )));
     }
     None
+}
+
+/// Whether `ty` is `path`, or a list of it. A field has no `count_paths()`
+/// reader, so neither type has anything to read the value with.
+fn is_path(ty: &ValueType) -> bool {
+    let entry = match ty {
+        ValueType::List(inner) => inner.as_ref(),
+        other => other,
+    };
+    matches!(entry, ValueType::Atom(ValueAtom::Path))
 }
 
 /// An `example` whose shape disagrees with the declared type: one value for a

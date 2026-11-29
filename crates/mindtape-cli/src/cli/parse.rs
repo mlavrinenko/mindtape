@@ -62,12 +62,15 @@ pub(crate) fn separator(text: &str) -> std::result::Result<char, String> {
     }
 }
 
-/// Whether the argv carries `set` and a help flag, the one run that reads the
-/// project's config before a command does.
+/// Whether the argv carries `set` and a help request, the one run that reads
+/// the project's config before a command does. `mt help set` asks for the same
+/// help as `mt set --help`, so both count.
 fn asks_for_set_help(argv: &[OsString]) -> bool {
     let words: Vec<&str> = argv.iter().filter_map(|arg| arg.to_str()).collect();
-    let help = words.iter().any(|word| *word == "-h" || *word == "--help");
-    help && words.contains(&"set")
+    let flag = words.iter().any(|word| *word == "-h" || *word == "--help");
+    // The program name leads the argv, so `help` is a word after it.
+    let subcommand = words.iter().skip(1).any(|word| *word == "help");
+    (flag || subcommand) && words.contains(&"set")
 }
 
 /// The project's config, loaded at most once per process, or the built-in

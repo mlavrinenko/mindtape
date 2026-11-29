@@ -454,6 +454,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A `["number"]` list field is writable.** The list shape carried no element
+  type, so `mt set <task> x-scores=4` on a `type = ["number"]` field rendered
+  `("4",)` and `mt check` refused it, `+=` dropped the numbers the task already
+  held, and `mt add -f` filed strings. The shape now carries the element atom,
+  so each item renders as its own literal. `type = ["path"]` is refused beside
+  `type = "path"`, a dotted path on a scalar root earns a leaf refusal rather
+  than a record one, `mt help set` lists the project's fields, a filter on a
+  path the declared type lacks prints its hint, and an empty record type spells
+  `{}`.
 - **The dry gate refuses a baseline another jscpd minted.** jscpd's
   fingerprints move between its own releases: 5.4.3 dropped 161 that 5.4.1
   found in the same tree, and `just lint dry` reported them as new clones.

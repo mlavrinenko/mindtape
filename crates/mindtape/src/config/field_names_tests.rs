@@ -49,7 +49,7 @@ fn a_declared_extension_field_passes() {
 /// Every refusal, as `(name, field, expected problem)`.
 #[test]
 fn each_refused_key_names_itself_and_the_fix() {
-    let cases: [(&str, FieldConfig, &str); 6] = [
+    let cases: [(&str, FieldConfig, &str); 7] = [
         (
             "priority",
             FieldConfig::default(),
@@ -63,6 +63,11 @@ fn each_refused_key_names_itself_and_the_fix() {
         (
             "x-machine",
             typed_field(ValueType::Atom(ValueAtom::Path)),
+            "tasks.fields.x-machine.type: a field has no path reader; use `string`",
+        ),
+        (
+            "x-machine",
+            typed_field(ValueType::List(Box::new(ValueType::Atom(ValueAtom::Path)))),
             "tasks.fields.x-machine.type: a field has no path reader; use `string`",
         ),
         (

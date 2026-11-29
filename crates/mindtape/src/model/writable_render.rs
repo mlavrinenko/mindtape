@@ -85,8 +85,8 @@ fn render_shape(
     items: &[String],
 ) -> Result<Option<String>, WritableError> {
     match (shape, op) {
-        (Shape::List(_), FieldOp::Append(item)) => Ok(append(items, item)),
-        (Shape::List(_), FieldOp::Set(value)) => Ok(Some(array(name, value)?)),
+        (Shape::List(source), FieldOp::Append(item)) => append(name, source, items, item),
+        (Shape::List(source), FieldOp::Set(value)) => Ok(Some(array(name, source, value)?)),
         (_, FieldOp::Append(_)) => Err(WritableError::AppendToScalar {
             field: name.to_owned(),
         }),
@@ -133,7 +133,7 @@ pub fn current_literal(field: &WritableField, task: &Task) -> Option<String> {
         Held::Text(text) => typ_str(text),
         Held::Date(text) => date_or_quoted(field.name, text),
         Held::Num(value) => num_literal(value),
-        Held::Items(items) => array_of(items),
+        Held::Items(items) => strings_array(items),
     })
 }
 
@@ -226,14 +226,26 @@ fn extra_value<'a>(extra: &ExtraField, task: &'a Task) -> Option<&'a HVal> {
 }
 
 /// A declared `x-` list field's current items, empty when the task leaves it
-/// unset or holds something else there.
+/// unset or holds something else there. Each item reads as the text its own
+/// [`HVal`] variant spells, so a `["number"]` list holding `(3, 4)` reads back
+/// as `3` and `4`.
 pub(super) fn extra_items(extra: &ExtraField, task: &Task) -> Vec<String> {
     match task.extras.get(extra.name()) {
-        Some(HVal::Array(items)) => items
-            .iter()
-            .filter_map(|item| item.as_str().map(ToOwned::to_owned))
-            .collect(),
+        Some(HVal::Array(items)) => items.iter().filter_map(item_text).collect(),
         _ => Vec::new(),
+    }
+}
+
+/// One held list item as the text a write reads it back as: a string's own
+/// text, a number's canonical form, `true` or `false`, a date's `YYYY-MM-DD`.
+/// `None` for a null, an array and a dict, which no list item holds.
+fn item_text(value: &HVal) -> Option<String> {
+    match value {
+        HVal::Str(text) | HVal::Date(text) => Some(text.clone()),
+        HVal::Int(number) => Some(number.to_string()),
+        HVal::Float(number) => Some(format_num(*number)),
+        HVal::Bool(flag) => Some(flag.to_string()),
+        HVal::Null | HVal::Array(_) | HVal::Dict(_) => None,
     }
 }
 
@@ -265,27 +277,55 @@ pub(super) fn list_items(field: &str, value: &RawValue) -> Result<Vec<String>, W
 }
 
 /// A whole array literal from one `=` value.
-fn array(field: &str, value: &RawValue) -> Result<String, WritableError> {
-    Ok(array_of(&list_items(field, value)?))
+fn array(field: &str, source: ListSource, value: &RawValue) -> Result<String, WritableError> {
+    array_of(field, source, &list_items(field, value)?)
 }
 
-/// A list field's items as a whole array literal.
-fn array_of(items: &[String]) -> String {
-    let items: Vec<String> = items.iter().map(|item| typ_str(item)).collect();
-    typ_array(&items)
+/// A list field's items as a whole array literal, each rendered as the element
+/// type its source declares.
+fn array_of(field: &str, source: ListSource, items: &[String]) -> Result<String, WritableError> {
+    let Some(atom) = source.element() else {
+        return Ok(strings_array(items));
+    };
+    let items = items
+        .iter()
+        .map(|item| atom_literal(field, atom, item))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(typ_array(&items))
+}
+
+/// A core list field's items as a whole array literal of quoted strings.
+fn strings_array(items: &[String]) -> String {
+    typ_array(&items.iter().map(|item| typ_str(item)).collect::<Vec<_>>())
+}
+
+/// One list item as the literal its element atom spells: a quoted string, a
+/// bare number, a bool, or an `on(y, m, d)` date.
+fn atom_literal(field: &str, atom: ValueAtom, item: &str) -> Result<String, WritableError> {
+    match atom {
+        ValueAtom::String | ValueAtom::Path => Ok(typ_str(item)),
+        ValueAtom::Int | ValueAtom::Number => Ok(format_num(number(field, item)?)),
+        ValueAtom::Date => date_literal(field, item),
+        ValueAtom::Bool => bool_literal(field, item),
+    }
 }
 
 /// `+=`: the field's current items plus `item`, or `None` when it already
 /// holds it. Deduping here rather than writing a repeated entry keeps the
 /// command re-runnable: a script that appends a tag twice is not a script that
 /// meant to tag it twice.
-fn append(current: &[String], item: &str) -> Option<String> {
+fn append(
+    field: &str,
+    source: ListSource,
+    current: &[String],
+    item: &str,
+) -> Result<Option<String>, WritableError> {
     if current.iter().any(|held| held == item) {
-        return None;
+        return Ok(None);
     }
     let mut items = current.to_vec();
     items.push(item.to_owned());
-    Some(array_of(&items))
+    array_of(field, source, &items).map(Some)
 }
 
 /// A bare numeric literal, rendered the way the task emitter renders one.

@@ -155,3 +155,21 @@ fn a_pack_under_a_symlinked_root_is_named_relative_to_it() {
     let (origin, line, _) = parse_in(err);
     assert_eq!((origin.as_str(), line), ("team.toml", 3));
 }
+
+/// A semantic failure keeps the next step its problem carries. The CLI then
+/// prints the `hint:` line the check built.
+#[test]
+fn a_semantic_failure_keeps_its_hint() {
+    let err = failure(
+        "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n\n\
+         [views.mine]\nfilter = 'x-machine.leaf == \"alpha\"'\n",
+        &[],
+    );
+    let ConfigError::Invalid { hint, .. } = err else {
+        panic!("expected an invalid config, got {err}");
+    };
+    assert_eq!(
+        hint.as_deref(),
+        Some("`x-machine` is declared `type = string`")
+    );
+}

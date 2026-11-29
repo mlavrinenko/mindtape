@@ -46,18 +46,34 @@ pub enum Shape {
     /// `true` or `false`, the only two Typst spells.
     Bool,
     /// An array literal. The source reads the field's current items, which
-    /// `+=` appends to. Naming it per field is what stops a second list field
-    /// from silently appending to `tags`.
+    /// `+=` appends to, and names the type each item renders as. Naming it per
+    /// field is what stops a second list field from silently appending to
+    /// `tags`.
     List(ListSource),
 }
 
-/// Where a list field's current items come from.
+/// Where a list field's current items come from, and what one item is.
 #[derive(Debug, Clone, Copy)]
 pub enum ListSource {
-    /// A core list field, read from the task by its own accessor.
+    /// A core list field, read from the task by its own accessor. Its items are
+    /// strings.
     Core(fn(&Task) -> &[String]),
     /// A declared `x-` list field, held as an `HVal::Array` in `task.extras`.
-    Extra,
+    /// Each item renders as this element atom, which the field's `type`
+    /// declares.
+    Extra(ValueAtom),
+}
+
+impl ListSource {
+    /// The atom a declared list's items render as, or `None` for a core list,
+    /// whose items are strings.
+    #[must_use]
+    pub fn element(self) -> Option<ValueAtom> {
+        match self {
+            Self::Core(_) => None,
+            Self::Extra(atom) => Some(atom),
+        }
+    }
 }
 
 /// One field a write command may set.
@@ -144,8 +160,14 @@ impl ExtraField {
     /// edit until a dict-key span edit lands.
     ///
     /// # Errors
-    /// [`WritableError::Record`] for a record field and for a dotted path.
+    /// [`WritableError::Leaf`] for a dotted path, and
+    /// [`WritableError::Record`] for a record field.
     pub(super) fn shape_or_refuse(&self, config: &Config) -> Result<Shape, WritableError> {
+        if !self.is_leaf() {
+            return Err(WritableError::Leaf {
+                field: self.path.clone(),
+            });
+        }
         self.shape(config).ok_or_else(|| WritableError::Record {
             field: self.path.clone(),
         })
@@ -162,16 +184,29 @@ impl ExtraField {
     }
 }
 
-/// The literal shape `ty` renders to, or `None` for a record, whose leaves
-/// belong to a dict-key span edit.
+/// The literal shape `ty` renders to. `None` for a record, whose leaves belong
+/// to a dict-key span edit, and for a list of anything but a scalar, which no
+/// single literal spells.
 fn shape_of(ty: &ValueType) -> Option<Shape> {
     match ty {
-        ValueType::Atom(ValueAtom::String | ValueAtom::Path) => Some(Shape::Text),
+        ValueType::Atom(ValueAtom::String) => Some(Shape::Text),
         ValueType::Atom(ValueAtom::Int | ValueAtom::Number) => Some(Shape::Num),
         ValueType::Atom(ValueAtom::Date) => Some(Shape::Date),
         ValueType::Atom(ValueAtom::Bool) => Some(Shape::Bool),
-        ValueType::List(_) => Some(Shape::List(ListSource::Extra)),
-        ValueType::Record(_) => None,
+        ValueType::List(inner) => {
+            scalar_atom(inner).map(|atom| Shape::List(ListSource::Extra(atom)))
+        }
+        ValueType::Atom(ValueAtom::Path) | ValueType::Record(_) => None,
+    }
+}
+
+/// The atom `ty` is, or `None` for a list or a record. A list's items render
+/// as the atom its element type is. A list of a list or of a record has none,
+/// because no single literal spells one item.
+pub(super) fn scalar_atom(ty: &ValueType) -> Option<ValueAtom> {
+    match ty {
+        ValueType::Atom(atom) => Some(*atom),
+        ValueType::List(_) | ValueType::Record(_) => None,
     }
 }
 
@@ -309,11 +344,18 @@ pub enum WritableError {
         /// The field the value was for.
         field: String,
     },
-    /// A record field, or a leaf of one: no single literal spells it, so it
-    /// stays a hand edit until a dict-key span edit lands.
+    /// A record field, which no single literal spells. It stays a hand edit
+    /// until a dict-key span edit lands.
     #[error("a record field is a hand edit")]
     Record {
         /// The field the token named.
+        field: String,
+    },
+    /// A dotted path into a record: the leaf belongs to a dict-key span edit,
+    /// which no single literal spells.
+    #[error("a record leaf is a hand edit")]
+    Leaf {
+        /// The path the token named.
         field: String,
     },
 }

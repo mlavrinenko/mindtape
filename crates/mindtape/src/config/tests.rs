@@ -362,6 +362,10 @@ fn a_filter_naming_a_path_the_declared_type_lacks_fails_the_load() {
         problem.text.contains("is not a field of `x-machine`"),
         "{problem}"
     );
+    assert_eq!(
+        problem.hint.as_deref(),
+        Some("`x-machine` is declared `type = string`")
+    );
 }
 
 #[test]

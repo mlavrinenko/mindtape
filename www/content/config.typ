@@ -480,7 +480,11 @@ when it's set. `mt add --dedup` overrides it for one run.
 `mt` checks an `x-<ns>` field only if you declare it in
 `[tasks.fields.x-<ns>]`. There, `values` and `required` work the same as they
 do for `kind`. A `values-when` filter limits the check to the
-tasks it matches, such as `"!terminal"` to leave closed tasks alone. A declared
+tasks it matches, such as `"!terminal"` to leave closed tasks alone. `noun` is
+the word a refusal uses for one of `values`. Set `noun = "machine"` and a bad
+value reads "`alpa` is not an allowed machine". `example` is the value `mt add`
+shows in a required field's slot. `default` is the value that slot fills in
+when the template and the caller both leave the field empty. A declared
 field takes one string unless its `type` says otherwise, in the same type
 expression a collector's `returns` spells: `"number"`, `"bool"`, `"date"`, or
 `["string"]` for a list. `mt check` refuses a value of the wrong type, and

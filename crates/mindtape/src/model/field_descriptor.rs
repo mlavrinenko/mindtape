@@ -149,16 +149,13 @@ fn spelled(ty: &ValueType) -> String {
     match ty {
         ValueType::Atom(atom) => format!("{:?}", atom.as_str()),
         ValueType::List(inner) => format!("[{}]", spelled(inner)),
+        ValueType::Record(fields) if fields.is_empty() => "{}".to_owned(),
         ValueType::Record(fields) => {
             let fields: Vec<String> = fields
                 .iter()
                 .map(|(name, ty)| format!("{name} = {}", spelled(ty)))
                 .collect();
-            if fields.is_empty() {
-                "{}".to_owned()
-            } else {
-                format!("{{ {} }}", fields.join(", "))
-            }
+            format!("{{ {} }}", fields.join(", "))
         }
     }
 }

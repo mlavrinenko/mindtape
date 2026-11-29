@@ -166,15 +166,26 @@ fn a_list_field_names_a_list_of_its_element() {
     );
 }
 
+/// A record spells its fields, and an empty one spells nothing between the
+/// braces.
 #[test]
 fn a_record_field_names_a_record() {
-    let field = typed_field(ValueType::Record(BTreeMap::new()));
-    let want = crate::problem::Problem::new("takes a record, got \"x\"")
-        .hint("[tasks.fields.x-machine] declares `type = {}`");
-    assert_eq!(
-        breaches(&machine(&config(field)), &HVal::Str("x".into())),
-        [want]
-    );
+    for (fields, spelled) in [
+        (BTreeMap::new(), "{}"),
+        (
+            BTreeMap::from([("impact".to_owned(), ValueType::Atom(ValueAtom::Number))]),
+            "{ impact = \"number\" }",
+        ),
+    ] {
+        let field = typed_field(ValueType::Record(fields));
+        let want = crate::problem::Problem::new("takes a record, got \"x\"").hint(format!(
+            "[tasks.fields.x-machine] declares `type = {spelled}`"
+        ));
+        assert_eq!(
+            breaches(&machine(&config(field)), &HVal::Str("x".into())),
+            [want]
+        );
+    }
 }
 
 /// `assignee` and `tags` have no `type` key. Their refusal specifies the type

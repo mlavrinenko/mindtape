@@ -12,7 +12,9 @@ use crate::config::Config;
 use crate::config::value_type::{ValueAtom, ValueType};
 use crate::model::Task;
 use crate::model::numeric::NumValue;
-use crate::model::writable::{ExtraField, FieldOp, Writable, WritableError, WritableField};
+use crate::model::writable::{
+    ExtraField, FieldOp, Writable, WritableError, WritableField, scalar_atom,
+};
 use crate::template::RawValue;
 
 use super::writable_render::{
@@ -64,17 +66,19 @@ fn apply_extra(
 ) -> Result<(), WritableError> {
     let name = extra.name();
     match (declared(extra, config)?, op) {
-        (Declared::List, FieldOp::Append(item)) => {
+        (Declared::List(atom), FieldOp::Append(item)) => {
             let mut items = extra_items(extra, task);
             if !items.iter().any(|held| held == item) {
                 items.push(item.clone());
             }
-            task.extras.insert(name.to_owned(), held_array(items));
+            task.extras
+                .insert(name.to_owned(), held_array(name, atom, items)?);
             Ok(())
         }
-        (Declared::List, FieldOp::Set(value)) => {
+        (Declared::List(atom), FieldOp::Set(value)) => {
             let items = list_items(name, value)?;
-            task.extras.insert(name.to_owned(), held_array(items));
+            task.extras
+                .insert(name.to_owned(), held_array(name, atom, items)?);
             Ok(())
         }
         (_, FieldOp::Append(_)) => Err(WritableError::AppendToScalar {
@@ -93,39 +97,51 @@ fn apply_extra(
 enum Declared {
     /// One scalar, held as this atom.
     Scalar(ValueAtom),
-    /// A list of one type.
-    List,
+    /// A list of one type, held as this element atom.
+    List(ValueAtom),
 }
 
 /// The kind of value a declared field holds.
 ///
 /// # Errors
-/// A record field and a dotted path, which no single literal spells.
+/// [`WritableError::Leaf`] for a dotted path, and [`WritableError::Record`] for
+/// a record field and for a list of anything but a scalar.
 fn declared(extra: &ExtraField, config: &Config) -> Result<Declared, WritableError> {
     if !extra.is_leaf() {
-        return Err(WritableError::Record {
+        return Err(WritableError::Leaf {
             field: extra.path.clone(),
         });
     }
     match extra.ty_in(config) {
         ValueType::Atom(atom) => Ok(Declared::Scalar(*atom)),
-        ValueType::List(_) => Ok(Declared::List),
+        ValueType::List(inner) => {
+            scalar_atom(inner)
+                .map(Declared::List)
+                .ok_or_else(|| WritableError::Record {
+                    field: extra.path.clone(),
+                })
+        }
         ValueType::Record(_) => Err(WritableError::Record {
             field: extra.path.clone(),
         }),
     }
 }
 
-/// One list field's items as the `HVal::Array` a task holds.
-fn held_array(items: Vec<String>) -> HVal {
-    HVal::Array(items.into_iter().map(HVal::Str).collect())
+/// One list field's items as the `HVal::Array` a task holds, each read as the
+/// element atom the config declares.
+fn held_array(field: &str, atom: ValueAtom, items: Vec<String>) -> Result<HVal, WritableError> {
+    let items = items
+        .into_iter()
+        .map(|item| extra_hval(field, atom, &item))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(HVal::Array(items))
 }
 
 /// One scalar as the [`HVal`] the declared atom holds, so a task `mt add` is
 /// about to render carries the value its own type accepts.
 fn extra_hval(field: &str, atom: ValueAtom, text: &str) -> Result<HVal, WritableError> {
     match atom {
-        ValueAtom::String | ValueAtom::Path => Ok(HVal::Str(text.to_owned())),
+        ValueAtom::String => Ok(HVal::Str(text.to_owned())),
         ValueAtom::Int => Ok(HVal::Int(whole(field, text)?)),
         ValueAtom::Number => Ok(HVal::Float(number(field, text)?)),
         ValueAtom::Date => {
@@ -136,6 +152,9 @@ fn extra_hval(field: &str, atom: ValueAtom, text: &str) -> Result<HVal, Writable
             bool_literal(field, text)?;
             Ok(HVal::Bool(text == "true"))
         }
+        ValueAtom::Path => Err(WritableError::WrongShape {
+            field: field.to_owned(),
+        }),
     }
 }
 
