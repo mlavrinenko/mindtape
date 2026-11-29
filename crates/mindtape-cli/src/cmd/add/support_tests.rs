@@ -282,9 +282,9 @@ pub(crate) fn describe_text(specs: &[SlotSpec]) -> String {
 pub(crate) fn x_config() -> mindtape::Config {
     mindtape::config::parse_config(
         "[tasks.fields.x-machine]\ntype = \"string\"\nvalues = [\"alpha\", \"beta\"]\n\n\
-         [tasks.fields.x-owners]\ntype = [\"string\"]\n\n\
+         [tasks.fields.x-owners]\ntype = { type = \"array\", items = \"string\" }\n\n\
          [tasks.fields.x-points]\ntype = \"number\"\n\n\
-         [tasks.fields.x-goals]\ntype = { impact = \"number\" }\n",
+         [tasks.fields.x-goals]\ntype = { type = \"object\", properties = { impact = \"number\" } }\n",
     )
     .unwrap()
 }

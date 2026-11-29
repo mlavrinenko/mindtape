@@ -9,7 +9,7 @@
 use typst_harvest::HVal;
 
 use crate::config::Config;
-use crate::config::value_type::{ValueAtom, ValueType};
+use crate::config::value_type::{Atom, Shape};
 use crate::model::Task;
 use crate::model::numeric::NumValue;
 use crate::model::writable::{
@@ -96,9 +96,9 @@ fn apply_extra(
 /// What a declared field holds, past the record and dotted-path refusal.
 enum Declared {
     /// One scalar, held as this atom.
-    Scalar(ValueAtom),
+    Scalar(Atom),
     /// A list of one type, held as this element atom.
-    List(ValueAtom),
+    List(Atom),
 }
 
 /// The kind of value a declared field holds.
@@ -113,15 +113,22 @@ fn declared(extra: &ExtraField, config: &Config) -> Result<Declared, WritableErr
         });
     }
     match extra.ty_in(config) {
-        ValueType::Atom(atom) => Ok(Declared::Scalar(*atom)),
-        ValueType::List(inner) => {
+        Shape::Atom(atoms, _) => {
+            atoms
+                .single()
+                .map(Declared::Scalar)
+                .ok_or_else(|| WritableError::Record {
+                    field: extra.path.clone(),
+                })
+        }
+        Shape::List(inner, _) => {
             scalar_atom(inner)
                 .map(Declared::List)
                 .ok_or_else(|| WritableError::Record {
                     field: extra.path.clone(),
                 })
         }
-        ValueType::Record(_) => Err(WritableError::Record {
+        Shape::Record(..) => Err(WritableError::Record {
             field: extra.path.clone(),
         }),
     }
@@ -129,7 +136,7 @@ fn declared(extra: &ExtraField, config: &Config) -> Result<Declared, WritableErr
 
 /// One list field's items as the `HVal::Array` a task holds, each read as the
 /// element atom the config declares.
-fn held_array(field: &str, atom: ValueAtom, items: Vec<String>) -> Result<HVal, WritableError> {
+fn held_array(field: &str, atom: Atom, items: Vec<String>) -> Result<HVal, WritableError> {
     let items = items
         .into_iter()
         .map(|item| extra_hval(field, atom, &item))
@@ -139,20 +146,20 @@ fn held_array(field: &str, atom: ValueAtom, items: Vec<String>) -> Result<HVal, 
 
 /// One scalar as the [`HVal`] the declared atom holds, so a task `mt add` is
 /// about to render carries the value its own type accepts.
-fn extra_hval(field: &str, atom: ValueAtom, text: &str) -> Result<HVal, WritableError> {
+fn extra_hval(field: &str, atom: Atom, text: &str) -> Result<HVal, WritableError> {
     match atom {
-        ValueAtom::String => Ok(HVal::Str(text.to_owned())),
-        ValueAtom::Int => Ok(HVal::Int(whole(field, text)?)),
-        ValueAtom::Number => Ok(HVal::Float(number(field, text)?)),
-        ValueAtom::Date => {
+        Atom::String => Ok(HVal::Str(text.to_owned())),
+        Atom::Int => Ok(HVal::Int(whole(field, text)?)),
+        Atom::Number => Ok(HVal::Float(number(field, text)?)),
+        Atom::Date => {
             date_literal(field, text)?;
             Ok(HVal::Date(text.to_owned()))
         }
-        ValueAtom::Bool => {
+        Atom::Bool => {
             bool_literal(field, text)?;
             Ok(HVal::Bool(text == "true"))
         }
-        ValueAtom::Path => Err(WritableError::WrongShape {
+        Atom::Path => Err(WritableError::WrongShape {
             field: field.to_owned(),
         }),
     }

@@ -82,7 +82,7 @@ fn a_derived_value_must_fit_its_field() {
         ),
         Some(mindtape::RawValue::List(vec!["a".to_owned()]))
     );
-    assert!(matches!(list.shape(&config), Some(Shape::List(_))));
+    assert!(matches!(list.shape(&config), Some(Shape::List(..))));
     assert_eq!(field_value(&list, &HVal::Int(1), &config), None);
 
     let kind = core("kind");
@@ -110,7 +110,7 @@ fn a_derived_value_must_fit_its_field() {
 fn dir_macros_read_the_template_and_scalars() {
     let config = mindtape::config::parse_config(
         "[tasks.fields.x-machine]\ntype = \"string\"\n\n\
-         [tasks.fields.x-owners]\ntype = [\"string\"]\n",
+         [tasks.fields.x-owners]\ntype = { type = \"array\", items = \"string\" }\n",
     )
     .unwrap();
     let task = Task {
@@ -175,7 +175,7 @@ fn an_unknown_field_is_refused_by_name() {
 fn an_action_names_a_declared_x_field() {
     let config = mindtape::config::parse_config(
         "[tasks.fields.x-machine]\ntype = \"string\"\n\n\
-         [tasks.fields.x-goals]\ntype = { impact = \"number\" }\n",
+         [tasks.fields.x-goals]\ntype = { type = \"object\", properties = { impact = \"number\" } }\n",
     )
     .unwrap();
     assert_eq!(

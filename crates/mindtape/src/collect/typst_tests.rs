@@ -92,12 +92,12 @@ roots = ["tasks"]
 [[tasks.collectors]]
 name = "files"
 query = { typst = "lib.typ", function = "paths" }
-returns = ["path"]
+returns = { type = "array", items = "path" }
 
 [[tasks.collectors]]
 name = "summary"
 query = { typst = "lib.typ", function = "summary" }
-returns = { count = "int", files = ["path"] }
+returns = { type = "object", properties = { count = "integer", files = { type = "array", items = "path" } } }
 "#,
     );
     let mut tasks = vec![task()];

@@ -22,9 +22,9 @@ const X_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
 [[tasks.status]]\nvalue = \"wip\"\n\n\
 [[tasks.status]]\nvalue = \"done\"\nterminal = true\n\n\
 [tasks.fields.x-machine]\ntype = \"string\"\nvalues = [\"alpha\", \"beta\"]\n\n\
-[tasks.fields.x-owners]\ntype = [\"string\"]\n\n\
+[tasks.fields.x-owners]\ntype = { type = \"array\", items = \"string\" }\n\n\
 [tasks.fields.x-points]\ntype = \"number\"\n\n\
-[tasks.fields.x-goals]\ntype = { impact = \"number\" }\n";
+[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { impact = \"number\" } }\n";
 
 /// The default template, one `title` slot and nothing else, so every field a
 /// test names is a non-slot write.

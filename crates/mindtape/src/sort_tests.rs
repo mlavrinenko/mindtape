@@ -348,9 +348,7 @@ fn topo_and_blocks_are_accepted_sort_specs() {
 /// record have no order, and a record path reads its leaf's type.
 #[test]
 fn a_derived_field_sorts_only_when_its_type_is_scalar() {
-    use crate::config::{
-        CollectorQuery, CollectorSpec, RegexQuery, SectionSpec, ValueAtom, ValueType,
-    };
+    use crate::config::{Atom, CollectorQuery, CollectorSpec, RegexQuery, SectionSpec, Shape};
     let query = || {
         CollectorQuery::Regex(RegexQuery {
             section: SectionSpec::Name("Changes".to_owned()),
@@ -359,20 +357,20 @@ fn a_derived_field_sorts_only_when_its_type_is_scalar() {
         })
     };
     let collectors = [
-        CollectorSpec::new("score", None, query(), ValueType::Atom(ValueAtom::Number)),
+        CollectorSpec::new("score", None, query(), Shape::atom(Atom::Number)),
         CollectorSpec::new(
             "changes",
             None,
             query(),
-            ValueType::List(Box::new(ValueType::Atom(ValueAtom::Path))),
+            Shape::list(Shape::atom(Atom::Path)),
         ),
         CollectorSpec::new(
             "summary",
             None,
             query(),
-            ValueType::Record(std::collections::BTreeMap::from([(
+            Shape::record(std::collections::BTreeMap::from([(
                 "count".to_owned(),
-                ValueType::Atom(ValueAtom::Number),
+                Shape::atom(Atom::Number),
             )])),
         ),
     ];

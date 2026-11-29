@@ -441,7 +441,7 @@ impl Checker<'_> {
             return;
         };
         match field.shape(self.config) {
-            Some(Shape::List(_)) => {}
+            Some(Shape::List(..)) => {}
             Some(_) => {
                 self.problems
                     .push(format!("{at}.append.{name}: += appends to a list field"));

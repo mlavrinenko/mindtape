@@ -41,7 +41,7 @@ pub fn is_sort_field(name: &str) -> bool {
 pub fn is_sort_field_with(name: &str, config: &Config) -> bool {
     if fields::is_derived(name) {
         return fields::derived_type_in(&config.tasks.collectors, name)
-            .is_some_and(crate::config::ValueType::is_scalar);
+            .is_some_and(crate::config::Shape::is_scalar);
     }
     if fields::is_extra(name) {
         return fields::carries_path(config, name);

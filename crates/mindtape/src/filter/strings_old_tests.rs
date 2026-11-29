@@ -77,7 +77,7 @@ fn old_numeric_fields_compare_as_numbers() {
 fn old_refuses_a_derived_field() {
     let config = parse_config(
         "[[tasks.collectors]]\nname = \"changes\"\n\
-         query = { section = \"Changes\", pattern = \"x\" }\nreturns = [\"path\"]\n",
+         query = { section = \"Changes\", pattern = \"x\" }\nreturns = { type = \"array\", items = \"path\" }\n",
     )
     .unwrap();
     let task = titled("Fix the login");

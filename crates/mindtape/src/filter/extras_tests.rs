@@ -169,7 +169,7 @@ fn a_declared_number_reads_as_a_number() {
 
 #[test]
 fn a_declared_bool_reads_as_text() {
-    let config = typed("[tasks.fields.x-shared]\ntype = \"bool\"\n");
+    let config = typed("[tasks.fields.x-shared]\ntype = \"boolean\"\n");
     let task = with_extra("x-shared", HVal::Bool(false));
     assert!(hit_with("x-shared == false", &task, &config));
     assert!(hit_with("x-shared < true", &task, &config));
@@ -196,7 +196,7 @@ fn a_dotted_path_reads_a_record_leaf() {
 #[test]
 fn a_declared_record_carries_its_leaf_paths() {
     let config = typed(
-        "[tasks.fields.x-goals]\ntype = { product = { effect = \"string\", reason = \"string\" } }\n",
+        "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = { type = \"object\", properties = { effect = \"string\", reason = \"string\" } } } }\n",
     );
     let task = with_extra("x-goals", goals());
     assert!(hit_with(

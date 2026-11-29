@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 use super::tests::config;
 use super::{Violation, validate};
-use crate::config::value_type::{ValueAtom, ValueType};
+use crate::config::value_type::{Atom, Shape};
 use crate::config::{Config, FieldConfig, Requirement};
 use crate::model::marker::ShapeError;
 use crate::model::numeric::NumValue;
@@ -42,7 +42,7 @@ fn demanding_config() -> Config {
         "kind".into(),
         FieldConfig {
             required: always,
-            ..valued_field(ValueType::Atom(ValueAtom::String), &["bug", "feature"])
+            ..valued_field(Shape::atom(Atom::String), &["bug", "feature"])
         },
     );
     cfg

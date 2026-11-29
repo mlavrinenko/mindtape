@@ -63,7 +63,7 @@
 
 use typst_harvest::HVal;
 
-use crate::config::{Config, PriorityConfig, ValueAtom, ValueType};
+use crate::config::{Atom, Config, PriorityConfig, Shape};
 use crate::model::Task;
 use crate::model::numeric::NumValue;
 
@@ -256,40 +256,40 @@ pub fn is_extra(name: &str) -> bool {
 }
 
 /// One `x-<ns>` value as a [`FieldValue`], read by the type `[tasks.fields]`
-/// declares for it when `ty` is `Some`. A `number` slot then never yields text,
-/// a `bool` slot never yields a number, and a `date` reads as its padded ISO
-/// text. A value the type does not accept reads [`FieldValue::Missing`], and
-/// the write check reports the mismatch. Without a declaration the `HVal`
-/// variant decides, and `None` is a dict, which stays presence-only.
+/// declares for it when `ty` is `Some`. A value the type does not accept reads
+/// [`FieldValue::Missing`]. Without a declaration the `HVal` variant decides.
 #[must_use]
-pub fn from_extra(value: &HVal, ty: Option<&ValueType>) -> Option<FieldValue> {
-    let entry = ty.and_then(ValueType::entry_type);
+pub fn from_extra(value: &HVal, ty: Option<&Shape>) -> Option<FieldValue> {
+    let entry = ty.and_then(Shape::entry_type);
     match (value, ty) {
         (HVal::Dict(_), _) => None,
-        (HVal::Array(items), None | Some(ValueType::List(_))) => Some(FieldValue::List(
+        (HVal::Array(items), None | Some(Shape::List(..))) => Some(FieldValue::List(
             items
                 .iter()
                 .filter_map(|item| from_extra(item, entry))
                 .collect(),
         )),
-        (scalar, Some(ValueType::Atom(atom))) => Some(atom_value(scalar, *atom)),
+        (scalar, Some(Shape::Atom(atoms, _))) => Some(atom_value(scalar, atoms.single())),
         (_, Some(_)) | (HVal::Null, _) => Some(FieldValue::Missing),
         (scalar, None) => Some(from_hval(scalar)),
     }
 }
 
-/// One scalar read as `atom`: a boolean as `true` or `false`, a number as a
-/// number, text as written, and a date as its padded ISO text.
-fn atom_value(value: &HVal, atom: ValueAtom) -> FieldValue {
+/// One scalar read as `atom`, or missing when the union names no single atom.
+fn atom_value(value: &HVal, atom: Option<Atom>) -> FieldValue {
+    let Some(atom) = atom else {
+        return FieldValue::Missing;
+    };
     match (atom, value) {
-        (ValueAtom::Bool, HVal::Bool(flag)) => FieldValue::Str(flag.to_string()),
+        (Atom::Bool, HVal::Bool(flag)) => FieldValue::Str(flag.to_string()),
         // An authored integer is far below 2^52, so the conversion is exact.
         #[allow(clippy::cast_precision_loss)]
-        (ValueAtom::Int | ValueAtom::Number, HVal::Int(num)) => FieldValue::Num(*num as f64),
-        (ValueAtom::Number, HVal::Float(num)) => FieldValue::Num(*num),
-        (ValueAtom::String | ValueAtom::Path, HVal::Str(text))
-        | (ValueAtom::Date, HVal::Date(text)) => FieldValue::Str(text.clone()),
-        (ValueAtom::Date, HVal::Str(text)) => ValueType::Atom(atom)
+        (Atom::Int | Atom::Number, HVal::Int(num)) => FieldValue::Num(*num as f64),
+        (Atom::Number, HVal::Float(num)) => FieldValue::Num(*num),
+        (Atom::String | Atom::Path, HVal::Str(text)) | (Atom::Date, HVal::Date(text)) => {
+            FieldValue::Str(text.clone())
+        }
+        (Atom::Date, HVal::Str(text)) => Shape::atom(atom)
             .parse_text(text)
             .map_or(FieldValue::Missing, |value| from_hval(&value)),
         _ => FieldValue::Missing,
@@ -299,10 +299,10 @@ fn atom_value(value: &HVal, atom: ValueAtom) -> FieldValue {
 /// An `x-<ns>` slot's value on `task`, read by the type `[tasks.fields]`
 /// declares for its root. A dotted `name` walks the record path, and the leaf
 /// reads by the type the path resolves to. [`FieldValue::Missing`] when the
-/// slot is unset, a key misses, or the declared type lacks the path, and
-/// [`FieldValue::Record`] for a dict leaf, which has no comparable value.
+/// slot is unset or the declared type lacks the path, and [`FieldValue::Record`]
+/// for a dict leaf, which has no comparable value.
 #[must_use]
-pub fn extra(task: &Task, name: &str, ty: Option<&ValueType>) -> FieldValue {
+pub fn extra(task: &Task, name: &str, ty: Option<&Shape>) -> FieldValue {
     let leaf = match ty {
         Some(ty) => match path_type(ty, name) {
             Some(leaf) => Some(leaf),
@@ -319,7 +319,7 @@ pub fn extra(task: &Task, name: &str, ty: Option<&ValueType>) -> FieldValue {
 /// The type `[tasks.fields]` declares for `name`'s root, or `None`. [`extra`]
 /// resolves the leaf of a dotted path from it.
 #[must_use]
-pub fn extra_type<'a>(config: &'a Config, name: &str) -> Option<&'a ValueType> {
+pub fn extra_type<'a>(config: &'a Config, name: &str) -> Option<&'a Shape> {
     config
         .tasks
         .fields
@@ -349,7 +349,7 @@ fn keys(name: &str) -> impl Iterator<Item = &str> + '_ {
 /// column and a filter agree on which paths a declared type carries. The `ls`
 /// renderer reads a column's leaf type through it too. A date cell then formats
 /// through `[ls] date-format`, and a list cell descends into its entry type.
-pub fn path_type<'a>(root: &'a ValueType, name: &str) -> Option<&'a ValueType> {
+pub fn path_type<'a>(root: &'a Shape, name: &str) -> Option<&'a Shape> {
     keys(name).try_fold(root, |ty, key| ty.field(key))
 }
 
@@ -376,7 +376,7 @@ pub fn is_derived(name: &str) -> bool {
 /// undeclared collector or an undeclared record field, so a filter that
 /// references one fails load.
 #[must_use]
-pub fn derived_type<'a>(config: &'a Config, name: &str) -> Option<&'a crate::config::ValueType> {
+pub fn derived_type<'a>(config: &'a Config, name: &str) -> Option<&'a crate::config::Shape> {
     derived_type_in(&config.tasks.collectors, name)
 }
 
@@ -386,7 +386,7 @@ pub fn derived_type<'a>(config: &'a Config, name: &str) -> Option<&'a crate::con
 pub fn derived_type_in<'a>(
     collectors: &'a [crate::config::CollectorSpec],
     name: &str,
-) -> Option<&'a crate::config::ValueType> {
+) -> Option<&'a crate::config::Shape> {
     let rest = name.strip_prefix("derived.")?;
     let (collector, sub) = split_path(rest);
     let spec = collectors.iter().find(|spec| spec.name == collector)?;

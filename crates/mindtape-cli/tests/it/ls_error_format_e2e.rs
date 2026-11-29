@@ -95,11 +95,13 @@ fn an_unknown_column_names_the_table_to_declare() {
 }
 
 /// A list of records is no more a column than a record root: its cell would be
-/// blank. `ValueType::field` does not descend into a list, so a leaf of it is
+/// blank. `Shape::field` does not descend into a list, so a leaf of it is
 /// no column either, and the refusal says so instead of naming one.
 #[test]
 fn a_list_of_records_is_refused_as_a_column() {
-    let dir = support::scaffold_project("[tasks.fields.x-records]\ntype = [{ a = \"string\" }]\n");
+    let dir = support::scaffold_project(
+        "[tasks.fields.x-records]\ntype = { type = \"array\", items = { type = \"object\", properties = { a = \"string\" } } }\n",
+    );
     for name in ["x-records", "x-records.a"] {
         support::assert_stderr(
             dir.path(),

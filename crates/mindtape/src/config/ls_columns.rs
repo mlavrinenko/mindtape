@@ -37,7 +37,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::config::ls::{LS_COLUMNS, LsConfig, is_column};
 use crate::config::tasks::FieldConfig;
-use crate::config::value_type::ValueType;
+use crate::config::value_type::Shape;
 use crate::filter::condition::Condition;
 use crate::model::fields;
 use crate::problem::Problem;
@@ -140,11 +140,11 @@ pub fn column_names(fields: &BTreeMap<String, FieldConfig>) -> Vec<&str> {
 /// names one of its leaves. A record has no cell to show: the `x-` column
 /// renderer maps one to blank, so `--columns x-goals` would print an empty
 /// column, and a list of records the same.
-pub(crate) fn entry_record(ty: &ValueType) -> Option<&BTreeMap<String, ValueType>> {
+pub(crate) fn entry_record(ty: &Shape) -> Option<&BTreeMap<String, Shape>> {
     match ty {
-        ValueType::Record(leaves) => Some(leaves),
-        ValueType::List(inner) => entry_record(inner),
-        ValueType::Atom(_) => None,
+        Shape::Record(record, _) => Some(record.properties()),
+        Shape::List(inner, _) => entry_record(inner),
+        Shape::Atom(..) => None,
     }
 }
 
@@ -190,7 +190,7 @@ pub fn unknown_column(name: &str, fields: &BTreeMap<String, FieldConfig>) -> Pro
 fn declared_hint(
     name: &str,
     root: &str,
-    ty: &ValueType,
+    ty: &Shape,
     fields: &BTreeMap<String, FieldConfig>,
 ) -> String {
     if name == root
@@ -198,7 +198,7 @@ fn declared_hint(
     {
         return format!("name a leaf, such as {leaf}");
     }
-    if name == root && matches!(ty, ValueType::Record(leaves) if leaves.is_empty()) {
+    if name == root && matches!(ty, Shape::Record(record, _) if record.is_empty()) {
         return format!("`{root}` is a record with no leaves");
     }
     if is_list_of_records(ty) {
@@ -213,29 +213,25 @@ fn declared_hint(
 /// A record's leaf is a column only when the path resolves to a scalar. A leaf
 /// that is itself a record, or a list of records, has no cell. Naming it would
 /// earn a second refusal, which is what this hint exists to avoid.
-fn column_leaf(
-    root: &str,
-    ty: &ValueType,
-    fields: &BTreeMap<String, FieldConfig>,
-) -> Option<String> {
-    let ValueType::Record(leaves) = ty else {
+fn column_leaf(root: &str, ty: &Shape, fields: &BTreeMap<String, FieldConfig>) -> Option<String> {
+    let Shape::Record(record, _) = ty else {
         return None;
     };
-    leaves.keys().find_map(|leaf| {
+    record.properties().keys().find_map(|leaf| {
         let path = format!("{root}.{leaf}");
         if is_column(&path, fields) {
             Some(path)
         } else {
-            column_leaf(&path, leaves.get(leaf)?, fields)
+            column_leaf(&path, record.properties().get(leaf)?, fields)
         }
     })
 }
 
-/// Whether `ty` is a list whose entry is a record. [`ValueType::field`] does
+/// Whether `ty` is a list whose entry is a record. [`Shape::field`] does
 /// not descend into a list, so such a type has no column spelling at all:
 /// neither the list nor a leaf of it.
-fn is_list_of_records(ty: &ValueType) -> bool {
-    matches!(ty, ValueType::List(inner) if entry_record(inner).is_some())
+fn is_list_of_records(ty: &Shape) -> bool {
+    matches!(ty, Shape::List(inner, _) if entry_record(inner).is_some())
 }
 
 #[cfg(test)]

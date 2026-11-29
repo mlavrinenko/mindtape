@@ -13,7 +13,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use crate::config::Config;
 use crate::config::ls_columns::{ColumnConfig, entry_record, unknown_column};
 use crate::config::tasks::FieldConfig;
-use crate::config::value_type::ValueType;
+use crate::config::value_type::Shape;
 use crate::config::views::ViewSpec;
 use crate::model::fields;
 use crate::problem::Problem;
@@ -68,7 +68,7 @@ pub fn is_column(name: &str, fields: &BTreeMap<String, FieldConfig>) -> bool {
 /// The type `name` resolves to under the field `[tasks.fields]` declares for
 /// its root, or `None` when the config doesn't declare that root or the path
 /// misses.
-fn column_type<'a>(name: &str, fields: &'a BTreeMap<String, FieldConfig>) -> Option<&'a ValueType> {
+fn column_type<'a>(name: &str, fields: &'a BTreeMap<String, FieldConfig>) -> Option<&'a Shape> {
     let field = fields.get(fields::root_of(name))?;
     fields::path_type(field.ty.ty(), name)
 }

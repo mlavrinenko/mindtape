@@ -10,7 +10,7 @@
 //! table shows it through `[ls] date-format`, and CSV leaves its ISO text, the
 //! way the `due` column's CSV cell does.
 
-use mindtape::config::{ValueAtom, ValueType};
+use mindtape::config::{Atom, Shape};
 use mindtape::{Config, FieldValue, Task, extra, extra_type, format_iso, format_num, path_type};
 
 use super::field::CellSpec;
@@ -60,19 +60,15 @@ fn text(task: &Task, name: &str, config: &Config, date_format: Option<&str>) -> 
 ///
 /// A list drops the items it cannot render before it joins them, and one
 /// unreadable item leaves the separator out.
-fn render(
-    value: &FieldValue,
-    leaf: Option<&ValueType>,
-    date_format: Option<&str>,
-) -> Option<String> {
+fn render(value: &FieldValue, leaf: Option<&Shape>, date_format: Option<&str>) -> Option<String> {
     match value {
         FieldValue::Num(num) => Some(format_num(*num)),
         FieldValue::Str(text) => Some(match (leaf, date_format) {
-            (Some(ValueType::Atom(ValueAtom::Date)), Some(fmt)) => format_iso(text, fmt),
+            (Some(ty), Some(fmt)) if ty.is_atom(Atom::Date) => format_iso(text, fmt),
             _ => text.clone(),
         }),
         FieldValue::List(items) => {
-            let entry = leaf.and_then(ValueType::entry_type);
+            let entry = leaf.and_then(Shape::entry_type);
             let rendered: Vec<String> = items
                 .iter()
                 .filter_map(|item| render(item, entry, date_format))

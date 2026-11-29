@@ -11,7 +11,7 @@ const CHANGES: &str = r#"
 name = "changes"
 when = "!terminal"
 query = { section = "Changes", pattern = "(?m)^\\s*-\\s+`([^`]+)`" }
-returns = ["path"]
+returns = { type = "array", items = "path" }
 "#;
 
 /// Every stored position, as its label and the TOML around an `{expr}`

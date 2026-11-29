@@ -3,7 +3,7 @@
 #![allow(clippy::unwrap_used)]
 
 use crate::config::Config;
-use crate::config::value_type::{ValueAtom, ValueType};
+use crate::config::value_type::{Atom, Shape as ValueShape};
 use crate::test_support::declared_fields_config;
 
 use super::{
@@ -63,7 +63,7 @@ fn a_writable_names_the_argument_a_write_replaces() {
     assert_eq!(Writable::Core(get("title").unwrap()).name(), "title");
     let extra = Writable::Extra(ExtraField {
         path: "x-goals.impact".to_owned(),
-        ty: ValueType::Atom(ValueAtom::Number),
+        ty: ValueShape::atom(Atom::Number),
     });
     assert_eq!(extra.name(), "x-goals");
 }
@@ -77,10 +77,7 @@ fn a_writable_shape_comes_from_the_table_or_the_declared_type() {
         Writable::Core(get("tags").unwrap()).shape(&config),
         Some(Shape::List(ListSource::Core(_)))
     ));
-    for (name, atom) in [
-        ("x-owners", ValueAtom::String),
-        ("x-scores", ValueAtom::Number),
-    ] {
+    for (name, atom) in [("x-owners", Atom::String), ("x-scores", Atom::Number)] {
         assert!(
             matches!(
                 get_in(name, &config).unwrap().shape(&config),
@@ -109,13 +106,9 @@ fn a_writable_shape_comes_from_the_table_or_the_declared_type() {
 fn a_list_of_a_non_scalar_and_a_path_have_no_shape() {
     let config = Config::default();
     for ty in [
-        ValueType::List(Box::new(ValueType::List(Box::new(ValueType::Atom(
-            ValueAtom::String,
-        ))))),
-        ValueType::List(Box::new(ValueType::Record(
-            std::collections::BTreeMap::new(),
-        ))),
-        ValueType::Atom(ValueAtom::Path),
+        ValueShape::list(ValueShape::list(ValueShape::atom(Atom::String))),
+        ValueShape::list(ValueShape::record(std::collections::BTreeMap::new())),
+        ValueShape::atom(Atom::Path),
     ] {
         let field = ExtraField {
             path: "x-machine".to_owned(),
@@ -130,17 +123,15 @@ fn a_list_of_a_non_scalar_and_a_path_have_no_shape() {
 #[test]
 fn a_scalar_type_is_its_own_atom() {
     assert_eq!(
-        super::scalar_atom(&ValueType::Atom(ValueAtom::Date)),
-        Some(ValueAtom::Date)
+        super::scalar_atom(&ValueShape::atom(Atom::Date)),
+        Some(Atom::Date)
     );
     assert_eq!(
-        super::scalar_atom(&ValueType::List(Box::new(ValueType::Atom(
-            ValueAtom::Number
-        )))),
+        super::scalar_atom(&ValueShape::list(ValueShape::atom(Atom::Number))),
         None
     );
     assert_eq!(
-        super::scalar_atom(&ValueType::Record(std::collections::BTreeMap::new())),
+        super::scalar_atom(&ValueShape::record(std::collections::BTreeMap::new())),
         None
     );
 }
@@ -154,7 +145,7 @@ fn a_declared_name_resolves_to_its_path_and_type() {
         panic!("x-machine is declared");
     };
     assert_eq!(field.path, "x-machine");
-    assert_eq!(field.ty, ValueType::Atom(ValueAtom::String));
+    assert_eq!(field.ty, ValueShape::atom(Atom::String));
     assert!(field.is_leaf());
 
     let Some(Writable::Extra(field)) = get_in("x-goals.impact", &config) else {
@@ -221,7 +212,7 @@ fn a_field_the_config_does_not_declare_keeps_its_type() {
     let config = Config::default();
     let field = ExtraField {
         path: "x-machine".to_owned(),
-        ty: ValueType::Atom(ValueAtom::Bool),
+        ty: ValueShape::atom(Atom::Bool),
     };
     assert!(matches!(field.shape(&config), Some(Shape::Bool)));
 }

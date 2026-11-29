@@ -46,7 +46,7 @@ fn a_bad_collector_query_names_the_field() {
         ),
     ] {
         let err = parse_config(&format!(
-            "[[tasks.collectors]]\nname = \"x\"\nquery = {query}\nreturns = [\"path\"]\n"
+            "[[tasks.collectors]]\nname = \"x\"\nquery = {query}\nreturns = {{ type = \"array\", items = \"path\" }}\n"
         ))
         .unwrap_err();
         let text = err.to_string();

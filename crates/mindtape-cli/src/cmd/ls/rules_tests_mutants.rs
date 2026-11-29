@@ -145,8 +145,8 @@ fn resolve_columns_far_miss_omits_the_suggestion() {
 #[test]
 fn the_column_hint_lists_every_column() {
     let config = parse_config(
-        "[tasks.fields.x-goals]\ntype = { product = \"string\" }\n\
-         [tasks.fields.x-records]\ntype = [{ a = \"string\" }]\n\
+        "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = \"string\" } }\n\
+         [tasks.fields.x-records]\ntype = { type = \"array\", items = { type = \"object\", properties = { a = \"string\" } } }\n\
          [tasks.fields.x-machine]\nvalues = [\"alpha\"]\n",
     )
     .unwrap();
@@ -179,7 +179,7 @@ fn resolve_columns_accepts_a_declared_x_field() {
 #[test]
 fn resolve_columns_accepts_a_dotted_path_into_a_declared_record() {
     let config =
-        parse_config("[tasks.fields.x-goals]\ntype = { product = { effect = \"string\" } }\n")
+        parse_config("[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = { type = \"object\", properties = { effect = \"string\" } } } }\n")
             .unwrap();
     assert_eq!(
         super::resolve_columns("x-goals.product.effect", &config).unwrap(),
@@ -217,7 +217,7 @@ fn resolve_columns_names_a_leaf_for_a_record_root() {
     assert_eq!(
         column_refusal(
             "x-goals",
-            "[tasks.fields.x-goals]\ntype = { product = \"string\" }\n"
+            "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = \"string\" } }\n"
         ),
         "error: unknown column: 'x-goals'\nhint: name a leaf, such as x-goals.product\n"
     );
@@ -237,7 +237,7 @@ fn resolve_columns_names_the_declared_type_for_a_miss() {
 }
 
 /// A list of records makes the same empty column as a record root, and
-/// `ValueType::field` does not descend into a list, so a leaf of it is no
+/// `Shape::field` does not descend into a list, so a leaf of it is no
 /// column either. The refusal says so instead of naming a second refusal.
 #[test]
 fn resolve_columns_says_a_list_of_records_has_no_column() {
@@ -245,7 +245,7 @@ fn resolve_columns_says_a_list_of_records_has_no_column() {
         assert_eq!(
             column_refusal(
                 name,
-                "[tasks.fields.x-records]\ntype = [{ a = \"string\" }]\n"
+                "[tasks.fields.x-records]\ntype = { type = \"array\", items = { type = \"object\", properties = { a = \"string\" } } }\n"
             ),
             format!(
                 "error: unknown column: '{name}'\n\

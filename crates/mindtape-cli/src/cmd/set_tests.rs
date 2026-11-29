@@ -4,8 +4,8 @@
 //! byte-identical, belongs to `tests/it/set_e2e.rs`.
 #![allow(clippy::unwrap_used)]
 
+use mindtape::Atom;
 use mindtape::Config;
-use mindtape::ValueAtom;
 use mindtape::config::FieldConfig;
 use mindtape::model::writable::{self as writer, FieldOp};
 use mindtape::test_support::{bare_task, declared_fields_config, list_of, tempdir};
@@ -17,8 +17,8 @@ use super::{long_about, op_text, parse_assignment, writable, writable_fields};
 fn list_config() -> Config {
     let mut config = declared_fields_config();
     for (name, ty) in [
-        ("x-ship", list_of(ValueAtom::Date)),
-        ("x-flags", list_of(ValueAtom::Bool)),
+        ("x-ship", list_of(Atom::Date)),
+        ("x-flags", list_of(Atom::Bool)),
     ] {
         config.tasks.fields.insert(
             name.to_owned(),

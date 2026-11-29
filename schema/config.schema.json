@@ -461,7 +461,7 @@
           "description": "What the collector reads."
         },
         "returns": {
-          "$ref": "#/$defs/ValueType",
+          "$ref": "#/$defs/Shape",
           "description": "The type of the value the collector produces."
         },
         "when": {
@@ -1094,7 +1094,7 @@
           "x-expression": "filter"
         },
         "type": {
-          "$ref": "#/$defs/ValueType",
+          "$ref": "#/$defs/Shape",
           "default": "string",
           "description": "What the field holds, in the same type expression a collector's\n`returns` spells. `\"string\"` unless the project declares otherwise, and\n`[\"string\"]` for a list."
         },
@@ -2522,6 +2522,17 @@
         }
       ]
     },
+    "Shape": {
+      "description": "A JSON Schema: the atom shorthand `\"number\"`, or an inline table such as `{ type = \"array\", items = \"path\" }`.",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object"
+        }
+      ]
+    },
     "TagsConfig": {
       "additionalProperties": false,
       "description": "Optional tag allow-list.",
@@ -2863,38 +2874,6 @@
         "function"
       ],
       "type": "object"
-    },
-    "ValueType": {
-      "description": "A type expression: one of `bool`, `int`, `number`, `string`, `path` and `date`; a one-element array `[T]` for a list; or a table `{ field = T }` for a record.",
-      "oneOf": [
-        {
-          "enum": [
-            "bool",
-            "int",
-            "number",
-            "string",
-            "path",
-            "date"
-          ],
-          "type": "string"
-        },
-        {
-          "description": "A list of one type, written `[T]`.",
-          "items": {
-            "$ref": "#/$defs/ValueType"
-          },
-          "maxItems": 1,
-          "minItems": 1,
-          "type": "array"
-        },
-        {
-          "additionalProperties": {
-            "$ref": "#/$defs/ValueType"
-          },
-          "description": "A record of named fields, written `{ field = T }`.",
-          "type": "object"
-        }
-      ]
     },
     "ViewSpec": {
       "additionalProperties": false,

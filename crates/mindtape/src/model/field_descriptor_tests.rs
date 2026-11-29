@@ -7,17 +7,17 @@ use typst_harvest::HVal;
 use super::{canonical_text, descriptors, literal_of};
 use crate::config::field_literal::FieldLiteral;
 use crate::config::tasks::{FieldConfig, FieldExample};
-use crate::config::value_type::{ValueAtom, ValueType};
+use crate::config::value_type::{Atom, Shape};
 use crate::config::{Config, parse_config};
 use crate::model::Task;
 use crate::test_support::{defaulted_field, typed_field, valued_field};
 
-fn atom(atom: ValueAtom) -> ValueType {
-    ValueType::Atom(atom)
+fn atom(atom: Atom) -> Shape {
+    Shape::atom(atom)
 }
 
-fn list(atom: ValueAtom) -> ValueType {
-    ValueType::List(Box::new(ValueType::Atom(atom)))
+fn list(atom: Atom) -> Shape {
+    Shape::list(Shape::atom(atom))
 }
 
 /// A config whose only setting is one `[tasks.fields.x-machine]` entry.
@@ -46,14 +46,14 @@ fn breaches(field: &super::Descriptor<'_>, value: &HVal) -> Vec<crate::problem::
 /// cannot read stays quoted so a message still shows what the project wrote.
 #[test]
 fn a_default_renders_by_the_declared_type() {
-    let cases: [(ValueType, &str, &str); 7] = [
-        (atom(ValueAtom::String), "alpha", "\"alpha\""),
-        (atom(ValueAtom::Number), "3", "3"),
-        (atom(ValueAtom::Bool), "true", "true"),
-        (atom(ValueAtom::Date), "2026-1-1", "on(2026, 1, 1)"),
-        (list(ValueAtom::String), "alpha", "\"alpha\""),
-        (atom(ValueAtom::Number), "three", "\"three\""),
-        (ValueType::Record(BTreeMap::new()), "x", "\"x\""),
+    let cases: [(Shape, &str, &str); 7] = [
+        (atom(Atom::String), "alpha", "\"alpha\""),
+        (atom(Atom::Number), "3", "3"),
+        (atom(Atom::Bool), "true", "true"),
+        (atom(Atom::Date), "2026-1-1", "on(2026, 1, 1)"),
+        (list(Atom::String), "alpha", "\"alpha\""),
+        (atom(Atom::Number), "three", "\"three\""),
+        (Shape::record(BTreeMap::new()), "x", "\"x\""),
     ];
     for (ty, text, want) in cases {
         let field = defaulted_field(ty.clone(), text);
@@ -68,10 +68,10 @@ fn a_default_renders_by_the_declared_type() {
 /// denotes, so it renders as its own source.
 #[test]
 fn a_typed_default_renders_as_its_own_source() {
-    let cases: [(ValueType, FieldLiteral, &str); 3] = [
-        (atom(ValueAtom::Number), FieldLiteral::Int(3), "3"),
-        (atom(ValueAtom::Number), FieldLiteral::Float(1.5), "1.5"),
-        (atom(ValueAtom::Bool), FieldLiteral::Bool(true), "true"),
+    let cases: [(Shape, FieldLiteral, &str); 3] = [
+        (atom(Atom::Number), FieldLiteral::Int(3), "3"),
+        (atom(Atom::Number), FieldLiteral::Float(1.5), "1.5"),
+        (atom(Atom::Bool), FieldLiteral::Bool(true), "true"),
     ];
     for (ty, literal, want) in cases {
         let field = FieldConfig {
@@ -89,13 +89,13 @@ fn a_typed_default_renders_as_its_own_source() {
 #[test]
 fn an_example_renders_by_the_declared_type() {
     let one = FieldConfig {
-        ty: atom(ValueAtom::Number).into(),
+        ty: atom(Atom::Number).into(),
         example: Some(FieldExample::One(FieldLiteral::Str("3".to_owned()))),
         ..FieldConfig::default()
     };
     assert_eq!(machine(&config(one)).example.as_deref(), Some("3"));
     let many = FieldConfig {
-        ty: list(ValueAtom::Number).into(),
+        ty: list(Atom::Number).into(),
         example: Some(FieldExample::Many(vec![
             FieldLiteral::Str("1".to_owned()),
             FieldLiteral::Str("2".to_owned()),
@@ -108,18 +108,18 @@ fn an_example_renders_by_the_declared_type() {
 /// Every wrong-typed atom, as `(type, value, message, hint)`.
 #[test]
 fn a_wrong_typed_atom_names_the_type_and_its_source() {
-    let cases: [(ValueType, HVal, &str, &str); 2] = [
+    let cases: [(Shape, HVal, &str, &str); 2] = [
         (
-            atom(ValueAtom::Number),
+            atom(Atom::Number),
             HVal::Str("three".into()),
             "takes a number, got \"three\"",
             "[tasks.fields.x-machine] declares `type = \"number\"`",
         ),
         (
-            atom(ValueAtom::Int),
+            atom(Atom::Int),
             HVal::Str("x".into()),
-            "takes an int, got \"x\"",
-            "[tasks.fields.x-machine] declares `type = \"int\"`",
+            "takes an integer, got \"x\"",
+            "[tasks.fields.x-machine] declares `type = \"integer\"`",
         ),
     ];
     for (ty, value, message, hint) in cases {
@@ -154,7 +154,7 @@ fn a_field_with_no_type_key_says_the_default_applies() {
 
 #[test]
 fn a_list_field_names_a_list_of_its_element() {
-    let field = typed_field(list(ValueAtom::Number));
+    let field = typed_field(list(Atom::Number));
     let drawn = breaches(&machine(&config(field)), &HVal::Str("3".into()));
     assert_eq!(
         drawn.first().unwrap().text,
@@ -162,22 +162,22 @@ fn a_list_field_names_a_list_of_its_element() {
     );
     assert_eq!(
         drawn.first().unwrap().hint.as_deref(),
-        Some("[tasks.fields.x-machine] declares `type = [\"number\"]`")
+        Some("[tasks.fields.x-machine] declares `type = { type = \"array\", items = \"number\" }`")
     );
 }
 
-/// A record spells its fields, and an empty one spells nothing between the
-/// braces.
+/// A record describes its fields, and an empty one describes nothing between
+/// the braces.
 #[test]
 fn a_record_field_names_a_record() {
     for (fields, spelled) in [
-        (BTreeMap::new(), "{}"),
+        (BTreeMap::new(), "{ type = \"object\" }"),
         (
-            BTreeMap::from([("impact".to_owned(), ValueType::Atom(ValueAtom::Number))]),
-            "{ impact = \"number\" }",
+            BTreeMap::from([("impact".to_owned(), Shape::atom(Atom::Number))]),
+            "{ type = \"object\", properties = { impact = \"number\" }, required = [\"impact\"] }",
         ),
     ] {
-        let field = typed_field(ValueType::Record(fields));
+        let field = typed_field(Shape::record(fields));
         let want = crate::problem::Problem::new("takes a record, got \"x\"").hint(format!(
             "[tasks.fields.x-machine] declares `type = {spelled}`"
         ));
@@ -230,7 +230,7 @@ fn a_refusal_uses_the_noun_the_field_declares() {
 /// A refusal points at the nearest allowed value, the way a bad tag's does.
 #[test]
 fn a_refusal_points_at_the_nearest() {
-    let field = valued_field(atom(ValueAtom::String), &["alpha", "beta"]);
+    let field = valued_field(atom(Atom::String), &["alpha", "beta"]);
     let drawn = breaches(&machine(&config(field)), &HVal::Str("alpa".into()));
     assert_eq!(drawn.len(), 1);
     let unknown = drawn.first().unwrap().unknown.clone().unwrap();
@@ -281,7 +281,7 @@ fn a_core_field_keeps_its_own_noun_and_hint() {
 #[test]
 fn a_null_value_draws_no_breach() {
     let field = FieldConfig {
-        ty: atom(ValueAtom::Number).into(),
+        ty: atom(Atom::Number).into(),
         ..FieldConfig::default()
     };
     assert!(breaches(&machine(&config(field)), &HVal::Null).is_empty());
@@ -292,45 +292,33 @@ fn a_null_value_draws_no_breach() {
 /// task holds. A list descends to its element type.
 #[test]
 fn canonical_text_reads_an_entry_as_the_field_s_type() {
-    let cases: [(ValueType, FieldLiteral, Option<&str>); 10] = [
+    let cases: [(Shape, FieldLiteral, Option<&str>); 10] = [
         (
-            atom(ValueAtom::Number),
+            atom(Atom::Number),
             FieldLiteral::Str("3.0".into()),
             Some("3"),
         ),
-        (atom(ValueAtom::Number), FieldLiteral::Int(3), Some("3")),
-        (atom(ValueAtom::Number), FieldLiteral::Float(3.0), Some("3")),
+        (atom(Atom::Number), FieldLiteral::Int(3), Some("3")),
+        (atom(Atom::Number), FieldLiteral::Float(3.0), Some("3")),
         (
-            atom(ValueAtom::Date),
+            atom(Atom::Date),
             FieldLiteral::Str("2026-1-1".into()),
             Some("2026-01-01"),
         ),
+        (atom(Atom::Bool), FieldLiteral::Bool(true), Some("true")),
         (
-            atom(ValueAtom::Bool),
-            FieldLiteral::Bool(true),
-            Some("true"),
-        ),
-        (
-            atom(ValueAtom::String),
+            atom(Atom::String),
             FieldLiteral::Str("alpha".into()),
             Some("alpha"),
         ),
+        (list(Atom::Number), FieldLiteral::Str("3".into()), Some("3")),
+        (atom(Atom::Number), FieldLiteral::Str("three".into()), None),
         (
-            list(ValueAtom::Number),
-            FieldLiteral::Str("3".into()),
-            Some("3"),
-        ),
-        (
-            atom(ValueAtom::Number),
-            FieldLiteral::Str("three".into()),
-            None,
-        ),
-        (
-            ValueType::Record(BTreeMap::new()),
+            Shape::record(BTreeMap::new()),
             FieldLiteral::Str("a".into()),
             None,
         ),
-        (atom(ValueAtom::String), FieldLiteral::Int(3), None),
+        (atom(Atom::String), FieldLiteral::Int(3), None),
     ];
     for (ty, literal, want) in cases {
         assert_eq!(
@@ -345,30 +333,30 @@ fn canonical_text_reads_an_entry_as_the_field_s_type() {
 /// a `bool` and a `date` each compare their own literal.
 #[test]
 fn values_are_enforced_on_every_scalar_type() {
-    let cases: [(ValueType, FieldLiteral, HVal, HVal, &str); 4] = [
+    let cases: [(Shape, FieldLiteral, HVal, HVal, &str); 4] = [
         (
-            atom(ValueAtom::Number),
+            atom(Atom::Number),
             FieldLiteral::Int(3),
             HVal::Int(3),
             HVal::Int(9),
             "`9` is not an allowed value",
         ),
         (
-            atom(ValueAtom::Int),
+            atom(Atom::Int),
             FieldLiteral::Str("3".into()),
             HVal::Int(3),
             HVal::Int(9),
             "`9` is not an allowed value",
         ),
         (
-            atom(ValueAtom::Bool),
+            atom(Atom::Bool),
             FieldLiteral::Bool(true),
             HVal::Bool(true),
             HVal::Bool(false),
             "`false` is not an allowed value",
         ),
         (
-            atom(ValueAtom::Date),
+            atom(Atom::Date),
             FieldLiteral::Str("2026-1-1".into()),
             HVal::Date("2026-01-01".into()),
             HVal::Date("2026-02-02".into()),
@@ -398,7 +386,7 @@ fn values_are_enforced_on_every_scalar_type() {
 #[test]
 fn a_date_field_reads_a_datetime_and_its_cached_text_alike() {
     let field = FieldConfig {
-        ty: atom(ValueAtom::Date).into(),
+        ty: atom(Atom::Date).into(),
         values: vec![FieldLiteral::Str("2026-1-1".into())],
         ..FieldConfig::default()
     };
@@ -423,7 +411,7 @@ fn a_date_field_reads_a_datetime_and_its_cached_text_alike() {
 #[test]
 fn a_number_list_compares_canonically() {
     let field = FieldConfig {
-        ty: list(ValueAtom::Number).into(),
+        ty: list(Atom::Number).into(),
         values: vec![FieldLiteral::Int(3), FieldLiteral::Int(4)],
         ..FieldConfig::default()
     };
@@ -446,7 +434,7 @@ fn a_number_list_compares_canonically() {
 #[test]
 fn a_number_list_refuses_text_by_its_own_type() {
     let field = FieldConfig {
-        ty: list(ValueAtom::Number).into(),
+        ty: list(Atom::Number).into(),
         values: vec![FieldLiteral::Int(3)],
         ..FieldConfig::default()
     };
@@ -461,15 +449,15 @@ fn a_number_list_refuses_text_by_its_own_type() {
     );
 }
 
-/// An empty record spells `{}`, not `{  }`.
+/// An empty record describes as `{ type = "object" }`, not `{  }`.
 #[test]
-fn an_empty_record_spells_without_a_double_space() {
-    assert_eq!(super::spelled(&ValueType::Record(BTreeMap::new())), "{}");
+fn an_empty_record_describes_without_a_double_space() {
     assert_eq!(
-        super::spelled(&ValueType::Record(BTreeMap::from([(
-            "x".to_owned(),
-            atom(ValueAtom::Number)
-        )]))),
-        "{ x = \"number\" }"
+        Shape::record(BTreeMap::new()).describe(),
+        "{ type = \"object\" }"
+    );
+    assert_eq!(
+        Shape::record(BTreeMap::from([("x".to_owned(), atom(Atom::Number))])).describe(),
+        "{ type = \"object\", properties = { x = \"number\" }, required = [\"x\"] }"
     );
 }

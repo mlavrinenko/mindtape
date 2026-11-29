@@ -18,7 +18,7 @@
 use typst_harvest::HVal;
 
 use crate::config::Config;
-use crate::config::value_type::{ValueAtom, ValueType};
+use crate::config::value_type::{Atom, Atoms, Shape as ValueShape};
 use crate::date::parse_ymd;
 use crate::emit::format::{hval_to_typ, typ_array, typ_str};
 use crate::model::Task;
@@ -188,7 +188,7 @@ pub fn current_literal_in(field: &Writable, task: &Task, config: &Config) -> Opt
 /// there, the contract [`current_raw`] keeps for a core list.
 fn extra_raw(extra: &ExtraField, task: &Task, config: &Config) -> Option<RawValue> {
     let value = extra_value(extra, task)?;
-    if matches!(extra.ty_in(config), ValueType::List(_)) {
+    if matches!(extra.ty_in(config), ValueShape::List(..)) {
         return Some(RawValue::List(extra_items(extra, task)));
     }
     scalar_raw(value)
@@ -227,16 +227,20 @@ fn extra_literal(extra: &ExtraField, task: &Task, config: &Config) -> Option<Str
 
 /// One held scalar as the literal the field's declared type spells, or as the
 /// file already spells it when the type cannot read it.
-fn held_scalar(field: &str, ty: &ValueType, value: &HVal) -> String {
-    match ty.entry_type() {
-        Some(ValueType::Atom(atom)) => held_literal(field, *atom, value),
-        _ => hval_to_typ(value),
+fn held_scalar(field: &str, ty: &ValueShape, value: &HVal) -> String {
+    match ty
+        .entry_type()
+        .and_then(ValueShape::atoms)
+        .and_then(Atoms::single)
+    {
+        Some(atom) => held_literal(field, atom, value),
+        None => hval_to_typ(value),
     }
 }
 
 /// One held value as the literal its atom spells, or as the file already
 /// spells it when the atom cannot read it.
-fn held_literal(field: &str, atom: ValueAtom, value: &HVal) -> String {
+fn held_literal(field: &str, atom: Atom, value: &HVal) -> String {
     item_text(value).map_or_else(
         || hval_to_typ(value),
         |text| atom_literal(field, atom, &text).unwrap_or_else(|_| typ_str(&text)),
@@ -245,7 +249,7 @@ fn held_literal(field: &str, atom: ValueAtom, value: &HVal) -> String {
 
 /// A held array as a whole array literal, each item rendered as the element
 /// type the field declares.
-fn held_array(field: &str, ty: &ValueType, items: &[HVal]) -> String {
+fn held_array(field: &str, ty: &ValueShape, items: &[HVal]) -> String {
     let atom = ty.entry_type().and_then(scalar_atom);
     let rendered: Vec<String> = items
         .iter()
@@ -342,12 +346,12 @@ fn strings_array(items: &[String]) -> String {
 
 /// One list item as the literal its element atom spells: a quoted string, a
 /// bare number, a bool, or an `on(y, m, d)` date.
-fn atom_literal(field: &str, atom: ValueAtom, item: &str) -> Result<String, WritableError> {
+fn atom_literal(field: &str, atom: Atom, item: &str) -> Result<String, WritableError> {
     match atom {
-        ValueAtom::String | ValueAtom::Path => Ok(typ_str(item)),
-        ValueAtom::Int | ValueAtom::Number => Ok(format_num(number(field, item)?)),
-        ValueAtom::Date => date_literal(field, item),
-        ValueAtom::Bool => bool_literal(field, item),
+        Atom::String | Atom::Path => Ok(typ_str(item)),
+        Atom::Int | Atom::Number => Ok(format_num(number(field, item)?)),
+        Atom::Date => date_literal(field, item),
+        Atom::Bool => bool_literal(field, item),
     }
 }
 

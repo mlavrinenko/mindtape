@@ -4,11 +4,11 @@
 //!
 //! Validation reads only `kind` and `x-<ns>` names, and refuses any other key
 //! instead of loading it as an inert declaration. A field has no path reader,
-//! `kind` holds one string, and a list is `type = ["string"]`.
+//! `kind` holds one string, and a list is `type = { type = "array", items = "string" }`.
 
 use crate::config::field_literal::FieldLiteral;
 use crate::config::tasks::{FieldConfig, FieldExample, TasksConfig};
-use crate::config::value_type::{ValueAtom, ValueType};
+use crate::config::value_type::{Atom, Shape};
 use crate::model::field_descriptor::{canonical_text, named};
 use crate::problem::Problem;
 
@@ -69,7 +69,7 @@ fn field_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
     }
     if field.multiple.is_some() {
         out.push(Problem::new(format!(
-            "tasks.fields.{name}.multiple: `multiple` is gone; write `type = [\"string\"]` for a list"
+            "tasks.fields.{name}.multiple: `multiple` is gone; write `type = {{ type = \"array\", items = \"string\" }}` for a list"
         )));
     }
     out.extend(literal_problems(name, field));
@@ -84,7 +84,7 @@ fn type_problem(name: &str, field: &FieldConfig) -> Option<Problem> {
             "tasks.fields.{name}.type: a field has no path reader; use `string`"
         )));
     }
-    if name == "kind" && !matches!(field.ty.ty(), ValueType::Atom(ValueAtom::String)) {
+    if name == "kind" && !field.ty.ty().is_atom(Atom::String) {
         return Some(Problem::new(format!(
             "tasks.fields.{name}.type: `kind` holds one string, not {}",
             field.ty.ty().describe()
@@ -95,18 +95,18 @@ fn type_problem(name: &str, field: &FieldConfig) -> Option<Problem> {
 
 /// Whether `ty` is `path`, or a list of it. A field has no `count_paths()`
 /// reader, so neither type has anything to read the value with.
-fn is_path(ty: &ValueType) -> bool {
+fn is_path(ty: &Shape) -> bool {
     let entry = match ty {
-        ValueType::List(inner) => inner.as_ref(),
+        Shape::List(inner, _) => inner.as_ref(),
         other => other,
     };
-    matches!(entry, ValueType::Atom(ValueAtom::Path))
+    entry.is_atom(Atom::Path)
 }
 
 /// An `example` whose shape disagrees with the declared type: one value for a
 /// list, or a list for a scalar.
 fn example_problem(name: &str, field: &FieldConfig) -> Option<Problem> {
-    let list = matches!(field.ty.ty(), ValueType::List(_));
+    let list = matches!(field.ty.ty(), Shape::List(..));
     let want = match field.example {
         Some(FieldExample::Many(_)) if !list => "one value",
         Some(FieldExample::One(_)) if list => "a list",

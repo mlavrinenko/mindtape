@@ -3,7 +3,7 @@
 use crate::config::layers::{LayerSource, load_config_layered_from};
 use crate::config::pack_registry::RuleOrigin;
 use crate::config::{
-    CollectorQuery, CollectorSpec, RegexQuery, SectionSpec, ValueAtom, ValueType, parse_config,
+    Atom, CollectorQuery, CollectorSpec, RegexQuery, SectionSpec, Shape, parse_config,
 };
 use crate::test_support::{home_and_project, write_file};
 
@@ -19,7 +19,7 @@ const CHANGES: &str = r#"
 name = "changes"
 when = "!terminal"
 query = { section = "Changes", pattern = "(?m)^\\s*-\\s+`([^`]+)`" }
-returns = ["path"]
+returns = { type = "array", items = "path" }
 "#;
 
 #[test]
@@ -28,10 +28,7 @@ fn a_regex_collector_parses() {
     let spec = &config.tasks.collectors[0];
     assert_eq!(spec.name, "changes");
     assert_eq!(spec.when.as_deref(), Some("!terminal"));
-    assert_eq!(
-        spec.returns,
-        ValueType::List(Box::new(ValueType::Atom(ValueAtom::Path)))
-    );
+    assert_eq!(spec.returns, Shape::list(Shape::atom(Atom::Path)));
     assert!(matches!(&spec.query, CollectorQuery::Regex(query) if query.pattern.contains("`")));
     assert!(config.validate().is_ok());
 }
@@ -43,17 +40,14 @@ fn a_record_returns_parses() {
 [[tasks.collectors]]
 name = "summary"
 query = { section = "Changes", pattern = "x" }
-returns = { count = "number", files = ["path"] }
+returns = { type = "object", properties = { count = "number", files = { type = "array", items = "path" } } }
 "#,
     );
     let returns = &config.tasks.collectors[0].returns;
-    assert_eq!(
-        returns.field("count"),
-        Some(&ValueType::Atom(ValueAtom::Number))
-    );
+    assert_eq!(returns.field("count"), Some(&Shape::atom(Atom::Number)));
     assert_eq!(
         returns.field("files"),
-        Some(&ValueType::List(Box::new(ValueType::Atom(ValueAtom::Path))))
+        Some(&Shape::list(Shape::atom(Atom::Path)))
     );
 }
 
@@ -92,7 +86,7 @@ fn a_bad_group_is_refused() {
 [[tasks.collectors]]
 name = "x"
 query = { section = "Changes", pattern = "(a)" , group = 2 }
-returns = ["string"]
+returns = { type = "array", items = "string" }
 "#,
     );
     let problem = config.validate().unwrap_err();
@@ -106,12 +100,12 @@ fn two_collectors_in_one_file_cannot_share_a_name() {
 [[tasks.collectors]]
 name = "x"
 query = { section = "Changes", pattern = "x" }
-returns = ["string"]
+returns = { type = "array", items = "string" }
 
 [[tasks.collectors]]
 name = "x"
 query = { section = "Changes", pattern = "y" }
-returns = ["string"]
+returns = { type = "array", items = "string" }
 "#,
     );
     let problem = config.validate().unwrap_err();
@@ -166,7 +160,7 @@ fn a_scalar_derived_field_sorts() {
             pattern: "x".to_owned(),
             group: None,
         }),
-        returns: ValueType::Atom(ValueAtom::Number),
+        returns: Shape::atom(Atom::Number),
         root: None,
     };
     let mut config = crate::config::Config::default();
@@ -178,7 +172,7 @@ const PACK_COLLECTOR: &str = r#"
 [[tasks.collectors]]
 name = "changes"
 query = { section = "Changes", pattern = "a" }
-returns = ["path"]
+returns = { type = "array", items = "path" }
 "#;
 
 #[test]
@@ -189,7 +183,7 @@ fn a_pack_collector_merges_by_name_and_records_the_winning_origin() {
         &project,
         ".mindtape/config.toml",
         "extends = [\"./pack.toml\"]\n\n[[tasks.collectors]]\nname = \"changes\"\n\
-         query = { section = \"Changes\", pattern = \"b\" }\nreturns = [\"path\"]\n",
+         query = { section = \"Changes\", pattern = \"b\" }\nreturns = { type = \"array\", items = \"path\" }\n",
     );
     let config = load_config_layered_from(&project, Some(&home), None)
         .unwrap()
@@ -220,33 +214,33 @@ fn disable_drops_a_pack_collector_and_its_readers_fail_load() {
 
 #[test]
 fn every_type_atom_describes_itself() {
-    use crate::config::ValueAtom::*;
-    for (atom, text) in [
-        (Bool, "bool"),
-        (Int, "int"),
+    use crate::config::Atom::*;
+    for (atom, name) in [
+        (Bool, "boolean"),
+        (Int, "integer"),
         (Number, "number"),
         (String, "string"),
         (Path, "path"),
         (Date, "date"),
     ] {
-        assert_eq!(atom.as_str(), text);
-        assert_eq!(ValueType::Atom(atom).describe(), text);
+        assert_eq!(atom.as_str(), name);
+        assert_eq!(Shape::atom(atom).describe(), format!("{name:?}"));
     }
-    let list = ValueType::List(Box::new(ValueType::Atom(ValueAtom::Path)));
-    assert_eq!(list.describe(), "[path]");
+    let list = Shape::list(Shape::atom(Atom::Path));
+    assert_eq!(list.describe(), "{ type = \"array\", items = \"path\" }");
     assert!(list.is_path_list());
     assert!(!list.is_scalar());
-    let record = ValueType::Record(std::collections::BTreeMap::from([(
+    let record = Shape::record(std::collections::BTreeMap::from([(
         "count".to_owned(),
-        ValueType::Atom(ValueAtom::Number),
+        Shape::atom(Atom::Number),
     )]));
-    assert_eq!(record.describe(), "{ count = number }");
     assert_eq!(
-        record.field("count"),
-        Some(&ValueType::Atom(ValueAtom::Number))
+        record.describe(),
+        "{ type = \"object\", properties = { count = \"number\" }, required = [\"count\"] }"
     );
+    assert_eq!(record.field("count"), Some(&Shape::atom(Atom::Number)));
     assert_eq!(record.field("missing"), None);
-    assert_eq!(ValueType::Atom(ValueAtom::Int).field("x"), None);
+    assert_eq!(Shape::atom(Atom::Int).field("x"), None);
     assert_eq!(format!("{record}"), record.describe());
     let spec = CollectorSpec {
         name: "x".to_owned(),
@@ -256,17 +250,17 @@ fn every_type_atom_describes_itself() {
             pattern: "x".to_owned(),
             group: None,
         }),
-        returns: record,
+        returns: record.clone(),
         root: None,
     };
-    assert_eq!(crate::returns_of(&spec), "{ count = number }");
+    assert_eq!(crate::returns_of(&spec), record.describe());
 }
 
 #[test]
 fn accepts_matrix_checks_every_atom() {
-    use crate::config::ValueAtom::*;
+    use crate::config::Atom::*;
     use typst_harvest::HVal;
-    let atom = |name| ValueType::Atom(name);
+    let atom = Shape::atom;
     assert!(atom(Bool).accepts(&HVal::Bool(true)));
     assert!(!atom(Bool).accepts(&HVal::Int(1)));
     assert!(atom(Int).accepts(&HVal::Int(1)));
@@ -278,11 +272,11 @@ fn accepts_matrix_checks_every_atom() {
     assert!(atom(Path).accepts(&HVal::Str("src/a".to_owned())));
     assert!(atom(Date).accepts(&HVal::Str("2026-11-04".to_owned())));
     assert!(!atom(Date).accepts(&HVal::Str("not a date".to_owned())));
-    let list = ValueType::List(Box::new(atom(Int)));
+    let list = Shape::list(atom(Int));
     assert!(list.accepts(&HVal::Array(vec![HVal::Int(1), HVal::Int(2)])));
     assert!(!list.accepts(&HVal::Array(vec![HVal::Int(1), HVal::Str("x".to_owned())])));
     assert!(!list.accepts(&HVal::Int(1)));
-    let record = ValueType::Record(std::collections::BTreeMap::from([(
+    let record = Shape::record(std::collections::BTreeMap::from([(
         "count".to_owned(),
         atom(Int),
     )]));
@@ -303,21 +297,26 @@ fn a_section_may_be_a_path() {
 [[tasks.collectors]]
 name = "x"
 query = { section = ["AS-IS", "Detail"], pattern = "x" }
-returns = ["string"]
+returns = { type = "array", items = "string" }
 "#,
     );
     let spec = &config.tasks.collectors[0];
     assert!(matches!(&spec.query, CollectorQuery::Regex(query) if query.section.path().len() == 2));
 }
 
+/// A `type` array names JSON Schema types alone, so an empty one names no
+/// shape and `path` is a shorthand a table spells.
 #[test]
-fn a_list_type_takes_exactly_one_element() {
-    for returns in ["[]", "[\"string\", \"path\"]"] {
+fn a_type_array_names_only_json_schema_types() {
+    for (returns, want) in [
+        ("[]", "`type` names no shape"),
+        ("[\"string\", \"path\"]", "`path` is a shorthand"),
+    ] {
         let err = parse_config(&format!(
             "[[tasks.collectors]]\nname = \"x\"\nquery = {{ section = \"Changes\", pattern = \"x\" }}\nreturns = {returns}\n"
         ))
         .unwrap_err();
-        assert!(err.to_string().contains("exactly one element"), "{err}");
+        assert!(err.to_string().contains(want), "{returns}: {err}");
     }
 }
 
@@ -325,7 +324,7 @@ fn a_list_type_takes_exactly_one_element() {
 fn an_invalid_collector_name_is_refused() {
     for name in ["", "1x", "a.b"] {
         let config = config(&format!(
-            "[[tasks.collectors]]\nname = \"{name}\"\nquery = {{ section = \"Changes\", pattern = \"x\" }}\nreturns = [\"string\"]\n"
+            "[[tasks.collectors]]\nname = \"{name}\"\nquery = {{ section = \"Changes\", pattern = \"x\" }}\nreturns = {{ type = \"array\", items = \"string\" }}\n"
         ));
         let problem = config.validate().unwrap_err();
         assert!(
@@ -343,7 +342,7 @@ fn an_empty_section_a_bad_regex_and_a_bad_when_are_refused() {
 name = "x"
 when = "not a filter ("
 query = { section = [], pattern = "[" }
-returns = ["string"]
+returns = { type = "array", items = "string" }
 "#,
     );
     let problem = config.validate().unwrap_err();
@@ -359,7 +358,7 @@ fn a_section_path_with_a_bad_regex_is_refused() {
 [[tasks.collectors]]
 name = "x"
 query = { section = [{ match = "[" }], pattern = "x" }
-returns = ["string"]
+returns = { type = "array", items = "string" }
 "#,
     );
     let problem = config.validate().unwrap_err();
@@ -374,7 +373,7 @@ fn a_when_reading_its_own_field_through_a_view_is_refused() {
 name = "changes"
 when = "@self"
 query = { section = "Changes", pattern = "x" }
-returns = ["path"]
+returns = { type = "array", items = "path" }
 
 [views.self]
 filter = "has(derived.changes)"
@@ -396,7 +395,7 @@ returns = "string"
 [[tasks.collectors]]
 name = "summary"
 query = { typst = "lib.typ", function = "summary" }
-returns = { count = "int", files = ["path"] }
+returns = { type = "object", properties = { count = "integer", files = { type = "array", items = "path" } } }
 "#,
     );
     assert_eq!(config.tasks.collectors[0].query.kind(), "typst");
@@ -410,7 +409,7 @@ fn an_ast_grep_collector_parses() {
 [[tasks.collectors]]
 name = "callers"
 query = { ast_grep = { language = "rust", pattern = "parse_task($$$ARGS)", glob = "src/**" } }
-returns = ["path"]
+returns = { type = "array", items = "path" }
 "#,
     );
     let spec = &config.tasks.collectors[0];
@@ -427,7 +426,11 @@ returns = ["path"]
 
 #[test]
 fn an_ast_grep_collector_takes_only_a_path_list() {
-    for returns in [r#""string""#, r#"["string"]"#, r#""path""#] {
+    for returns in [
+        r#""string""#,
+        r#"{ type = "array", items = "string" }"#,
+        r#""path""#,
+    ] {
         let problem = refusal(&format!(
             "[[tasks.collectors]]\nname = \"x\"\nquery = {{ ast_grep = {{ language = \"rust\", pattern = \"fn $N()\" }} }}\nreturns = {returns}\n"
         ));
@@ -446,7 +449,7 @@ fn an_ast_grep_pattern_language_and_glob_are_checked_at_load() {
         ),
     ] {
         let problem = refusal(&format!(
-            "[[tasks.collectors]]\nname = \"x\"\nquery = {{ ast_grep = {{ {body} }} }}\nreturns = [\"path\"]\n"
+            "[[tasks.collectors]]\nname = \"x\"\nquery = {{ ast_grep = {{ {body} }} }}\nreturns = {{ type = \"array\", items = \"path\" }}\n"
         ));
         assert!(problem.text.contains(field), "{field}: {problem}");
     }

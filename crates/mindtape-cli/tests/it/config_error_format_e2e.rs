@@ -116,7 +116,7 @@ fn a_refused_column_names_the_table_to_declare() {
 #[test]
 fn a_refused_record_root_names_a_leaf() {
     let stderr = ls_stderr(
-        "[tasks]\nroots = [\"tasks\"]\n\n[tasks.fields.x-goals]\ntype = { product = \"string\" }\n\
+        "[tasks]\nroots = [\"tasks\"]\n\n[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = \"string\" } }\n\
          \n[views.mine]\ncolumns = [\"x-goals\"]\n",
     );
 

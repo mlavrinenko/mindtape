@@ -4,8 +4,8 @@ use super::{
     BODY_FIELD, FIELDS, FieldValue, NOTE_FIELD, TAGS_FIELD, contains_field_names, from_extra, get,
     is_contains_field,
 };
+use crate::config::{Atom, Shape};
 use crate::config::{Config, parse_config};
-use crate::config::{ValueAtom, ValueType};
 use crate::model::Status;
 use crate::model::numeric::NumValue;
 use crate::test_support::bare_task;
@@ -339,7 +339,7 @@ fn a_leaf_has_zero_children_and_missing_progress() {
 
 #[test]
 fn from_extra_reads_a_value_by_its_declared_type() {
-    let number = ValueType::Atom(ValueAtom::Number);
+    let number = Shape::atom(Atom::Number);
     assert_eq!(
         from_extra(&HVal::Float(2.5), Some(&number)),
         Some(FieldValue::Num(2.5))
@@ -349,7 +349,7 @@ fn from_extra_reads_a_value_by_its_declared_type() {
         Some(FieldValue::Num(3.0))
     );
     // A scalar where the type declares a list, and `none`, have no value.
-    let list = ValueType::List(Box::new(number.clone()));
+    let list = Shape::list(number.clone());
     assert_eq!(
         from_extra(&HVal::Int(3), Some(&list)),
         Some(FieldValue::Missing)

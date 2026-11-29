@@ -22,7 +22,7 @@
 //! value into a [`Task`].
 
 use crate::config::Config;
-use crate::config::value_type::{ValueAtom, ValueType};
+use crate::config::value_type::{Atom, Atoms, Shape as ValueShape};
 use crate::model::Task;
 use crate::model::fields::is_extra;
 use crate::template::RawValue;
@@ -61,14 +61,14 @@ pub enum ListSource {
     /// A declared `x-` list field, held as an `HVal::Array` in `task.extras`.
     /// Each item renders as this element atom, which the field's `type`
     /// declares.
-    Extra(ValueAtom),
+    Extra(Atom),
 }
 
 impl ListSource {
     /// The atom a declared list's items render as, or `None` for a core list,
     /// whose items are strings.
     #[must_use]
-    pub fn element(self) -> Option<ValueAtom> {
+    pub fn element(self) -> Option<Atom> {
         match self {
             Self::Core(_) => None,
             Self::Extra(atom) => Some(atom),
@@ -119,14 +119,14 @@ impl Writable {
 
 /// A declared `x-` field a write command may set: the path into
 /// `task.extras`, and the type its config declares.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ExtraField {
     /// The path into `task.extras`: the field's name, or a dotted path to a
     /// record leaf. A write replaces the `task.with(…)` argument its root
     /// spells.
     pub path: String,
     /// What the field holds, as `[tasks.fields.<name>] type` spells it.
-    pub ty: ValueType,
+    pub ty: ValueShape,
 }
 
 impl ExtraField {
@@ -175,7 +175,7 @@ impl ExtraField {
 
     /// The type the project declares for this field, or the one [`get_in`]
     /// resolved when the config does not declare it.
-    pub(super) fn ty_in<'a>(&'a self, config: &'a Config) -> &'a ValueType {
+    pub(super) fn ty_in<'a>(&'a self, config: &'a Config) -> &'a ValueShape {
         config
             .tasks
             .fields
@@ -187,27 +187,27 @@ impl ExtraField {
 /// The literal shape `ty` renders to. `None` for a record, whose leaves belong
 /// to a dict-key span edit, and for a list of anything but a scalar, which no
 /// single literal spells.
-fn shape_of(ty: &ValueType) -> Option<Shape> {
+fn shape_of(ty: &ValueShape) -> Option<Shape> {
     match ty {
-        ValueType::Atom(ValueAtom::String) => Some(Shape::Text),
-        ValueType::Atom(ValueAtom::Int | ValueAtom::Number) => Some(Shape::Num),
-        ValueType::Atom(ValueAtom::Date) => Some(Shape::Date),
-        ValueType::Atom(ValueAtom::Bool) => Some(Shape::Bool),
-        ValueType::List(inner) => {
+        ValueShape::Atom(..) => match ty.atoms().and_then(Atoms::single) {
+            Some(Atom::String) => Some(Shape::Text),
+            Some(Atom::Int | Atom::Number) => Some(Shape::Num),
+            Some(Atom::Date) => Some(Shape::Date),
+            Some(Atom::Bool) => Some(Shape::Bool),
+            Some(Atom::Path) | None => None,
+        },
+        ValueShape::List(inner, _) => {
             scalar_atom(inner).map(|atom| Shape::List(ListSource::Extra(atom)))
         }
-        ValueType::Atom(ValueAtom::Path) | ValueType::Record(_) => None,
+        ValueShape::Record(..) => None,
     }
 }
 
 /// The atom `ty` is, or `None` for a list or a record. A list's items render
 /// as the atom its element type is. A list of a list or of a record has none,
 /// because no single literal spells one item.
-pub(super) fn scalar_atom(ty: &ValueType) -> Option<ValueAtom> {
-    match ty {
-        ValueType::Atom(atom) => Some(*atom),
-        ValueType::List(_) | ValueType::Record(_) => None,
-    }
+pub(super) fn scalar_atom(ty: &ValueShape) -> Option<Atom> {
+    ty.atoms().and_then(Atoms::single)
 }
 
 /// Every writable field, in the task emitter's own field order: the scalars
@@ -380,7 +380,7 @@ fn core_names<'a>() -> impl Iterator<Item = &'a str> {
 /// Whether `name` is a writable core list field.
 #[must_use]
 pub fn is_list(name: &str) -> bool {
-    matches!(get(name).map(|field| field.shape), Some(Shape::List(_)))
+    matches!(get(name).map(|field| field.shape), Some(Shape::List(..)))
 }
 
 /// The hint for a core field another command owns, or `None` for any other

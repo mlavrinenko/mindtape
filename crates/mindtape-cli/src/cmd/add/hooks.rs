@@ -253,7 +253,7 @@ fn field_error(err: writable::WritableError, label: &str) -> Diag {
 /// array of strings and nothing else. A scalar field takes one scalar. `None`
 /// is a value the field cannot hold.
 fn field_value(field: &Writable, value: &HVal, config: &Config) -> Option<RawValue> {
-    if matches!(field.shape(config), Some(Shape::List(_))) {
+    if matches!(field.shape(config), Some(Shape::List(..))) {
         let items: Option<Vec<String>> = value
             .as_array()?
             .iter()

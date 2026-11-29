@@ -371,7 +371,7 @@ fn a_spliced_slot_shows_its_configured_example_and_invents_none() {
 #[test]
 fn a_list_field_s_example_is_a_list() {
     let slot = slot_for(
-        "[tasks.fields.x-machine]\ntype = [\"string\"]\nvalues = [\"alpha\", \"beta\"]\n\
+        "[tasks.fields.x-machine]\ntype = { type = \"array\", items = \"string\" }\nvalues = [\"alpha\", \"beta\"]\n\
          required = true\nexample = [\"alpha\"]\n",
         "x-machine",
     );
@@ -402,12 +402,12 @@ fn a_number_field_takes_a_float_slot_with_its_values_in_the_prompt() {
 /// that type.
 #[test]
 fn a_scalar_field_takes_a_slot_of_its_own_kind() {
-    let cases: [(&str, &str, &str, &str); 3] = [
-        ("x-count", "int", "3", "3"),
-        ("x-flag", "bool", "true", "true"),
-        ("x-day", "date", "2026-1-1", "on(2026, 1, 1)"),
+    let cases: [(&str, &str, &str, &str, &str); 3] = [
+        ("x-count", "integer", "int", "3", "3"),
+        ("x-flag", "boolean", "bool", "true", "true"),
+        ("x-day", "date", "date", "2026-1-1", "on(2026, 1, 1)"),
     ];
-    for (name, ty, example, shown) in cases {
+    for (name, ty, kind, example, shown) in cases {
         let slot = slot_for(
             &format!(
                 "[tasks.fields.{name}]\ntype = \"{ty}\"\nrequired = true\nexample = \"{example}\"\n"
@@ -415,7 +415,7 @@ fn a_scalar_field_takes_a_slot_of_its_own_kind() {
             name,
         );
         assert!(
-            slot.call.contains(&format!("kind: \"{ty}\"")),
+            slot.call.contains(&format!("kind: \"{kind}\"")),
             "{}",
             slot.call
         );

@@ -3,7 +3,7 @@
 use super::validate_field_names;
 use crate::config::field_literal::FieldLiteral;
 use crate::config::tasks::{FieldConfig, FieldExample, TasksConfig};
-use crate::config::value_type::{ValueAtom, ValueType};
+use crate::config::value_type::{Atom, Shape};
 use crate::test_support::{defaulted_field, exampled_field, typed_field, valued_field};
 
 /// A `TasksConfig` holding one `[tasks.fields.<name>]` entry.
@@ -30,19 +30,13 @@ fn shown(example: FieldExample) -> FieldConfig {
 }
 
 /// A list of one string, the type a list field declares.
-fn strings() -> ValueType {
-    ValueType::List(Box::new(ValueType::Atom(ValueAtom::String)))
+fn strings() -> Shape {
+    Shape::list(Shape::atom(Atom::String))
 }
 
 #[test]
 fn a_declared_extension_field_passes() {
-    assert!(
-        texts(&tasks(
-            "x-machine",
-            typed_field(ValueType::Atom(ValueAtom::String))
-        ))
-        .is_empty()
-    );
+    assert!(texts(&tasks("x-machine", typed_field(Shape::atom(Atom::String)))).is_empty());
     assert!(texts(&tasks("x-machine", typed_field(strings()))).is_empty());
 }
 
@@ -62,18 +56,18 @@ fn each_refused_key_names_itself_and_the_fix() {
         ),
         (
             "x-machine",
-            typed_field(ValueType::Atom(ValueAtom::Path)),
+            typed_field(Shape::atom(Atom::Path)),
             "tasks.fields.x-machine.type: a field has no path reader; use `string`",
         ),
         (
             "x-machine",
-            typed_field(ValueType::List(Box::new(ValueType::Atom(ValueAtom::Path)))),
+            typed_field(Shape::list(Shape::atom(Atom::Path))),
             "tasks.fields.x-machine.type: a field has no path reader; use `string`",
         ),
         (
             "kind",
-            typed_field(ValueType::Atom(ValueAtom::Number)),
-            "tasks.fields.kind.type: `kind` holds one string, not number",
+            typed_field(Shape::atom(Atom::Number)),
+            "tasks.fields.kind.type: `kind` holds one string, not \"number\"",
         ),
         (
             "x-machine",
@@ -81,7 +75,7 @@ fn each_refused_key_names_itself_and_the_fix() {
                 multiple: Some(true),
                 ..FieldConfig::default()
             },
-            "tasks.fields.x-machine.multiple: `multiple` is gone; write `type = [\"string\"]` \
+            "tasks.fields.x-machine.multiple: `multiple` is gone; write `type = { type = \"array\", items = \"string\" }` \
              for a list",
         ),
         (
@@ -99,13 +93,7 @@ fn each_refused_key_names_itself_and_the_fix() {
 
 #[test]
 fn a_string_type_passes_on_kind() {
-    assert!(
-        texts(&tasks(
-            "kind",
-            typed_field(ValueType::Atom(ValueAtom::String))
-        ))
-        .is_empty()
-    );
+    assert!(texts(&tasks("kind", typed_field(Shape::atom(Atom::String)))).is_empty());
 }
 
 #[test]
@@ -134,10 +122,10 @@ fn a_list_example_on_a_list_field_passes() {
 }
 
 /// A record type with one leaf.
-fn record() -> ValueType {
-    ValueType::Record(std::collections::BTreeMap::from([(
+fn record() -> Shape {
+    Shape::record(std::collections::BTreeMap::from([(
         "impact".to_owned(),
-        ValueType::Atom(ValueAtom::Number),
+        Shape::atom(Atom::Number),
     )]))
 }
 
@@ -148,18 +136,18 @@ fn a_literal_the_type_cannot_read_is_refused() {
     let cases: [(&str, FieldConfig, &str); 4] = [
         (
             "x-points",
-            valued_field(ValueType::Atom(ValueAtom::Number), &["three"]),
+            valued_field(Shape::atom(Atom::Number), &["three"]),
             "tasks.fields.x-points.values: `three` is not a number",
         ),
         (
             "x-points",
-            defaulted_field(ValueType::Atom(ValueAtom::Number), "three"),
+            defaulted_field(Shape::atom(Atom::Number), "three"),
             "tasks.fields.x-points.default: `three` is not a number",
         ),
         (
             "x-count",
-            exampled_field(ValueType::Atom(ValueAtom::Int), "three"),
-            "tasks.fields.x-count.example: `three` is not an int",
+            exampled_field(Shape::atom(Atom::Int), "three"),
+            "tasks.fields.x-count.example: `three` is not an integer",
         ),
         ("x-owners", valued_field(strings(), &["alpha", "beta"]), ""),
     ];
@@ -181,23 +169,23 @@ fn a_literal_the_type_reads_passes() {
         (
             "x-points",
             FieldConfig {
-                ty: ValueType::Atom(ValueAtom::Number).into(),
+                ty: Shape::atom(Atom::Number).into(),
                 values: vec![FieldLiteral::Int(1), FieldLiteral::Float(2.5)],
                 ..FieldConfig::default()
             },
         ),
         (
             "x-points",
-            valued_field(ValueType::Atom(ValueAtom::Number), &["1", "2.5"]),
+            valued_field(Shape::atom(Atom::Number), &["1", "2.5"]),
         ),
         (
             "x-due",
-            valued_field(ValueType::Atom(ValueAtom::Date), &["2026-1-1"]),
+            valued_field(Shape::atom(Atom::Date), &["2026-1-1"]),
         ),
         (
             "x-shipped",
             FieldConfig {
-                ty: ValueType::Atom(ValueAtom::Bool).into(),
+                ty: Shape::atom(Atom::Bool).into(),
                 values: vec![FieldLiteral::Bool(true)],
                 ..FieldConfig::default()
             },

@@ -125,8 +125,8 @@ pub use crate::body::content::{
 pub use crate::body::headers::{HeaderAction, HeaderPathSegment, HeaderRuleConfig, HeadersConfig};
 pub use crate::config::add::{AddConfig, InteractiveMode};
 pub use crate::config::collect::{
-    AstGrepFields, AstGrepQuery, CollectorQuery, CollectorSpec, DeclaredType, RegexQuery,
-    SectionSpec, TypstQuery, ValueAtom, ValueType, returns_of,
+    AstGrepFields, AstGrepQuery, Atom, CollectorQuery, CollectorSpec, DeclaredType, RegexQuery,
+    SectionSpec, Shape, TypstQuery, returns_of,
 };
 pub use crate::config::dicts::{
     BUILTIN_PREFIX, Dict, DictCache, DictCase, DictSource, DictSpec, Dicts, builtin_dict_names,

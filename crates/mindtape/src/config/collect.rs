@@ -14,7 +14,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use crate::body::headers::HeaderPathSegment;
 use crate::config::Config;
 use crate::config::pack_registry::RuleOriginEntry;
-pub use crate::config::value_type::{DeclaredType, ValueAtom, ValueType};
+pub use crate::config::value_type::{Atom, DeclaredType, Shape};
 use crate::error_text::last_line;
 use crate::problem::Problem;
 
@@ -42,7 +42,7 @@ pub struct CollectorSpec {
     /// What the collector reads.
     pub query: CollectorQuery,
     /// The type of the value the collector produces.
-    pub returns: ValueType,
+    pub returns: Shape,
     /// The directory a pack-declared collector's `typst` module resolves from.
     /// `None` means the project root. Set at load, never read from config.
     #[serde(skip)]
@@ -57,7 +57,7 @@ impl CollectorSpec {
         name: impl Into<String>,
         when: Option<String>,
         query: CollectorQuery,
-        returns: ValueType,
+        returns: Shape,
     ) -> Self {
         Self {
             name: name.into(),

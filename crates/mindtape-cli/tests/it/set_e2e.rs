@@ -311,11 +311,11 @@ fn dir_is_refused_with_the_add_or_rename_hint() {
 const X_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
 [[tasks.status]]\nvalue = \"wip\"\n\n\
 [tasks.fields.x-machine]\ntype = \"string\"\nvalues = [\"alpha\", \"beta\"]\n\n\
-[tasks.fields.x-owners]\ntype = [\"string\"]\n\n\
+[tasks.fields.x-owners]\ntype = { type = \"array\", items = \"string\" }\n\n\
 [tasks.fields.x-shipped]\ntype = \"bool\"\n\n\
 [tasks.fields.x-points]\ntype = \"number\"\n\n\
 [tasks.fields.x-due]\ntype = \"date\"\n\n\
-[tasks.fields.x-goals]\ntype = { impact = \"number\" }\n";
+[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { impact = \"number\" } }\n";
 
 fn x_scaffold() -> tempfile::TempDir {
     support::scaffold_config(X_CONFIG, &[("wire-oauth.typ", SUBJECT)])

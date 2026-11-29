@@ -384,7 +384,9 @@ fn a_declared_x_field_is_a_column() {
 
 #[test]
 fn a_dotted_path_into_a_declared_record_is_a_column() {
-    let fields = fields("[tasks.fields.x-goals]\ntype = { product = { effect = \"string\" } }\n");
+    let fields = fields(
+        "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = { type = \"object\", properties = { effect = \"string\" } } } }\n",
+    );
     assert!(is_column("x-goals.product.effect", &fields));
 }
 
@@ -402,7 +404,9 @@ fn a_dotted_path_with_an_undeclared_root_is_not_a_column() {
 /// column even though `[tasks.fields]` declares it.
 #[test]
 fn a_declared_record_root_is_not_a_column() {
-    let fields = fields("[tasks.fields.x-goals]\ntype = { product = \"string\" }\n");
+    let fields = fields(
+        "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = \"string\" } }\n",
+    );
     assert!(!is_column("x-goals", &fields));
 }
 
@@ -411,7 +415,9 @@ fn a_declared_record_root_is_not_a_column() {
 /// column of nothing.
 #[test]
 fn a_declared_list_of_records_is_not_a_column() {
-    let fields = fields("[tasks.fields.x-records]\ntype = [{ a = \"string\" }]\n");
+    let fields = fields(
+        "[tasks.fields.x-records]\ntype = { type = \"array\", items = { type = \"object\", properties = { a = \"string\" } } }\n",
+    );
     assert!(!is_column("x-records", &fields));
 }
 
@@ -423,14 +429,17 @@ fn a_path_a_declared_scalar_does_not_carry_is_not_a_column() {
 
 #[test]
 fn a_path_a_declared_record_does_not_carry_is_not_a_column() {
-    let fields = fields("[tasks.fields.x-goals]\ntype = { product = \"string\" }\n");
+    let fields = fields(
+        "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = \"string\" } }\n",
+    );
     assert!(!is_column("x-goals.nope", &fields));
 }
 
 /// A declared list is a column: its cell is the joined text, not a record.
 #[test]
 fn a_declared_list_field_is_a_column() {
-    let fields = fields("[tasks.fields.x-owners]\ntype = [\"string\"]\n");
+    let fields =
+        fields("[tasks.fields.x-owners]\ntype = { type = \"array\", items = \"string\" }\n");
     assert!(is_column("x-owners", &fields));
 }
 

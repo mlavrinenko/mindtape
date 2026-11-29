@@ -145,7 +145,7 @@ fn unknown_refs_in_both_lists_are_joined_into_one_error() {
 fn a_values_entry_parses_as_the_literal_it_is_written_as() {
     let config = crate::config::parse_config(
         "[tasks.fields.x-points]\ntype = \"number\"\nvalues = [1, 2.5, \"3\"]\n\n\
-         [tasks.fields.x-shipped]\ntype = \"bool\"\nvalues = [true, false]\n",
+         [tasks.fields.x-shipped]\ntype = \"boolean\"\nvalues = [true, false]\n",
     )
     .unwrap();
     assert_eq!(
@@ -168,7 +168,7 @@ fn a_values_entry_parses_as_the_literal_it_is_written_as() {
 fn a_default_and_an_example_parse_as_literals() {
     let config = crate::config::parse_config(
         "[tasks.fields.x-points]\ntype = \"number\"\ndefault = 3\nexample = 1.5\n\n\
-         [tasks.fields.x-scores]\ntype = [\"number\"]\nexample = [1, 2]\n",
+         [tasks.fields.x-scores]\ntype = { type = \"array\", items = \"number\" }\nexample = [1, 2]\n",
     )
     .unwrap();
     let points = &config.tasks.fields["x-points"];
@@ -192,10 +192,8 @@ fn points(values: Vec<FieldLiteral>) -> TasksConfig {
     tasks.fields.insert(
         "x-points".to_owned(),
         FieldConfig {
-            ty: crate::config::value_type::ValueType::Atom(
-                crate::config::value_type::ValueAtom::Number,
-            )
-            .into(),
+            ty: crate::config::value_type::Shape::atom(crate::config::value_type::Atom::Number)
+                .into(),
             values,
             ..FieldConfig::default()
         },

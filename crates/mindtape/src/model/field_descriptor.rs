@@ -10,7 +10,7 @@ use typst_harvest::HVal;
 
 use crate::config::field_literal::FieldLiteral;
 use crate::config::tasks::FieldExample;
-use crate::config::value_type::{ValueAtom, ValueType};
+use crate::config::value_type::{Atom, Atoms, Shape};
 use crate::config::{Config, Requirement, RequirementRule};
 use crate::emit::format::typ_array;
 use crate::filter::Filter;
@@ -50,7 +50,7 @@ pub struct Descriptor<'a> {
     /// The config table that declares it, as the fill note names it.
     pub path: String,
     /// What the field holds, in the type expression its config spells.
-    pub ty: Cow<'a, ValueType>,
+    pub ty: Cow<'a, Shape>,
     /// Whether the config wrote the field's `type` key. `assignee` and `tags`
     /// have no such key, so they read as declared.
     pub ty_declared: bool,
@@ -88,7 +88,7 @@ const TAGS_VALUES_WHEN: &str = "!terminal";
 /// bool bare, a date as `on(y, m, d)`, and a list as an array of its entries.
 /// Text the type cannot read stays quoted. A message then still shows what the
 /// project wrote.
-fn literal(ty: &ValueType, text: &str) -> String {
+fn literal(ty: &Shape, text: &str) -> String {
     let Some(entry) = ty.entry_type() else {
         return format!("{text:?}");
     };
@@ -106,7 +106,7 @@ fn literal(ty: &ValueType, text: &str) -> String {
 /// the type first, so `"3"` on a `number` field renders `3`. Any other literal
 /// is already the value it denotes.
 #[must_use]
-pub(crate) fn literal_of(ty: &ValueType, entry: &FieldLiteral) -> String {
+pub(crate) fn literal_of(ty: &Shape, entry: &FieldLiteral) -> String {
     match entry {
         FieldLiteral::Str(text) => literal(ty, text),
         FieldLiteral::Int(num) => num.to_string(),
@@ -124,7 +124,7 @@ pub(crate) fn literal_of(ty: &ValueType, entry: &FieldLiteral) -> String {
 /// `2026-01-01`. Any other literal is the value it denotes. The render is
 /// [`from_extra`]'s, so an allowed value and a held value compare as one text.
 #[must_use]
-pub fn canonical_text(ty: &ValueType, literal: &FieldLiteral) -> Option<String> {
+pub fn canonical_text(ty: &Shape, literal: &FieldLiteral) -> Option<String> {
     let value = match literal {
         FieldLiteral::Str(text) => ty.entry_type()?.parse_text(text)?,
         literal => literal.to_hval(),
@@ -136,28 +136,11 @@ pub fn canonical_text(ty: &ValueType, literal: &FieldLiteral) -> Option<String> 
 /// not hold it. The render [`canonical_text`] shares, so a config entry and a
 /// task's value can never disagree on what a value reads as. A list descends to
 /// its element type, so one entry of a list field reads like a scalar.
-fn rendered(ty: &ValueType, value: &HVal) -> Option<String> {
+fn rendered(ty: &Shape, value: &HVal) -> Option<String> {
     match from_extra(value, ty.entry_type()) {
         Some(FieldValue::Str(text)) => Some(text),
         Some(FieldValue::Num(num)) => Some(format_num(num)),
         Some(FieldValue::List(_) | FieldValue::Record | FieldValue::Missing) | None => None,
-    }
-}
-
-/// The type as a config spells it, quoted: `"number"`, `["string"]`, or
-/// `{ x = "number" }`.
-fn spelled(ty: &ValueType) -> String {
-    match ty {
-        ValueType::Atom(atom) => format!("{:?}", atom.as_str()),
-        ValueType::List(inner) => format!("[{}]", spelled(inner)),
-        ValueType::Record(fields) if fields.is_empty() => "{}".to_owned(),
-        ValueType::Record(fields) => {
-            let fields: Vec<String> = fields
-                .iter()
-                .map(|(name, ty)| format!("{name} = {}", spelled(ty)))
-                .collect();
-            format!("{{ {} }}", fields.join(", "))
-        }
     }
 }
 
@@ -170,7 +153,7 @@ fn date_literal(text: &str) -> String {
 }
 
 /// A `[tasks.fields.<name>] example` as the Typst source a slot shows.
-fn example_source(ty: &ValueType, example: &FieldExample) -> String {
+fn example_source(ty: &Shape, example: &FieldExample) -> String {
     match example {
         FieldExample::One(literal) => literal_of(ty, literal),
         FieldExample::Many(items) => typ_array(
@@ -200,7 +183,7 @@ pub fn descriptors(config: &Config) -> Vec<Descriptor<'_>> {
     out.push(Descriptor {
         name: Cow::Borrowed("assignee"),
         path: "[tasks.assignee]".to_owned(),
-        ty: Cow::Owned(ValueType::Atom(ValueAtom::String)),
+        ty: Cow::Owned(Shape::atom(Atom::String)),
         ty_declared: true,
         allowed: Cow::Borrowed(assignee.allowed.as_slice()),
         must: RequirementRule::compile(&assignee.required),
@@ -216,9 +199,7 @@ pub fn descriptors(config: &Config) -> Vec<Descriptor<'_>> {
     out.push(Descriptor {
         name: Cow::Borrowed("tags"),
         path: "[tasks.tags]".to_owned(),
-        ty: Cow::Owned(ValueType::List(Box::new(ValueType::Atom(
-            ValueAtom::String,
-        )))),
+        ty: Cow::Owned(Shape::list(Shape::atom(Atom::String))),
         ty_declared: true,
         allowed: Cow::Borrowed(tasks.tags.allowed.as_slice()),
         must: RequirementRule::Fixed(false),
@@ -263,7 +244,7 @@ fn field_descriptor<'a>(
         required: &field.required,
         default: field.default.clone(),
         when: when(field.values_when.as_deref()),
-        cardinality: if matches!(ty, ValueType::List(_)) {
+        cardinality: if matches!(ty, Shape::List(..)) {
             Cardinality::Multiple
         } else {
             Cardinality::One
@@ -282,19 +263,14 @@ fn field_descriptor<'a>(
 /// `a record`. One phrasing for the type refusal and for a `values` entry the
 /// type cannot read.
 #[must_use]
-pub(crate) fn named(ty: &ValueType) -> String {
+pub(crate) fn named(ty: &Shape) -> String {
     match ty {
-        ValueType::Atom(atom) => {
-            let name = atom.as_str();
-            let article = if name.starts_with(['a', 'e', 'i', 'o', 'u']) {
-                "an"
-            } else {
-                "a"
-            };
-            format!("{article} {name}")
-        }
-        ValueType::List(inner) => format!("a list of {}s", inner.describe()),
-        ValueType::Record(_) => "a record".to_owned(),
+        Shape::Atom(atoms, _) => atoms.named(),
+        Shape::List(inner, _) => inner.atoms().and_then(Atoms::single).map_or_else(
+            || format!("a list of {}", inner.describe()),
+            |atom| format!("a list of {}s", atom.as_str()),
+        ),
+        Shape::Record(..) => "a record".to_owned(),
     }
 }
 
@@ -361,12 +337,12 @@ impl Descriptor<'_> {
     /// left in place.
     fn type_hint(&self) -> String {
         if self.ty_declared {
-            format!("{} declares `type = {}`", self.path, spelled(&self.ty))
+            format!("{} declares `type = {}`", self.path, self.ty.describe())
         } else {
             format!(
                 "{} declares no `type`, so it defaults to {}",
                 self.path,
-                spelled(&self.ty)
+                self.ty.describe()
             )
         }
     }

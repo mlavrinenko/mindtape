@@ -5,7 +5,7 @@
 use typst_harvest::HVal;
 
 use crate::config::Config;
-use crate::config::value_type::{ValueAtom, ValueType};
+use crate::config::value_type::{Atom, Shape};
 use crate::model::Task;
 use crate::model::numeric::NumValue;
 use crate::model::writable::{ExtraField, FieldOp, Writable, WritableError, WritableField};
@@ -53,7 +53,7 @@ fn refused(task: &mut Task, name: &str, op: &FieldOp, config: &Config) -> Writab
 
 /// A `Writable::Extra` built by hand, against a config that does not declare
 /// it.
-fn hand_built(ty: ValueType) -> Writable {
+fn hand_built(ty: Shape) -> Writable {
     Writable::Extra(ExtraField {
         path: "x-machine".to_owned(),
         ty,
@@ -61,8 +61,8 @@ fn hand_built(ty: ValueType) -> Writable {
 }
 
 /// A list of a list, which no single literal spells.
-fn list_of_list() -> ValueType {
-    ValueType::List(Box::new(list_of(ValueAtom::String)))
+fn list_of_list() -> Shape {
+    Shape::list(list_of(Atom::String))
 }
 
 #[test]
@@ -290,7 +290,7 @@ fn a_list_of_a_list_is_refused() {
 #[test]
 fn a_hand_built_path_field_is_refused() {
     let mut task = bare_task("subject");
-    let field = hand_built(ValueType::Atom(ValueAtom::Path));
+    let field = hand_built(Shape::atom(Atom::Path));
     assert!(matches!(
         apply_op_in(
             &mut task,
@@ -307,7 +307,7 @@ fn a_hand_built_path_field_is_refused() {
 #[test]
 fn a_hand_built_extra_writes_by_its_carried_type() {
     let mut task = bare_task("subject");
-    let field = hand_built(ValueType::Atom(ValueAtom::Bool));
+    let field = hand_built(Shape::atom(Atom::Bool));
     apply_op_in(&mut task, &field, &assign("false"), &Config::default()).unwrap();
     assert_eq!(task.extras.get("x-machine"), Some(&HVal::Bool(false)));
 }

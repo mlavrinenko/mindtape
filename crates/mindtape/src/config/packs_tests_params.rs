@@ -92,7 +92,7 @@ p = 7
 name = "changes"
 when = 'y == param("p")'
 query = { section = "Changes", pattern = "x" }
-returns = ["string"]
+returns = { type = "array", items = "string" }
 
 [[tasks.rules]]
 name = "r"

@@ -19,7 +19,7 @@ const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
      [tasks.fields.x-count]\ntype = \"int\"\nvalues = [\"3\"]\n\n\
      [tasks.fields.x-shipped]\ntype = \"bool\"\nvalues = [true]\n\n\
      [tasks.fields.x-due]\ntype = \"date\"\nvalues = [\"2026-1-1\"]\n\n\
-     [tasks.fields.x-scores]\ntype = [\"number\"]\nvalues = [3, 4]\n";
+     [tasks.fields.x-scores]\ntype = { type = \"array\", items = \"number\" }\nvalues = [3, 4]\n";
 
 /// A task holding `extras` as its `x-` fields.
 fn task(extras: &str) -> String {
@@ -147,7 +147,7 @@ fn a_values_entry_the_type_cannot_read_fails_load() {
 fn a_values_list_on_a_record_names_the_leaves() {
     let dir = support::scaffold_config(
         "[tasks]\nroots = [\"tasks\"]\n\n\
-         [tasks.fields.x-goals]\ntype = { impact = \"number\" }\nvalues = [\"a\"]\n",
+         [tasks.fields.x-goals]\ntype = { type = \"object\", properties = { impact = \"number\" } }\nvalues = [\"a\"]\n",
         &[],
     );
     let (ok, text) = check(dir.path());

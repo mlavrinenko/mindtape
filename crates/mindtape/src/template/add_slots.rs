@@ -12,7 +12,7 @@
 
 use typst_edit::{Call, Edit, EditError, apply, find_calls, find_method_calls};
 
-use crate::config::value_type::{ValueAtom, ValueType};
+use crate::config::value_type::{Atom, Shape};
 use crate::config::{Config, Requirement};
 use crate::emit::format::typ_array;
 use crate::framework::{Framework, Input, InputKind};
@@ -214,25 +214,28 @@ fn scale_kind_str(kind: ScaleKind) -> &'static str {
 /// The slot kind a field's declared type fills as. A `number` takes `float`,
 /// because a slot's `int` refuses a fractional caller value, and `int` for the
 /// whole-number atom.
-fn slot_kind(ty: &ValueType) -> &'static str {
+fn slot_kind(ty: &Shape) -> &'static str {
     match ty {
-        ValueType::List(_) => "list",
-        ValueType::Atom(ValueAtom::Int) => "int",
-        ValueType::Atom(ValueAtom::Number) => "float",
-        ValueType::Atom(ValueAtom::Bool) => "bool",
-        ValueType::Atom(ValueAtom::Date) => "date",
-        ValueType::Atom(ValueAtom::String | ValueAtom::Path) | ValueType::Record(_) => "string",
+        Shape::List(..) => "list",
+        Shape::Atom(atoms, _) => match atoms.single() {
+            Some(Atom::Int) => "int",
+            Some(Atom::Number) => "float",
+            Some(Atom::Bool) => "bool",
+            Some(Atom::Date) => "date",
+            Some(Atom::String | Atom::Path) | None => "string",
+        },
+        Shape::Record(..) => "string",
     }
 }
 
 /// Whether a field's values are strings, which a choice slot can render. A
 /// choice quotes its value, so a `number` field's choices would file `"3"` and
 /// the type check would then refuse it.
-fn is_string_field(ty: &ValueType) -> bool {
+fn is_string_field(ty: &Shape) -> bool {
     match ty {
-        ValueType::Atom(ValueAtom::String) => true,
-        ValueType::List(inner) => matches!(inner.as_ref(), ValueType::Atom(ValueAtom::String)),
-        ValueType::Atom(_) | ValueType::Record(_) => false,
+        Shape::Atom(..) => ty.is_atom(Atom::String),
+        Shape::List(inner, _) => inner.is_atom(Atom::String),
+        Shape::Record(..) => false,
     }
 }
 

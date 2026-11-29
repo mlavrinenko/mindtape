@@ -114,7 +114,7 @@ run = ["bash", "-c", "exit 0"]
 [[tasks.collectors]]
 name = "word-count"
 query = { section = "Changes", pattern = "(\\w+)", group = 1 }
-returns = ["string"]
+returns = { type = "array", items = "string" }
 
 [[tasks.collectors]]
 name = "module"
@@ -124,7 +124,7 @@ returns = { module = "string", names = ["string"] }
 [[tasks.collectors]]
 name = "todo"
 query = { ast_grep = { language = "rust", pattern = "todo!()", glob = "**/*.rs" } }
-returns = ["path"]
+returns = { type = "array", items = "path" }
 
 [tasks.body.headers]
 rules = [
@@ -322,7 +322,7 @@ fn a_pack_declared_collector_and_dict_print_the_files_they_resolve_to() {
     write_file(
         dir.path(),
         "team/pack.toml",
-        "[[tasks.collectors]]\nname = \"module\"\nquery = { typst = \"collect.typ\", function = \"collect\" }\nreturns = [\"string\"]\n\n[dicts.verbs]\npath = \"words.txt\"\n",
+        "[[tasks.collectors]]\nname = \"module\"\nquery = { typst = \"collect.typ\", function = \"collect\" }\nreturns = { type = \"array\", items = \"string\" }\n\n[dicts.verbs]\npath = \"words.txt\"\n",
     );
     write_file(
         dir.path(),

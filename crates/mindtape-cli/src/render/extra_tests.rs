@@ -10,7 +10,7 @@
 
 use std::collections::BTreeMap;
 
-use mindtape::config::{ValueAtom, ValueType};
+use mindtape::config::{Atom, Shape};
 use mindtape::test_support::{bare_task, declared_fields_config, typed_field};
 use mindtape::{Config, FieldValue, Task};
 use typst_harvest::HVal;
@@ -25,7 +25,7 @@ fn dated(date_format: &str) -> Config {
 }
 
 /// A config declaring one `x-` field of `ty`, with `[ls] date-format` set.
-fn declaring(name: &str, ty: ValueType, date_format: &str) -> Config {
+fn declaring(name: &str, ty: Shape, date_format: &str) -> Config {
     let mut config = dated(date_format);
     config.tasks.fields.insert(name.to_owned(), typed_field(ty));
     config
@@ -108,7 +108,7 @@ fn csv_leaves_a_date_as_its_iso_text() {
 fn a_date_list_formats_every_element() {
     let config = declaring(
         "x-dates",
-        ValueType::List(Box::new(ValueType::Atom(ValueAtom::Date))),
+        Shape::list(Shape::atom(Atom::Date)),
         "DD.MM.YYYY",
     );
     let task = holding_list(

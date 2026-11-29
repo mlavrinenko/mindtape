@@ -31,10 +31,10 @@
 //! dotted path, which wait for a dict-key span edit.
 
 use clap::Args;
+use mindtape::Atom;
 use mindtape::Config;
 use mindtape::FieldOp;
 use mindtape::RawValue;
-use mindtape::ValueAtom;
 use mindtape::model::writable::{self, ListSource, Shape, Writable};
 
 use crate::cmd::add::values_ops::field_op;
@@ -158,10 +158,10 @@ fn annotation(shape: Shape) -> Option<&'static str> {
 /// list with that one item, and `+=` adds it.
 fn list_annotation(source: ListSource) -> &'static str {
     match source.element() {
-        None | Some(ValueAtom::String | ValueAtom::Path) => "(as a list)",
-        Some(ValueAtom::Int | ValueAtom::Number) => "(as a number, one at a time)",
-        Some(ValueAtom::Bool) => "(as true or false, one at a time)",
-        Some(ValueAtom::Date) => "(as a YYYY-MM-DD date, one at a time)",
+        None | Some(Atom::String | Atom::Path) => "(as a list)",
+        Some(Atom::Int | Atom::Number) => "(as a number, one at a time)",
+        Some(Atom::Bool) => "(as true or false, one at a time)",
+        Some(Atom::Date) => "(as a YYYY-MM-DD date, one at a time)",
     }
 }
 

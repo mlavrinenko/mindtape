@@ -384,13 +384,13 @@ fn a_filter_naming_a_path_the_declared_type_lacks_fails_the_load() {
     );
     assert_eq!(
         problem.hint.as_deref(),
-        Some("`x-machine` is declared `type = string`")
+        Some("`x-machine` is declared `type = \"string\"`")
     );
 }
 
 #[test]
 fn a_filter_naming_a_declared_record_path_loads() {
-    let toml = "[tasks.fields.x-goals]\ntype = { product = { effect = \"string\" } }\n\
+    let toml = "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = { type = \"object\", properties = { effect = \"string\" } } } }\n\
                 [views.mine]\nfilter = 'x-goals.product.effect == \"helps\"'\n";
     assert!(parse_config(toml).unwrap().validate().is_ok());
 }

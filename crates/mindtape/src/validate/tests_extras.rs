@@ -11,7 +11,7 @@ use typst_harvest::HVal;
 use super::tests::{config, task};
 use super::validate;
 use crate::config::field_literal::FieldLiteral;
-use crate::config::value_type::{ValueAtom, ValueType};
+use crate::config::value_type::{Atom, Shape};
 use crate::config::{Config, FieldConfig, Requirement, parse_config};
 
 fn machine_config(values: &[&str]) -> Config {
@@ -34,7 +34,7 @@ fn machine_config(values: &[&str]) -> Config {
 fn list_config(values: &[&str]) -> Config {
     let mut cfg = machine_config(values);
     cfg.tasks.fields.get_mut("x-machine").unwrap().ty =
-        ValueType::List(Box::new(ValueType::Atom(ValueAtom::String))).into();
+        Shape::list(Shape::atom(Atom::String)).into();
     cfg
 }
 

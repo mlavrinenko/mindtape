@@ -259,7 +259,7 @@ pub fn reject_unknown_keys(
 /// The shared writer's own refusal, so `mt add` and `mt set` word it once.
 fn check_shape(field: &Writable, op: &FieldOp, config: &Config) -> Result<()> {
     match (field.shape(config), op) {
-        (Some(Shape::List(_)), _) | (Some(_), FieldOp::Set(_)) => Ok(()),
+        (Some(Shape::List(..)), _) | (Some(_), FieldOp::Set(_)) => Ok(()),
         (Some(_), FieldOp::Append(_)) => Err(Diag::usage("+= appends to a list field")
             .value(field.name().to_owned())
             .hint(Hint::new("replace the value with <field>=<value>"))),

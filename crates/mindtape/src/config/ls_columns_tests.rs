@@ -173,7 +173,7 @@ fn a_declared_x_column_passes() {
 #[test]
 fn a_quoted_dotted_column_key_passes() {
     let config = crate::parse_config(
-        "[tasks.fields.x-goals]\ntype = { product = { effect = \"string\" } }\n\
+        "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = { type = \"object\", properties = { effect = \"string\" } } } }\n\
          [ls.columns.\"x-goals.product.effect\"]\nwhen = 'nonempty()'\n",
     )
     .unwrap();
@@ -239,7 +239,7 @@ fn a_dotted_path_on_a_root_tasks_fields_cannot_declare_gets_the_vocabulary() {
 /// instead.
 #[test]
 fn a_declared_record_root_names_a_leaf() {
-    let toml = "[tasks.fields.x-goals]\ntype = { product = \"string\" }\n";
+    let toml = "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = \"string\" } }\n";
     assert_eq!(
         column_refusal("x-goals", toml).hint.as_deref(),
         Some("name a leaf, such as x-goals.product")
@@ -249,19 +249,22 @@ fn a_declared_record_root_names_a_leaf() {
 #[test]
 fn a_record_root_with_no_leaves_says_so() {
     assert_eq!(
-        column_refusal("x-goals", "[tasks.fields.x-goals]\ntype = {}\n")
-            .hint
-            .as_deref(),
+        column_refusal(
+            "x-goals",
+            "[tasks.fields.x-goals]\ntype = { type = \"object\" }\n"
+        )
+        .hint
+        .as_deref(),
         Some("`x-goals` is a record with no leaves")
     );
 }
 
-/// A list of records has no column spelling at all: `ValueType::field` does not
+/// A list of records has no column spelling at all: `Shape::field` does not
 /// descend into a list, and `x-records.a` fails beside `x-records`. The refusal
 /// says so rather than naming a leaf that would earn a second refusal.
 #[test]
 fn a_declared_list_of_records_says_it_has_no_column() {
-    let toml = "[tasks.fields.x-records]\ntype = [{ a = \"string\" }]\n";
+    let toml = "[tasks.fields.x-records]\ntype = { type = \"array\", items = { type = \"object\", properties = { a = \"string\" } } }\n";
     for name in ["x-records", "x-records.a"] {
         assert_eq!(
             column_refusal(name, toml).hint.as_deref(),
@@ -276,7 +279,7 @@ fn a_declared_list_of_records_says_it_has_no_column() {
 /// scalar below rather than naming a second refusal.
 #[test]
 fn a_nested_record_root_names_the_leaf_that_is_a_column() {
-    let toml = "[tasks.fields.x-goals]\ntype = { product = { effect = \"string\" } }\n";
+    let toml = "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = { type = \"object\", properties = { effect = \"string\" } } } }\n";
     assert_eq!(
         column_refusal("x-goals", toml).hint.as_deref(),
         Some("name a leaf, such as x-goals.product.effect")
@@ -287,10 +290,12 @@ fn a_nested_record_root_names_the_leaf_that_is_a_column() {
 /// The hint states the type instead of a leaf that would earn a refusal.
 #[test]
 fn a_record_root_with_no_column_leaf_names_the_type() {
-    let toml = "[tasks.fields.x-goals]\ntype = { items = [{ a = \"string\" }] }\n";
+    let toml = "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { items = { type = \"array\", items = { type = \"object\", properties = { a = \"string\" } } } } }\n";
     assert_eq!(
         column_refusal("x-goals", toml).hint.as_deref(),
-        Some("`x-goals` is declared `type = { items = [{ a = string }] }`")
+        Some(
+            "`x-goals` is declared `type = { type = \"object\", properties = { items = { type = \"array\", items = { type = \"object\", properties = { a = \"string\" } } } } }`"
+        )
     );
 }
 
@@ -313,7 +318,7 @@ fn a_path_a_declared_type_lacks_names_the_type() {
     let toml = "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n";
     assert_eq!(
         column_refusal("x-machine.foo", toml).hint.as_deref(),
-        Some("`x-machine` is declared `type = string`")
+        Some("`x-machine` is declared `type = \"string\"`")
     );
 }
 
@@ -324,8 +329,8 @@ fn a_path_a_declared_type_lacks_names_the_type() {
 #[test]
 fn column_names_lists_the_builtins_then_the_accepted_fields() {
     let fields = fields(
-        "[tasks.fields.x-goals]\ntype = { product = \"string\" }\n\
-         [tasks.fields.x-records]\ntype = [{ a = \"string\" }]\n\
+        "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = \"string\" } }\n\
+         [tasks.fields.x-records]\ntype = { type = \"array\", items = { type = \"object\", properties = { a = \"string\" } } }\n\
          [tasks.fields.x-machine]\nvalues = [\"alpha\"]\n",
     );
     let names = column_names(&fields);

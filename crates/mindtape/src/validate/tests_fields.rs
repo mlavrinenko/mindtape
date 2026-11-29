@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 use super::tests::{config, flags, on_field, task};
 use super::{Violation, validate};
-use crate::config::value_type::{ValueAtom, ValueType};
+use crate::config::value_type::{Atom, Shape};
 use crate::config::{Config, FieldConfig, Requirement, parse_config};
 use crate::model::Task;
 use crate::model::marker::ShapeError;
@@ -244,7 +244,7 @@ fn kind_config() -> Config {
         "kind".into(),
         FieldConfig {
             required: Requirement::Expr("!terminal".to_owned()),
-            ..valued_field(ValueType::Atom(ValueAtom::String), &["bug", "feature"])
+            ..valued_field(Shape::atom(Atom::String), &["bug", "feature"])
         },
     );
     cfg

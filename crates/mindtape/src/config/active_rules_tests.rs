@@ -2,8 +2,7 @@
 
 use super::{ActiveRule, RuleSection, active_derived, active_rules};
 use crate::config::{
-    AstGrepFields, AstGrepQuery, CollectorQuery, CollectorSpec, Config, ValueAtom, ValueType,
-    parse_config,
+    AstGrepFields, AstGrepQuery, Atom, CollectorQuery, CollectorSpec, Config, Shape, parse_config,
 };
 use crate::rules::CheckSpec;
 use crate::validate::severity::Severity;
@@ -232,7 +231,7 @@ fn an_ast_grep_collector_lists_its_kind_and_readers() {
 [[tasks.collectors]]
 name = "callers"
 query = { ast_grep = { language = "rust", pattern = "parse_task($$$ARGS)" } }
-returns = ["path"]
+returns = { type = "array", items = "path" }
 
 [[tasks.rules]]
 name = "small-fanout"
@@ -264,7 +263,7 @@ fn an_ast_grep_collector_with_a_glob_names_it_in_the_detail() {
                 glob: Some("src/**".to_owned()),
             },
         }),
-        ValueType::List(Box::new(ValueType::Atom(ValueAtom::Path))),
+        Shape::list(Shape::atom(Atom::Path)),
     ));
     let derived = active_derived(&config);
     assert_eq!(

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use mindtape::config::{Legend, LegendEntry, ValueAtom, ValueType};
+use mindtape::config::{Atom, Legend, LegendEntry, Shape};
 use mindtape::model::numeric::NumValue;
 use mindtape::test_support::{bare_task, dep_edge, floor_config, typed_field};
 use mindtape::{ColumnConfig, Config, Readiness, Status, Task};
@@ -286,15 +286,15 @@ fn slug_column_prints_the_contexts_stem_hash() {
 /// `effect`, and listing both leaves beside `title`.
 fn colliding_goals() -> Config {
     let leaf = || {
-        ValueType::Record(BTreeMap::from([(
+        Shape::record(BTreeMap::from([(
             "effect".to_owned(),
-            ValueType::Atom(ValueAtom::String),
+            Shape::atom(Atom::String),
         )]))
     };
     let mut config = floor_config();
     config.tasks.fields.insert(
         "x-goals".to_owned(),
-        typed_field(ValueType::Record(BTreeMap::from([
+        typed_field(Shape::record(BTreeMap::from([
             ("process".to_owned(), leaf()),
             ("product".to_owned(), leaf()),
         ]))),
@@ -314,7 +314,7 @@ fn machine_config() -> Config {
     config.ls.columns_order = vec!["title".to_owned(), "x-machine".to_owned()];
     config.tasks.fields.insert(
         "x-machine".to_owned(),
-        typed_field(ValueType::Atom(ValueAtom::String)),
+        typed_field(Shape::atom(Atom::String)),
     );
     config
 }

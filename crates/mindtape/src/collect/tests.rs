@@ -5,9 +5,7 @@ use std::collections::BTreeMap;
 use typst_harvest::HVal;
 
 use crate::config::layers::load_config_layered_from;
-use crate::config::{
-    CollectorSpec, Config, RegexQuery, SectionSpec, ValueAtom, ValueType, parse_config,
-};
+use crate::config::{Atom, CollectorSpec, Config, RegexQuery, SectionSpec, Shape, parse_config};
 use crate::filter::Filter;
 use crate::model::Task;
 use crate::sort::{sort_by_specs, validate_sort_spec_with};
@@ -30,7 +28,7 @@ const CHANGES: &str = r#"
 name = "changes"
 when = "!terminal"
 query = { section = "Changes", pattern = "(?m)^\\s*-\\s+`([^`]+)`" }
-returns = ["path"]
+returns = { type = "array", items = "path" }
 "#;
 
 fn task(body: &str) -> Task {
@@ -65,7 +63,7 @@ fn a_pattern_without_a_group_takes_the_whole_match() {
 [[tasks.collectors]]
 name = "files"
 query = { section = "Changes", pattern = "src/[a-z]+\\.rs" }
-returns = ["string"]
+returns = { type = "array", items = "string" }
 "#,
     );
     let mut tasks = vec![task("== Changes\n\n- src/a.rs and src/b.rs\n")];
@@ -80,7 +78,7 @@ fn group_zero_is_the_whole_match() {
 [[tasks.collectors]]
 name = "files"
 query = { section = "Changes", pattern = "src/([a-z]+)\\.rs", group = 0 }
-returns = ["string"]
+returns = { type = "array", items = "string" }
 "#,
     );
     let mut tasks = vec![task("== Changes\n\n- src/a.rs\n")];
@@ -104,7 +102,7 @@ fn a_gated_task_carries_no_field() {
 name = "changes"
 when = "status == \"done\""
 query = { section = "Changes", pattern = "(?m)^\\s*-\\s+`([^`]+)`" }
-returns = ["path"]
+returns = { type = "array", items = "path" }
 "#,
     );
     let mut tasks = vec![task("== Changes\n\n- `src/a.rs`\n")];
@@ -149,9 +147,9 @@ fn len_counts_a_list_and_count_paths_counts_distinct_normalized_paths() {
 #[test]
 fn a_record_field_reads_as_a_scalar() {
     let mut config = config(CHANGES);
-    config.tasks.collectors[0].returns = ValueType::Record(BTreeMap::from([(
+    config.tasks.collectors[0].returns = Shape::record(BTreeMap::from([(
         "count".to_owned(),
-        ValueType::Atom(ValueAtom::Number),
+        Shape::atom(Atom::Number),
     )]));
     let mut task = task("");
     task.derived.insert(
@@ -201,9 +199,9 @@ fn only_a_scalar_derived_field_sorts() {
     let mut config = config(CHANGES);
     let problem = validate_sort_spec_with("derived.changes", &config).unwrap_err();
     assert!(problem.text.contains("only a scalar sorts"), "{problem}");
-    config.tasks.collectors[0].returns = ValueType::Record(BTreeMap::from([(
+    config.tasks.collectors[0].returns = Shape::record(BTreeMap::from([(
         "count".to_owned(),
-        ValueType::Atom(ValueAtom::Number),
+        Shape::atom(Atom::Number),
     )]));
     assert!(validate_sort_spec_with("derived.changes.count", &config).is_ok());
     let mut tasks = vec![counted("b", 2), counted("a", 1)];
@@ -253,7 +251,7 @@ roots = ["tasks"]
 [[tasks.collectors]]
 name = "callers"
 query = { ast_grep = { language = "rust", pattern = "parse_task($$$ARGS)" } }
-returns = ["path"]
+returns = { type = "array", items = "path" }
 "#;
 
 /// Load `config` from a git repository holding `files`, so the shared query
@@ -357,7 +355,7 @@ fn regex_spec(name: &str, when: Option<&str>) -> CollectorSpec {
             pattern: "x".to_owned(),
             group: None,
         }),
-        returns: ValueType::List(Box::new(ValueType::Atom(ValueAtom::Path))),
+        returns: Shape::list(Shape::atom(Atom::Path)),
         root: None,
     }
 }

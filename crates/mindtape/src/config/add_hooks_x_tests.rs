@@ -21,8 +21,8 @@ fn an_action_reaches_a_declared_x_field() {
     let root = dir.path().to_path_buf();
     write_file(&root, "add.typ", "#let classify(draft) = \"alpha\"\n");
     let fields = "[tasks.fields.x-machine]\ntype = \"string\"\n\n\
-                  [tasks.fields.x-owners]\ntype = [\"string\"]\n\n\
-                  [tasks.fields.x-goals]\ntype = { impact = \"number\" }\n";
+                  [tasks.fields.x-owners]\ntype = { type = \"array\", items = \"string\" }\n\n\
+                  [tasks.fields.x-goals]\ntype = { type = \"object\", properties = { impact = \"number\" } }\n";
     let check = |action: &str| {
         let config = parse_config(&format!("{fields}{}", hook("", action))).unwrap();
         validate_add_hooks(&config, &root)

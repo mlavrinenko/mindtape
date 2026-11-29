@@ -38,24 +38,18 @@ use std::collections::BTreeMap;
 pub fn declared_fields_config() -> Config {
     let mut config = Config::default();
     for (name, ty) in [
-        ("x-machine", ValueType::Atom(ValueAtom::String)),
-        (
-            "x-owners",
-            ValueType::List(Box::new(ValueType::Atom(ValueAtom::String))),
-        ),
-        (
-            "x-scores",
-            ValueType::List(Box::new(ValueType::Atom(ValueAtom::Number))),
-        ),
-        ("x-points", ValueType::Atom(ValueAtom::Number)),
-        ("x-count", ValueType::Atom(ValueAtom::Int)),
-        ("x-shipped", ValueType::Atom(ValueAtom::Bool)),
-        ("x-due", ValueType::Atom(ValueAtom::Date)),
+        ("x-machine", Shape::atom(Atom::String)),
+        ("x-owners", Shape::list(Shape::atom(Atom::String))),
+        ("x-scores", Shape::list(Shape::atom(Atom::Number))),
+        ("x-points", Shape::atom(Atom::Number)),
+        ("x-count", Shape::atom(Atom::Int)),
+        ("x-shipped", Shape::atom(Atom::Bool)),
+        ("x-due", Shape::atom(Atom::Date)),
         (
             "x-goals",
-            ValueType::Record(BTreeMap::from([(
+            Shape::record(BTreeMap::from([(
                 "impact".to_owned(),
-                ValueType::Atom(ValueAtom::Number),
+                Shape::atom(Atom::Number),
             )])),
         ),
     ] {
@@ -70,15 +64,15 @@ pub fn declared_fields_config() -> Config {
     config
 }
 
-/// A list type of one atom, as `type = ["number"]` spells it.
+/// A list type of one atom, as `type = { type = "array", items = "number" }` spells it.
 #[must_use]
-pub fn list_of(atom: ValueAtom) -> ValueType {
-    ValueType::List(Box::new(ValueType::Atom(atom)))
+pub fn list_of(atom: Atom) -> Shape {
+    Shape::list(Shape::atom(atom))
 }
 
 /// A `[tasks.fields.<name>]` entry whose only setting is its type.
 #[must_use]
-pub fn typed_field(ty: ValueType) -> FieldConfig {
+pub fn typed_field(ty: Shape) -> FieldConfig {
     FieldConfig {
         ty: ty.into(),
         ..FieldConfig::default()
@@ -87,7 +81,7 @@ pub fn typed_field(ty: ValueType) -> FieldConfig {
 
 /// [`typed_field`] with a `values` list of strings.
 #[must_use]
-pub fn valued_field(ty: ValueType, values: &[&str]) -> FieldConfig {
+pub fn valued_field(ty: Shape, values: &[&str]) -> FieldConfig {
     FieldConfig {
         values: values
             .iter()
@@ -99,7 +93,7 @@ pub fn valued_field(ty: ValueType, values: &[&str]) -> FieldConfig {
 
 /// [`typed_field`] with a `default` of `text`.
 #[must_use]
-pub fn defaulted_field(ty: ValueType, text: &str) -> FieldConfig {
+pub fn defaulted_field(ty: Shape, text: &str) -> FieldConfig {
     FieldConfig {
         default: Some(FieldLiteral::Str(text.to_owned())),
         ..typed_field(ty)
@@ -108,7 +102,7 @@ pub fn defaulted_field(ty: ValueType, text: &str) -> FieldConfig {
 
 /// [`typed_field`] with an `example` of `text`.
 #[must_use]
-pub fn exampled_field(ty: ValueType, text: &str) -> FieldConfig {
+pub fn exampled_field(ty: Shape, text: &str) -> FieldConfig {
     FieldConfig {
         example: Some(FieldExample::One(FieldLiteral::Str(text.to_owned()))),
         ..typed_field(ty)
@@ -179,7 +173,7 @@ macro_rules! typst_task {
 use crate::config::Config;
 use crate::config::field_literal::FieldLiteral;
 use crate::config::tasks::{FieldConfig, FieldExample};
-use crate::config::value_type::{ValueAtom, ValueType};
+use crate::config::value_type::{Atom, Shape};
 use crate::link::Link;
 use crate::model::numeric::{InputValue, NumValue};
 use crate::model::{BodyMarker, Status, Task};

@@ -19,7 +19,7 @@ roots = ["tasks"]
 [[tasks.collectors]]
 name = "changes"
 query = { section = "Changes", pattern = "(?m)^\\s*-\\s+`([^`]+)`" }
-returns = ["path"]
+returns = { type = "array", items = "path" }
 
 [[tasks.rules]]
 name = "has-changes"
@@ -132,7 +132,7 @@ fn eval_a_file_under_no_project_reads_the_global_config() {
         "mindtape/defaults.toml",
         "[[tasks.collectors]]\nname = \"changes\"\n\
          query = { section = \"Changes\", pattern = \"(?m)^\\\\s*-\\\\s+`([^`]+)`\" }\n\
-         returns = [\"path\"]\n",
+         returns = { type = \"array\", items = \"path\" }\n",
     );
     let task = json(&stdout(dir.path(), &["eval", "solo.typ", "--json"]));
     assert!(
@@ -152,7 +152,7 @@ roots = ["tasks"]
 [[tasks.collectors]]
 name = "callers"
 query = { ast_grep = { language = "rust", pattern = "parse_task($$$ARGS)" } }
-returns = ["path"]
+returns = { type = "array", items = "path" }
 
 [[tasks.rules]]
 name = "small-fanout"

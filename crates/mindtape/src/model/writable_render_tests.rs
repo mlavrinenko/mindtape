@@ -5,7 +5,7 @@
 use typst_harvest::HVal;
 
 use crate::config::Config;
-use crate::config::value_type::{ValueAtom, ValueType};
+use crate::config::value_type::{Atom, Shape as ValueShape};
 use crate::model::Task;
 use crate::model::numeric::NumValue;
 use crate::model::writable::{ExtraField, FieldOp, Shape, Writable, WritableError, WritableField};
@@ -349,7 +349,7 @@ fn a_hand_built_extra_renders_by_its_carried_type() {
     let task = bare_task("subject");
     let field = Writable::Extra(ExtraField {
         path: "x-machine".to_owned(),
-        ty: ValueType::Atom(ValueAtom::Bool),
+        ty: ValueShape::atom(Atom::Bool),
     });
     assert_eq!(
         render_op_in(&field, &set("false"), &task, &Config::default()).unwrap(),

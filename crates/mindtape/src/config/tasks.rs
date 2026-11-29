@@ -27,7 +27,7 @@ use crate::config::required::Requirement;
 use crate::config::roots::{DeriveConfig, RootSpec};
 use crate::config::serialize_labels;
 use crate::config::status::Legend;
-use crate::config::value_type::{DeclaredType, ValueType};
+use crate::config::value_type::{DeclaredType, Shape};
 use crate::model::field_descriptor::canonical_text;
 use crate::model::numeric::NumericField;
 use crate::problem::Problem;
@@ -212,7 +212,7 @@ pub struct FieldConfig {
     #[schemars(extend("x-expression" = "filter"))]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub values_when: Option<String>,
-    /// The key that declared a list before `type = ["string"]` did. Read only
+    /// The key that declared a list before `type = { type = "array", items = "string" }` did. Read only
     /// so `validate_field_names` can refuse it with a hint, never serialized
     /// and never in the schema.
     #[serde(default, skip_serializing)]
@@ -313,7 +313,7 @@ trait ListEntry: Clone {
 
     /// The text two entries deduplicate by, or `None` when the entry cannot be
     /// one of the list's values and so keeps its place.
-    fn key(&self, ty: Option<&ValueType>) -> Option<String>;
+    fn key(&self, ty: Option<&Shape>) -> Option<String>;
 
     /// The entry a dictionary's `value` becomes.
     fn from_dict(value: &str) -> Self;
@@ -324,7 +324,7 @@ impl ListEntry for String {
         self.strip_prefix('@')
     }
 
-    fn key(&self, _ty: Option<&ValueType>) -> Option<String> {
+    fn key(&self, _ty: Option<&Shape>) -> Option<String> {
         Some(self.clone())
     }
 
@@ -338,7 +338,7 @@ impl ListEntry for FieldLiteral {
         self.dict_ref()
     }
 
-    fn key(&self, ty: Option<&ValueType>) -> Option<String> {
+    fn key(&self, ty: Option<&Shape>) -> Option<String> {
         canonical_text(ty?, self)
     }
 
@@ -355,7 +355,7 @@ impl ListEntry for FieldLiteral {
 /// entry reads and a tag list ignores.
 fn expand_list<T: ListEntry>(
     list: &mut Vec<T>,
-    ty: Option<&ValueType>,
+    ty: Option<&Shape>,
     dicts: &Dicts,
     label: &str,
 ) -> Result<(), Problem> {

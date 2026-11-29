@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use typst_harvest::HVal;
 
-use crate::config::{CollectorSpec, Config, RegexQuery, SectionSpec, ValueAtom, ValueType};
+use crate::config::{Atom, CollectorSpec, Config, RegexQuery, SectionSpec, Shape};
 use crate::filter::Filter;
 use crate::model::Task;
 
@@ -18,7 +18,7 @@ fn config() -> Config {
             pattern: "x".to_owned(),
             group: None,
         }),
-        returns: ValueType::List(Box::new(ValueType::Atom(ValueAtom::Path))),
+        returns: Shape::list(Shape::atom(Atom::Path)),
         root: None,
     });
     config.tasks.collectors.push(CollectorSpec {
@@ -29,9 +29,9 @@ fn config() -> Config {
             pattern: "x".to_owned(),
             group: None,
         }),
-        returns: ValueType::Record(BTreeMap::from([
-            ("count".to_owned(), ValueType::Atom(ValueAtom::Number)),
-            ("name".to_owned(), ValueType::Atom(ValueAtom::String)),
+        returns: Shape::record(BTreeMap::from([
+            ("count".to_owned(), Shape::atom(Atom::Number)),
+            ("name".to_owned(), Shape::atom(Atom::String)),
         ])),
         root: None,
     });
@@ -89,7 +89,7 @@ fn count_paths_reads_none_one_and_many_sets() {
 [[tasks.collectors]]
 name = "changes"
 query = { section = "Changes", pattern = "x" }
-returns = ["path"]
+returns = { type = "array", items = "path" }
 
 [dicts.source]
 case = "exact"

@@ -53,8 +53,8 @@ fn a_dir_accepts_the_date_macros_and_refuses_a_near_miss() {
 fn a_dir_expands_a_declared_x_field() {
     let config = parse_config(
         "[tasks.fields.x-machine]\ntype = \"string\"\n\n\
-         [tasks.fields.x-owners]\ntype = [\"string\"]\n\n\
-         [tasks.fields.x-goals]\ntype = { impact = \"number\" }\n",
+         [tasks.fields.x-owners]\ntype = { type = \"array\", items = \"string\" }\n\n\
+         [tasks.fields.x-goals]\ntype = { type = \"object\", properties = { impact = \"number\" } }\n",
     )
     .unwrap();
     accepts_with(&config, "tasks/{x-machine}");

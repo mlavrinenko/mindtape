@@ -1,4 +1,4 @@
-//! The declared-list half of the literal side: what one write to a `type = [...]`
+//! The declared-list half of the literal side: what one write to a list type
 //! field renders, and what a task already holds there read back. This module
 //! sits apart from `model/writable_render_tests.rs`, which was near the linecop
 //! cap, along the scalar-versus-list seam. The shared `task_with`, `rendered`,
@@ -9,7 +9,7 @@
 use typst_harvest::HVal;
 
 use crate::config::Config;
-use crate::config::value_type::{ValueAtom, ValueType};
+use crate::config::value_type::{Atom, Shape};
 use crate::model::Task;
 use crate::model::writable::{ExtraField, FieldOp, Writable, WritableError};
 use crate::template::RawValue;
@@ -20,7 +20,7 @@ use super::{current_literal_in, render_op_in};
 
 /// The literal a declared field of `ty` reads back from `task`, by the type it
 /// carries.
-fn read_back(name: &str, ty: ValueType, task: &Task) -> Option<String> {
+fn read_back(name: &str, ty: Shape, task: &Task) -> Option<String> {
     let field = Writable::Extra(ExtraField {
         path: name.to_owned(),
         ty,
@@ -84,9 +84,9 @@ fn a_date_a_bool_and_a_path_list_render_their_own_literal() {
     let task = bare_task("subject");
     let config = Config::default();
     for (atom, value, expected) in [
-        (ValueAtom::Date, "2026-07-01", "(on(2026, 7, 1),)"),
-        (ValueAtom::Bool, "true", "(true,)"),
-        (ValueAtom::Path, "src/main.rs", "(\"src/main.rs\",)"),
+        (Atom::Date, "2026-07-01", "(on(2026, 7, 1),)"),
+        (Atom::Bool, "true", "(true,)"),
+        (Atom::Path, "src/main.rs", "(\"src/main.rs\",)"),
     ] {
         let field = Writable::Extra(ExtraField {
             path: "x-machine".to_owned(),
@@ -106,9 +106,9 @@ fn a_date_a_bool_and_a_path_list_render_their_own_literal() {
 fn a_held_bool_and_a_held_date_read_back_as_text() {
     let config = Config::default();
     for (atom, held, item, expected) in [
-        (ValueAtom::Bool, HVal::Bool(true), "false", "(true, false)"),
+        (Atom::Bool, HVal::Bool(true), "false", "(true, false)"),
         (
-            ValueAtom::Date,
+            Atom::Date,
             HVal::Date("2026-07-01".to_owned()),
             "2026-07-02",
             "(on(2026, 7, 1), on(2026, 7, 2))",
@@ -153,19 +153,19 @@ fn an_append_reaches_a_declared_list_and_refuses_a_declared_scalar() {
 #[test]
 fn a_declared_list_reads_back_by_its_element_type() {
     for (atom, held, expected) in [
-        (ValueAtom::Number, HVal::Float(4.0), "(4,)"),
+        (Atom::Number, HVal::Float(4.0), "(4,)"),
         (
-            ValueAtom::Date,
+            Atom::Date,
             HVal::Str("2026-3-3".to_owned()),
             "(on(2026, 3, 3),)",
         ),
         (
-            ValueAtom::Date,
+            Atom::Date,
             HVal::Date("2026-03-03".to_owned()),
             "(on(2026, 3, 3),)",
         ),
-        (ValueAtom::Bool, HVal::Bool(true), "(true,)"),
-        (ValueAtom::String, HVal::Str("ada".to_owned()), "(\"ada\",)"),
+        (Atom::Bool, HVal::Bool(true), "(true,)"),
+        (Atom::String, HVal::Str("ada".to_owned()), "(\"ada\",)"),
     ] {
         let task = task_with(&[("x-machine", HVal::Array(vec![held]))]);
         assert_eq!(
@@ -185,7 +185,7 @@ fn a_list_item_the_element_type_cannot_read_keeps_its_spelling() {
         HVal::Array(vec![HVal::Int(1), HVal::Str("two".to_owned())]),
     )]);
     assert_eq!(
-        read_back("x-scores", list_of(ValueAtom::Number), &task).as_deref(),
+        read_back("x-scores", list_of(Atom::Number), &task).as_deref(),
         Some("(1, \"two\")")
     );
 }
@@ -198,8 +198,6 @@ fn a_list_of_records_reads_back_as_its_dicts() {
         "x-goals",
         HVal::Array(vec![HVal::Dict(std::collections::BTreeMap::new())]),
     )]);
-    let ty = ValueType::List(Box::new(ValueType::Record(
-        std::collections::BTreeMap::new(),
-    )));
+    let ty = Shape::list(Shape::record(std::collections::BTreeMap::new()));
     assert_eq!(read_back("x-goals", ty, &task).as_deref(), Some("((:),)"));
 }
