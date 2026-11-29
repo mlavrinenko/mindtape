@@ -31,42 +31,42 @@ values = ["alpa", "beta"]
 
 == Environment
 
-- `mt` built from `main` at `5b49d4aa`, on Linux.
+- `mt` built from `main` at `c01cf7d6`, on Linux.
 - A scratch project declaring `[tasks.fields.x-machine] type = "string"` and `values = ["alpa", "beta"]`.
 
 == TO-BE
 
 - 🟢 `type = { type = "string", enum = ["alpa", "beta"] }` is the one spelling.
-- 🟢 `Descriptor::allowed` reads `enum` from the shape. The refusal then keeps the field's `noun`.
+- 🟢 `Descriptor::allowed` reads `enum` through `Constraints::enum_literals`. The refusal then keeps the field's `noun`.
 - 🟢 An `@dict` entry expands into `enum` at load.
 - 🟢 `noun` and `values-when` stay as sibling keys, because neither describes a type.
 - 🟢 `mt` refuses `values` with a hint naming `enum`.
 
 ```
-$ mt check
-error: .mindtape/config.toml:12: tasks.fields.x-machine: `values` is not a key
-hint: write `type = { type = "string", enum = ["alpa", "beta"] }`
+$ mt config show --resolved
+[tasks.fields.x-machine]
+type = { type = "string", enum = ["alpa", "beta"] }
 ```
 
 == Changes
 
-- `crates/mindtape/src/config/tasks.rs`: `values` leaves `FieldConfig`, and `expand_list` writes the expanded set into the shape's `enum`.
-- `crates/mindtape/src/model/field_descriptor.rs`: `allowed` reads `enum` from the shape.
-- `crates/mindtape/src/config/field_names.rs`: the `values` arm becomes `enum`.
-- `crates/mindtape/src/config/schema.rs` and `schema/config.schema.json`: the key moves.
-- `crates/mindtape-cli/src/cmd/schema/registry.rs`: `config-show` to v3.
-- `examples/api-service:121`, `examples/named-sets:38,41`, `examples/rules:45`: the four sites.
+- `crates/mindtape/src/config/tasks.rs`: `values` leaves `FieldConfig`, and a serde-only `values` field carries the refusal, as `multiple` does at `tasks.rs:215-220`.
+- `crates/mindtape/src/config/value_type/shape.rs`: `constraints_mut`, so `expand_dict_refs` writes `enum`, and `enum_literals`, which builds `FieldLiteral` from the `Value`s `enum` holds. `constraints()` at `shape.rs:230` is `&Constraints`, and `insert` at `shape.rs:35` is `&mut`.
+- `crates/mindtape/src/model/field_descriptor.rs`: `allowed` reads `enum`.
+- `crates/mindtape/src/config/field_names.rs`: `literals()` at `field_names.rs:167` reads `enum` and returns owned `FieldLiteral`, because `enum` holds `serde_json::Value` and `literals()` returns `&FieldLiteral` today.
+- `crates/mindtape/src/packs/tasks.toml:80`: the pack's `[tasks.fields.kind] values` becomes `enum`.
 
 == Out of scope
 
-- `[dicts.*] values`. A dictionary's own list, not a field's.
+- `[dicts.*] values`. A dictionary's own list, not a field's. `examples/api-service:115,121,131` are all three of these.
 - `values-when`. It selects tasks, and it stays a sibling key.
-- `example` to `examples`. Its own task.
+- `example` to `examples`. `rename-a-fields-example-to-examples` owns it.
 - A union of shapes. `20m` owns `oneOf`.
+- The `config-show` version bump and the example sites. `move-the-values-key-in-the-config-schema` owns them, and it lands in the same commit.
 
 == Dogfood
 
-Not applicable: this repo's own `values` keys are all `[dicts.*]`, and it doesn't declare a field with an allowed set. The examples carry the four sites.
+The pack `mindtape:tasks` carries `[tasks.fields.kind] values` at `packs/tasks.toml:80`, so `mt check` proves the rename on the config this repo extends.
 
 == Goals
 

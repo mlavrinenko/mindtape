@@ -29,7 +29,7 @@ error: .mindtape/config.toml:12: tasks.fields.x-machine: unknown field `examples
 
 == Environment
 
-- `mt` built from `main` at `5b49d4aa`, on Linux.
+- `mt` built from `main` at `c01cf7d6`, on Linux.
 - A scratch project declaring `[tasks.fields.x-machine] examples = ["alpa"]`.
 
 == TO-BE
@@ -46,20 +46,23 @@ hint: write `examples = ["alpa"]`
 
 == Changes
 
-- `crates/mindtape/src/config/tasks.rs`: `example` becomes `examples`, a list.
-- `crates/mindtape/src/template/add_slots.rs`: the slot reads the first entry.
+- `crates/mindtape/src/config/tasks.rs`: `example` becomes `examples`, a `Vec<FieldLiteral>`, and `FieldExample` goes.
+- `crates/mindtape/src/config/tasks.rs`: a serde-only `example` field carries the refusal, as `multiple` does at `tasks.rs:215-220`.
+- `crates/mindtape/src/config/field_names.rs`: `literals()` at `field_names.rs:171-172` reads `examples`.
+- `crates/mindtape/src/model/field_descriptor.rs`: `example` at `field_descriptor.rs:263-266` reads the first entry.
 - `crates/mindtape/src/config/schema.rs` and `schema/config.schema.json`: the key moves.
-- `crates/mindtape-cli/src/cmd/schema/registry.rs`: `config-show` to v3.
-- `.mindtape/config.toml:125,134,258`, `packs/ice.toml:20`, `packs/tasks.toml:82`: the five sites. Only the last is a `FieldConfig`.
+- `crates/mindtape-cli/src/cmd/schema/registry.rs`: `config-show` to v4. If `read-a-fields-allowed-values-from-enum` has not landed, take v3.
+- `crates/mindtape/src/packs/tasks.toml:82`: the one field site.
+- `www/content/config.typ:485`: the `example` text.
 
 == Out of scope
 
-- `[moscow.inputs.*] example`. A framework input, not a field.
+- `[tasks.priority]`, `[tasks.difficulty]`, `[tasks.estimate]` and `[tasks.assignee]`. Each `example` fills one value, so it stays singular. The sites are `.mindtape/config.toml:125,134,258` and `crates/mindtape/src/packs/ice.toml:20`.
 - `default`. It stays a single value, because `mt add` fills one.
 
 == Dogfood
 
-This repo writes `example` on its own `[tasks.fields.*]` tables, so `mt check` proves the rename on the config it carries.
+The pack `mindtape:tasks` carries `[tasks.fields.kind] example` at `packs/tasks.toml:82`, so `mt check` proves the rename on the config this repo extends.
 
 == Goals
 

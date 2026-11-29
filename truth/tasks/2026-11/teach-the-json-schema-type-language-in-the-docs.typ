@@ -16,11 +16,12 @@
 
 == AS-IS
 
-The docs still show the retired list spelling.
+The docs call a one-element array a list, and the same page already spells a list the JSON Schema way.
 
 + Read `www/content/config.typ`.
-+ 🔴 It writes `returns = ["path"]` and calls `["string"]` a list, and the config spells a list as `{ type = "array", items = "path" }`.
-+ The same spelling appears in `www/content/rules.typ:176`.
++ 🔴 It writes `returns = ["path"]` and says "Wrap one in a one-element array for a list".
++ 🔴 `parse.rs` refuses `["path"]`: `path` is a shorthand, and a shorthand cannot sit in a `type` array. The page shows a spelling the binary rejects.
++ Line 490 already spells a list as `{ type = "array", items = "string" }`. The page disagrees with itself.
 
 ```
 $ grep -n 'returns = \[' www/content/*.typ
@@ -30,13 +31,12 @@ www/content/rules.typ:176:returns = ["path"]
 
 == Environment
 
-- `mt` built from `main` at `5b49d4aa`, on Linux.
+- `mt` built from `main` at `c01cf7d6`, on Linux.
 - `www/content/config.typ`, `www/content/rules.typ` and `www/content/filters.typ`.
 
 == TO-BE
 
 - 🟢 Every page spells a list as `{ type = "array", items = "path" }`.
-- 🟢 A page that describes a field's `type` names JSON Schema and states the subset.
 - 🟢 `just docs check` and the `outdatty` group pass.
 
 ```
@@ -48,14 +48,15 @@ www/content/config.typ:331:returns = { type = "array", items = "path" }
 
 - `www/content/config.typ:331,348,385,389,390,391`: the list spelling.
 - `www/content/rules.typ:176` and `www/content/filters.typ:160`: the same.
-- `www/content/dsl.typ`: the field `type` section names JSON Schema and the subset.
 - `.config/outdatty.lock`: re-record the pages that change.
 - `CHANGELOG.md`: one `[Unreleased] / Changed` entry.
 
 == Out of scope
 
 - `www/content/templates.typ:196`. `kind: "int"` is a slot kind, not a field type.
-- The `values` to `enum` rename. The task that lands it owns the page text it changes.
+- `www/content/dsl.typ`. Its `= Fields` section at `dsl.typ:32` documents task-file fields, not a field's `type`.
+- The `values` to `enum` text at `www/content/config.typ:481`. `read-a-fields-allowed-values-from-enum` owns it.
+- The `example` to `examples` text at `www/content/config.typ:485`. `rename-a-fields-example-to-examples` owns it.
 
 == Dogfood
 

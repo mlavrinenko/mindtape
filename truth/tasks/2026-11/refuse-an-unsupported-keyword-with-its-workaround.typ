@@ -39,7 +39,7 @@ error: .mindtape/config.toml:2:8: can't parse config: #/oneOf: `oneOf` is not in
 
 - 🟢 A single allowlist covers every keyword a `type` may spell.
 - 🟢 An unsupported keyword draws its own workaround, not a generic hint.
-- 🟢 `$ref` and `$defs` leave `ALLOWED` for `REFUSED` until `brq` lands. The refusal then points at the task that will support them.
+- 🟢 `$ref` and `$defs` leave `ALLOWED` for `REFUSED` until `carry-a-ref-in-a-field-type` lands. The refusal then points at the task that will support them.
 - 🟢 `schema_subset.rs` loses its `allow(dead_code)` scaffolding.
 
 ```
@@ -52,11 +52,11 @@ hint: write `type = ["string","object"]` with `properties` for the shared shape,
 
 - `crates/mindtape/src/config/schema_subset_tests.rs`: the red test first, `oneOf` drawing its own workaround.
 - `crates/mindtape/src/config/value_type/parse.rs`: `refuse_unknown` reads `schema_subset::ALLOWED` and `schema_subset::REFUSED`, and `STRUCTURAL` and `CARRIED` go.
-- `crates/mindtape/src/config/schema_subset.rs`: `$ref` and `$defs` move from `ALLOWED` to `REFUSED`. `check`, `Walk`, `Place` and `escape` leave for `brq`, which reintroduces them with the recursion they serve. The scaffolding goes.
+- `crates/mindtape/src/config/schema_subset.rs`: `$ref` and `$defs` move from `ALLOWED` to `REFUSED`. `check`, `Walk`, `Place` and `escape` leave for `carry-a-ref-in-a-field-type`, which reintroduces them with the recursion they serve. The scaffolding goes.
 
 == Out of scope
 
-- Resolving a `$ref`. `brq` owns it, and it brings back the walk this task removes.
+- Resolving a `$ref`. `carry-a-ref-in-a-field-type` owns it, and it brings back the walk this task removes.
 - A union of shapes. `20m` owns `oneOf`.
 - The constraint keywords. The validator already reads them, and this task changes only the refusal of a keyword outside the subset.
 
