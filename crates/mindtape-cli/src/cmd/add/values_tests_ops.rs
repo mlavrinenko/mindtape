@@ -64,7 +64,10 @@ fn reject_unknown_keys_knows_the_declared_fields() {
 fn reject_unknown_keys_refuses_a_record_and_a_scalar_append() {
     let specs = specs_of(BUILTIN_TASK); // one `title` slot
     let config = x_config();
-    for (key, shape) in [("x-goals", "record field"), ("x-goals.impact", "record leaf")] {
+    for (key, shape) in [
+        ("x-goals", "record field"),
+        ("x-goals.impact", "record leaf"),
+    ] {
         let err = refuse(&[(key, "3")], &config);
         assert!(err.contains(shape), "{key}: {err}");
         assert!(err.contains("mt check"), "{key}: {err}");

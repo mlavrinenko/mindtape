@@ -267,9 +267,9 @@ fn check_shape(field: &Writable, op: &FieldOp, config: &Config) -> Result<()> {
     }
 }
 
-/// The refusal a field no single literal spells earns: a record field, or a
-/// dotted path into one. A core field always has a shape, so it reads as a
-/// record field here.
+/// The refusal a record field earns, and a dotted path into one: both stay a
+/// hand edit. A core field always has a shape, so it reads as a record field
+/// here.
 fn hand_edit(field: &Writable) -> writable::WritableError {
     match field {
         Writable::Extra(extra) if !extra.is_leaf() => writable::WritableError::Leaf {

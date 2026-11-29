@@ -390,3 +390,7 @@ fn num_literal(value: &NumValue) -> String {
 #[cfg(test)]
 #[path = "writable_render_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "writable_render_list_tests.rs"]
+mod tests_list;
