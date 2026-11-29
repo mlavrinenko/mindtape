@@ -9,7 +9,6 @@ use thiserror::Error;
 
 use crate::config::ConfigPlace;
 use crate::problem::Problem;
-use crate::suggest::Unknown;
 
 /// Errors from loading or locating a config file.
 #[derive(Debug, Error)]
@@ -32,41 +31,43 @@ pub enum ConfigError {
         error: toml::de::Error,
     },
     /// The config parsed but failed a semantic check (such as band coverage).
-    #[error("invalid config: {message}")]
+    #[error("invalid config: {}", problems_text(.problems))]
     Invalid {
-        /// The problems, one per line, each led by the dotted key it is about.
-        message: String,
+        /// The problems, in the order the checks found them, each with its own
+        /// unknown name and next step.
+        problems: Vec<Problem>,
         /// Where the first problem's key sits, when a config file declares it.
         place: Option<ConfigPlace>,
-        /// What the first problem's unknown name could have been, if it has
-        /// one.
-        unknown: Option<Unknown>,
-        /// What to try next, when the first problem has an obvious next step.
-        // Boxed so the variant stays under clippy's `result_large_err`
-        // threshold, which `Option<&'static str>` already met.
-        hint: Option<Box<str>>,
     },
+}
+
+/// The problems' texts, one per line, for the error's `Display`.
+fn problems_text(problems: &[Problem]) -> String {
+    problems
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 impl ConfigError {
     /// A semantic failure not yet tied to a file.
     #[must_use]
     pub fn invalid(problem: impl Into<Problem>) -> Self {
-        let problem = problem.into();
         Self::Invalid {
-            message: problem.text,
+            problems: problem.into().into_parts(),
             place: None,
-            unknown: problem.unknown,
-            hint: problem.hint.map(String::into_boxed_str),
         }
     }
 
-    /// `self` with `next` as what to try next, when it is
+    /// `self` with `next` as what to try next for its last problem, when it is
     /// [`ConfigError::Invalid`].
     #[must_use]
     pub fn with_hint(mut self, next: impl Into<Box<str>>) -> Self {
-        if let Self::Invalid { hint, .. } = &mut self {
-            *hint = Some(next.into());
+        if let Self::Invalid { problems, .. } = &mut self
+            && let Some(problem) = problems.last_mut()
+        {
+            problem.hint = Some(next.into().to_string());
         }
         self
     }

@@ -93,6 +93,25 @@ impl Hint {
         Self(Shape::Library(text.to_owned()))
     }
 
+    /// The hints a library [`mindtape::Problem`] carries: the nearest known
+    /// name, the names to choose from, and the library's next step, as far as
+    /// the two-hint limit leaves room.
+    pub(crate) fn for_problem(problem: &mindtape::Problem) -> Vec<Self> {
+        let mut hints = Vec::new();
+        if let Some(unknown) = &problem.unknown {
+            hints.extend(unknown.nearest.iter().cloned().map(Self::did_you_mean));
+            if !unknown.names.is_empty() {
+                hints.push(Self::one_of(unknown.names.clone()));
+            }
+        }
+        if let Some(hint) = &problem.hint
+            && hints.len() < 2
+        {
+            hints.push(Self::library(hint));
+        }
+        hints
+    }
+
     /// The word a dictionary lacks and the entries nearest it:
     /// `hint: 'Rote' is not in dict verbs; did you mean note, rate or rite?`.
     /// The word is the task's, so it's quoted. Names are bare.

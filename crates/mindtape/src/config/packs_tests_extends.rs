@@ -57,11 +57,18 @@ fn extends_unknown_pack_lists_what_the_source_holds() {
     let err = merge_layers_with_packs_using(&layers, root.path(), registry).unwrap_err();
     let rendered = err.to_string();
     assert!(rendered.contains("mindtape:nope"), "{rendered}");
-    assert!(
-        matches!(&err, crate::config::ConfigError::Invalid { unknown: Some(unknown), .. }
-            if unknown.names == ["mindtape:test"]),
-        "{err:?}"
-    );
+    assert_eq!(unknown(&err).names, ["mindtape:test"]);
+}
+
+/// The unknown name the first problem of `err` carries.
+fn unknown(err: &crate::config::ConfigError) -> &crate::suggest::Unknown {
+    let crate::config::ConfigError::Invalid { problems, .. } = err else {
+        panic!("expected an invalid config, got {err:?}");
+    };
+    problems[0]
+        .unknown
+        .as_ref()
+        .unwrap_or_else(|| panic!("expected an unknown name, got {err:?}"))
 }
 
 /// The real registry, not an injected one: `mindtape:tasks` is the pack the
@@ -97,11 +104,7 @@ fn the_old_mindtape_tasks_name_is_refused_with_the_new_one_suggested() {
     let err = real_registry_error("mindtape-tasks");
 
     assert!(err.to_string().contains("unknown pack"), "{err}");
-    assert!(
-        matches!(&err, crate::config::ConfigError::Invalid { unknown: Some(unknown), .. }
-            if unknown.nearest.as_deref() == Some("mindtape:tasks")),
-        "{err:?}"
-    );
+    assert_eq!(unknown(&err).nearest.as_deref(), Some("mindtape:tasks"));
 }
 
 #[test]
@@ -109,11 +112,7 @@ fn an_unknown_pack_in_the_mindtape_source_lists_what_it_holds() {
     let err = real_registry_error("mindtape:nope");
 
     assert!(err.to_string().contains("mindtape:nope"), "{err}");
-    assert!(
-        matches!(&err, crate::config::ConfigError::Invalid { unknown: Some(unknown), .. }
-            if unknown.names.contains(&"mindtape:tasks".to_owned())),
-        "{err:?}"
-    );
+    assert!(unknown(&err).names.contains(&"mindtape:tasks".to_owned()));
 }
 
 #[test]
@@ -122,11 +121,7 @@ fn an_undeclared_source_is_refused_with_the_known_sources_listed() {
 
     assert!(err.to_string().contains("unknown pack source"), "{err}");
     assert!(err.to_string().contains("acme"), "{err}");
-    assert!(
-        matches!(&err, crate::config::ConfigError::Invalid { unknown: Some(unknown), .. }
-            if unknown.names == ["mindtape"]),
-        "{err:?}"
-    );
+    assert_eq!(unknown(&err).names, ["mindtape"]);
 }
 
 #[test]

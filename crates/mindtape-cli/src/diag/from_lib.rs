@@ -191,33 +191,26 @@ pub(super) fn config(err: &ConfigError) -> Diag {
         ConfigError::Io(source) => Diag::failed("can't read config").cause(source),
         ConfigError::Parse(error) => toml_error(error, None),
         ConfigError::ParseIn { origin, error } => toml_error(error, Some(origin)),
-        ConfigError::Invalid {
-            message,
-            place,
-            unknown,
-            hint,
-        } => invalid(message, place.as_ref(), unknown.as_ref(), hint.as_deref()),
+        ConfigError::Invalid { problems, place } => invalid(problems, place.as_ref()),
     }
 }
 
-/// A config that parsed but failed a check: `<file>:<line>: <key>: <message>`.
-/// A second problem is a `note:` line. What the first problem's unknown name
-/// could have been becomes hints, and so does its next step.
-fn invalid(
-    message: &str,
-    place: Option<&ConfigPlace>,
-    unknown: Option<&Unknown>,
-    hint: Option<&str>,
-) -> Diag {
+/// A config that parsed but failed a check: one `error:` line per problem,
+/// each with the hints that belong to it. The first problem carries the place.
+fn invalid(problems: &[mindtape::Problem], place: Option<&ConfigPlace>) -> Diag {
     let mut diag = Diag::failed("");
     if let Some(place) = place {
         diag = diag.at(&place.file, place.line, None);
     }
-    let diag = diag.reason(message).unknown(unknown);
-    match hint {
-        Some(hint) if diag.has_hint_room() => diag.hint(Hint::library(hint)),
-        _ => diag,
+    let mut rest = problems.iter();
+    if let Some(first) = rest.next() {
+        diag = diag
+            .reason(first.text.clone())
+            .hints(Hint::for_problem(first));
     }
+    rest.fold(diag, |diag, problem| {
+        diag.problem(problem.text.clone(), Hint::for_problem(problem))
+    })
 }
 
 impl Diag {

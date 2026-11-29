@@ -98,32 +98,39 @@ pub(crate) fn line(diag: &Diag) -> String {
 
 /// Every line of `diag`, each ending in a newline and starting with its
 /// prefix. A message line past the first, from an unconverted multi-line
-/// message, becomes a note.
+/// message, becomes a note. A problem past the first is its own line of the
+/// message's kind, with its own hints under it.
 pub(super) fn render(diag: &Diag, colored: bool) -> String {
     let painter = Painter::new(colored);
     let mut out = String::new();
-    let message = message(diag);
-    let mut lines = message.lines();
-    push(
-        &mut out,
-        painter,
-        diag.0.kind.label(),
-        lines.next().unwrap_or(""),
-    );
-    let continued = lines
-        .map(str::trim)
-        .filter(|line| !line.is_empty())
-        .map(Note::legacy);
-    for note in continued {
-        push(&mut out, painter, "note", &note.to_string());
-    }
+    let label = diag.0.kind.label();
+    push_lines(&mut out, painter, label, &message(diag));
     for hint in &diag.0.hints {
         push(&mut out, painter, "hint", &hint.to_string());
+    }
+    for problem in &diag.0.problems {
+        push_lines(&mut out, painter, label, &problem.text);
+        for hint in &problem.hints {
+            push(&mut out, painter, "hint", &hint.to_string());
+        }
     }
     for note in &diag.0.notes {
         push(&mut out, painter, "note", &note.to_string());
     }
     out
+}
+
+/// `text` as one line of `label`, then each further line as a note.
+fn push_lines(out: &mut String, painter: Painter, label: &str, text: &str) {
+    let mut lines = text.lines();
+    push(out, painter, label, lines.next().unwrap_or(""));
+    let continued = lines
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(Note::legacy);
+    for note in continued {
+        push(out, painter, "note", &note.to_string());
+    }
 }
 
 fn push(out: &mut String, painter: Painter, label: &str, text: &str) {

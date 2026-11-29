@@ -32,10 +32,13 @@ fn first_assert(budget: &str, own: &str) -> String {
 
 /// The name `err` suggests in place of an unknown one.
 fn nearest(err: ConfigError) -> Option<String> {
-    let ConfigError::Invalid { unknown, .. } = err else {
+    let ConfigError::Invalid { problems, .. } = err else {
         panic!("not Invalid: {err}")
     };
-    unknown.and_then(|unknown| unknown.nearest)
+    problems[0]
+        .unknown
+        .clone()
+        .and_then(|unknown| unknown.nearest)
 }
 
 fn error_of(budget: &str, own: &str) -> String {

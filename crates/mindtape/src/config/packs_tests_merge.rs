@@ -204,8 +204,8 @@ fn a_conflict_the_layer_leaves_open_still_fails_after_one_it_settles() {
 fn an_open_conflict_hints_at_setting_the_key_in_the_extending_layer() {
     let err = merge_packs_under(&TWO_CONFLICTS, "").unwrap_err();
     assert!(
-        matches!(&err, crate::config::ConfigError::Invalid { hint: Some(hint), .. }
-            if hint.contains("set the key")),
+        matches!(&err, crate::config::ConfigError::Invalid { problems, .. }
+            if problems[0].hint.as_deref().is_some_and(|hint| hint.contains("set the key"))),
         "{err:?}"
     );
 }

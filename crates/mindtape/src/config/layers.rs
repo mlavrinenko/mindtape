@@ -318,18 +318,13 @@ fn name_file(err: ConfigError, sources: &Sources, root: &Path) -> ConfigError {
             error,
         },
         ConfigError::Invalid {
-            message,
+            problems,
             place: None,
-            unknown,
-            hint,
         } => {
-            let place = sources.place_of(&message);
-            ConfigError::Invalid {
-                message,
-                place,
-                unknown,
-                hint,
-            }
+            let place = problems
+                .first()
+                .and_then(|problem| sources.place_of(&problem.text));
+            ConfigError::Invalid { problems, place }
         }
         other => other,
     }

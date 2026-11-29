@@ -289,8 +289,9 @@ fn an_unknown_dict_ref_fails_the_load_with_a_suggestion() {
     assert!(rendered.contains("tasks.tags.allowed"), "{rendered}");
     assert!(rendered.contains("unknown dict: 'ares'"), "{rendered}");
     assert!(
-        matches!(&err, crate::config::ConfigError::Invalid { unknown: Some(unknown), .. }
-            if unknown.nearest.as_deref() == Some("areas")),
+        matches!(&err, crate::config::ConfigError::Invalid { problems, .. }
+            if problems[0].unknown.as_ref().and_then(|unknown| unknown.nearest.as_deref())
+                == Some("areas")),
         "{err:?}"
     );
 }

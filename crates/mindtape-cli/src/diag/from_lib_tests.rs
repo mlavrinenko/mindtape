@@ -1,7 +1,6 @@
 //! Library errors as `Diag`s: a `ConditionError`, a `typst_cleanup::Error`, and the
-//! config, filter, recurrence, reference and breach errors.
+//! filter, recurrence, reference and breach errors.
 
-use mindtape::config::ConfigError;
 use mindtape::recur::dates::RecurError;
 use mindtape::{
     ConditionError, DateOverrideError, FilterError, Location, RefError, Severity, Unknown,
@@ -77,53 +76,6 @@ fn every_condition_error_is_a_failure_in_one_shape() {
         ),
     ];
     assert_failures(cases.to_vec());
-}
-
-/// A problem that carries both a nearest name and a next step cannot print
-/// three hints. The next step yields to the two the unknown name fills.
-#[test]
-fn a_config_error_lists_its_known_names_on_a_hint() {
-    let err = |hint| ConfigError::Invalid {
-        message: "views.a.columns: unknown column: 'fiel'".to_owned(),
-        place: None,
-        unknown: Some(Unknown::among("fiel", ["file", "title"])),
-        hint,
-    };
-    let shown = "error: views.a.columns: unknown column: 'fiel'\n\
-                 hint: did you mean file?\n\
-                 hint: use one of: file, title\n";
-    assert_eq!(plain(&super::from_lib::config(&err(None))), shown);
-    assert_eq!(
-        plain(&super::from_lib::config(&err(Some(
-            "declare [tasks.fields.x-goals] first".into()
-        )))),
-        shown
-    );
-}
-
-#[test]
-fn a_list_alone_is_one_hint() {
-    let err = ConfigError::Invalid {
-        message: "extends: unknown pack: 'x'".to_owned(),
-        place: None,
-        unknown: Some(Unknown::among("x", ["a", "b"])),
-        hint: None,
-    };
-    assert_eq!(
-        plain(&super::from_lib::config(&err)),
-        "error: extends: unknown pack: 'x'\nhint: use one of: a, b\n"
-    );
-}
-
-#[test]
-fn a_config_errors_next_step_is_a_hint() {
-    let err = ConfigError::invalid("extends: packs 'a' and 'b' set different values for: 'k'")
-        .with_hint("set the key yourself");
-    assert_eq!(
-        plain(&super::from_lib::config(&err)),
-        "error: extends: packs 'a' and 'b' set different values for: 'k'\n\
-         hint: set the key yourself\n"
-    );
 }
 
 #[test]
@@ -223,58 +175,6 @@ fn an_unknown_name_compared_with_a_field_gets_the_quoted_form() {
         "a string on the other side"
     );
     assert_eq!(hint("has(wipe) && wip", "wip"), None, "no comparison");
-}
-
-fn toml_error(source: &str) -> toml::de::Error {
-    toml::from_str::<toml::Value>(source).unwrap_err()
-}
-
-#[test]
-fn a_config_error_is_one_line_with_its_place() {
-    let parse_in = ConfigError::ParseIn {
-        origin: "pack.toml".to_owned(),
-        error: toml_error("oops =\n"),
-    };
-    assert_eq!(
-        plain(&Diag::from(parse_in)),
-        "error: pack.toml:1:7: can't parse config: invalid string, expected `\"`, `'`\n"
-    );
-    assert_eq!(
-        plain(&Diag::from(ConfigError::Parse(toml_error("oops =\n")))),
-        "error: can't parse config: line 1, column 7: invalid string, expected `\"`, `'`\n"
-    );
-    assert_eq!(
-        plain(&Diag::from(ConfigError::invalid("ls.sort: bad"))),
-        "error: ls.sort: bad\n"
-    );
-    let io = std::io::Error::new(std::io::ErrorKind::PermissionDenied, "denied");
-    assert_eq!(
-        plain(&Diag::from(ConfigError::Io(io))),
-        "error: can't read config: denied\n"
-    );
-}
-
-#[test]
-fn an_invalid_config_names_its_line_and_turns_a_near_match_into_a_hint() {
-    let err = ConfigError::Invalid {
-        message: "extends: unknown pack: 'x'\nls.sort: bad".to_owned(),
-        place: Some(mindtape::config::ConfigPlace {
-            file: ".mindtape/config.toml".into(),
-            line: 3,
-        }),
-        unknown: Some(Unknown {
-            nearest: Some("y".to_owned()),
-            names: vec!["y".to_owned(), "z".to_owned()],
-        }),
-        hint: None,
-    };
-    assert_eq!(
-        plain(&Diag::from(err)),
-        shown(
-            "error: .mindtape/config.toml:3: extends: unknown pack: 'x'\n\
-         note: ls.sort: bad\nhint: did you mean y?\nhint: use one of: y, z\n"
-        )
-    );
 }
 
 #[test]
@@ -473,7 +373,7 @@ fn the_other_filter_errors_keep_their_reason_and_kind() {
 }
 
 /// An expected message, each path in it in the separator `mt` shows.
-fn shown(text: &str) -> String {
+pub(super) fn shown(text: &str) -> String {
     let paths = [
         "tasks/x.typ",
         "../cli/gamma.typ",

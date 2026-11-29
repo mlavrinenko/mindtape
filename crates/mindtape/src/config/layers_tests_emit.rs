@@ -12,11 +12,11 @@ fn a_missing_emit_import_fails_the_load() {
         project_with_config("[tasks]\nemit-imports = [\"/truth/prelude/2/lib.typ\"]\n");
 
     let err = super::load_config_layered_from(&project, Some(&home), None).unwrap_err();
-    let crate::config::ConfigError::Invalid { message, .. } = err else {
+    let crate::config::ConfigError::Invalid { problems, .. } = err else {
         panic!("a missing emit import must be a semantic config error: {err}");
     };
     assert_eq!(
-        message,
+        problems[0].text,
         "tasks.emit-imports: `/truth/prelude/2/lib.typ` does not exist under the project \
          root; write the module or drop the entry"
     );

@@ -40,9 +40,10 @@ fn parse_in(err: ConfigError) -> (String, usize, String) {
 }
 
 fn place(err: ConfigError) -> (PathBuf, usize, String) {
-    let ConfigError::Invalid { message, place, .. } = err else {
+    let ConfigError::Invalid { problems, place } = err else {
         panic!("expected an invalid config, got {err}");
     };
+    let message = problems[0].text.clone();
     let place = place.unwrap_or_else(|| panic!("no place for {message}"));
     (place.file, place.line, message)
 }
@@ -165,11 +166,11 @@ fn a_semantic_failure_keeps_its_hint() {
          [views.mine]\nfilter = 'x-machine.leaf == \"alpha\"'\n",
         &[],
     );
-    let ConfigError::Invalid { hint, .. } = err else {
+    let ConfigError::Invalid { problems, .. } = err else {
         panic!("expected an invalid config, got {err}");
     };
     assert_eq!(
-        hint.as_deref(),
+        problems[0].hint.as_deref(),
         Some("`x-machine` is declared `type = string`")
     );
 }

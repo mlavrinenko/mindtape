@@ -81,7 +81,13 @@ impl Fixture {
 fn refusal_of<T>(loaded: Result<T, ConfigError>) -> (String, Option<Box<str>>) {
     match loaded {
         Ok(_) => panic!("expected the config to be refused"),
-        Err(ConfigError::Invalid { message, hint, .. }) => (message, hint),
+        Err(ConfigError::Invalid { problems, .. }) => {
+            let problem = &problems[0];
+            (
+                problem.text.clone(),
+                problem.hint.clone().map(String::into_boxed_str),
+            )
+        }
         Err(other) => panic!("expected an invalid config, got {other:?}"),
     }
 }
@@ -218,14 +224,12 @@ fn an_unknown_pack_lists_the_packs_the_tree_holds() {
 
     let err = fx.load().unwrap_err();
 
-    let ConfigError::Invalid {
-        message, unknown, ..
-    } = err
-    else {
+    let ConfigError::Invalid { problems, .. } = err else {
         panic!("expected an invalid config, got {err:?}");
     };
-    assert_eq!(message, "extends: unknown pack: 'acme:comits'");
-    let unknown = unknown.unwrap();
+    let problem = &problems[0];
+    assert_eq!(problem.text, "extends: unknown pack: 'acme:comits'");
+    let unknown = problem.unknown.clone().unwrap();
     assert_eq!(unknown.names, ["acme:commits", "acme:team"]);
     assert_eq!(unknown.nearest.as_deref(), Some("acme:commits"));
 }

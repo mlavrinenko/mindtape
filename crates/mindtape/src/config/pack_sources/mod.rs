@@ -54,6 +54,7 @@ pub use crate::config::pack_sources::remote::resolve;
 use crate::config::layers::{Layer, LayerSource};
 use crate::config::pack_registry::EMBEDDED_SOURCE;
 use crate::config::{ConfigError, config_path, quote};
+use crate::problem::Problem;
 
 /// The config key that declares the sources.
 const KEY: &str = "pack-sources";
@@ -225,10 +226,11 @@ fn refuse_outside_project(layer: &Layer, path: &Path, root: &Path) -> Result<(),
     let place = crate::config::locate::Sources::of_layers(std::slice::from_ref(layer), root)
         .place_of(&message);
     Err(ConfigError::Invalid {
-        message,
+        problems: vec![
+            Problem::new(message)
+                .hint("declare pack sources in the project's .mindtape/config.toml"),
+        ],
         place,
-        unknown: None,
-        hint: Some("declare pack sources in the project's .mindtape/config.toml".into()),
     })
 }
 

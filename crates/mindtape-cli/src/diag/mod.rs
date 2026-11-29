@@ -19,8 +19,10 @@
 //!   `error: tasks/x.typ:2: rules.one-wip: <message>`.
 //! - A cause chain joins into the one line with `: `. Rust's `Error:` and
 //!   `Caused by:` never print, because `main` returns an `ExitCode`.
-//! - At most two hints, each a [`Hint`]: a sentence, a command to run, a
-//!   did-you-mean, or the names to choose from (`use one of: a, b`).
+//! - A message may report more than one problem ([`Diag::problem`]), each its
+//!   own `error:` line with its own hints. The first takes the message line.
+//! - At most two hints per problem, each a [`Hint`]: a sentence, a command to
+//!   run, a did-you-mean, or the names to choose from (`use one of: a, b`).
 //!   Typst's own hints on an error ([`Diag::typst_hints`]) come on top of that,
 //!   verbatim.
 //! - Words that are not ours, such as Typst's message, are not a `&'static str`,
@@ -53,6 +55,7 @@
 //! - `quoting.rs`: the quoted form of a filter whose bare word the user meant
 //!   as text, for the hint under `unknown field`.
 //! - `from_lib_tests.rs`: unit tests for the library-error conversions.
+//! - `from_lib_config_tests.rs`: a config that fails a check, one line each.
 //! - `from_lib_writable_tests.rs`: the `WritableError` conversion.
 //! - `from_lib_hint_tests.rs`: a breach's library hint, rendered as a `hint:` line.
 //! - `tests.rs`, `tests_cleanup.rs`, `tests_dict.rs`, `tests_fill.rs`: unit tests.
@@ -203,6 +206,16 @@ impl Place {
 #[must_use]
 pub(crate) struct Diag(Box<Parts>);
 
+/// A problem past the first prints as its own `error:` line, with the hints
+/// that belong to it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Problem {
+    /// The problem's text, without a place.
+    pub(crate) text: String,
+    /// What to try next for this problem, at most two.
+    pub(crate) hints: Vec<Hint>,
+}
+
 /// What a [`Diag`] holds, in the order [`render`] prints it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Parts {
@@ -217,6 +230,8 @@ struct Parts {
     context: Option<(&'static str, String)>,
     reason: Option<String>,
     hints: Vec<Hint>,
+    /// The problems past the first, each with the hints that belong to it.
+    problems: Vec<Problem>,
     notes: Vec<Note>,
     /// The task fields the breaches behind a refused candidate read, or `None`
     /// when one may be about any field. The outer option is `None` for any
@@ -236,6 +251,7 @@ impl Diag {
             context: None,
             reason: None,
             hints: Vec::new(),
+            problems: Vec::new(),
             notes: Vec::new(),
             reads: None,
         }))
@@ -374,6 +390,35 @@ impl Diag {
         self.0.hints.len() < 2
     }
 
+    /// The hints that belong to the message, in place of the ones it has.
+    ///
+    /// # Panics
+    /// In a debug build, on more than two.
+    pub(crate) fn hints(mut self, hints: impl IntoIterator<Item = Hint>) -> Self {
+        self.0.hints = hints.into_iter().collect();
+        debug_assert!(self.0.hints.len() <= 2, "a message takes at most two hints");
+        self
+    }
+
+    /// A further problem under the same message: its own `error:` line, then
+    /// the hints that belong to it.
+    ///
+    /// # Panics
+    /// In a debug build, on more than two hints.
+    pub(crate) fn problem(
+        mut self,
+        text: impl Into<String>,
+        hints: impl IntoIterator<Item = Hint>,
+    ) -> Self {
+        let hints: Vec<Hint> = hints.into_iter().collect();
+        debug_assert!(hints.len() <= 2, "a problem takes at most two hints");
+        self.0.problems.push(Problem {
+            text: text.into(),
+            hints,
+        });
+        self
+    }
+
     /// Context the reader may need, with no action.
     pub(crate) fn note(mut self, note: Note) -> Self {
         self.0.notes.push(note);
@@ -431,6 +476,9 @@ pub(crate) fn assert_plain(diag: &Diag, expected: &str) {
     assert_eq!(plain(diag), expected);
 }
 
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod from_lib_config_tests;
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod from_lib_hint_tests;

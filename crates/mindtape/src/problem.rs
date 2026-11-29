@@ -1,6 +1,8 @@
 //! One config problem, holding the message and what an unknown name in it
 //! could have been. The CLI turns the second into `hint:` lines, so no message
-//! carries a `did you mean` clause of its own.
+//! carries a `did you mean` clause of its own. [`Problem::join`] folds more
+//! than one into a single message and keeps each part's own unknown name and
+//! next step. The CLI prints every hint under the problem it belongs to.
 
 use std::fmt;
 use std::ops::Deref;
@@ -17,6 +19,10 @@ pub struct Problem {
     pub unknown: Option<Unknown>,
     /// What to try next, when the problem has an obvious next step.
     pub hint: Option<String>,
+    /// The problems [`Problem::join`] folded into this one, in order, each
+    /// with its own unknown name and next step. Empty when this problem is one
+    /// problem.
+    pub parts: Vec<Self>,
 }
 
 impl Problem {
@@ -27,6 +33,7 @@ impl Problem {
             text: text.into(),
             unknown: None,
             hint: None,
+            parts: Vec::new(),
         }
     }
 
@@ -94,8 +101,9 @@ impl Problem {
         self
     }
 
-    /// `problems` as one problem: the texts joined one per line, and the
-    /// first one's unknown name and next step.
+    /// `problems` as one problem: the texts joined one per line, and each
+    /// part's own unknown name and next step kept in [`Problem::parts`]. The
+    /// joined problem's own `unknown` and `hint` are the first part's.
     #[must_use]
     pub fn join(problems: Vec<Self>) -> Self {
         let text = problems
@@ -103,13 +111,25 @@ impl Problem {
             .map(|problem| problem.text.as_str())
             .collect::<Vec<_>>()
             .join("\n");
-        let first = problems.into_iter().next();
-        let unknown = first.as_ref().and_then(|first| first.unknown.clone());
-        let hint = first.and_then(|first| first.hint);
+        let first = problems.first();
+        let unknown = first.and_then(|first| first.unknown.clone());
+        let hint = first.and_then(|first| first.hint.clone());
         Self {
             text,
             unknown,
             hint,
+            parts: problems,
+        }
+    }
+
+    /// `self` as the problems it stands for: the parts [`Problem::join`] folded
+    /// in, or `self` alone.
+    #[must_use]
+    pub fn into_parts(self) -> Vec<Self> {
+        if self.parts.is_empty() {
+            vec![self]
+        } else {
+            self.parts
         }
     }
 }

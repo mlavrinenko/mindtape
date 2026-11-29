@@ -468,6 +468,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   an `x-` root, so a dotted path on any other root gets the column
   enumeration, which is the list of names that work.
 
+- **Every problem of a config that fails a check keeps its hint.** A config
+  with two problems printed the first one's hints and folded the rest into
+  `note:` lines, because `Problem::join` kept only the first problem's unknown
+  name and next step. A project that declared a bad column name and a filter
+  path its type lacks read `did you mean x-machine?` and never learned that
+  `x-points` is declared `type = number`. Each problem is now its own `error:`
+  line with the hints that belong to it, and the first carries the file and
+  line, so one run shows every next step. `ConfigError::Invalid` carries the
+  problems rather than one joined message, and `Problem::join` keeps each
+  part's own unknown name and hint.
+
 - **A column the renderer cannot fill is refused at the name.** Two names
   passed the column validator and printed an empty cell. `[tasks.fields.kind]`
   narrows a core field, and `is_column` resolved the name through the declared
