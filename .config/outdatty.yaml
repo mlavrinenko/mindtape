@@ -401,6 +401,7 @@ groups:
     source:
       - crates/mindtape-cli/src/cmd/set.rs
     dependents:
+      - www/content/cli/set.typ
       - www/utils/cli-notes.typ
       - www/content/cli/mv.typ
       - www/content/estimates.typ

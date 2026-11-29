@@ -285,6 +285,7 @@ groups:
       skills/mindtape/references/blocking.md: 8972a45c32132a4a51859c0e2a2757249bba5f147886ba659e7243b84ad4c80b
       skills/mindtape/references/hand-editing.md: f1bf070a7efb663b8034de2c14da3fa6316a1cc0763ed81282b6d813c69b5cef
       www/content/cli/mv.typ: dc46ab77e4a0b17d742f5cf729e6dab8f9b9b05f49fc4c05f2e143b703735a53
+      www/content/cli/set.typ: 2687e49a4c549b4a58df6397604be0bc71e5b57018aadc372ff4b105623815fb
       www/content/estimates.typ: bd7c6caa5cfe9e6970a810ecff9f4ee285961ff4c31b99ca2c240d6bf2c1c4d4
       www/utils/cli-notes.typ: 3c55f8332f34ed6cbb32403fb31db759220f5179befa497ac16ba87fc3d40b27
   cli-templates-docs:
