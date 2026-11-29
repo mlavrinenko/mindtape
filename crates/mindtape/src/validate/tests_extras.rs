@@ -10,6 +10,7 @@ use typst_harvest::HVal;
 
 use super::tests::{config, task};
 use super::validate;
+use crate::config::field_literal::FieldLiteral;
 use crate::config::value_type::{ValueAtom, ValueType};
 use crate::config::{Config, FieldConfig, Requirement, parse_config};
 
@@ -18,7 +19,10 @@ fn machine_config(values: &[&str]) -> Config {
     cfg.tasks.fields.insert(
         "x-machine".into(),
         FieldConfig {
-            values: values.iter().map(|&v| v.to_owned()).collect(),
+            values: values
+                .iter()
+                .map(|&v| FieldLiteral::Str(v.to_owned()))
+                .collect(),
             required: Requirement::Expr("!terminal".to_owned()),
             ..FieldConfig::default()
         },

@@ -1,12 +1,15 @@
 //! Load-time checks of every `[tasks.fields.<name>]` key: the name itself, the
-//! `type` it declares, and the keys a project cannot write.
+//! `type` it declares, the literal each `values`, `default` and `example` entry
+//! writes, and the keys a project cannot write.
 //!
 //! Validation reads only `kind` and `x-<ns>` names, and refuses any other key
 //! instead of loading it as an inert declaration. A field has no path reader,
 //! `kind` holds one string, and a list is `type = ["string"]`.
 
+use crate::config::field_literal::FieldLiteral;
 use crate::config::tasks::{FieldConfig, FieldExample, TasksConfig};
 use crate::config::value_type::{ValueAtom, ValueType};
+use crate::model::field_descriptor::{canonical_text, named};
 use crate::problem::Problem;
 
 /// Core fields that carry their own `[tasks.<name>]` table, which a
@@ -23,9 +26,10 @@ const OWN_TABLE_FIELDS: [&str; 9] = [
     "recur",
 ];
 
-/// Every problem with the `[tasks.fields]` table: a name nothing reads, a
+/// Every problem with the `[tasks.fields]` table. A name nothing reads, a
 /// `type` the field cannot hold, an `example` whose shape disagrees with the
-/// type, and the retired `multiple` key.
+/// type, a literal the type cannot read, and the retired `multiple` key. Each
+/// problem leads with the dotted key it is about.
 #[must_use]
 pub(crate) fn validate_field_names(tasks: &TasksConfig) -> Vec<Problem> {
     let mut out: Vec<Problem> = tasks
@@ -68,6 +72,7 @@ fn field_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
             "tasks.fields.{name}.multiple: `multiple` is gone; write `type = [\"string\"]` for a list"
         )));
     }
+    out.extend(literal_problems(name, field));
     out
 }
 
@@ -100,6 +105,65 @@ fn example_problem(name: &str, field: &FieldConfig) -> Option<Problem> {
     Some(Problem::new(format!(
         "tasks.fields.{name}.example: must be {want}"
     )))
+}
+
+/// A `values`, `default` or `example` entry the field's type cannot read. A
+/// record has no entry type, and its values belong to its leaves. The three keys
+/// draw their refusal before it reads any entry, or a record's `values` would
+/// report "not a record" instead of pointing at the leaves.
+fn literal_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
+    let ty = field.ty.ty();
+    let Some(entry) = ty.entry_type() else {
+        return record_problems(name, field);
+    };
+    literals(field)
+        .into_iter()
+        .filter(|(_, literal)| canonical_text(ty, literal).is_none())
+        .map(|(key, literal)| {
+            Problem::new(format!(
+                "tasks.fields.{name}.{key}: `{literal}` is not {}",
+                named(entry)
+            ))
+        })
+        .collect()
+}
+
+/// The refusal of `values`, `default` or `example` on a record, one per key the
+/// entry writes. A record's values belong to its leaves, which a nested
+/// `[tasks.fields.<name>.fields.<leaf>]` table declares. The next step sits in
+/// the message rather than in a hint. `Config::validate` joins its problems,
+/// and `ConfigError::invalid` keeps only the first one's hint, so a hint here
+/// would reach no reader.
+fn record_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
+    [
+        ("values", !field.values.is_empty()),
+        ("default", field.default.is_some()),
+        ("example", field.example.is_some()),
+    ]
+    .into_iter()
+    .filter(|(_, written)| *written)
+    .map(|(key, _)| {
+        Problem::new(format!(
+            "tasks.fields.{name}.{key}: a record's values belong to its leaves; \
+             declare [tasks.fields.{name}.fields.<leaf>] for each leaf"
+        ))
+    })
+    .collect()
+}
+
+/// Every literal the field writes, keyed by the config key it sits under.
+fn literals(field: &FieldConfig) -> Vec<(&'static str, &FieldLiteral)> {
+    let mut out: Vec<(&'static str, &FieldLiteral)> =
+        field.values.iter().map(|value| ("values", value)).collect();
+    out.extend(field.default.iter().map(|value| ("default", value)));
+    match &field.example {
+        Some(FieldExample::One(value)) => out.push(("example", value)),
+        Some(FieldExample::Many(values)) => {
+            out.extend(values.iter().map(|value| ("example", value)));
+        }
+        None => {}
+    }
+    out
 }
 
 #[cfg(test)]

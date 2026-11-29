@@ -143,6 +143,7 @@ fn the_names_add_each_declared_field_a_write_can_render() {
                 "x-machine",
                 "x-owners",
                 "x-points",
+                "x-scores",
                 "x-shipped",
             ]
             .as_slice()

@@ -10,11 +10,12 @@ use std::collections::BTreeMap;
 
 use super::tests::config;
 use super::{Violation, validate};
+use crate::config::value_type::{ValueAtom, ValueType};
 use crate::config::{Config, FieldConfig, Requirement};
 use crate::model::marker::ShapeError;
 use crate::model::numeric::NumValue;
 use crate::model::{Status, Task};
-use crate::test_support::bare_task;
+use crate::test_support::{bare_task, valued_field};
 
 /// Every core field a shape error can empty, so a mask covering only some of
 /// them fails loudly rather than passing on the one case a test happened to pick.
@@ -40,9 +41,8 @@ fn demanding_config() -> Config {
     cfg.tasks.fields.insert(
         "kind".into(),
         FieldConfig {
-            values: vec!["bug".into(), "feature".into()],
             required: always,
-            ..FieldConfig::default()
+            ..valued_field(ValueType::Atom(ValueAtom::String), &["bug", "feature"])
         },
     );
     cfg

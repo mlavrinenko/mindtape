@@ -13,9 +13,7 @@
 //! values. The committed `schema/config.schema.json` is exactly this output,
 //! gate-checked for drift by `tests`.
 
-use std::borrow::Cow;
-
-use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
+use schemars::{Schema, json_schema};
 
 use crate::body::content::{WordCount, WordSpec};
 use crate::config::{
@@ -73,34 +71,49 @@ pub(crate) fn stamped_schema_json(
     out
 }
 
-impl JsonSchema for IdFormat {
-    fn schema_name() -> Cow<'static, str> {
-        "IdFormat".into()
-    }
+/// The `JsonSchema` impl every hand-written config type shares: a name, a
+/// dotted id, and the schema body. `schemars` cannot read a custom
+/// `Deserialize`, so each of these types states its own schema, and only the
+/// body differs between them.
+macro_rules! hand_written_schema {
+    ($ty:ty, $name:literal, $id:literal, $generator:ident, $body:block) => {
+        impl schemars::JsonSchema for $ty {
+            fn schema_name() -> std::borrow::Cow<'static, str> {
+                $name.into()
+            }
 
-    fn schema_id() -> Cow<'static, str> {
-        "mindtape::config::IdFormat".into()
-    }
+            fn schema_id() -> std::borrow::Cow<'static, str> {
+                $id.into()
+            }
 
-    fn json_schema(_generator: &mut SchemaGenerator) -> Schema {
+            fn json_schema($generator: &mut schemars::SchemaGenerator) -> schemars::Schema {
+                $body
+            }
+        }
+    };
+}
+pub(crate) use hand_written_schema;
+
+hand_written_schema!(
+    IdFormat,
+    "IdFormat",
+    "mindtape::config::IdFormat",
+    _generator,
+    {
         json_schema!({
             "description": "Format requirement for an explicit task `id:` field.",
             "type": "string",
             "enum": ["string", "uuid-v4", "uuid-v7"]
         })
     }
-}
+);
 
-impl JsonSchema for DedupMode {
-    fn schema_name() -> Cow<'static, str> {
-        "DedupMode".into()
-    }
-
-    fn schema_id() -> Cow<'static, str> {
-        "mindtape::model::naming::DedupMode".into()
-    }
-
-    fn json_schema(_generator: &mut SchemaGenerator) -> Schema {
+hand_written_schema!(
+    DedupMode,
+    "DedupMode",
+    "mindtape::model::naming::DedupMode",
+    _generator,
+    {
         json_schema!({
             "description": "`mt add`'s collision policy when the destination stem \
                 already exists: `fail` bails before writing, `skip` exits 0 without \
@@ -111,18 +124,14 @@ impl JsonSchema for DedupMode {
             "enum": ["fail", "skip", "add-suffix"]
         })
     }
-}
+);
 
-impl JsonSchema for Requirement {
-    fn schema_name() -> Cow<'static, str> {
-        "Requirement".into()
-    }
-
-    fn schema_id() -> Cow<'static, str> {
-        "mindtape::config::Requirement".into()
-    }
-
-    fn json_schema(_generator: &mut SchemaGenerator) -> Schema {
+hand_written_schema!(
+    Requirement,
+    "Requirement",
+    "mindtape::config::Requirement",
+    _generator,
+    {
         json_schema!({
             "description": "Whether a field is required. `false` means never and \
                 `true` means always. A filter expression matches exactly the tasks \
@@ -134,18 +143,14 @@ impl JsonSchema for Requirement {
             ]
         })
     }
-}
+);
 
-impl JsonSchema for DensityUnit {
-    fn schema_name() -> Cow<'static, str> {
-        "DensityUnit".into()
-    }
-
-    fn schema_id() -> Cow<'static, str> {
-        "mindtape::body::content::DensityUnit".into()
-    }
-
-    fn json_schema(_generator: &mut SchemaGenerator) -> Schema {
+hand_written_schema!(
+    DensityUnit,
+    "DensityUnit",
+    "mindtape::body::content::DensityUnit",
+    _generator,
+    {
         json_schema!({
             "description": "Unit a `density` assert counts matches in: `section` \
                 (the default), `paragraph` or `sentence`.",
@@ -153,18 +158,14 @@ impl JsonSchema for DensityUnit {
             "enum": ["section", "paragraph", "sentence"]
         })
     }
-}
+);
 
-impl JsonSchema for WordCount {
-    fn schema_name() -> Cow<'static, str> {
-        "WordCount".into()
-    }
-
-    fn schema_id() -> Cow<'static, str> {
-        "mindtape::body::content::WordCount".into()
-    }
-
-    fn json_schema(_generator: &mut SchemaGenerator) -> Schema {
+hand_written_schema!(
+    WordCount,
+    "WordCount",
+    "mindtape::body::content::WordCount",
+    _generator,
+    {
         json_schema!({
             "description": "Unit a `words` assert counts: `all` (the default) sees \
                 markup, code and nested headings; `prose` drops fenced code; `text` \
@@ -185,18 +186,14 @@ impl JsonSchema for WordCount {
             ]
         })
     }
-}
+);
 
-impl JsonSchema for WordSpec {
-    fn schema_name() -> Cow<'static, str> {
-        "WordSpec".into()
-    }
-
-    fn schema_id() -> Cow<'static, str> {
-        "mindtape::body::content::WordSpec".into()
-    }
-
-    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
+hand_written_schema!(
+    WordSpec,
+    "WordSpec",
+    "mindtape::body::content::WordSpec",
+    generator,
+    {
         let count = generator.subschema_for::<WordCount>();
         json_schema!({
             "description": "A word-count bound, as in `{ words = { min = 10, max = 120 } }`. \
@@ -219,18 +216,14 @@ impl JsonSchema for WordSpec {
             "anyOf": [{ "required": ["min"] }, { "required": ["max"] }]
         })
     }
-}
+);
 
-impl JsonSchema for ContentAssert {
-    fn schema_name() -> Cow<'static, str> {
-        "ContentAssert".into()
-    }
-
-    fn schema_id() -> Cow<'static, str> {
-        "mindtape::body::content::ContentAssert".into()
-    }
-
-    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
+hand_written_schema!(
+    ContentAssert,
+    "ContentAssert",
+    "mindtape::body::content::ContentAssert",
+    generator,
+    {
         let density = generator.subschema_for::<crate::body::content::DensitySpec>();
         let words = generator.subschema_for::<WordSpec>();
         json_schema!({
@@ -281,18 +274,14 @@ impl JsonSchema for ContentAssert {
             ]
         })
     }
-}
+);
 
-impl JsonSchema for HeaderAction {
-    fn schema_name() -> Cow<'static, str> {
-        "HeaderAction".into()
-    }
-
-    fn schema_id() -> Cow<'static, str> {
-        "mindtape::body::headers::HeaderAction".into()
-    }
-
-    fn json_schema(_generator: &mut SchemaGenerator) -> Schema {
+hand_written_schema!(
+    HeaderAction,
+    "HeaderAction",
+    "mindtape::body::headers::HeaderAction",
+    _generator,
+    {
         json_schema!({
             "description": "What a heading rule checks: `require`, `forbid` or \
                 `unique` over `path`, `order` of `before` and `after`, or an \
@@ -301,18 +290,14 @@ impl JsonSchema for HeaderAction {
             "enum": ["require", "forbid", "unique", "order", "allowlist"]
         })
     }
-}
+);
 
-impl JsonSchema for HeaderPathSegment {
-    fn schema_name() -> Cow<'static, str> {
-        "HeaderPathSegment".into()
-    }
-
-    fn schema_id() -> Cow<'static, str> {
-        "mindtape::body::headers::HeaderPathSegment".into()
-    }
-
-    fn json_schema(_generator: &mut SchemaGenerator) -> Schema {
+hand_written_schema!(
+    HeaderPathSegment,
+    "HeaderPathSegment",
+    "mindtape::body::headers::HeaderPathSegment",
+    _generator,
+    {
         json_schema!({
             "description": "One step in a heading path: an exact string (direct-child \
                 match) or `{ match = \"regex\", recursive = bool }`.",
@@ -336,7 +321,7 @@ impl JsonSchema for HeaderPathSegment {
             ]
         })
     }
-}
+);
 
 #[cfg(test)]
 #[path = "schema_tests.rs"]

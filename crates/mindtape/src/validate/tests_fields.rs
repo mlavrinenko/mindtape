@@ -8,11 +8,12 @@ use std::collections::BTreeMap;
 
 use super::tests::{config, flags, on_field, task};
 use super::{Violation, validate};
+use crate::config::value_type::{ValueAtom, ValueType};
 use crate::config::{Config, FieldConfig, Requirement, parse_config};
 use crate::model::Task;
 use crate::model::marker::ShapeError;
 use crate::model::numeric::NumValue;
-use crate::test_support::ice_priority;
+use crate::test_support::{ice_priority, valued_field};
 
 /// Validates one task of `status`, built by `task()` then edited by `edit`,
 /// against `config()`.
@@ -242,9 +243,8 @@ fn kind_config() -> Config {
     cfg.tasks.fields.insert(
         "kind".into(),
         FieldConfig {
-            values: vec!["bug".into(), "feature".into()],
             required: Requirement::Expr("!terminal".to_owned()),
-            ..FieldConfig::default()
+            ..valued_field(ValueType::Atom(ValueAtom::String), &["bug", "feature"])
         },
     );
     cfg

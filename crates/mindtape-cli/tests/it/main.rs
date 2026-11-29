@@ -66,6 +66,7 @@ mod estimate_queries_e2e;
 mod estimate_rules_e2e;
 mod eval_e2e;
 mod eval_fixture_e2e;
+mod field_values_e2e;
 mod find_e2e;
 mod first_run_errors;
 mod fix_e2e;

@@ -8,11 +8,13 @@ use std::borrow::Cow;
 
 use typst_harvest::HVal;
 
+use crate::config::field_literal::FieldLiteral;
 use crate::config::tasks::FieldExample;
 use crate::config::value_type::{ValueAtom, ValueType};
 use crate::config::{Config, Requirement, RequirementRule};
 use crate::filter::Filter;
 use crate::model::Task;
+use crate::model::fields::{FieldValue, from_extra};
 use crate::model::numeric::format_num;
 use crate::problem::Problem;
 use crate::suggest::Unknown;
@@ -51,15 +53,17 @@ pub struct Descriptor<'a> {
     /// Whether the config wrote the field's `type` key. `assignee` and `tags`
     /// have no such key, so they read as declared.
     pub ty_declared: bool,
-    /// Allowed values. Empty accepts any value.
-    pub allowed: &'a [String],
+    /// Allowed values, normalized to the text a held value renders as. Empty
+    /// accepts any value.
+    pub allowed: Cow<'a, [String]>,
     /// The field's `required` rule, compiled.
     pub must: RequirementRule,
     /// The `required` rule as written.
     pub required: &'a Requirement,
-    /// What `mt add` fills in for a required field nobody set, as the Typst
-    /// literal `ty` spells.
-    pub default: Option<String>,
+    /// What `mt add` fills in for a required field nobody set, as the literal
+    /// the config wrote. [`literal_of`] renders it as the Typst source `ty`
+    /// spells.
+    pub default: Option<FieldLiteral>,
     /// The tasks held to `allowed`, `None` for every task.
     pub when: Option<Filter>,
     /// How many values the field takes.
@@ -97,6 +101,48 @@ fn literal(ty: &ValueType, text: &str) -> String {
     }
 }
 
+/// A config literal as the Typst source `ty` spells. A string entry reads as
+/// the type first, so `"3"` on a `number` field renders `3`. Any other literal
+/// is already the value it denotes.
+#[must_use]
+pub(crate) fn literal_of(ty: &ValueType, entry: &FieldLiteral) -> String {
+    match entry {
+        FieldLiteral::Str(text) => literal(ty, text),
+        FieldLiteral::Int(num) => num.to_string(),
+        FieldLiteral::Float(num) => format_num(*num),
+        FieldLiteral::Bool(flag) => flag.to_string(),
+    }
+}
+
+/// The one normalization of a `values`, `default` or `example` entry: the text
+/// the field's own type renders it as, or `None` when the type cannot hold it.
+///
+/// A list descends to its element type, and a list field's entries meet the
+/// element rather than the list. A string entry parses as the type, so `"3.0"`
+/// on a `number` field reads `3` and `"2026-1-1"` on a `date` field reads
+/// `2026-01-01`. Any other literal is the value it denotes. The render is
+/// [`from_extra`]'s, so an allowed value and a held value compare as one text.
+#[must_use]
+pub fn canonical_text(ty: &ValueType, literal: &FieldLiteral) -> Option<String> {
+    let value = match literal {
+        FieldLiteral::Str(text) => ty.entry_type()?.parse_text(text)?,
+        literal => literal.to_hval(),
+    };
+    rendered(ty, &value)
+}
+
+/// A held value as the text `allowed` compares, or `None` when the type does
+/// not hold it. The render [`canonical_text`] shares, so a config entry and a
+/// task's value can never disagree on what a value reads as. A list descends to
+/// its element type, so one entry of a list field reads like a scalar.
+fn rendered(ty: &ValueType, value: &HVal) -> Option<String> {
+    match from_extra(value, ty.entry_type()) {
+        Some(FieldValue::Str(text)) => Some(text),
+        Some(FieldValue::Num(num)) => Some(format_num(num)),
+        Some(FieldValue::List(_) | FieldValue::Record | FieldValue::Missing) | None => None,
+    }
+}
+
 /// The type as a config spells it, quoted: `"number"`, `["string"]`, or
 /// `{ x = "number" }`.
 fn spelled(ty: &ValueType) -> String {
@@ -108,7 +154,11 @@ fn spelled(ty: &ValueType) -> String {
                 .iter()
                 .map(|(name, ty)| format!("{name} = {}", spelled(ty)))
                 .collect();
-            format!("{{ {} }}", fields.join(", "))
+            if fields.is_empty() {
+                "{}".to_owned()
+            } else {
+                format!("{{ {} }}", fields.join(", "))
+            }
         }
     }
 }
@@ -124,11 +174,11 @@ fn date_literal(text: &str) -> String {
 /// A `[tasks.fields.<name>] example` as the Typst source a slot shows.
 fn example_source(ty: &ValueType, example: &FieldExample) -> String {
     match example {
-        FieldExample::One(text) => literal(ty, text),
+        FieldExample::One(literal) => literal_of(ty, literal),
         FieldExample::Many(items) => {
             let inner: String = items
                 .iter()
-                .map(|item| format!("{}, ", literal(ty, item)))
+                .map(|item| format!("{}, ", literal_of(ty, item)))
                 .collect();
             format!("({inner})")
         }
@@ -155,7 +205,7 @@ pub fn descriptors(config: &Config) -> Vec<Descriptor<'_>> {
         path: "[tasks.assignee]".to_owned(),
         ty: Cow::Owned(ValueType::Atom(ValueAtom::String)),
         ty_declared: true,
-        allowed: &assignee.allowed,
+        allowed: Cow::Borrowed(assignee.allowed.as_slice()),
         must: RequirementRule::compile(&assignee.required),
         required: &assignee.required,
         default: None,
@@ -173,7 +223,7 @@ pub fn descriptors(config: &Config) -> Vec<Descriptor<'_>> {
             ValueAtom::String,
         )))),
         ty_declared: true,
-        allowed: &tasks.tags.allowed,
+        allowed: Cow::Borrowed(tasks.tags.allowed.as_slice()),
         must: RequirementRule::Fixed(false),
         required: &Requirement::No,
         default: None,
@@ -199,20 +249,24 @@ fn field_descriptor<'a>(
     field: &'a crate::config::tasks::FieldConfig,
     when: &impl Fn(Option<&str>) -> Option<Filter>,
 ) -> Descriptor<'a> {
+    let ty = field.ty.ty();
     Descriptor {
         name: Cow::Borrowed(name),
         path: format!("[tasks.fields.{name}]"),
-        ty: Cow::Borrowed(field.ty.ty()),
+        ty: Cow::Borrowed(ty),
         ty_declared: field.ty.is_declared(),
-        allowed: &field.values,
+        allowed: Cow::Owned(
+            field
+                .values
+                .iter()
+                .filter_map(|value| canonical_text(ty, value))
+                .collect(),
+        ),
         must: RequirementRule::compile(&field.required),
         required: &field.required,
-        default: field
-            .default
-            .as_deref()
-            .map(|text| literal(field.ty.ty(), text)),
+        default: field.default.clone(),
         when: when(field.values_when.as_deref()),
-        cardinality: if matches!(field.ty.ty(), ValueType::List(_)) {
+        cardinality: if matches!(ty, ValueType::List(_)) {
             Cardinality::Multiple
         } else {
             Cardinality::One
@@ -223,7 +277,27 @@ fn field_descriptor<'a>(
         example: field
             .example
             .as_ref()
-            .map(|example| example_source(field.ty.ty(), example)),
+            .map(|example| example_source(ty, example)),
+    }
+}
+
+/// The type as a message names it: `a number`, `an int`, `a list of strings`,
+/// `a record`. One phrasing for the type refusal and for a `values` entry the
+/// type cannot read.
+#[must_use]
+pub(crate) fn named(ty: &ValueType) -> String {
+    match ty {
+        ValueType::Atom(atom) => {
+            let name = atom.as_str();
+            let article = if name.starts_with(['a', 'e', 'i', 'o', 'u']) {
+                "an"
+            } else {
+                "a"
+            };
+            format!("{article} {name}")
+        }
+        ValueType::List(inner) => format!("a list of {}s", inner.describe()),
+        ValueType::Record(_) => "a record".to_owned(),
     }
 }
 
@@ -243,10 +317,11 @@ impl Descriptor<'_> {
         self.allowed.is_empty() || self.allowed.iter().any(|allowed| allowed == value)
     }
 
-    /// The messages for one held value. The type check comes first and names
-    /// the type the field declares. The allowed values come next, and in a list
-    /// an empty list, a repeated entry or a non-string entry. A field without
-    /// allowed values takes any value of its type.
+    /// The messages for one held value. The type check comes first and states
+    /// the type the field declares. The allowed values come next, compared
+    /// canonically so a number, a bool and a date meet their own literals. In a
+    /// list they cover an empty list, a repeated entry and an entry outside the
+    /// set. A field without allowed values takes any value of its type.
     #[must_use]
     pub fn breaches(&self, task: &Task, value: &HVal) -> Vec<Problem> {
         if value.is_null() {
@@ -255,10 +330,20 @@ impl Descriptor<'_> {
         if !self.ty.accepts(value) {
             return vec![self.type_refusal(value)];
         }
-        let refused = |text: &str| self.refusal(task, text);
+        if self.allowed.is_empty() {
+            return Vec::new();
+        }
         match value {
-            HVal::Array(items) => self.list_breaches(items, refused),
-            HVal::Str(text) if !self.allows(text) => vec![refused(text)],
+            HVal::Array(items) => self.list_breaches(items, task),
+            scalar => self.scalar_breaches(task, scalar),
+        }
+    }
+
+    /// The refusal of one scalar outside the allowed values, if it is outside
+    /// them. The type check already passed, and the value renders.
+    fn scalar_breaches(&self, task: &Task, value: &HVal) -> Vec<Problem> {
+        match rendered(&self.ty, value) {
+            Some(text) if !self.allows(&text) => vec![self.refusal(task, &text)],
             _ => Vec::new(),
         }
     }
@@ -292,19 +377,7 @@ impl Descriptor<'_> {
     /// The type as a message names it: `a number`, `an int`, `a list of
     /// strings`.
     fn wanted(&self) -> String {
-        match self.ty.as_ref() {
-            ValueType::Atom(atom) => {
-                let name = atom.as_str();
-                let article = if name.starts_with(['a', 'e', 'i', 'o', 'u']) {
-                    "an"
-                } else {
-                    "a"
-                };
-                format!("{article} {name}")
-            }
-            ValueType::List(inner) => format!("a list of {}s", inner.describe()),
-            ValueType::Record(_) => "a record".to_owned(),
-        }
+        named(&self.ty)
     }
 
     fn refusal(&self, task: &Task, text: &str) -> Problem {
@@ -325,11 +398,10 @@ impl Descriptor<'_> {
         }
     }
 
-    fn list_breaches(&self, items: &[HVal], refused: impl Fn(&str) -> Problem) -> Vec<Problem> {
-        const SHAPE: &str = "takes a list of strings";
-        if self.allowed.is_empty() {
-            return Vec::new();
-        }
+    /// The messages for one held list. Every entry compares canonically, so
+    /// `(3, 3.0)` on a `number` list is one entry twice. A `["number"]` list
+    /// reports its own type rather than a list of strings.
+    fn list_breaches(&self, items: &[HVal], task: &Task) -> Vec<Problem> {
         if items.is_empty() {
             return match self.cardinality {
                 Cardinality::Many => Vec::new(),
@@ -337,18 +409,14 @@ impl Descriptor<'_> {
             };
         }
         let mut out = Vec::new();
-        let mut seen: Vec<&str> = Vec::new();
-        for item in items {
-            match item {
-                HVal::Str(text) if !self.allows(text) => out.push(refused(text)),
-                HVal::Str(text)
-                    if self.cardinality != Cardinality::Many && seen.contains(&text.as_str()) =>
-                {
-                    out.push(format!("`{text}` is listed twice").into());
-                }
-                HVal::Str(text) => seen.push(text),
-                _ if !out.iter().any(|message| message == SHAPE) => out.push(SHAPE.into()),
-                _ => {}
+        let mut seen: Vec<String> = Vec::new();
+        for text in items.iter().filter_map(|item| rendered(&self.ty, item)) {
+            if !self.allows(&text) {
+                out.push(self.refusal(task, &text));
+            } else if self.cardinality != Cardinality::Many && seen.contains(&text) {
+                out.push(format!("`{text}` is listed twice").into());
+            } else {
+                seen.push(text);
             }
         }
         out

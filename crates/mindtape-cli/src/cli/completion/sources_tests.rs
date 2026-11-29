@@ -80,6 +80,7 @@ fn assignment_offers_the_declared_fields() {
             "x-machine=".to_owned(),
             "x-owners=".to_owned(),
             "x-points=".to_owned(),
+            "x-scores=".to_owned(),
             "x-shipped=".to_owned(),
         ]
     );

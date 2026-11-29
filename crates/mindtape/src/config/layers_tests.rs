@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use super::{LayerSource, build_config, discover_layers_with_xdg, merged_config_table};
+use crate::config::field_literal::FieldLiteral;
 use crate::config::parse_config;
 use crate::test_support::home_and_project;
 use crate::test_support::tempdir;
@@ -252,7 +253,13 @@ fn a_dict_ref_in_field_values_expands_to_the_dict_s_entries() {
         "[dicts.kinds]\nvalues = [\"chore\", \"bug\"]\n\n\
          [tasks.fields.kind]\nvalues = [\"@kinds\"]\n",
     );
-    assert_eq!(config.tasks.fields["kind"].values, ["bug", "chore"]);
+    assert_eq!(
+        config.tasks.fields["kind"].values,
+        [
+            FieldLiteral::Str("bug".into()),
+            FieldLiteral::Str("chore".into())
+        ]
+    );
 }
 
 /// A list may mix literal entries and `@<dict>` references. The result is their

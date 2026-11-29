@@ -1301,11 +1301,15 @@
       "description": "Allowed values, type, default and requirement for `kind` or one `x-<ns>`\nextension field.",
       "properties": {
         "default": {
-          "description": "Value `mt add` fills in when the field is mandatory and neither the\ntemplate nor the caller sets it. `mt check` never applies it.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FieldLiteral"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Value `mt add` fills in when the field is mandatory and neither the\ntemplate nor the caller sets it. `mt check` never applies it."
         },
         "example": {
           "anyOf": [
@@ -1336,9 +1340,9 @@
         },
         "values": {
           "default": [],
-          "description": "Allowed values. Empty accepts any value. An entry `@<dict>` stands for\nevery entry of `[dicts.<dict>]`, so the list may mix literal values and\ndictionaries.",
+          "description": "Allowed values. Empty accepts any value. An entry `@<dict>` stands for\nevery entry of `[dicts.<dict>]`, so the list may mix literal values and\ndictionaries. Each entry is the literal `type` spells, and config load\nrefuses one the type cannot hold.",
           "items": {
-            "type": "string"
+            "$ref": "#/$defs/FieldLiteral"
           },
           "type": "array"
         },
@@ -1356,18 +1360,32 @@
     "FieldExample": {
       "anyOf": [
         {
-          "description": "The example of a single-valued field.",
-          "type": "string"
+          "$ref": "#/$defs/FieldLiteral",
+          "description": "The example of a single-valued field."
         },
         {
           "description": "The example of a list field.",
           "items": {
-            "type": "string"
+            "$ref": "#/$defs/FieldLiteral"
           },
           "type": "array"
         }
       ],
       "description": "A `[tasks.fields.<name>] example`: one value, or a list for a list type."
+    },
+    "FieldLiteral": {
+      "description": "One value a field's `type` spells: a string, a number or a boolean. A `string`, `path` or `date` field takes text, which the type reads; any other type takes its own literal.",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        }
+      ]
     },
     "FlipAction": {
       "additionalProperties": false,

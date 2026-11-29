@@ -235,13 +235,19 @@ fn is_string_field(ty: &ValueType) -> bool {
 
 /// The slot for a required described field. A field that holds strings and
 /// declares allowed values gets a choice over them. Any other field gets a slot
-/// of its own kind. Either way it falls back to `default`, and its example is
-/// the one the descriptor carries, rendered by the field's type.
+/// of its own kind, with its allowed values in the prompt. A choice quotes its
+/// value, and the type check would then refuse it. Either way the slot falls
+/// back to `default`, and its example is the one the descriptor carries,
+/// rendered by the field's type. A typed default reaches the file as its own
+/// literal, not as text.
 fn field_slot(field: &Descriptor) -> RequiredSlot {
     let name = field.name.as_ref();
     let kind = slot_kind(&field.ty);
     let default = field
         .default
+        .as_ref()
+        .map(|value| field_descriptor::literal_of(&field.ty, value));
+    let fallback = default
         .as_ref()
         .map_or_else(String::new, |value| format!(", default: {value}"));
     let env = field
@@ -252,19 +258,19 @@ fn field_slot(field: &Descriptor) -> RequiredSlot {
         .as_ref()
         .map_or_else(String::new, |example| format!(", example: {example}"));
     let call = if field.allowed.is_empty() {
-        format!(r#"slot("{name}", kind: "{kind}", prompt: "{name}"{default}{env}{example})"#)
+        format!(r#"slot("{name}", kind: "{kind}", prompt: "{name}"{fallback}{env}{example})"#)
     } else if is_string_field(&field.ty) {
         let choice = if field.cardinality.is_list() {
             "multichoice"
         } else {
             "choice"
         };
-        let choices = choice_list(field.allowed);
-        format!(r#"slot("{name}", kind: "{choice}", choices: ({choices}){default}{env}{example})"#)
+        let choices = choice_list(&field.allowed);
+        format!(r#"slot("{name}", kind: "{choice}", choices: ({choices}){fallback}{env}{example})"#)
     } else {
         let choices = field.allowed.join(", ");
         format!(
-            r#"slot("{name}", kind: "{kind}", prompt: "{name} ({choices})"{default}{env}{example})"#
+            r#"slot("{name}", kind: "{kind}", prompt: "{name} ({choices})"{fallback}{env}{example})"#
         )
     };
     RequiredSlot {
@@ -272,7 +278,7 @@ fn field_slot(field: &Descriptor) -> RequiredSlot {
         config_path: field.path.clone(),
         call,
         env: field.env,
-        default: field.default.clone(),
+        default,
     }
 }
 
@@ -328,7 +334,7 @@ pub fn inherit_field_choices(source: &str, config: &Config) -> Result<String, Ed
 /// field whose values are not strings keeps its own kind, because a choice
 /// quotes its value and the type check would then refuse it.
 fn choice_edits(slot: &Call, field: &Descriptor) -> Option<Vec<Edit>> {
-    let values = field.allowed;
+    let values = field.allowed.as_ref();
     if values.is_empty() || slot.named("choices").is_some() || !is_string_field(&field.ty) {
         return None;
     }

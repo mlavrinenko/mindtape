@@ -20,6 +20,7 @@
 //! - `error.rs`: `ConfigError`, what a layer that fails to load reports.
 //! - `estimate.rs`: `[tasks.estimate]` unit allow-list.
 //! - `expression_keys.rs`: every expression key, read from the config schema.
+//! - `field_literal.rs`: one `values`, `default` or `example` entry, before the type reads it.
 //! - `field_names.rs`: the load-time checks of every `[tasks.fields.<name>]` key.
 //! - `format.rs`: `[format]`, whether `mt` reformats what it writes.
 //! - `go.rs`: `[go]`, the editor `mt go` opens.
@@ -71,6 +72,7 @@ pub(crate) mod dicts;
 pub mod error;
 pub(crate) mod estimate;
 pub(crate) mod expression_keys;
+pub(crate) mod field_literal;
 pub(crate) mod field_names;
 pub(crate) mod format;
 pub(crate) mod go;
@@ -128,6 +130,7 @@ pub use crate::config::dicts::{
     BUILTIN_PREFIX, Dict, DictCache, DictCase, DictSource, DictSpec, Dicts, builtin_dict_names,
     compile_dicts, validate_dicts,
 };
+pub use crate::config::field_literal::FieldLiteral;
 pub use crate::config::format::FormatConfig;
 pub use crate::config::go::GoConfig;
 pub use crate::config::locate::ConfigPlace;

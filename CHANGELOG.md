@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`values`, `default` and `example` take the literal a field's `type`
+  spells.** A `values` entry was a string, so a `number` field's allowed values
+  took text form and compared as text: `values = ["3.0"]` loaded, then matched
+  nothing, because a task holding `3` renders `3`. Each entry is now the literal
+  the type spells — `values = [1, 2]` for a `number`, `[true]` for a `bool`,
+  `["2026-01-01"]` for a `date`, `["alpha"]` for a `string` or a `["string"]` —
+  and config load refuses one the type cannot read, naming the entry and the
+  type. The comparison is canonical, so `["3.0"]` on a `number` field matches a
+  task holding `3` and `["2026-1-1"]` on a `date` matches `on(2026, 1, 1)`, and
+  a `date` field reaches the same verdict on a cold load and a warm one. A list
+  field's `values` covers every element and reads a duplicate canonically, so
+  `(3, 3.0)` is one entry twice. `values`, `default` and `example` are refused
+  on a record, whose values belong to its leaves. `mt add` offers a non-string
+  field with `values` as its scalar kind with the values in the prompt, and
+  `mt check` enforces them.
+
 - **`mt add` reaches a project's own `x-` field.** A declared field was the one
   name `mt add` called unknown, so a project could not fill it when it filed a
   task. `mt add "Fix login" -- x-machine=alpha` and `mt add --set x-machine=alpha`

@@ -1,8 +1,11 @@
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 use std::collections::BTreeMap;
 
-use super::{FieldConfig, TagsConfig, TasksConfig, expand_dict_refs, validate_emit_imports};
+use super::{
+    FieldConfig, FieldExample, TagsConfig, TasksConfig, expand_dict_refs, validate_emit_imports,
+};
 use crate::config::dicts::{DictSpec, Dicts, compile_dicts_rootless};
+use crate::config::field_literal::FieldLiteral;
 
 /// Compile a `Dicts` from `(name, values)` pairs, inline `values` only, which
 /// takes no project root.
@@ -93,12 +96,18 @@ fn a_dict_ref_in_a_field_s_values_expands() {
     tasks.fields.insert(
         "kind".to_owned(),
         FieldConfig {
-            values: vec!["@kinds".to_owned()],
+            values: vec![FieldLiteral::Str("@kinds".to_owned())],
             ..FieldConfig::default()
         },
     );
     expand_dict_refs(&mut tasks, &dicts(&[("kinds", &["bug", "chore"])])).unwrap();
-    assert_eq!(tasks.fields["kind"].values, ["bug", "chore"]);
+    assert_eq!(
+        tasks.fields["kind"].values,
+        [
+            FieldLiteral::Str("bug".into()),
+            FieldLiteral::Str("chore".into())
+        ]
+    );
 }
 
 /// An unknown ref in `tags.allowed` and one in a field's `values` are
@@ -115,7 +124,7 @@ fn unknown_refs_in_both_lists_are_joined_into_one_error() {
     tasks.fields.insert(
         "kind".to_owned(),
         FieldConfig {
-            values: vec!["@phantom".to_owned()],
+            values: vec![FieldLiteral::Str("@phantom".to_owned())],
             ..FieldConfig::default()
         },
     );
@@ -127,5 +136,103 @@ fn unknown_refs_in_both_lists_are_joined_into_one_error() {
     assert!(
         err.contains("tasks.fields.kind.values: unknown dict: 'phantom'"),
         "{err}"
+    );
+}
+
+/// A `values` entry is the literal the field's type spells. A number, a float
+/// and a bool each parse as themselves, and text stays text.
+#[test]
+fn a_values_entry_parses_as_the_literal_it_is_written_as() {
+    let config = crate::config::parse_config(
+        "[tasks.fields.x-points]\ntype = \"number\"\nvalues = [1, 2.5, \"3\"]\n\n\
+         [tasks.fields.x-shipped]\ntype = \"bool\"\nvalues = [true, false]\n",
+    )
+    .unwrap();
+    assert_eq!(
+        config.tasks.fields["x-points"].values,
+        [
+            FieldLiteral::Int(1),
+            FieldLiteral::Float(2.5),
+            FieldLiteral::Str("3".into())
+        ]
+    );
+    assert_eq!(
+        config.tasks.fields["x-shipped"].values,
+        [FieldLiteral::Bool(true), FieldLiteral::Bool(false)]
+    );
+}
+
+/// `default` and `example` take the same literals. A `number` field's example
+/// parses as a number, and a list field's example as a list of them.
+#[test]
+fn a_default_and_an_example_parse_as_literals() {
+    let config = crate::config::parse_config(
+        "[tasks.fields.x-points]\ntype = \"number\"\ndefault = 3\nexample = 1.5\n\n\
+         [tasks.fields.x-scores]\ntype = [\"number\"]\nexample = [1, 2]\n",
+    )
+    .unwrap();
+    let points = &config.tasks.fields["x-points"];
+    assert_eq!(points.default, Some(FieldLiteral::Int(3)));
+    assert_eq!(
+        points.example,
+        Some(FieldExample::One(FieldLiteral::Float(1.5)))
+    );
+    assert_eq!(
+        config.tasks.fields["x-scores"].example,
+        Some(FieldExample::Many(vec![
+            FieldLiteral::Int(1),
+            FieldLiteral::Int(2)
+        ]))
+    );
+}
+
+/// A `TasksConfig` whose only setting is one `x-points` field of `values`.
+fn points(values: Vec<FieldLiteral>) -> TasksConfig {
+    let mut tasks = TasksConfig::default();
+    tasks.fields.insert(
+        "x-points".to_owned(),
+        FieldConfig {
+            ty: crate::config::value_type::ValueType::Atom(
+                crate::config::value_type::ValueAtom::Number,
+            )
+            .into(),
+            values,
+            ..FieldConfig::default()
+        },
+    );
+    tasks
+}
+
+/// The dedup key is the canonical text, so `values = [1, "1"]` on a `number`
+/// field keeps one entry rather than two that both render `1`.
+#[test]
+fn a_values_list_dedups_by_canonical_text() {
+    let mut tasks = points(vec![
+        FieldLiteral::Int(1),
+        FieldLiteral::Str("1".to_owned()),
+        FieldLiteral::Float(1.0),
+        FieldLiteral::Int(2),
+    ]);
+    expand_dict_refs(&mut tasks, &dicts(&[])).unwrap();
+    assert_eq!(
+        tasks.fields["x-points"].values,
+        [FieldLiteral::Int(1), FieldLiteral::Int(2)]
+    );
+}
+
+/// A `@<dict>` entry on a non-string field expands to string entries, which the
+/// type then reads. An entry that does not parse keeps its place, and the load
+/// check reports it rather than the expansion hiding it.
+#[test]
+fn a_dict_ref_on_a_number_field_expands_to_readable_entries() {
+    let mut tasks = points(vec![FieldLiteral::Str("@scores".to_owned())]);
+    expand_dict_refs(&mut tasks, &dicts(&[("scores", &["1", "2", "three"])])).unwrap();
+    assert_eq!(
+        tasks.fields["x-points"].values,
+        [
+            FieldLiteral::Str("1".to_owned()),
+            FieldLiteral::Str("2".to_owned()),
+            FieldLiteral::Str("three".to_owned())
+        ]
     );
 }

@@ -43,6 +43,10 @@ pub fn declared_fields_config() -> Config {
             "x-owners",
             ValueType::List(Box::new(ValueType::Atom(ValueAtom::String))),
         ),
+        (
+            "x-scores",
+            ValueType::List(Box::new(ValueType::Atom(ValueAtom::Number))),
+        ),
         ("x-points", ValueType::Atom(ValueAtom::Number)),
         ("x-count", ValueType::Atom(ValueAtom::Int)),
         ("x-shipped", ValueType::Atom(ValueAtom::Bool)),
@@ -64,6 +68,45 @@ pub fn declared_fields_config() -> Config {
         );
     }
     config
+}
+
+/// A `[tasks.fields.<name>]` entry whose only setting is its type.
+#[must_use]
+pub fn typed_field(ty: ValueType) -> FieldConfig {
+    FieldConfig {
+        ty: ty.into(),
+        ..FieldConfig::default()
+    }
+}
+
+/// [`typed_field`] with a `values` list of strings.
+#[must_use]
+pub fn valued_field(ty: ValueType, values: &[&str]) -> FieldConfig {
+    FieldConfig {
+        values: values
+            .iter()
+            .map(|value| FieldLiteral::Str((*value).to_owned()))
+            .collect(),
+        ..typed_field(ty)
+    }
+}
+
+/// [`typed_field`] with a `default` of `text`.
+#[must_use]
+pub fn defaulted_field(ty: ValueType, text: &str) -> FieldConfig {
+    FieldConfig {
+        default: Some(FieldLiteral::Str(text.to_owned())),
+        ..typed_field(ty)
+    }
+}
+
+/// [`typed_field`] with an `example` of `text`.
+#[must_use]
+pub fn exampled_field(ty: ValueType, text: &str) -> FieldConfig {
+    FieldConfig {
+        example: Some(FieldExample::One(FieldLiteral::Str(text.to_owned()))),
+        ..typed_field(ty)
+    }
 }
 
 /// The core writable field `name` names, for a test that renders or applies
@@ -128,6 +171,8 @@ macro_rules! typst_task {
     };
 }
 use crate::config::Config;
+use crate::config::field_literal::FieldLiteral;
+use crate::config::tasks::{FieldConfig, FieldExample};
 use crate::config::value_type::{ValueAtom, ValueType};
 use crate::link::Link;
 use crate::model::numeric::{InputValue, NumValue};

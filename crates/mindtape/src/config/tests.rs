@@ -1,6 +1,7 @@
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
 use super::{Requirement, RootSpec, embedded_defaults, parse_config};
+use crate::config::field_literal::FieldLiteral;
 use crate::test_support::assert_valid;
 
 #[test]
@@ -85,11 +86,17 @@ filter = "status != \"done\""
 
     let level = config.tasks.fields.get("x-level").unwrap();
     assert_eq!(level.required, Requirement::Expr("!terminal".to_owned()));
-    assert_eq!(level.values, vec!["low".to_owned(), "high".to_owned()]);
+    assert_eq!(
+        level.values,
+        vec![
+            FieldLiteral::Str("low".to_owned()),
+            FieldLiteral::Str("high".to_owned())
+        ]
+    );
 
     let kind = config.tasks.fields.get("kind").unwrap();
     assert_eq!(kind.required, Requirement::No);
-    assert_eq!(kind.default.as_deref(), Some("feature"));
+    assert_eq!(kind.default, Some(FieldLiteral::Str("feature".to_owned())));
 
     let estimate = &config.tasks.estimate;
     assert_eq!(estimate.units, vec!["hours".to_owned(), "days".to_owned()]);

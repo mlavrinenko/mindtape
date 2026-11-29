@@ -8,7 +8,8 @@
 //! (`config/roots.rs`), the status legend (`config/status.rs`), assignee
 //! (`config/assignee.rs`), estimate (`config/estimate.rs`), naming
 //! (`crate::model::naming`), links (`crate::link`), recur (`crate::recur`),
-//! rules (`rules/mod.rs`), and comments (`config/comments.rs`).
+//! rules (`rules/mod.rs`), comments (`config/comments.rs`), and the literal a
+//! field's `values`, `default` and `example` write (`config/field_literal.rs`).
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Component, Path};
@@ -20,12 +21,14 @@ use crate::body::headers::HeadersConfig;
 use crate::config::collect::CollectorSpec;
 use crate::config::dicts::Dicts;
 use crate::config::estimate::EstimateConfig;
+use crate::config::field_literal::FieldLiteral;
 use crate::config::priority::PriorityConfig;
 use crate::config::required::Requirement;
 use crate::config::roots::{DeriveConfig, RootSpec};
 use crate::config::serialize_labels;
 use crate::config::status::Legend;
-use crate::config::value_type::DeclaredType;
+use crate::config::value_type::{DeclaredType, ValueType};
+use crate::model::field_descriptor::canonical_text;
 use crate::model::numeric::NumericField;
 use crate::problem::Problem;
 use crate::suggest::Unknown;
@@ -190,16 +193,17 @@ pub struct FieldConfig {
     pub ty: DeclaredType,
     /// Allowed values. Empty accepts any value. An entry `@<dict>` stands for
     /// every entry of `[dicts.<dict>]`, so the list may mix literal values and
-    /// dictionaries.
+    /// dictionaries. Each entry is the literal `type` spells, and config load
+    /// refuses one the type cannot hold.
     // `expand_dict_refs` expands the `@<dict>` entries at config load.
-    pub values: Vec<String>,
+    pub values: Vec<FieldLiteral>,
     /// The word a refusal uses for one of `values`, as in "`alpa` is not an
     /// allowed machine". `value` unless the project names it.
     pub noun: String,
     /// Value `mt add` fills in when the field is mandatory and neither the
     /// template nor the caller sets it. `mt check` never applies it.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub default: Option<String>,
+    pub default: Option<FieldLiteral>,
     /// Whether a task must carry the field.
     #[schemars(extend("x-expression" = "filter"))]
     pub required: Requirement,
@@ -237,13 +241,13 @@ impl Default for FieldConfig {
 }
 
 /// A `[tasks.fields.<name>] example`: one value, or a list for a list type.
-#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq, schemars::JsonSchema)]
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, schemars::JsonSchema)]
 #[serde(untagged)]
 pub enum FieldExample {
     /// The example of a single-valued field.
-    One(String),
+    One(FieldLiteral),
     /// The example of a list field.
-    Many(Vec<String>),
+    Many(Vec<FieldLiteral>),
 }
 
 /// Optional tag allow-list.
@@ -283,12 +287,13 @@ pub struct TagsConfig {
 /// nearest-match suggestion, joined one per line.
 pub(crate) fn expand_dict_refs(tasks: &mut TasksConfig, dicts: &Dicts) -> Result<(), Problem> {
     let mut problems = Vec::new();
-    if let Err(msg) = expand_list(&mut tasks.tags.allowed, dicts, "tasks.tags.allowed") {
+    if let Err(msg) = expand_list(&mut tasks.tags.allowed, None, dicts, "tasks.tags.allowed") {
         problems.push(msg);
     }
     for (name, field) in &mut tasks.fields {
         let label = format!("tasks.fields.{name}.values");
-        if let Err(msg) = expand_list(&mut field.values, dicts, &label) {
+        let ty = field.ty.ty().clone();
+        if let Err(msg) = expand_list(&mut field.values, Some(&ty), dicts, &label) {
             problems.push(msg);
         }
     }
@@ -299,36 +304,79 @@ pub(crate) fn expand_dict_refs(tasks: &mut TasksConfig, dicts: &Dicts) -> Result
     }
 }
 
+/// One entry of a `values`/`allowed` list, as [`expand_list`] reads it. The two
+/// lists differ only in what an entry is: a tag is text, and a field's value is
+/// the literal its `type` spells.
+trait ListEntry: Clone {
+    /// The dictionary an `@<dict>` entry references, or `None` for a literal.
+    fn dict_name(&self) -> Option<&str>;
+
+    /// The text two entries deduplicate by, or `None` when the entry cannot be
+    /// one of the list's values and so keeps its place.
+    fn key(&self, ty: Option<&ValueType>) -> Option<String>;
+
+    /// The entry a dictionary's `value` becomes.
+    fn from_dict(value: &str) -> Self;
+}
+
+impl ListEntry for String {
+    fn dict_name(&self) -> Option<&str> {
+        self.strip_prefix('@')
+    }
+
+    fn key(&self, _ty: Option<&ValueType>) -> Option<String> {
+        Some(self.clone())
+    }
+
+    fn from_dict(value: &str) -> Self {
+        value.to_owned()
+    }
+}
+
+impl ListEntry for FieldLiteral {
+    fn dict_name(&self) -> Option<&str> {
+        self.dict_ref()
+    }
+
+    fn key(&self, ty: Option<&ValueType>) -> Option<String> {
+        canonical_text(ty?, self)
+    }
+
+    fn from_dict(value: &str) -> Self {
+        Self::Str(value.to_owned())
+    }
+}
+
 /// Expand one `values`/`allowed` list in place against `dicts`. A `@<dict>`
 /// entry becomes that dictionary's entries, a literal entry stays as-is, and
 /// the result keeps the first occurrence of each value.
 /// `label` names the list in an error message (`tasks.tags.allowed`,
-/// `tasks.fields.kind.values`).
-fn expand_list(list: &mut Vec<String>, dicts: &Dicts, label: &str) -> Result<(), Problem> {
+/// `tasks.fields.kind.values`), and `ty` is the field's type, which a `values`
+/// entry reads and a tag list ignores.
+fn expand_list<T: ListEntry>(
+    list: &mut Vec<T>,
+    ty: Option<&ValueType>,
+    dicts: &Dicts,
+    label: &str,
+) -> Result<(), Problem> {
     let mut out = Vec::with_capacity(list.len());
     let mut seen: HashSet<String> = HashSet::new();
     let mut problems = Vec::new();
     for entry in list.iter() {
-        let Some(name) = entry.strip_prefix('@') else {
-            if seen.insert(entry.clone()) {
+        let Some(name) = entry.dict_name() else {
+            if entry.key(ty).is_none_or(|key| seen.insert(key)) {
                 out.push(entry.clone());
             }
             continue;
         };
         let Some(dict) = dicts.get(name) else {
-            let known: Vec<String> = dicts.names().map(ToOwned::to_owned).collect();
-            problems.push(
-                Problem::new(format!(
-                    "{label}: unknown dict: {}",
-                    crate::config::quote(name)
-                ))
-                .with(Unknown::among(name, known.iter().map(String::as_str))),
-            );
+            problems.push(unknown_dict(label, name, dicts));
             continue;
         };
         for value in dict.entries() {
-            if seen.insert(value.to_owned()) {
-                out.push(value.to_owned());
+            let entry = T::from_dict(value);
+            if entry.key(ty).is_none_or(|key| seen.insert(key)) {
+                out.push(entry);
             }
         }
     }
@@ -338,6 +386,16 @@ fn expand_list(list: &mut Vec<String>, dicts: &Dicts, label: &str) -> Result<(),
     } else {
         Err(Problem::join(problems))
     }
+}
+
+/// The problem an unknown `@<dict>` name draws, with the nearest known name.
+fn unknown_dict(label: &str, name: &str, dicts: &Dicts) -> Problem {
+    let known: Vec<String> = dicts.names().map(ToOwned::to_owned).collect();
+    Problem::new(format!(
+        "{label}: unknown dict: {}",
+        crate::config::quote(name)
+    ))
+    .with(Unknown::among(name, known.iter().map(String::as_str)))
 }
 
 /// The key every `emit-imports` refusal mentions.

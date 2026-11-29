@@ -7,6 +7,7 @@
 use super::tests_budget::load;
 use crate::config::Config;
 use crate::config::comments::CommentsPolicy;
+use crate::config::field_literal::FieldLiteral;
 use crate::config::pack_registry::EMBEDDED_PACKS;
 use crate::config::tasks::FieldExample;
 
@@ -48,8 +49,9 @@ fn allowlist(name: &str) -> toml::Table {
 fn the_tasks_pack_declares_the_kind_its_rules_read() {
     let config = load("extends = [\"mindtape:tasks\"]\n");
     let kind = &config.tasks.fields["kind"];
+    let allowed: Vec<String> = kind.values.iter().map(ToString::to_string).collect();
     assert_eq!(
-        kind.values,
+        allowed,
         [
             "feat",
             "fix",
@@ -61,7 +63,10 @@ fn the_tasks_pack_declares_the_kind_its_rules_read() {
             "milestone"
         ]
     );
-    assert_eq!(kind.example, Some(FieldExample::One("test".to_owned())));
+    assert_eq!(
+        kind.example,
+        Some(FieldExample::One(FieldLiteral::Str("test".to_owned())))
+    );
     assert_eq!(config.tasks.comments.policy, CommentsPolicy::Forbid);
 }
 

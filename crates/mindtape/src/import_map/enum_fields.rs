@@ -1,6 +1,7 @@
 //! `kind:`/`tags:` policy mapping: enum membership and the tag allow-list.
 
 use crate::config::Config;
+use crate::model::field_descriptor::canonical_text;
 
 use super::report::{MapOptions, ReportEntry};
 
@@ -15,7 +16,8 @@ pub(crate) fn check_kind(kind: Option<&str>, config: &Config, out: &mut Vec<Repo
     let Some(value) = kind else {
         return;
     };
-    if !field.values.is_empty() && !field.values.iter().any(|allowed| allowed == value) {
+    let allowed = |entry| canonical_text(field.ty.ty(), entry).as_deref() == Some(value);
+    if !field.values.is_empty() && !field.values.iter().any(allowed) {
         out.push(ReportEntry::violated(
             "kind",
             format!("`{value}` is not an allowed kind"),

@@ -8,6 +8,7 @@
   "2b3b63cbca7b991e": "a derive line above a different type; no helper can remove a per-type derive",
   "2de8e353ee6646e4": "a call and its assertion; the call and message differ, so a helper would only move them into arguments",
   "2f2342ad587a5e00": "a test function header; the names differ, so no helper removes it",
+  "2fa83b892df1d38f": "an impl header; the type and body differ, so no helper removes it",
   "313fcef08b7a7cf0": "a file header: a per-module attribute and import list; no helper can remove it",
   "423fb5b7bdb6f8f8": "a test function header; the names differ, so no helper removes it",
   "434abcadb699b9f4": "a call and its assertion; the call and message differ, so a helper would only move them into arguments",

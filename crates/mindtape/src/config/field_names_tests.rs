@@ -1,8 +1,10 @@
 #![allow(clippy::unwrap_used)]
 
 use super::validate_field_names;
+use crate::config::field_literal::FieldLiteral;
 use crate::config::tasks::{FieldConfig, FieldExample, TasksConfig};
 use crate::config::value_type::{ValueAtom, ValueType};
+use crate::test_support::{defaulted_field, exampled_field, typed_field, valued_field};
 
 /// A `TasksConfig` holding one `[tasks.fields.<name>]` entry.
 fn tasks(name: &str, field: FieldConfig) -> TasksConfig {
@@ -17,14 +19,6 @@ fn texts(tasks: &TasksConfig) -> Vec<String> {
         .into_iter()
         .map(|problem| problem.text)
         .collect()
-}
-
-/// A field whose only setting is its type.
-fn typed(ty: ValueType) -> FieldConfig {
-    FieldConfig {
-        ty: ty.into(),
-        ..FieldConfig::default()
-    }
 }
 
 /// A field whose only setting is its example.
@@ -45,11 +39,11 @@ fn a_declared_extension_field_passes() {
     assert!(
         texts(&tasks(
             "x-machine",
-            typed(ValueType::Atom(ValueAtom::String))
+            typed_field(ValueType::Atom(ValueAtom::String))
         ))
         .is_empty()
     );
-    assert!(texts(&tasks("x-machine", typed(strings()))).is_empty());
+    assert!(texts(&tasks("x-machine", typed_field(strings()))).is_empty());
 }
 
 /// Every refusal, as `(name, field, expected problem)`.
@@ -68,12 +62,12 @@ fn each_refused_key_names_itself_and_the_fix() {
         ),
         (
             "x-machine",
-            typed(ValueType::Atom(ValueAtom::Path)),
+            typed_field(ValueType::Atom(ValueAtom::Path)),
             "tasks.fields.x-machine.type: a field has no path reader; use `string`",
         ),
         (
             "kind",
-            typed(ValueType::Atom(ValueAtom::Number)),
+            typed_field(ValueType::Atom(ValueAtom::Number)),
             "tasks.fields.kind.type: `kind` holds one string, not number",
         ),
         (
@@ -87,7 +81,9 @@ fn each_refused_key_names_itself_and_the_fix() {
         ),
         (
             "x-machine",
-            shown(FieldExample::Many(vec!["alpha".to_owned()])),
+            shown(FieldExample::Many(vec![FieldLiteral::Str(
+                "alpha".to_owned(),
+            )])),
             "tasks.fields.x-machine.example: must be one value",
         ),
     ];
@@ -98,14 +94,20 @@ fn each_refused_key_names_itself_and_the_fix() {
 
 #[test]
 fn a_string_type_passes_on_kind() {
-    assert!(texts(&tasks("kind", typed(ValueType::Atom(ValueAtom::String)))).is_empty());
+    assert!(
+        texts(&tasks(
+            "kind",
+            typed_field(ValueType::Atom(ValueAtom::String))
+        ))
+        .is_empty()
+    );
 }
 
 #[test]
 fn a_scalar_example_on_a_list_field_is_refused() {
     let field = FieldConfig {
         ty: strings().into(),
-        example: Some(FieldExample::One("alpha".to_owned())),
+        example: Some(FieldExample::One(FieldLiteral::Str("alpha".to_owned()))),
         ..FieldConfig::default()
     };
     assert_eq!(
@@ -118,8 +120,116 @@ fn a_scalar_example_on_a_list_field_is_refused() {
 fn a_list_example_on_a_list_field_passes() {
     let field = FieldConfig {
         ty: strings().into(),
-        example: Some(FieldExample::Many(vec!["alpha".to_owned()])),
+        example: Some(FieldExample::Many(vec![FieldLiteral::Str(
+            "alpha".to_owned(),
+        )])),
         ..FieldConfig::default()
     };
     assert!(texts(&tasks("x-machine", field)).is_empty());
+}
+
+/// A record type with one leaf.
+fn record() -> ValueType {
+    ValueType::Record(std::collections::BTreeMap::from([(
+        "impact".to_owned(),
+        ValueType::Atom(ValueAtom::Number),
+    )]))
+}
+
+/// A `values`, `default` or `example` entry the field's type cannot read draws
+/// a load refusal that shows the entry and the type.
+#[test]
+fn a_literal_the_type_cannot_read_is_refused() {
+    let cases: [(&str, FieldConfig, &str); 4] = [
+        (
+            "x-points",
+            valued_field(ValueType::Atom(ValueAtom::Number), &["three"]),
+            "tasks.fields.x-points.values: `three` is not a number",
+        ),
+        (
+            "x-points",
+            defaulted_field(ValueType::Atom(ValueAtom::Number), "three"),
+            "tasks.fields.x-points.default: `three` is not a number",
+        ),
+        (
+            "x-count",
+            exampled_field(ValueType::Atom(ValueAtom::Int), "three"),
+            "tasks.fields.x-count.example: `three` is not an int",
+        ),
+        ("x-owners", valued_field(strings(), &["alpha", "beta"]), ""),
+    ];
+    for (name, field, want) in cases {
+        let drawn = texts(&tasks(name, field));
+        if want.is_empty() {
+            assert!(drawn.is_empty(), "{name}: {drawn:?}");
+        } else {
+            assert_eq!(drawn, [want], "{name}");
+        }
+    }
+}
+
+/// A literal the type reads passes, whether the config writes the type's own
+/// literal or text the type parses.
+#[test]
+fn a_literal_the_type_reads_passes() {
+    let cases: [(&str, FieldConfig); 5] = [
+        (
+            "x-points",
+            FieldConfig {
+                ty: ValueType::Atom(ValueAtom::Number).into(),
+                values: vec![FieldLiteral::Int(1), FieldLiteral::Float(2.5)],
+                ..FieldConfig::default()
+            },
+        ),
+        (
+            "x-points",
+            valued_field(ValueType::Atom(ValueAtom::Number), &["1", "2.5"]),
+        ),
+        (
+            "x-due",
+            valued_field(ValueType::Atom(ValueAtom::Date), &["2026-1-1"]),
+        ),
+        (
+            "x-shipped",
+            FieldConfig {
+                ty: ValueType::Atom(ValueAtom::Bool).into(),
+                values: vec![FieldLiteral::Bool(true)],
+                ..FieldConfig::default()
+            },
+        ),
+        ("x-owners", valued_field(strings(), &["alpha"])),
+    ];
+    for (name, field) in cases {
+        assert!(texts(&tasks(name, field)).is_empty(), "{name}");
+    }
+}
+
+/// A record's values belong to its leaves. The three literal keys draw their
+/// refusal on a record before it reads any entry. The message points at the
+/// leaves rather than reporting that an entry is not a record.
+#[test]
+fn a_literal_on_a_record_names_the_leaves() {
+    let want = |key: &str| {
+        format!(
+            "tasks.fields.x-goals.{key}: a record's values belong to its leaves; \
+             declare [tasks.fields.x-goals.fields.<leaf>] for each leaf"
+        )
+    };
+    let cases: [(&str, FieldConfig); 3] = [
+        ("values", valued_field(record(), &["a"])),
+        ("default", defaulted_field(record(), "a")),
+        ("example", exampled_field(record(), "a")),
+    ];
+    for (key, field) in cases {
+        let drawn = validate_field_names(&tasks("x-goals", field));
+        assert_eq!(drawn.len(), 1, "{key}");
+        assert_eq!(drawn.first().unwrap().text, want(key), "{key}");
+    }
+}
+
+/// A record with no literal key passes, so the refusal is about the keys and
+/// not about the type.
+#[test]
+fn a_record_with_no_literal_key_passes() {
+    assert!(texts(&tasks("x-goals", typed_field(record()))).is_empty());
 }
