@@ -1,0 +1,187 @@
+//! The compiled JSON Schema validator behind a field's `type` or a collector's
+//! `returns`.
+//!
+//! [`compile`] builds the validator the `accepts` read answers with. It takes
+//! the directory a `$ref` resolves against, percent-encodes it to a `file://`
+//! URI, and reads every `$ref` target itself before the validator compiles:
+//! `resolve-file` would otherwise read the file at compile time, and the reads
+//! and the validator could disagree about which file they saw. The bytes the
+//! pre-flight read parsed are the bytes the validator gets, through a
+//! [`Registry`].
+//!
+//! Format assertion is on, because `validator_for` leaves it off and
+//! `type = "date"` would then accept `"not-a-date"`.
+
+// The side table that calls this lands in a later task, so the binary build has
+// no caller yet. The tests are the one build that does.
+#![cfg_attr(not(test), allow(dead_code))]
+
+use std::fmt::Write as _;
+use std::path::Path;
+
+use jsonschema::{Registry, Validator};
+use serde_json::Value;
+
+use crate::config::schema_subset;
+use crate::problem::Problem;
+
+/// A schema compiled once, ready to accept or refuse a value.
+///
+/// Opaque: `jsonschema` stays out of this crate's public API, and the type
+/// carries no `PartialEq`, `Serialize` or `Deserialize`, so it lives in a side
+/// table keyed by field name rather than inside [`crate::config::Config`].
+#[derive(Debug, Clone)]
+pub struct SchemaValidator(Validator);
+
+impl SchemaValidator {
+    /// Whether `value` satisfies the schema.
+    #[must_use]
+    pub fn accepts(&self, value: &Value) -> bool {
+        self.0.is_valid(value)
+    }
+}
+
+/// Compile `schema` into a validator, with `base` the directory a `$ref`
+/// resolves against.
+///
+/// # Errors
+/// Returns a [`Problem`] naming the path of a `$ref` file that is missing or
+/// holds no JSON, or the JSON pointer of a schema the validator refuses.
+pub fn compile(schema: &Value, base: &Path) -> Result<SchemaValidator, Problem> {
+    let files = schema_subset::load_refs(schema, base)?;
+    let mut builder = Registry::new();
+    for (path, value) in &files {
+        builder = builder
+            .add(path_to_uri(path), value)
+            .map_err(|error| unresolvable(base, &error))?;
+    }
+    let registry = builder
+        .prepare()
+        .map_err(|error| unresolvable(base, &error))?;
+    let validator = jsonschema::options()
+        .with_base_uri(base_uri(base))
+        .with_registry(&registry)
+        .should_validate_formats(true)
+        .build(schema)
+        .map_err(|error| refused(&error))?;
+    Ok(SchemaValidator(validator))
+}
+
+/// `path` as a `file://` URI, percent-encoded.
+///
+/// `with_base_uri` takes a URI, not a path, and `jsonschema`'s own
+/// `path_to_uri` is crate-private, so the encoding is this crate's. A space
+/// becomes `%20`, and a Windows drive letter keeps its `:`.
+fn path_to_uri(path: &Path) -> String {
+    let text = crate::slash_path(path);
+    let mut uri = String::from("file://");
+    if !text.starts_with('/') {
+        uri.push('/');
+    }
+    for ch in text.chars() {
+        if ch.is_ascii_alphanumeric() || "-._~/:".contains(ch) {
+            uri.push(ch);
+        } else {
+            let mut buffer = [0; 4];
+            for byte in ch.encode_utf8(&mut buffer).bytes() {
+                let _ = write!(uri, "%{byte:02X}");
+            }
+        }
+    }
+    uri
+}
+
+/// `base` as the URI a `$ref` resolves against: [`path_to_uri`] with a trailing
+/// `/`, so a relative reference resolves inside the directory rather than
+/// beside it.
+fn base_uri(base: &Path) -> String {
+    let mut uri = path_to_uri(base);
+    if !uri.ends_with('/') {
+        uri.push('/');
+    }
+    uri
+}
+
+/// The refusal of a `$ref` the registry cannot hold, led by `base`.
+fn unresolvable(base: &Path, error: &jsonschema::ReferencingError) -> Problem {
+    Problem::new(format!(
+        "{}: {error}; write a `$ref` the validator can resolve",
+        crate::display_path(base)
+    ))
+}
+
+/// The refusal of a schema the validator will not compile, led by the JSON
+/// pointer into it.
+fn refused(error: &jsonschema::ValidationError<'_>) -> Problem {
+    let pointer = error.instance_path().to_string();
+    let key = if pointer.is_empty() {
+        "#".to_owned()
+    } else {
+        format!("#{pointer}")
+    };
+    Problem::new(format!(
+        "{key}: not a schema the validator accepts: {error}"
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+
+    use super::compile;
+    use crate::test_support::{tempdir, write_file};
+    use serde_json::json;
+    use std::path::Path;
+
+    /// A directory no test writes to, for a schema with no `$ref`.
+    fn nowhere() -> &'static Path {
+        Path::new("/nonexistent-config-dir")
+    }
+
+    #[test]
+    fn resolves_a_reference_through_a_path_with_a_space() {
+        let dir = tempdir();
+        let base = dir.path().join("my schemas");
+        write_file(&base, "x.json", r#"{"type": "string"}"#);
+        let schema = json!({"$ref": "x.json"});
+        let validator = compile(&schema, &base).expect("the reference resolves");
+        assert!(validator.accepts(&json!("ok")));
+        assert!(!validator.accepts(&json!(1)));
+    }
+
+    #[test]
+    fn reports_a_missing_reference_before_the_validator_reads_it() {
+        let dir = tempdir();
+        let schema = json!({"$ref": "gone.json"});
+        let problem = compile(&schema, dir.path()).expect_err("the file is missing");
+        assert!(problem.text.contains("gone.json"), "{}", problem.text);
+        assert!(problem.text.contains("no such file"), "{}", problem.text);
+    }
+
+    #[test]
+    fn asserts_format() {
+        let schema = json!({"type": "string", "format": "date"});
+        let validator = compile(&schema, nowhere()).expect("the schema compiles");
+        assert!(validator.accepts(&json!("2026-01-31")));
+        assert!(!validator.accepts(&json!("not-a-date")));
+    }
+
+    #[test]
+    fn compiles_without_a_reference() {
+        let schema = json!({
+            "type": "object",
+            "properties": {"a": {"type": "integer"}},
+            "required": ["a"],
+        });
+        let validator = compile(&schema, nowhere()).expect("the schema compiles");
+        assert!(validator.accepts(&json!({"a": 1})));
+        assert!(!validator.accepts(&json!({"a": "1"})));
+    }
+
+    #[test]
+    fn reports_a_schema_the_validator_refuses() {
+        let schema = json!({"type": 5});
+        let problem = compile(&schema, nowhere()).expect_err("`type` takes a string");
+        assert!(problem.text.starts_with("#/type: "), "{}", problem.text);
+    }
+}

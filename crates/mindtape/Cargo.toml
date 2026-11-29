@@ -78,6 +78,14 @@ sha2 = "0.10"
 # structs (single source of truth), so `mt install`/`mt init` can ship an
 # editor-assist schema that never drifts from the types. Emits draft 2020-12.
 schemars = "1"
+# Compiles the JSON Schema a field's `type` or a collector's `returns` spells
+# (`crates/mindtape/src/config/schema_validator.rs`). `default-features = false`
+# drops `resolve-http`, which would pull reqwest -> rustls -> aws-lc-sys, a
+# C+assembly crypto build the product never uses. `resolve-file` is the one
+# retriever this build needs, and it adds no crate: the feature is empty.
+jsonschema = { version = "0.47", default-features = false, features = [
+  "resolve-file",
+] }
 globset = "0.4"
 # The `regex` link-target validator's engine (`[[tasks.links.kinds]] validate =
 # "regex"`, `crates/mindtape/src/config/links_validate.rs`). Already in the tree
