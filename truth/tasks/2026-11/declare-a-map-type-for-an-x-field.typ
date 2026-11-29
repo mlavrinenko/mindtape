@@ -28,6 +28,7 @@ A record type spells out every field, so an open map like `x-goals` has no decla
 - 🟢 `type = { * = { effect = "string", reason = "string" } }` declares an open map: every entry has the same type.
 - 🟢 `accepts` checks every entry against the value type, so a leaf of the wrong shape fails the check.
 - 🟢 `ValueType::field` returns the map's value type for any key. A dotted read resolves without naming the key.
+- 🟢 A map's value type may itself be a map, so `{ * = { * = "string" } }` declares this repo's own `x-goals`.
 - 🟢 `x-goals` becomes declarable, so this repo's own field passes a check and can be a column.
 
 ```toml
@@ -61,11 +62,11 @@ error: tasks/2026-11/build-the-merge-driver.typ:3: x-goals: takes a record, got 
 
 - Per-leaf rules. `declare-per-leaf-rules-for-an-x-record.typ` owns `values` on a leaf.
 - Writing a leaf. `write-a-record-leaf-with-mt-set.typ` owns it.
-- A map of lists, or a map of maps. One value type per map.
+- A map whose value type differs per key. One value type per map, and that type may nest.
 
 == Dogfood
 
-`x-goals` becomes declarable: `type = { * = { effect = "string", reason = "string" } }` covers both registries and every goal, and a new goal takes no config edit.
+`x-goals` becomes declarable: `type = { * = { * = "string" } }` covers both registries and every goal, and a new goal takes no config edit. The 728 tasks that carry it then pass a check that reads each leaf.
 
 == Goals
 
