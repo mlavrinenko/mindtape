@@ -17554,80 +17554,8 @@
     },
     {
       "file": "crates/mindtape/src/config/schema_subset.rs",
-      "function": "Place::child",
-      "line": 355,
-      "cyclomatic": 2.0,
-      "coverage": 100.0,
-      "crap": 2.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/config/schema_subset.rs",
-      "function": "Place::file",
-      "line": 347,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/config/schema_subset.rs",
-      "function": "Place::key",
-      "line": 339,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/config/schema_subset.rs",
-      "function": "Place::refusal",
-      "line": 369,
-      "cyclomatic": 2.0,
-      "coverage": 100.0,
-      "crap": 2.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/config/schema_subset.rs",
-      "function": "Walk::named",
-      "line": 298,
-      "cyclomatic": 2.0,
-      "coverage": 85.71428571428571,
-      "crap": 2.011661807580175,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/config/schema_subset.rs",
-      "function": "Walk::node",
-      "line": 276,
-      "cyclomatic": 7.0,
-      "coverage": 94.11764705882352,
-      "crap": 7.009973539588846,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/config/schema_subset.rs",
-      "function": "Walk::reference",
-      "line": 308,
-      "cyclomatic": 2.0,
-      "coverage": 92.3076923076923,
-      "crap": 2.0018206645425582,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/config/schema_subset.rs",
-      "function": "check",
-      "line": 124,
-      "cyclomatic": 3.0,
-      "coverage": 100.0,
-      "crap": 3.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/config/schema_subset.rs",
       "function": "collect",
-      "line": 158,
+      "line": 137,
       "cyclomatic": 7.0,
       "coverage": 94.73684210526315,
       "crap": 7.007143898527482,
@@ -17635,17 +17563,8 @@
     },
     {
       "file": "crates/mindtape/src/config/schema_subset.rs",
-      "function": "escape",
-      "line": 379,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/config/schema_subset.rs",
       "function": "external",
-      "line": 201,
+      "line": 179,
       "cyclomatic": 2.0,
       "coverage": 100.0,
       "crap": 2.0,
@@ -17654,7 +17573,7 @@
     {
       "file": "crates/mindtape/src/config/schema_subset.rs",
       "function": "load_refs",
-      "line": 149,
+      "line": 128,
       "cyclomatic": 2.0,
       "coverage": 100.0,
       "crap": 2.0,
@@ -17663,7 +17582,7 @@
     {
       "file": "crates/mindtape/src/config/schema_subset.rs",
       "function": "read",
-      "line": 226,
+      "line": 204,
       "cyclomatic": 2.0,
       "coverage": 50.0,
       "crap": 2.5,
@@ -17672,7 +17591,7 @@
     {
       "file": "crates/mindtape/src/config/schema_subset.rs",
       "function": "refusal",
-      "line": 250,
+      "line": 229,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -17681,7 +17600,7 @@
     {
       "file": "crates/mindtape/src/config/schema_subset.rs",
       "function": "resolve",
-      "line": 211,
+      "line": 189,
       "cyclomatic": 5.0,
       "coverage": 90.9090909090909,
       "crap": 5.018782870022539,
@@ -17690,7 +17609,7 @@
     {
       "file": "crates/mindtape/src/config/schema_subset.rs",
       "function": "subschemas",
-      "line": 184,
+      "line": 162,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -17699,7 +17618,7 @@
     {
       "file": "crates/mindtape/src/config/schema_subset.rs",
       "function": "unreadable",
-      "line": 237,
+      "line": 215,
       "cyclomatic": 2.0,
       "coverage": 87.5,
       "crap": 2.0078125,
@@ -18419,7 +18338,7 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "Shape::from_schema",
-      "line": 63,
+      "line": 46,
       "cyclomatic": 2.0,
       "coverage": 100.0,
       "crap": 2.0,
@@ -18428,7 +18347,7 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "Shape::to_schema",
-      "line": 70,
+      "line": 53,
       "cyclomatic": 5.0,
       "coverage": 100.0,
       "crap": 5.0,
@@ -18437,7 +18356,7 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "additional",
-      "line": 362,
+      "line": 328,
       "cyclomatic": 6.0,
       "coverage": 100.0,
       "crap": 6.0,
@@ -18446,7 +18365,7 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "atom",
-      "line": 252,
+      "line": 218,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -18455,7 +18374,7 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "atom_kind",
-      "line": 268,
+      "line": 234,
       "cyclomatic": 11.0,
       "coverage": 100.0,
       "crap": 11.0,
@@ -18464,16 +18383,16 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "carry",
-      "line": 390,
-      "cyclomatic": 9.0,
+      "line": 354,
+      "cyclomatic": 10.0,
       "coverage": 100.0,
-      "crap": 9.0,
+      "crap": 10.0,
       "crate": "mindtape"
     },
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "carry_one",
-      "line": 415,
+      "line": 382,
       "cyclomatic": 2.0,
       "coverage": 100.0,
       "crap": 2.0,
@@ -18482,7 +18401,7 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "contains_null",
-      "line": 431,
+      "line": 398,
       "cyclomatic": 5.0,
       "coverage": 100.0,
       "crap": 5.0,
@@ -18491,7 +18410,7 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "list",
-      "line": 295,
+      "line": 261,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -18500,7 +18419,7 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "names_refusal",
-      "line": 207,
+      "line": 173,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -18509,7 +18428,7 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "no_type",
-      "line": 234,
+      "line": 200,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -18518,7 +18437,7 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "normalize",
-      "line": 98,
+      "line": 81,
       "cyclomatic": 5.0,
       "coverage": 100.0,
       "crap": 5.0,
@@ -18527,7 +18446,7 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "only_null",
-      "line": 240,
+      "line": 206,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -18536,7 +18455,7 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "pointer",
-      "line": 441,
+      "line": 408,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -18545,7 +18464,7 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "properties",
-      "line": 325,
+      "line": 291,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -18554,7 +18473,7 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "record",
-      "line": 310,
+      "line": 276,
       "cyclomatic": 4.0,
       "coverage": 100.0,
       "crap": 4.0,
@@ -18563,25 +18482,25 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "refuse_inapplicable",
-      "line": 172,
-      "cyclomatic": 4.0,
+      "line": 138,
+      "cyclomatic": 5.0,
       "coverage": 100.0,
-      "crap": 4.0,
+      "crap": 5.0,
       "crate": "mindtape"
     },
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "refuse_unknown",
-      "line": 377,
-      "cyclomatic": 4.0,
+      "line": 344,
+      "cyclomatic": 3.0,
       "coverage": 100.0,
-      "crap": 4.0,
+      "crap": 3.0,
       "crate": "mindtape"
     },
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "required",
-      "line": 344,
+      "line": 310,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -18590,7 +18509,7 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "shorthand_only",
-      "line": 227,
+      "line": 193,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -18598,8 +18517,17 @@
     },
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
+      "function": "structural",
+      "line": 32,
+      "cyclomatic": 3.0,
+      "coverage": 100.0,
+      "crap": 3.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "type_names",
-      "line": 189,
+      "line": 155,
       "cyclomatic": 7.0,
       "coverage": 100.0,
       "crap": 7.0,
@@ -18608,7 +18536,7 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "type_shorthand",
-      "line": 112,
+      "line": 95,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -18617,7 +18545,7 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "union_of_shapes",
-      "line": 246,
+      "line": 212,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -18626,7 +18554,7 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "unknown_format",
-      "line": 286,
+      "line": 252,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -18635,7 +18563,7 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "unknown_type",
-      "line": 212,
+      "line": 178,
       "cyclomatic": 4.0,
       "coverage": 100.0,
       "crap": 4.0,
@@ -18644,7 +18572,7 @@
     {
       "file": "crates/mindtape/src/config/value_type/parse.rs",
       "function": "walk",
-      "line": 117,
+      "line": 100,
       "cyclomatic": 12.0,
       "coverage": 100.0,
       "crap": 12.0,

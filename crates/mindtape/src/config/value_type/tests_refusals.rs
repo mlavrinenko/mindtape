@@ -158,12 +158,16 @@ fn an_array_without_items_is_refused() {
 }
 
 /// A keyword outside the subset earns a refusal at its JSON pointer, naming
-/// the keyword.
+/// the keyword and the workaround that works.
 #[test]
 fn an_unknown_keyword_is_refused_by_name() {
-    assert_eq!(
-        refused(&json!({"type": "object", "properties": {"effect": {"oneOf": []}}})),
-        "#/properties/effect/oneOf: `oneOf` is not in the subset"
+    let text = refused(&json!({"type": "object", "properties": {"effect": {"oneOf": []}}}));
+    assert!(
+        text.starts_with(
+            "#/properties/effect/oneOf: `oneOf` is not in the subset; write `type = \
+             [\"string\",\"object\"]`"
+        ),
+        "{text}"
     );
 }
 

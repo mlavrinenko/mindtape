@@ -3,54 +3,37 @@
 //!
 //! A bare `type` value expands first, so `"number"` and `["string", "null"]`
 //! take the same path as the table that spells them. The walk then refuses
-//! every keyword the eight reads cannot answer, naming the JSON pointer and the
-//! keyword.
+//! every keyword outside the subset, naming the JSON pointer and the keyword,
+//! and draws the workaround the subset holds for it.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value};
 
 use super::{Atom, Atoms, Constraints, Record, Shape};
+use crate::config::schema_subset::{ALLOWED, refusal};
 use crate::problem::Problem;
 
-/// The keywords a shape carries as a constraint or an annotation, which the
-/// eight reads never look at.
-const CARRIED: [&str; 22] = [
-    "minLength",
-    "maxLength",
-    "pattern",
-    "minimum",
-    "maximum",
-    "exclusiveMinimum",
-    "exclusiveMaximum",
-    "multipleOf",
-    "minItems",
-    "maxItems",
-    "uniqueItems",
-    "minProperties",
-    "maxProperties",
-    "propertyNames",
-    "dependentRequired",
-    "description",
-    "title",
-    "default",
-    "examples",
-    "deprecated",
-    "$schema",
-    "$comment",
-];
-
-/// The keywords that set the shape itself.
-const STRUCTURAL: [&str; 8] = [
+/// The keywords a shape of each kind reads. Every other keyword in [`ALLOWED`]
+/// rides along as a constraint or an annotation.
+const ARRAY_READS: [&str; 4] = ["type", "items", "enum", "const"];
+const OBJECT_READS: [&str; 6] = [
     "type",
-    "format",
     "properties",
     "required",
     "additionalProperties",
-    "items",
     "enum",
     "const",
 ];
+const SCALAR_READS: [&str; 4] = ["type", "format", "enum", "const"];
+
+/// Whether `keyword` sets the shape itself, rather than riding along as a
+/// constraint or an annotation.
+fn structural(keyword: &str) -> bool {
+    ARRAY_READS.contains(&keyword)
+        || OBJECT_READS.contains(&keyword)
+        || SCALAR_READS.contains(&keyword)
+}
 
 impl Shape {
     /// Read `schema` as a shape.
@@ -135,48 +118,31 @@ fn walk(entries: &Map<String, Value>, at: &str) -> Result<Shape, Problem> {
     match rest.as_slice() {
         [] => Err(only_null(at)),
         ["array"] if !nullable => {
-            refuse_inapplicable(entries, "an array", &["type", "items", "enum", "const"], at)?;
+            refuse_inapplicable(entries, "an array", &ARRAY_READS, at)?;
             list(entries, constraints, at)
         }
         ["object"] if !nullable => {
-            refuse_inapplicable(
-                entries,
-                "an object",
-                &[
-                    "type",
-                    "properties",
-                    "required",
-                    "additionalProperties",
-                    "enum",
-                    "const",
-                ],
-                at,
-            )?;
+            refuse_inapplicable(entries, "an object", &OBJECT_READS, at)?;
             record(entries, constraints, at)
         }
         names => {
-            refuse_inapplicable(
-                entries,
-                "a scalar",
-                &["type", "format", "enum", "const"],
-                at,
-            )?;
+            refuse_inapplicable(entries, "a scalar", &SCALAR_READS, at)?;
             atom(names, nullable, entries, constraints, at)
         }
     }
 }
 
 /// Refuse a structural keyword that does not apply to a shape of `kind`, which
-/// `allowed` lists the keywords of. Without this, `properties` on an array
-/// would vanish from `describe` and `to_schema` without a word.
+/// `reads` lists the keywords of. Without this, `properties` on an array would
+/// vanish from `describe` and `to_schema` without a word.
 fn refuse_inapplicable(
     entries: &Map<String, Value>,
     kind: &str,
-    allowed: &[&str],
+    reads: &[&str],
     at: &str,
 ) -> Result<(), Problem> {
-    for keyword in STRUCTURAL {
-        if entries.contains_key(keyword) && !allowed.contains(&keyword) {
+    for keyword in ALLOWED {
+        if structural(keyword) && !reads.contains(&keyword) && entries.contains_key(keyword) {
             return Err(Problem::new(format!(
                 "{at}/{keyword}: `{keyword}` does not apply to {kind}"
             )));
@@ -373,14 +339,12 @@ fn additional(entries: &Map<String, Value>, at: &str) -> Result<Option<Shape>, P
     }
 }
 
-/// Refuse every keyword outside the subset, naming the pointer and the keyword.
+/// Refuse every keyword outside the subset, naming the pointer and the keyword,
+/// and draw the workaround the subset holds for it.
 fn refuse_unknown(entries: &Map<String, Value>, at: &str) -> Result<(), Problem> {
     for keyword in entries.keys() {
-        if !STRUCTURAL.contains(&keyword.as_str()) && !CARRIED.contains(&keyword.as_str()) {
-            return Err(
-                Problem::new(format!("{at}/{keyword}: `{keyword}` is not in the subset"))
-                    .hint("a value takes one shape, so write `type` and `properties` instead"),
-            );
+        if !ALLOWED.contains(&keyword.as_str()) {
+            return Err(refusal(keyword, &format!("{at}/{keyword}")));
         }
     }
     Ok(())
@@ -392,7 +356,10 @@ fn carry(
     constraints: &mut Constraints,
     at: &str,
 ) -> Result<(), Problem> {
-    for keyword in CARRIED {
+    for keyword in ALLOWED {
+        if structural(keyword) {
+            continue;
+        }
         if let Some(value) = entries.get(keyword) {
             carry_one(constraints, keyword, value, at)?;
         }

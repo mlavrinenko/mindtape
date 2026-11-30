@@ -465,6 +465,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **An unsupported keyword in a field's `type` draws its own workaround.** Every
+  keyword outside the subset drew one hint, `a value takes one shape, so write
+  type and properties instead`, which cannot express a union: `oneOf` earned it
+  too. The refusal now names the keyword's own workaround, so `oneOf` points at
+  `type = ["string","object"]` with `properties` and a `[[tasks.rules]]` check,
+  and a misspelling draws the nearest allowed name. `$ref` and `$defs` leave the
+  subset until `carry-a-ref-in-a-field-type` lands, and their refusal names that
+  task. One allowlist now covers every keyword a `type` may spell.
+
 - **An undeclared `derived.<name>` in a stored filter prints once.** The
   derived check and the dry run both reported it, so `mt check` printed the
   line carrying the file, the line and the nearest declared collector, then a
