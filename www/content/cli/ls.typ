@@ -85,8 +85,17 @@ ending in `effect` lengthen together, so `x-goals.product.effect` and
 `x-goals.process.effect` read `PRODUCT.EFFECT` and `PROCESS.EFFECT`. A column
 that runs out of segments falls back to its full key, `x-` prefix included:
 `x-b.c` beside `x-a.b.c` reads `X-B.C`, and `x-status` beside the built-in
-`status` reads `X-STATUS`. The header is for a reader. `--format csv` emits the
-column under its key instead, which is stable and unambiguous.
+`status` reads `X-STATUS`.
+
+Set `[ls.columns.<key>] label` to head the column with your own word instead.
+The label prints as written, and the suffix rule then applies only to a column
+with no label. Config load refuses a label that reads the same as another
+column's header, ignoring case, and names both columns. A built-in column keeps
+its header, and config load refuses a label there.
+#link(u("/config/#extension-fields"))[Extension fields] shows the key.
+
+The header is for a reader. `--format csv` emits the column under its key
+instead, which is stable and unambiguous.
 
 An `x-` column's cell renders by the field's declared `type`: a number as its
 digits, a `bool` as `true` or `false`, a `date` through `[ls] date-format`, a

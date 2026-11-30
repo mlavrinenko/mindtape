@@ -21,6 +21,7 @@ fn with_column(key: &str, when: &str) -> Config {
         key.to_owned(),
         ColumnConfig {
             when: Some(when.to_owned()),
+            ..ColumnConfig::default()
         },
     );
     config

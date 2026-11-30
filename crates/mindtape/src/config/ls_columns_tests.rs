@@ -15,6 +15,7 @@ fn ls_with_when(column: &str, when: &str) -> LsConfig {
             column.to_owned(),
             ColumnConfig {
                 when: Some(when.to_owned()),
+                ..ColumnConfig::default()
             },
         )]),
         ..LsConfig::default()
@@ -346,4 +347,134 @@ fn column_names_skips_a_declared_core_field() {
     let fields = fields("[tasks.fields.kind]\nvalues = [\"feat\"]\n");
     assert!(!crate::config::ls::is_column("kind", &fields));
     assert_eq!(column_names(&fields), crate::config::ls::LS_COLUMNS);
+}
+
+// --- a label sets an `x-` column's header
+// (`truth/tasks/2026-11/label-an-x-column.typ`) --
+
+/// An `[ls]` config carrying one column with the given `label`.
+fn ls_with_label(column: &str, label: &str) -> LsConfig {
+    LsConfig {
+        columns: BTreeMap::from([(
+            column.to_owned(),
+            ColumnConfig {
+                label: Some(label.to_owned()),
+                ..ColumnConfig::default()
+            },
+        )]),
+        ..LsConfig::default()
+    }
+}
+
+/// The single problem `ls` draws over the `[tasks.fields]` table `toml`
+/// declares.
+fn only_problem(ls: &LsConfig, toml: &str) -> Problem {
+    let problems = validate_ls_columns(ls, &fields(toml));
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    problems.into_iter().next().unwrap()
+}
+
+/// The `[tasks.fields]` table that declares `x-machine` and `x-status`.
+const TWO_FIELDS: &str = "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n[tasks.fields.x-status]\nvalues = [\"beta\"]\n";
+
+#[test]
+fn a_label_that_matches_no_header_passes() {
+    let ls = ls_with_label("x-machine", "MACHINE");
+    assert!(validate_ls_columns(&ls, &fields(TWO_FIELDS)).is_empty());
+}
+
+/// A built-in header never changes. A label there would do nothing, and the
+/// refusal says so rather than leave a config line that looks like it works.
+#[test]
+fn a_label_on_a_built_in_column_is_refused() {
+    let problem = only_problem(&ls_with_label("status", "STATE"), "");
+    assert!(
+        problem
+            .text
+            .contains("ls.columns.status.label: a built-in column keeps its header"),
+        "{problem}"
+    );
+    assert_eq!(problem.hint.as_deref(), Some("drop the label"));
+}
+
+/// The header a built-in prints is its key in upper case, so a label that
+/// reads the same word would print one header twice.
+#[test]
+fn a_label_that_matches_a_built_in_header_is_refused() {
+    let problem = only_problem(&ls_with_label("x-status", "STATUS"), TWO_FIELDS);
+    assert!(
+        problem
+            .text
+            .contains("ls.columns.x-status.label: 'STATUS' collides with the header of 'status'"),
+        "{problem}"
+    );
+    assert_eq!(problem.hint.as_deref(), Some("pick another word"));
+}
+
+/// The comparison ignores case, because the table prints one header per column
+/// and a reader cannot tell two columns apart by case alone.
+#[test]
+fn a_label_that_matches_a_built_in_header_in_another_case_is_refused() {
+    let problem = only_problem(&ls_with_label("x-status", "status"), TWO_FIELDS);
+    assert!(
+        problem
+            .text
+            .contains("'status' collides with the header of 'status'"),
+        "{problem}"
+    );
+}
+
+/// Two labels that read the same word print one header twice, and the suffix
+/// rule cannot lengthen either of them apart. The refusal carries both
+/// columns.
+#[test]
+fn a_label_that_matches_another_label_is_refused() {
+    let ls = LsConfig {
+        columns: BTreeMap::from([
+            (
+                "x-machine".to_owned(),
+                ColumnConfig {
+                    label: Some("GOAL".to_owned()),
+                    ..ColumnConfig::default()
+                },
+            ),
+            (
+                "x-status".to_owned(),
+                ColumnConfig {
+                    label: Some("goal".to_owned()),
+                    ..ColumnConfig::default()
+                },
+            ),
+        ]),
+        ..LsConfig::default()
+    };
+    let problem = only_problem(&ls, TWO_FIELDS);
+    assert!(
+        problem
+            .text
+            .contains("ls.columns.x-machine.label: 'GOAL' collides with the label of 'x-status'"),
+        "{problem}"
+    );
+}
+
+/// A column the vocabulary refuses draws its own problem. The label check
+/// skips it, so one mistake stays one message.
+#[test]
+fn a_label_on_an_unknown_column_reports_only_the_unknown_name() {
+    let problems = problems_of(&ls_with_label("x-machin", "STATUS"));
+    let msg = only(&problems);
+    assert!(msg.contains("unknown column: 'x-machin'"), "{msg}");
+}
+
+#[test]
+fn a_label_round_trips_through_toml() {
+    let config =
+        parse_config("[ls.columns.\"x-goals.product.effect\"]\nlabel = \"GOAL\"\n").unwrap();
+    assert_eq!(
+        config.ls.columns.get("x-goals.product.effect"),
+        Some(&ColumnConfig {
+            label: Some("GOAL".to_owned()),
+            ..ColumnConfig::default()
+        })
+    );
 }

@@ -365,8 +365,8 @@ fn render_csv_groups(groups: &[(&[Task], RenderCtx<'_>)]) -> Result<String> {
 /// id), where the table's `slug#` holds a hash that can lengthen.
 ///
 /// An `x-` column keeps its key, dotted path and all, rather than the table's
-/// short header: the key is stable and unambiguous, and the short header is
-/// for a reader.
+/// short header or its `label`. The key is stable and unambiguous, and the
+/// short header is for a reader.
 fn csv_header(id: &ColumnId) -> &str {
     match id {
         ColumnId::StemHash => "id",

@@ -238,11 +238,11 @@ groups:
       www/content/quickstart.typ: 42bbadd7446c9cd2d27f16b44dadf1d9bd57d92cefa0b07cc31d1ca9af1789cb
   cli-output-docs:
     source:
-      crates/mindtape-cli/src/render/output.rs: 0b9b0cb71cc71c45b8a359ab0f00d85b099480ba04ecb9f17d28fd19e698f9b6
+      crates/mindtape-cli/src/render/output.rs: 1c09efcaa684da5fcedd2d68ed1dff1b51580e0e7dd590f4fcef8f3abf457b36
       crates/mindtape-cli/src/render/payload.rs: 083a661071e3b6b401fbd8380074d6f030a9124383ffbab34fa2ab0d3f719593
     dependents:
       www/content/agents.typ: cffdfb91aa063873ec7b19caa7b70515944a4a9b2a4afdc0372310e079314b3f
-      www/content/cli/ls.typ: 41f40963dc1fe087f38c2fcf4b04c0302ca99f411045180731cf9074b3613932
+      www/content/cli/ls.typ: 68510913ef4d84200d78afa919f218299c070035f03c9a6426842f9e184ea896
       www/content/import-export.typ: 980820320bbbc8cc599afd7457ca9d34df0ebfdbf0463173463086055398af83
       www/content/read-many-projects.typ: 51fa3b1cff5ec97d1cf8c283a1c604f60afe0c5a84879be61350371b407ff425
       www/content/schema.typ: 4e926010926508f00e9666eb08cdcc7c63b31759f5ebb085694d35bc41546797

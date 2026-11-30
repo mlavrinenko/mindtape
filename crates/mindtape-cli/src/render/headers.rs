@@ -1,8 +1,8 @@
 //! The table header of each resolved `ls` column.
 //!
 //! A built-in column keeps one header: `slug#` reads `SLUG#` and `due` reads
-//! `DUE`. An `x-` column has no fixed label, because its key is a path the
-//! project chose. It reads the shortest suffix of that key no other column in
+//! `DUE`. An `x-` column reads the `label` its `[ls.columns]` entry sets. With
+//! no label it reads the shortest suffix of its key that no other column in
 //! the same table shares, with the `x-` prefix dropped. A reader sees
 //! `MACHINE` rather than `X-MACHINE`, and `PRODUCT.EFFECT` rather than
 //! `X-GOALS.PRODUCT.EFFECT`.
@@ -19,9 +19,9 @@ use mindtape::Config;
 
 use super::columns::ColumnId;
 
-/// One header per column in `order`. A built-in column keeps its fixed label,
-/// and an `x-` column reads the shortest suffix of its key that no other
-/// column in the order shares.
+/// One header per column in `order`. A built-in column keeps its fixed label.
+/// An `x-` column reads its configured `label`, and one with none reads the
+/// shortest suffix of its key that no other column in the order shares.
 ///
 /// Every `x-` column starts at one segment. While two columns share a header,
 /// each colliding `x-` column lengthens by one segment, so the shortest
@@ -32,10 +32,13 @@ use super::columns::ColumnId;
 /// `x-a.b.c` reads `X-B.C`, and `x-status` beside the built-in `status` reads
 /// `X-STATUS`.
 ///
-/// `config` is where a custom column label will come from
-/// (`label-an-x-column`), the one lookup this algorithm will gain.
+/// A label never changes, and lengthening cannot separate it from another
+/// column. The loop leaves a labelled column at its label and lengthens the
+/// unlabelled one beside it. Config load refuses the collisions that leaves, a
+/// label against another label or against a built-in header.
 #[must_use]
-pub fn headers(order: &[ColumnId], _config: &Config) -> Vec<String> {
+pub fn headers(order: &[ColumnId], config: &Config) -> Vec<String> {
+    let fixed: Vec<Option<String>> = order.iter().map(|id| configured(id, config)).collect();
     let mut depths: Vec<usize> = order
         .iter()
         .map(|id| usize::from(matches!(id, ColumnId::Extra(_))))
@@ -44,13 +47,24 @@ pub fn headers(order: &[ColumnId], _config: &Config) -> Vec<String> {
         let labels: Vec<String> = order
             .iter()
             .zip(&depths)
-            .map(|(id, depth)| label(id, *depth))
+            .zip(&fixed)
+            .map(|((id, depth), fixed)| match fixed {
+                Some(label) => label.clone(),
+                None => label(id, *depth),
+            })
             .collect();
         let mut grew = false;
-        for ((id, depth), label) in order.iter().zip(depths.iter_mut()).zip(&labels) {
+        for (((id, depth), label), fixed) in
+            order.iter().zip(depths.iter_mut()).zip(&labels).zip(&fixed)
+        {
             let ColumnId::Extra(key) = id else {
                 continue;
             };
+            // A label never changes, so a labelled column has nowhere to
+            // lengthen to.
+            if fixed.is_some() {
+                continue;
+            }
             if labels.iter().filter(|other| *other == label).count() < 2 {
                 continue;
             }
@@ -67,8 +81,18 @@ pub fn headers(order: &[ColumnId], _config: &Config) -> Vec<String> {
     }
 }
 
-/// The header `id` reads at `depth` segments. A built-in reads its key in upper
-/// case, and an `x-` column reads its suffix.
+/// The label `[ls.columns]` sets for `id`, or `None` when the column keeps the
+/// derived header. A built-in column has no label: its header never changes.
+fn configured(id: &ColumnId, config: &Config) -> Option<String> {
+    let ColumnId::Extra(key) = id else {
+        return None;
+    };
+    config.ls.columns.get(key)?.label.clone()
+}
+
+/// The header `id` reads at `depth` segments, when `[ls.columns]` has no label
+/// for it. A built-in reads its key in upper case, and an `x-` column reads
+/// its suffix.
 ///
 /// Every built-in's header is its key in upper case, so `slug#` reads `SLUG#`
 /// and `due` reads `DUE`. Deriving it from [`ColumnId::key`] keeps the two

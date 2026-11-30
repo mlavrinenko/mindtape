@@ -53,6 +53,7 @@ fn when(column: &str, expr: &str) -> Config {
         column.to_owned(),
         ColumnConfig {
             when: Some(expr.to_owned()),
+            ..ColumnConfig::default()
         },
     );
     config
@@ -209,6 +210,7 @@ fn facts_do_not_leak_between_columns() {
             column.to_owned(),
             ColumnConfig {
                 when: Some("nonempty()".to_owned()),
+                ..ColumnConfig::default()
             },
         );
     }
@@ -276,6 +278,7 @@ fn a_declared_x_column_shows_on_a_bare_listing_when_its_when_holds() {
         "x-machine".to_owned(),
         ColumnConfig {
             when: Some("nonempty()".to_owned()),
+            ..ColumnConfig::default()
         },
     );
     let machine = ColumnId::Extra("x-machine".to_owned());

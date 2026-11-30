@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A label heads an `x-` column.** The header came from the column's key, so a
+  project could not choose the word its own table shows. `[ls.columns.<key>]
+  label` sets it: `label = "GOAL"` on
+  `[ls.columns."x-goals.product.readable-tasks.effect"]` prints `GOAL` over
+  that column. A column with no label keeps the shortest-unambiguous-suffix
+  rule, and `--format csv` keeps the key, so a spreadsheet still reads a stable
+  name. Config load refuses a label that reads the same as another column's
+  header, ignoring case, and names both columns. A built-in column keeps its
+  header, and config load refuses a label there too.
+
 - **A field's `type` constraints are enforced.** `type` takes a JSON Schema, and
   `mt check` read only the shape it spelled: `type = { type = "integer",
   minimum = 1 }` accepted `0`, and `enum`, `pattern` and `format` were carried

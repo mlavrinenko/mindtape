@@ -270,6 +270,7 @@ fn assignee_when(when: &str) -> Config {
         "assignee".to_owned(),
         mindtape::ColumnConfig {
             when: Some(when.to_owned()),
+            ..mindtape::ColumnConfig::default()
         },
     );
     config

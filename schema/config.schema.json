@@ -484,6 +484,13 @@
       "additionalProperties": false,
       "description": "Display settings for one column.",
       "properties": {
+        "label": {
+          "description": "Header this column reads, in place of the shortest suffix of its key.\nAbsent keeps the suffix rule. Config load refuses a label that reads\nthe same as another column's header, ignoring case.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "when": {
           "description": "Condition under which this column renders. It takes the `[[ls.rules]]`\ncondition grammar (`tty()`, `format()`, `env()`, `on_branch()`,\n`now()`, `weekday()`, `true`, `false`) plus four listing predicates:\n`nonempty()`, `contested()`, `named()` and `blocked()`. Absent means\nthe column never renders.",
           "type": [

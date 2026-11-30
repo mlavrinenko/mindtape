@@ -115,3 +115,97 @@ fn a_mixed_order_shortens_only_the_x_columns() {
 fn an_empty_order_has_no_headers() {
     assert!(of(&[]).is_empty());
 }
+
+// --- a label sets an `x-` column's header
+// (`truth/tasks/2026-11/label-an-x-column.typ`) --
+
+/// A config whose `[ls.columns]` entries carry one `label` each.
+fn with_labels(labels: &[(&str, &str)]) -> Config {
+    let mut config = Config::default();
+    for (key, label) in labels {
+        config.ls.columns.insert(
+            (*key).to_owned(),
+            mindtape::ColumnConfig {
+                label: Some((*label).to_owned()),
+                ..mindtape::ColumnConfig::default()
+            },
+        );
+    }
+    config
+}
+
+/// The headers `order` reads under `config`.
+fn of_with(order: &[ColumnId], config: &Config) -> Vec<String> {
+    headers(order, config)
+}
+
+/// A project's own word heads its own column, in place of the suffix its key
+/// would give.
+#[test]
+fn a_label_sets_the_header() {
+    let key = "x-goals.product.readable-tasks.effect";
+    assert_eq!(
+        of_with(&extras(&[key]), &with_labels(&[(key, "GOAL")])),
+        ["GOAL"]
+    );
+}
+
+/// The suffix rule still applies to a column with no label, so a label that
+/// reads the same as an unlabelled column's suffix lengthens the unlabelled
+/// one. Config load refuses two labels that collide, and a label against a
+/// built-in header, so this is the one collision the algorithm resolves.
+#[test]
+fn a_label_beside_an_unlabelled_column_lengthens_the_other() {
+    assert_eq!(
+        of_with(
+            &extras(&["x-a.effect", "x-b.effect"]),
+            &with_labels(&[("x-a.effect", "EFFECT")])
+        ),
+        ["EFFECT", "B.EFFECT"]
+    );
+}
+
+/// A label keeps its word beside a built-in, which keeps its own header. The
+/// second row is the collision config load refuses, so it never reaches a
+/// table. The algorithm still stops and prints both headers, which is what
+/// keeps a hand-built config from hanging a render.
+#[test]
+fn a_label_beside_a_built_in_keeps_both_headers() {
+    let order = [ColumnId::Extra("x-status".to_owned()), ColumnId::Status];
+    for (label, expected) in [
+        ("STATE", ["STATE", "STATUS"]),
+        ("STATUS", ["STATUS", "STATUS"]),
+    ] {
+        assert_eq!(
+            of_with(&order, &with_labels(&[("x-status", label)])),
+            expected,
+            "{label}"
+        );
+    }
+}
+
+/// A label on a column the order leaves out doesn't change anything.
+#[test]
+fn a_label_on_an_absent_column_changes_nothing() {
+    assert_eq!(
+        of_with(
+            &extras(&["x-machine"]),
+            &with_labels(&[("x-status", "STATE")])
+        ),
+        ["MACHINE"]
+    );
+}
+
+/// Config load refuses a label that reads the same as a built-in header, so
+/// this order never reaches a table. The algorithm still stops and prints both
+/// headers, which is what keeps a hand-built config from hanging a render.
+#[test]
+fn a_label_that_matches_a_built_in_header_terminates() {
+    assert_eq!(
+        of_with(
+            &[ColumnId::Extra("x-status".to_owned()), ColumnId::Status],
+            &with_labels(&[("x-status", "STATUS")])
+        ),
+        ["STATUS", "STATUS"]
+    );
+}

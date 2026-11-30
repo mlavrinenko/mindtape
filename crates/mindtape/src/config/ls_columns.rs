@@ -30,6 +30,24 @@
 //! An absent `when` renders the column never. The floor carries one per column,
 //! which makes the floor the complete statement of what `mt ls` shows. A
 //! column nobody described is a column nobody asked for.
+//!
+//! # One label per `x-` column
+//!
+//! An `x-` column's header is the shortest suffix of its key that no other
+//! column in the table shares. A project that reads its own word there sets
+//! `label`:
+//!
+//! ```toml
+//! [ls.columns."x-goals.product.readable-tasks.effect"]
+//! label = "GOAL"
+//! ```
+//!
+//! A label never changes, and the suffix rule cannot lengthen it out of a
+//! collision. [`validate_ls_columns`] refuses a label that reads the same as
+//! another column's header, ignoring case, and names both columns. Two columns
+//! that print one header leave the reader guessing which cell is which. A
+//! built-in column keeps its header, and config load refuses a label there as
+//! well.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -47,6 +65,11 @@ use crate::suggest::Unknown;
 #[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, schemars::JsonSchema)]
 #[serde(default, rename_all = "kebab-case", deny_unknown_fields)]
 pub struct ColumnConfig {
+    /// Header this column reads, in place of the shortest suffix of its key.
+    /// Absent keeps the suffix rule. Config load refuses a label that reads
+    /// the same as another column's header, ignoring case.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
     /// Condition under which this column renders. It takes the `[[ls.rules]]`
     /// condition grammar (`tty()`, `format()`, `env()`, `on_branch()`,
     /// `now()`, `weekday()`, `true`, `false`) plus four listing predicates:
@@ -59,10 +82,10 @@ pub struct ColumnConfig {
     pub when: Option<String>,
 }
 
-/// Validate `[ls.columns]` keys, their `when` expressions, and `[ls]`
-/// `columns-order` against [`is_column`]. The check reports unknown column
-/// names, duplicates within `columns-order`, and unparseable `when`
-/// expressions.
+/// Validate `[ls.columns]` keys, their `when` expressions, their `label`s, and
+/// `[ls]` `columns-order` against [`is_column`]. The check reports unknown
+/// column names, duplicates within `columns-order`, unparseable `when`
+/// expressions, and a label that collides with another column's header.
 ///
 /// The check parses a `when` here so a typo (`ttty()`, a task field name
 /// carried over from filter syntax) fails at config load and references the
@@ -79,6 +102,7 @@ pub fn validate_ls_columns(ls: &LsConfig, fields: &BTreeMap<String, FieldConfig>
             problems.push(unknown_column(name, fields).under(&format!("ls.columns.{name}")));
         }
     }
+    validate_labels(ls, fields, &mut problems);
     let mut seen = BTreeSet::new();
     for name in &ls.columns_order {
         if !is_column(name, fields) {
@@ -91,6 +115,82 @@ pub fn validate_ls_columns(ls: &LsConfig, fields: &BTreeMap<String, FieldConfig>
         }
     }
     problems
+}
+
+/// Refuse a label on a built-in column, and a label that reads the same as
+/// another column's header, naming both columns.
+///
+/// A built-in header never changes. A label there would do nothing, and the
+/// check refuses it rather than leave a config line that looks like it works.
+///
+/// A label never changes either, and the suffix rule cannot lengthen it out of
+/// a collision the way it lengthens an unlabelled `x-` column. The check
+/// compares against every built-in header and every other label, ignoring
+/// case. The table prints one header per column, and a reader cannot tell two
+/// columns apart by case alone. A column the vocabulary refuses draws its own
+/// problem and takes no part here.
+fn validate_labels(
+    ls: &LsConfig,
+    fields: &BTreeMap<String, FieldConfig>,
+    problems: &mut Vec<Problem>,
+) {
+    let mut labelled: Vec<(&str, &str)> = Vec::new();
+    for (name, column) in &ls.columns {
+        let Some(label) = column.label.as_deref() else {
+            continue;
+        };
+        if !is_column(name, fields) {
+            continue;
+        }
+        if LS_COLUMNS.contains(&name.as_str()) {
+            problems.push(
+                Problem::new(format!(
+                    "ls.columns.{name}.label: a built-in column keeps its header"
+                ))
+                .hint("drop the label"),
+            );
+            continue;
+        }
+        labelled.push((name.as_str(), label));
+    }
+    for (index, (name, label)) in labelled.iter().enumerate() {
+        if let Some(builtin) = builtin_with_header(label) {
+            problems.push(label_collision(
+                name,
+                label,
+                &format!("the header of {}", crate::config::quote(builtin)),
+            ));
+        }
+        for (other, other_label) in labelled.iter().skip(index + 1) {
+            if other_label.eq_ignore_ascii_case(label) {
+                problems.push(label_collision(
+                    name,
+                    label,
+                    &format!("the label of {}", crate::config::quote(other)),
+                ));
+            }
+        }
+    }
+}
+
+/// The built-in column whose header reads `label`, ignoring case. A built-in
+/// header is its key in upper case, so the key is what the comparison reads.
+fn builtin_with_header(label: &str) -> Option<&'static str> {
+    LS_COLUMNS
+        .iter()
+        .copied()
+        .find(|name| name.eq_ignore_ascii_case(label))
+}
+
+/// The refusal for `name`'s label, which reads the same as `against`. The
+/// message carries the column that owns the label and the one it collides
+/// with.
+fn label_collision(name: &str, label: &str, against: &str) -> Problem {
+    let quoted = crate::config::quote(label);
+    Problem::new(format!(
+        "ls.columns.{name}.label: {quoted} collides with {against}"
+    ))
+    .hint("pick another word")
 }
 
 /// Parse one column's `when`, reporting a failure under the column that owns

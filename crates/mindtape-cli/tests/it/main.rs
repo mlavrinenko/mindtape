@@ -96,6 +96,7 @@ mod link_e2e;
 mod ls_broken_e2e;
 mod ls_empty_e2e;
 mod ls_error_format_e2e;
+mod ls_label_e2e;
 mod ls_limit_e2e;
 mod ls_newline_e2e;
 mod ls_path_e2e;

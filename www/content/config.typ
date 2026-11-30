@@ -503,9 +503,14 @@ unquoted dotted key nests tables instead of naming one column:
 // docs:hand-typed the quoted spelling is the point; no fixture carries a dotted column yet
 ```toml
 [ls.columns."x-goals.product.readable-tasks.effect"]
+label = "GOAL"
 when = "nonempty()"
 ```
 
 The `when` decides whether a column renders, not whether it exists: name the
 column in `--columns`, `[ls] columns-order`, a view's `columns` or an
 `[[ls.rules]]` `columns` as well, or a bare `mt ls` doesn't show it.
+
+The `label` sets the column's header, in place of the shortest suffix of its
+key. #link(u("/cli/ls/#columns"))[`mt ls`] says how a header resolves, and
+which labels config load refuses.

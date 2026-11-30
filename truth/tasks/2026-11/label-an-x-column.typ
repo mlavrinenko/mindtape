@@ -11,7 +11,7 @@
   difficulty: 2,
   tags: ("mt", "cli", "tooling", "stateless"),
   assignee: "agent",
-  status: proposed(2026, 11, 28),
+  status: done(2026, 11, 30),
 )
 
 == AS-IS
