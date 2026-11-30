@@ -5,7 +5,7 @@
 use crate::support;
 
 const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
-     [tasks.fields.x-machine]\nvalues = [\"alpha\"]\n\
+     [tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n\
      [[tasks.rules]]\nname = \"r\"\nassert = 'x-machnie == \"alpha\"'\nseverity = \"warn\"\n";
 
 /// `mt ls` over a project with `config`, and `pack` as its `team.toml`: what

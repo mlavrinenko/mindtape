@@ -78,7 +78,7 @@ cat >"$T/.mindtape/config.toml" <<'TOML'
 roots = ["tasks"]
 
 [tasks.fields.kind]
-values = ["feat", "dev"]
+type = { type = "string", enum = ["feat", "dev"] }
 required = true
 
 [[tasks.rules]]
@@ -105,7 +105,7 @@ cat >"$B/.mindtape/config.toml" <<'TOML'
 roots = ["tasks"]
 
 [tasks.fields.kind]
-values = ["fix"]
+type = { type = "string", enum = ["fix"] }
 TOML
 for name in bug task; do
   cat >"$B/.mindtape/templates/$name.typ" <<'TYP'

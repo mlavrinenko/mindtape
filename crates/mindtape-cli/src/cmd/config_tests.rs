@@ -42,7 +42,7 @@ fn effective_config_json_round_trips_to_same_shape_as_toml() {
         json_value["$schema"]
             .as_str()
             .unwrap_or_default()
-            .ends_with("/config-show/2.schema.json"),
+            .ends_with("/config-show/3.schema.json"),
         "{json_value}"
     );
     // Round the merged table back through the same typed `Config`

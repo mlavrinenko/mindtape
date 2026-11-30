@@ -179,7 +179,7 @@ value = "done"
 terminal = true
 
 [tasks.fields.kind]
-values = ["bug", "chore"]
+type = { type = "string", enum = ["bug", "chore"] }
 required = "!terminal"
 "#,
     )

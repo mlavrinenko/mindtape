@@ -15,7 +15,7 @@ const TEMPLATES: &[&str] = &[
 ];
 
 const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
-     [tasks.fields.kind]\nvalues = [\"fix\"]\n";
+     [tasks.fields.kind]\ntype = { type = \"string\", enum = [\"fix\"] }\n";
 
 /// A project whose one template is `bug.typ`, also written as `task.typ` so
 /// the built-in fallback is out of the listing.
@@ -113,8 +113,7 @@ fn defaults_are_filed_only_under_check_defaults() {
          title: slot(\"title\", example: \"Fix the crash on save\"),\n  kind: \"fix\",\n  \
          x-machine: slot(\"x-machine\", kind: \"list\", default: (\"beta\",), \
          example: (\"alpha\",)),\n)\n";
-    let machine = "[tasks.fields.x-machine]\ntype = { type = \"array\", items = \"string\" }\n\
-         values = [\"alpha\", \"beta\"]\n[[tasks.rules]]\nname = \"names-alpha\"\n\
+    let machine = "[tasks.fields.x-machine]\ntype = { type = \"array\", items = \"string\", enum = [\"alpha\", \"beta\"] }\n[[tasks.rules]]\nname = \"names-alpha\"\n\
          assert = 'has(x-machine, \"alpha\")'\nseverity = \"error\"\n";
     let off = scaffold_with(&format!("{CONFIG}{machine}"), body);
     support::check_ok(off.path());
@@ -215,7 +214,7 @@ fn a_healthy_template_passes() {
 /// own slots are valid.
 #[test]
 fn a_root_dot_project_lists_only_the_real_task_and_passes() {
-    let config = "[tasks]\nroots = [\".\"]\n[tasks.fields.kind]\nvalues = [\"fix\"]\n";
+    let config = "[tasks]\nroots = [\".\"]\n[tasks.fields.kind]\ntype = { type = \"string\", enum = [\"fix\"] }\n";
     let dir = scaffold_with(config, &template("slot(\"kind\", example: \"fix\")"));
     add_task(dir.path(), "dev/real-task", "Real task");
 

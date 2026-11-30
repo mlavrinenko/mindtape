@@ -35,7 +35,7 @@ terminal = true
 allowed = ["backend"]
 
 [tasks.fields.kind]
-values = ["bug", "feature"]
+type = { type = "string", enum = ["bug", "feature"] }
 
 [[tasks.body.headers.rules]]
 path = ["Summary"]

@@ -13,6 +13,16 @@ use crate::config::{Config, parse_config};
 use crate::model::Task;
 use crate::test_support::{defaulted_field, typed_field, union_of, valued_field};
 
+fn enum_type(mut ty: Shape, values: &[FieldLiteral]) -> crate::config::DeclaredType {
+    let entries = values
+        .iter()
+        .map(|v| serde_json::to_value(v).unwrap())
+        .collect();
+    ty.constraints_mut()
+        .insert("enum", serde_json::Value::Array(entries));
+    ty.into()
+}
+
 fn atom(atom: Atom) -> Shape {
     Shape::atom(atom)
 }
@@ -221,7 +231,7 @@ fn a_date_that_names_no_day_stays_quoted() {
 #[test]
 fn a_refusal_uses_the_noun_the_field_declares() {
     let config =
-        parse_config("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\nnoun = \"machine\"\n")
+        parse_config("[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\nnoun = \"machine\"\n")
             .unwrap();
     let drawn = breaches(&machine(&config), &HVal::Str("beta".into()));
     assert_eq!(
@@ -244,15 +254,16 @@ fn a_refusal_points_at_the_nearest() {
 /// A far miss still lists the values, with no nearest one.
 #[test]
 fn a_far_miss_lists_the_values_without_a_nearest() {
-    let config =
-        parse_config("[tasks.fields.x-machine]\nvalues = [\"alpha\", \"beta\"]\n").unwrap();
+    let config = parse_config(
+        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\", \"beta\"] }\n",
+    )
+    .unwrap();
     let drawn = breaches(&machine(&config), &HVal::Str("zzz".into()));
     let unknown = drawn.first().unwrap().unknown.clone().unwrap();
     assert_eq!(unknown.nearest, None);
     assert_eq!(unknown.names, ["alpha", "beta"]);
 }
 
-/// A field with no allowed values has nothing to be near.
 #[test]
 fn a_field_without_values_carries_no_hint() {
     assert!(!machine(&config(FieldConfig::default())).hint);
@@ -262,7 +273,10 @@ fn a_field_without_values_carries_no_hint() {
 /// the key says what a config file says.
 #[test]
 fn a_parsed_entry_and_a_built_one_read_the_same_noun() {
-    let parsed = parse_config("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n").unwrap();
+    let parsed = parse_config(
+        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n",
+    )
+    .unwrap();
     assert_eq!(machine(&parsed).noun, "value");
     assert_eq!(FieldConfig::default().noun, "value");
 }
@@ -368,8 +382,7 @@ fn values_are_enforced_on_every_scalar_type() {
     ];
     for (ty, literal, allowed, refused, want) in cases {
         let field = FieldConfig {
-            ty: ty.clone().into(),
-            values: vec![literal.clone()],
+            ty: enum_type(ty.clone(), std::slice::from_ref(&literal)),
             ..FieldConfig::default()
         };
         let built = config(field);
@@ -389,8 +402,7 @@ fn values_are_enforced_on_every_scalar_type() {
 #[test]
 fn a_date_field_reads_a_datetime_and_its_cached_text_alike() {
     let field = FieldConfig {
-        ty: atom(Atom::Date).into(),
-        values: vec![FieldLiteral::Str("2026-1-1".into())],
+        ty: enum_type(atom(Atom::Date), &[FieldLiteral::Str("2026-1-1".into())]),
         ..FieldConfig::default()
     };
     let built = config(field);
@@ -414,8 +426,10 @@ fn a_date_field_reads_a_datetime_and_its_cached_text_alike() {
 #[test]
 fn a_number_list_compares_canonically() {
     let field = FieldConfig {
-        ty: list(Atom::Number).into(),
-        values: vec![FieldLiteral::Int(3), FieldLiteral::Int(4)],
+        ty: enum_type(
+            list(Atom::Number),
+            &[FieldLiteral::Int(3), FieldLiteral::Int(4)],
+        ),
         ..FieldConfig::default()
     };
     let built = config(field);
@@ -437,8 +451,7 @@ fn a_number_list_compares_canonically() {
 #[test]
 fn a_number_list_refuses_text_by_its_own_type() {
     let field = FieldConfig {
-        ty: list(Atom::Number).into(),
-        values: vec![FieldLiteral::Int(3)],
+        ty: enum_type(list(Atom::Number), &[FieldLiteral::Int(3)]),
         ..FieldConfig::default()
     };
     let drawn = breaches(

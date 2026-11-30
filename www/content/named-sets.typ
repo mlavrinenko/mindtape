@@ -111,7 +111,7 @@ dictionary accepts, and a `fold` dictionary prints it lowercase:
 
 = Using a dictionary
 
-`[tasks.tags] allowed` and `[tasks.fields.<name>] values` accept `@<dict>`
+`[tasks.tags] allowed` and the `enum` inside a field's `type` accept `@<dict>`
 in place of an entry, and a rule reads one with
 #link(u("/filters/"))[`in_dict()`]:
 

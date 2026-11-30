@@ -35,10 +35,10 @@ terminal = true
 allowed = ["@areas", "security"]
 
 [tasks.fields.kind]
-values = ["@kinds"]
+type = { type = "string", enum = ["@kinds"] }
 
 [tasks.fields.x-team]
-values = ["@teams"]
+type = { type = "string", enum = ["@teams"] }
 required = "!terminal"
 # docs:end
 

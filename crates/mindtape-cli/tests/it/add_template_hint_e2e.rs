@@ -8,7 +8,7 @@ use crate::support;
 use mindtape::test_support::write_file;
 
 const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
-     [tasks.fields.kind]\nvalues = [\"feat\", \"dev\"]\nrequired = true\n\
+     [tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\", \"dev\"] }\nrequired = true\n\
      [[tasks.rules]]\nname = \"dev-sets-difficulty\"\n\
      when = 'kind == \"dev\"'\nassert = 'kind != \"dev\" || difficulty == 3'\n\
      message = \"a dev chore carries difficulty 3\"\nseverity = \"error\"\n";
@@ -81,7 +81,7 @@ fn a_body_header_rule_is_about_the_field_its_when_reads() {
     // Only the body rule can refuse here, so the hint cannot come from another
     // breach's field.
     let config = "[tasks]\nroots = [\"tasks\"]\n\
-         [tasks.fields.kind]\nvalues = [\"feat\", \"dev\"]\nrequired = true\n\
+         [tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\", \"dev\"] }\nrequired = true\n\
          [[tasks.body.headers.rules]]\nname = \"rollback-for-dev\"\n\
          path = [\"Rollback\"]\naction = \"require\"\nwhen = 'kind == \"dev\"'\n\
          message = \"a dev chore says how to undo it\"\n";

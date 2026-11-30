@@ -72,6 +72,11 @@ fn field_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
             "tasks.fields.{name}.multiple: `multiple` is gone; write `type = {{ type = \"array\", items = \"string\" }}` for a list"
         )));
     }
+    if field.values.is_some() {
+        out.push(Problem::new(format!(
+            "tasks.fields.{name}.values: `values` is gone; write `enum` inside `type`, as in `type = {{ type = \"string\", enum = [\"alpha\", \"beta\"] }}`"
+        )));
+    }
     out.extend(literal_problems(name, field));
     out
 }
@@ -146,7 +151,10 @@ fn literal_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
 /// would reach no reader.
 fn record_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
     [
-        ("values", !field.values.is_empty()),
+        (
+            "enum",
+            !field.ty.ty().constraints().enum_literals().is_empty(),
+        ),
         ("default", field.default.is_some()),
         ("example", field.example.is_some()),
     ]
@@ -162,14 +170,20 @@ fn record_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
 }
 
 /// Every literal the field writes, keyed by the config key it sits under.
-fn literals(field: &FieldConfig) -> Vec<(&'static str, &FieldLiteral)> {
-    let mut out: Vec<(&'static str, &FieldLiteral)> =
-        field.values.iter().map(|value| ("values", value)).collect();
-    out.extend(field.default.iter().map(|value| ("default", value)));
+fn literals(field: &FieldConfig) -> Vec<(&'static str, FieldLiteral)> {
+    let mut out: Vec<(&'static str, FieldLiteral)> = field
+        .ty
+        .ty()
+        .constraints()
+        .enum_literals()
+        .into_iter()
+        .map(|value| ("type.enum", value))
+        .collect();
+    out.extend(field.default.iter().map(|value| ("default", value.clone())));
     match &field.example {
-        Some(FieldExample::One(value)) => out.push(("example", value)),
+        Some(FieldExample::One(value)) => out.push(("example", value.clone())),
         Some(FieldExample::Many(values)) => {
-            out.extend(values.iter().map(|value| ("example", value)));
+            out.extend(values.iter().map(|value| ("example", value.clone())));
         }
         None => {}
     }

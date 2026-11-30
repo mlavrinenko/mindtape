@@ -49,7 +49,14 @@ fn allowlist(name: &str) -> toml::Table {
 fn the_tasks_pack_declares_the_kind_its_rules_read() {
     let config = load("extends = [\"mindtape:tasks\"]\n");
     let kind = &config.tasks.fields["kind"];
-    let allowed: Vec<String> = kind.values.iter().map(ToString::to_string).collect();
+    let allowed: Vec<String> = kind
+        .ty
+        .ty()
+        .constraints()
+        .enum_literals()
+        .iter()
+        .map(ToString::to_string)
+        .collect();
     assert_eq!(
         allowed,
         [

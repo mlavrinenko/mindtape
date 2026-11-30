@@ -363,7 +363,7 @@ const ASSIGNEE_REQUIRED_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
 /// splices a choice slot and fills it from the config when the caller says
 /// nothing.
 const KIND_DEFAULT_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
-     [tasks.fields.kind]\nvalues = [\"feature\", \"bug\"]\nrequired = true\ndefault = \"feature\"\n";
+     [tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feature\", \"bug\"] }\nrequired = true\ndefault = \"feature\"\n";
 
 /// Scaffold `config`, run `add --name <name> --set title=T` with `principal` in
 /// `$MINDTAPE_PRINCIPAL` plus `extra` args, and return the child's stderr.
@@ -425,7 +425,7 @@ fn notes_the_default_filled_kind() {
 fn splices_a_required_extension_field() {
     const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
          [dicts.machines]\nvalues = [\"alpha\", \"desk\"]\n\
-         [tasks.fields.x-machine]\nvalues = [\"@machines\"]\nrequired = true\ndefault = \"alpha\"\n";
+         [tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"@machines\"] }\nrequired = true\ndefault = \"alpha\"\n";
     let (dir, stderr) = add_capture_stderr(CONFIG, "filled", "ada", &[]);
     assert!(
         stderr.contains(

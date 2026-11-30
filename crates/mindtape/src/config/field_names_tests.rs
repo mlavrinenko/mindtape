@@ -29,6 +29,14 @@ fn shown(example: FieldExample) -> FieldConfig {
     }
 }
 
+/// `ty` carrying `values` as its `enum`.
+fn enum_type(ty: Shape, values: &[serde_json::Value]) -> crate::config::DeclaredType {
+    let mut ty = ty;
+    ty.constraints_mut()
+        .insert("enum", serde_json::Value::Array(values.to_vec()));
+    ty.into()
+}
+
 /// A list of one string, the type a list field declares.
 fn strings() -> Shape {
     Shape::list(Shape::atom(Atom::String))
@@ -43,7 +51,7 @@ fn a_declared_extension_field_passes() {
 /// Every refusal, as `(name, field, expected problem)`.
 #[test]
 fn each_refused_key_names_itself_and_the_fix() {
-    let cases: [(&str, FieldConfig, &str); 7] = [
+    let cases: [(&str, FieldConfig, &str); 8] = [
         (
             "priority",
             FieldConfig::default(),
@@ -84,6 +92,15 @@ fn each_refused_key_names_itself_and_the_fix() {
                 "alpha".to_owned(),
             )])),
             "tasks.fields.x-machine.example: must be one value",
+        ),
+        (
+            "x-machine",
+            FieldConfig {
+                values: Some(vec![FieldLiteral::Str("alpha".to_owned())]),
+                ..FieldConfig::default()
+            },
+            "tasks.fields.x-machine.values: `values` is gone; write `enum` inside `type`, as in \
+             `type = { type = \"string\", enum = [\"alpha\", \"beta\"] }`",
         ),
     ];
     for (name, field, want) in cases {
@@ -137,7 +154,7 @@ fn a_literal_the_type_cannot_read_is_refused() {
         (
             "x-points",
             valued_field(Shape::atom(Atom::Number), &["three"]),
-            "tasks.fields.x-points.values: `three` is not a number",
+            "tasks.fields.x-points.type.enum: `three` is not a number",
         ),
         (
             "x-points",
@@ -169,8 +186,7 @@ fn a_literal_the_type_reads_passes() {
         (
             "x-points",
             FieldConfig {
-                ty: Shape::atom(Atom::Number).into(),
-                values: vec![FieldLiteral::Int(1), FieldLiteral::Float(2.5)],
+                ty: enum_type(Shape::atom(Atom::Number), &[1.into(), 2.5.into()]),
                 ..FieldConfig::default()
             },
         ),
@@ -185,8 +201,7 @@ fn a_literal_the_type_reads_passes() {
         (
             "x-shipped",
             FieldConfig {
-                ty: Shape::atom(Atom::Bool).into(),
-                values: vec![FieldLiteral::Bool(true)],
+                ty: enum_type(Shape::atom(Atom::Bool), &[true.into()]),
                 ..FieldConfig::default()
             },
         ),
@@ -209,7 +224,7 @@ fn a_literal_on_a_record_names_the_leaves() {
         )
     };
     let cases: [(&str, FieldConfig); 3] = [
-        ("values", valued_field(record(), &["a"])),
+        ("enum", valued_field(record(), &["a"])),
         ("default", defaulted_field(record(), "a")),
         ("example", exampled_field(record(), "a")),
     ];

@@ -77,7 +77,7 @@ examples = false
 # `feat`, `fix`, `docs` or `dev` needs a section of its own that a generic
 # template does not carry.
 [tasks.fields.kind]
-values = ["feat", "fix", "refactor", "docs", "test", "dev", "decision", "milestone"]
+type = { type = "string", enum = ["feat", "fix", "refactor", "docs", "test", "dev", "decision", "milestone"] }
 required = "!terminal"
 example = "test"
 

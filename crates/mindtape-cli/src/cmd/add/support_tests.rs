@@ -281,7 +281,7 @@ pub(crate) fn describe_text(specs: &[SlotSpec]) -> String {
 /// and a record that stays a hand edit.
 pub(crate) fn x_config() -> mindtape::Config {
     mindtape::config::parse_config(
-        "[tasks.fields.x-machine]\ntype = \"string\"\nvalues = [\"alpha\", \"beta\"]\n\n\
+        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\", \"beta\"] }\n\n\
          [tasks.fields.x-owners]\ntype = { type = \"array\", items = \"string\" }\n\n\
          [tasks.fields.x-points]\ntype = \"number\"\n\n\
          [tasks.fields.x-goals]\ntype = { type = \"object\", properties = { impact = \"number\" } }\n",

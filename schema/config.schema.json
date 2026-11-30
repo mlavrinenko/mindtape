@@ -1091,7 +1091,7 @@
         },
         "noun": {
           "default": "value",
-          "description": "The word a refusal uses for one of `values`, as in \"`alpa` is not an\nallowed machine\". `value` unless the project names it.",
+          "description": "The word a refusal uses for one of the field's `enum` values, as in\n\"`alpa` is not an allowed machine\". `value` unless the project names it.",
           "type": "string"
         },
         "required": {
@@ -1105,16 +1105,8 @@
           "default": "string",
           "description": "What the field holds, in the same JSON Schema a collector's `returns`\nspells. `\"string\"` unless the project declares otherwise, and\n`{ type = \"array\", items = \"string\" }` for a list."
         },
-        "values": {
-          "default": [],
-          "description": "Allowed values. Empty accepts any value. An entry `@<dict>` stands for\nevery entry of `[dicts.<dict>]`, so the list may mix literal values and\ndictionaries. Each entry is the literal `type` spells, and config load\nrefuses one the type cannot hold.",
-          "items": {
-            "$ref": "#/$defs/FieldLiteral"
-          },
-          "type": "array"
-        },
         "values-when": {
-          "description": "A filter that selects the tasks held to `values`. Every other task\nkeeps whatever it carries. Absent holds every task.",
+          "description": "A filter that selects the tasks held to the field's `enum`. Every other\ntask keeps whatever it carries. Absent holds every task.",
           "type": [
             "string",
             "null"

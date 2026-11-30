@@ -123,7 +123,15 @@ fn dogfood_config_requires_kind_on_open_tasks_only() {
 #[test]
 fn dogfood_templates_stamp_a_known_kind_or_leave_it_to_config() {
     let config = config();
-    let allowed = &config.tasks.fields.get("kind").unwrap().values;
+    let allowed = config
+        .tasks
+        .fields
+        .get("kind")
+        .unwrap()
+        .ty
+        .ty()
+        .constraints()
+        .enum_literals();
     let dir = root().join(".mindtape/templates");
     for entry in std::fs::read_dir(&dir).unwrap() {
         let path = entry.unwrap().path();

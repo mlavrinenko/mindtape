@@ -55,13 +55,11 @@ fn a_value_below_the_minimum_is_refused() {
     );
 }
 
-/// A value outside the `enum` draws a refusal.
+/// A value outside the `enum` draws a refusal that lists the nearest entry.
 #[test]
 fn a_value_outside_the_enum_is_refused() {
-    refused(
-        "x-grade: \"c\"",
-        "x-grade: \"c\" is outside `type = { type = \"string\", enum = [\"a\", \"b\"] }`",
-    );
+    let text = refused("x-grade: \"c\"", "x-grade: `c` is not an allowed value");
+    assert!(text.contains("use one of: a, b"), "{text}");
 }
 
 /// A dict that omits a `required` name draws a refusal.

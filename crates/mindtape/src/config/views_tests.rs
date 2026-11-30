@@ -146,7 +146,7 @@ fn three_node_cycle_exact_message() {
 #[test]
 fn a_view_accepts_a_declared_x_column() {
     let config = crate::parse_config(
-        "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n\
+        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n\
          [views.mine]\ncolumns = [\"title\", \"x-machine\"]\n",
     )
     .unwrap();
@@ -157,7 +157,7 @@ fn a_view_accepts_a_declared_x_column() {
 #[test]
 fn a_view_refusal_lists_the_declared_x_fields() {
     let config = crate::parse_config(
-        "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n\
+        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n\
          [views.mine]\ncolumns = [\"x-machin\"]\n",
     )
     .unwrap();

@@ -6,6 +6,8 @@ use super::{
 };
 use crate::config::dicts::{DictSpec, Dicts, compile_dicts_rootless};
 use crate::config::field_literal::FieldLiteral;
+use crate::config::value_type::{Atom, Shape};
+use serde_json::Value;
 
 /// Compile a `Dicts` from `(name, values)` pairs, inline `values` only, which
 /// takes no project root.
@@ -89,20 +91,20 @@ fn a_list_with_no_at_refs_is_untouched() {
 }
 
 /// `[tasks.tags] allowed`'s expansion applies equally to a
-/// `[tasks.fields.<name>] values` list.
+/// `[tasks.fields.<name>] type`'s `enum`.
 #[test]
-fn a_dict_ref_in_a_field_s_values_expands() {
+fn a_dict_ref_in_a_field_s_enum_expands() {
     let mut tasks = TasksConfig::default();
     tasks.fields.insert(
         "kind".to_owned(),
         FieldConfig {
-            values: vec![FieldLiteral::Str("@kinds".to_owned())],
+            ty: enum_type(Shape::atom(Atom::String), &["@kinds"]),
             ..FieldConfig::default()
         },
     );
     expand_dict_refs(&mut tasks, &dicts(&[("kinds", &["bug", "chore"])])).unwrap();
     assert_eq!(
-        tasks.fields["kind"].values,
+        enum_of(&tasks, "kind"),
         [
             FieldLiteral::Str("bug".into()),
             FieldLiteral::Str("chore".into())
@@ -110,7 +112,7 @@ fn a_dict_ref_in_a_field_s_values_expands() {
     );
 }
 
-/// An unknown ref in `tags.allowed` and one in a field's `values` are
+/// An unknown ref in `tags.allowed` and one in a field's `enum` are
 /// both reported, joined into the one returned message.
 #[test]
 fn unknown_refs_in_both_lists_are_joined_into_one_error() {
@@ -124,7 +126,7 @@ fn unknown_refs_in_both_lists_are_joined_into_one_error() {
     tasks.fields.insert(
         "kind".to_owned(),
         FieldConfig {
-            values: vec![FieldLiteral::Str("@phantom".to_owned())],
+            ty: enum_type(Shape::atom(Atom::String), &["@phantom"]),
             ..FieldConfig::default()
         },
     );
@@ -134,22 +136,22 @@ fn unknown_refs_in_both_lists_are_joined_into_one_error() {
         "{err}"
     );
     assert!(
-        err.contains("tasks.fields.kind.values: unknown dict: 'phantom'"),
+        err.contains("tasks.fields.kind.type.enum: unknown dict: 'phantom'"),
         "{err}"
     );
 }
 
-/// A `values` entry is the literal the field's type spells. A number, a float
+/// An `enum` entry is the literal the field's type spells. A number, a float
 /// and a bool each parse as themselves, and text stays text.
 #[test]
 fn a_values_entry_parses_as_the_literal_it_is_written_as() {
     let config = crate::config::parse_config(
-        "[tasks.fields.x-points]\ntype = \"number\"\nvalues = [1, 2.5, \"3\"]\n\n\
-         [tasks.fields.x-shipped]\ntype = \"boolean\"\nvalues = [true, false]\n",
+        "[tasks.fields.x-points]\ntype = { type = \"number\", enum = [1, 2.5, \"3\"] }\n\n\
+         [tasks.fields.x-shipped]\ntype = { type = \"boolean\", enum = [true, false] }\n",
     )
     .unwrap();
     assert_eq!(
-        config.tasks.fields["x-points"].values,
+        enum_of(&config.tasks, "x-points"),
         [
             FieldLiteral::Int(1),
             FieldLiteral::Float(2.5),
@@ -157,7 +159,7 @@ fn a_values_entry_parses_as_the_literal_it_is_written_as() {
         ]
     );
     assert_eq!(
-        config.tasks.fields["x-shipped"].values,
+        enum_of(&config.tasks, "x-shipped"),
         [FieldLiteral::Bool(true), FieldLiteral::Bool(false)]
     );
 }
@@ -186,26 +188,43 @@ fn a_default_and_an_example_parse_as_literals() {
     );
 }
 
-/// A `TasksConfig` whose only setting is one `x-points` field of `values`.
-fn points(values: Vec<FieldLiteral>) -> TasksConfig {
+/// A `TasksConfig` whose only setting is one `x-points` field of `enum`.
+fn points(values: &[FieldLiteral]) -> TasksConfig {
+    let mut ty = Shape::atom(Atom::Number);
+    let entries: Vec<Value> = values.iter().map(super::literal_value).collect();
+    ty.constraints_mut().insert("enum", Value::Array(entries));
     let mut tasks = TasksConfig::default();
     tasks.fields.insert(
         "x-points".to_owned(),
         FieldConfig {
-            ty: crate::config::value_type::Shape::atom(crate::config::value_type::Atom::Number)
-                .into(),
-            values,
+            ty: ty.into(),
             ..FieldConfig::default()
         },
     );
     tasks
 }
 
-/// The dedup key is the canonical text, so `values = [1, "1"]` on a `number`
+/// `ty` carrying `values` as its `enum`.
+fn enum_type(ty: Shape, values: &[&str]) -> crate::config::DeclaredType {
+    let entries: Vec<Value> = values
+        .iter()
+        .map(|value| Value::String((*value).to_owned()))
+        .collect();
+    let mut ty = ty;
+    ty.constraints_mut().insert("enum", Value::Array(entries));
+    ty.into()
+}
+
+/// The `enum` a field's `type` carries, as the literals it spells.
+fn enum_of(tasks: &TasksConfig, name: &str) -> Vec<FieldLiteral> {
+    tasks.fields[name].ty.ty().constraints().enum_literals()
+}
+
+/// The dedup key is the canonical text, so `enum = [1, "1"]` on a `number`
 /// field keeps one entry rather than two that both render `1`.
 #[test]
 fn a_values_list_dedups_by_canonical_text() {
-    let mut tasks = points(vec![
+    let mut tasks = points(&[
         FieldLiteral::Int(1),
         FieldLiteral::Str("1".to_owned()),
         FieldLiteral::Float(1.0),
@@ -213,7 +232,7 @@ fn a_values_list_dedups_by_canonical_text() {
     ]);
     expand_dict_refs(&mut tasks, &dicts(&[])).unwrap();
     assert_eq!(
-        tasks.fields["x-points"].values,
+        enum_of(&tasks, "x-points"),
         [FieldLiteral::Int(1), FieldLiteral::Int(2)]
     );
 }
@@ -223,10 +242,10 @@ fn a_values_list_dedups_by_canonical_text() {
 /// check reports it rather than the expansion hiding it.
 #[test]
 fn a_dict_ref_on_a_number_field_expands_to_readable_entries() {
-    let mut tasks = points(vec![FieldLiteral::Str("@scores".to_owned())]);
+    let mut tasks = points(&[FieldLiteral::Str("@scores".to_owned())]);
     expand_dict_refs(&mut tasks, &dicts(&[("scores", &["1", "2", "three"])])).unwrap();
     assert_eq!(
-        tasks.fields["x-points"].values,
+        enum_of(&tasks, "x-points"),
         [
             FieldLiteral::Str("1".to_owned()),
             FieldLiteral::Str("2".to_owned()),

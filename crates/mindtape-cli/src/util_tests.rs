@@ -394,7 +394,7 @@ fn unknown_view_error_far_miss_says_where_to_list_views() {
 #[test]
 fn a_config_warning_is_a_warning_at_the_config_file() {
     let config: Config = mindtape::parse_config(
-        "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n\
+        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n\
          [[tasks.rules]]\nname = \"r\"\nassert = 'x-machnie == \"alpha\"'\n",
     )
     .unwrap();
@@ -476,7 +476,7 @@ fn a_config_warning_from_a_pack_is_placed_at_the_pack_file_and_line() {
     let dir = mindtape::test_support::tempdir_with_config("extends = [\"./team.toml\"]\n");
     std::fs::write(
         dir.path().join("team.toml"),
-        "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n\n[[tasks.rules]]\nname = \"r\"\n\
+        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n\n[[tasks.rules]]\nname = \"r\"\n\
          assert = 'x-machnie == \"alpha\"'\nseverity = \"warn\"\n",
     )
     .unwrap();

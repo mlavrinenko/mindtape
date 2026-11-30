@@ -41,7 +41,7 @@ fn delta(item: &mut crate::model::Task) {
 
 #[test]
 fn an_extension_field_is_checked_on_a_closed_task_by_default() {
-    let cfg = with("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n");
+    let cfg = with("[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n");
     assert_eq!(
         breaches("x-machine", "done", &cfg, delta),
         ["`delta` is not an allowed value"]
@@ -50,7 +50,9 @@ fn an_extension_field_is_checked_on_a_closed_task_by_default() {
 
 #[test]
 fn values_when_exempts_the_tasks_its_filter_leaves_out() {
-    let cfg = with("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\nvalues-when = \"!terminal\"\n");
+    let cfg = with(
+        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\nvalues-when = \"!terminal\"\n",
+    );
     assert!(breaches("x-machine", "done", &cfg, delta).is_empty());
     assert_eq!(breaches("x-machine", "wip", &cfg, delta).len(), 1);
 }
@@ -74,7 +76,9 @@ fn tags_skip_a_closed_task_unless_values_when_says_otherwise() {
 
 #[test]
 fn an_unreadable_values_when_fails_the_load() {
-    let cfg = with("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\nvalues-when = \"nope ==\"\n");
+    let cfg = with(
+        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\nvalues-when = \"nope ==\"\n",
+    );
     let problem = cfg.validate().unwrap_err();
     assert!(
         problem.contains("tasks.fields.x-machine.values-when"),

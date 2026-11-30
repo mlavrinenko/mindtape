@@ -323,6 +323,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A field's allowed values live in `type`'s `enum`.** `[tasks.fields.<name>]
+  values` sat beside `type`, and `type` is a JSON Schema, which already spells
+  an allowed set as `enum`. The key moves inside: `type = { type = "string",
+  enum = ["alpa", "beta"] }`. `mt config show --resolved` prints that form, an
+  `@<dict>` entry still expands at load, and `mt` refuses `values` with a hint
+  naming `enum`. `noun` and `values-when` stay sibling keys, because neither
+  describes a type. `[dicts.*] values` keeps its key.
+
 - **A filter and a sort read an `x-<ns>` field by its declared type, and a
   dotted name reads a record leaf.** The write checked a declared `type` and
   the read ignored it, so a `number` field written `"3"` compared as text, a

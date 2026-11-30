@@ -15,6 +15,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::{Component, Path};
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde_json::Value;
 
 use crate::body::content::ContentConfig;
 use crate::body::headers::HeadersConfig;
@@ -191,14 +192,8 @@ pub struct FieldConfig {
     /// `{ type = "array", items = "string" }` for a list.
     #[serde(rename = "type")]
     pub ty: DeclaredType,
-    /// Allowed values. Empty accepts any value. An entry `@<dict>` stands for
-    /// every entry of `[dicts.<dict>]`, so the list may mix literal values and
-    /// dictionaries. Each entry is the literal `type` spells, and config load
-    /// refuses one the type cannot hold.
-    // `expand_dict_refs` expands the `@<dict>` entries at config load.
-    pub values: Vec<FieldLiteral>,
-    /// The word a refusal uses for one of `values`, as in "`alpa` is not an
-    /// allowed machine". `value` unless the project names it.
+    /// The word a refusal uses for one of the field's `enum` values, as in
+    /// "`alpa` is not an allowed machine". `value` unless the project names it.
     pub noun: String,
     /// Value `mt add` fills in when the field is mandatory and neither the
     /// template nor the caller sets it. `mt check` never applies it.
@@ -207,8 +202,8 @@ pub struct FieldConfig {
     /// Whether a task must carry the field.
     #[schemars(extend("x-expression" = "filter"))]
     pub required: Requirement,
-    /// A filter that selects the tasks held to `values`. Every other task
-    /// keeps whatever it carries. Absent holds every task.
+    /// A filter that selects the tasks held to the field's `enum`. Every other
+    /// task keeps whatever it carries. Absent holds every task.
     #[schemars(extend("x-expression" = "filter"))]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub values_when: Option<String>,
@@ -218,6 +213,12 @@ pub struct FieldConfig {
     #[serde(default, skip_serializing)]
     #[schemars(skip)]
     pub multiple: Option<bool>,
+    /// The key that held the allowed values before `type`'s `enum` did. Read
+    /// only so `validate_field_names` can refuse it with a hint, never
+    /// serialized and never in the schema.
+    #[serde(default, skip_serializing)]
+    #[schemars(skip)]
+    pub values: Option<Vec<FieldLiteral>>,
     /// The value `mt check` files a spliced slot for this field with, rendered
     /// by `type`. A required field with no `example` and no `default` leaves
     /// that slot unfillable, so `mt check` names this table.
@@ -229,12 +230,12 @@ impl Default for FieldConfig {
     fn default() -> Self {
         Self {
             ty: DeclaredType::default(),
-            values: Vec::new(),
             noun: "value".to_owned(),
             default: None,
             required: Requirement::default(),
             values_when: None,
             multiple: None,
+            values: None,
             example: None,
         }
     }
@@ -267,7 +268,7 @@ pub struct TagsConfig {
 }
 
 /// Expand every `@<dict>` reference in `[tasks.tags] allowed` and each
-/// `[tasks.fields.<name>] values` against `dicts`, in place. Run once, at
+/// `[tasks.fields.<name>] type`'s `enum` against `dicts`, in place. Run once, at
 /// config load (`crate::config::layers::build_config`), after `[dicts]`
 /// itself has compiled, never per task. Every downstream reader (validation,
 /// `mt add` slot completion, the generated schema) then sees a plain,
@@ -291,11 +292,22 @@ pub(crate) fn expand_dict_refs(tasks: &mut TasksConfig, dicts: &Dicts) -> Result
         problems.push(msg);
     }
     for (name, field) in &mut tasks.fields {
-        let label = format!("tasks.fields.{name}.values");
+        let label = format!("tasks.fields.{name}.type.enum");
         let ty = field.ty.ty().clone();
-        if let Err(msg) = expand_list(&mut field.values, Some(&ty), dicts, &label) {
-            problems.push(msg);
+        if ty.constraints().enum_literals().is_empty() {
+            continue;
         }
+        let mut values = ty.constraints().enum_literals();
+        if let Err(msg) = expand_list(&mut values, Some(&ty), dicts, &label) {
+            problems.push(msg);
+            continue;
+        }
+        let entries: Vec<Value> = values.iter().map(literal_value).collect();
+        field
+            .ty
+            .ty_mut()
+            .constraints_mut()
+            .insert("enum", Value::Array(entries));
     }
     if problems.is_empty() {
         Ok(())
@@ -351,8 +363,8 @@ impl ListEntry for FieldLiteral {
 /// entry becomes that dictionary's entries, a literal entry stays as-is, and
 /// the result keeps the first occurrence of each value.
 /// `label` names the list in an error message (`tasks.tags.allowed`,
-/// `tasks.fields.kind.values`), and `ty` is the field's type, which a `values`
-/// entry reads and a tag list ignores.
+/// `tasks.fields.kind.type.enum`), and `ty` is the field's type, which an
+/// `enum` entry reads and a tag list ignores.
 fn expand_list<T: ListEntry>(
     list: &mut Vec<T>,
     ty: Option<&Shape>,
@@ -385,6 +397,17 @@ fn expand_list<T: ListEntry>(
         Ok(())
     } else {
         Err(Problem::join(problems))
+    }
+}
+
+/// One literal as the `enum` entry that spells it, the inverse of
+/// [`Constraints::enum_literals`](crate::config::value_type::Constraints::enum_literals).
+pub(crate) fn literal_value(literal: &FieldLiteral) -> Value {
+    match literal {
+        FieldLiteral::Str(text) => Value::String(text.clone()),
+        FieldLiteral::Int(num) => Value::from(*num),
+        FieldLiteral::Float(num) => Value::from(*num),
+        FieldLiteral::Bool(flag) => Value::Bool(*flag),
     }
 }
 

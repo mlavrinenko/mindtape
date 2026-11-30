@@ -165,7 +165,8 @@ fn column_refusal(column: &str, toml: &str) -> Problem {
 #[test]
 fn a_declared_x_column_passes() {
     let ls = ls_with_when("x-machine", "nonempty()");
-    let fields = fields("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n");
+    let fields =
+        fields("[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n");
     assert!(validate_ls_columns(&ls, &fields).is_empty());
 }
 
@@ -187,7 +188,8 @@ fn a_declared_x_column_in_columns_order_passes() {
         columns_order: vec!["x-machine".to_owned(), "title".to_owned()],
         ..LsConfig::default()
     };
-    let fields = fields("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n");
+    let fields =
+        fields("[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n");
     assert!(validate_ls_columns(&ls, &fields).is_empty());
 }
 
@@ -197,7 +199,7 @@ fn a_declared_x_column_in_columns_order_passes() {
 fn an_undeclared_x_column_lists_the_declared_ones() {
     let problem = column_refusal(
         "x-machin",
-        "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n",
+        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n",
     );
     assert!(
         problem.text.contains("unknown column: 'x-machin'"),
@@ -306,7 +308,10 @@ fn a_record_root_with_no_column_leaf_names_the_type() {
 /// print a blank column.
 #[test]
 fn a_declared_core_field_gets_the_column_vocabulary() {
-    let problem = column_refusal("kind", "[tasks.fields.kind]\nvalues = [\"feat\"]\n");
+    let problem = column_refusal(
+        "kind",
+        "[tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\"] }\n",
+    );
     assert!(problem.text.contains("unknown column: 'kind'"), "{problem}");
     assert_eq!(problem.hint, None);
     let unknown = problem.unknown.as_ref().unwrap();
@@ -316,10 +321,10 @@ fn a_declared_core_field_gets_the_column_vocabulary() {
 
 #[test]
 fn a_path_a_declared_type_lacks_names_the_type() {
-    let toml = "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n";
+    let toml = "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n";
     assert_eq!(
         column_refusal("x-machine.foo", toml).hint.as_deref(),
-        Some("`x-machine` is declared `type = \"string\"`")
+        Some("`x-machine` is declared `type = { type = \"string\", enum = [\"alpha\"] }`")
     );
 }
 
@@ -332,7 +337,7 @@ fn column_names_lists_the_builtins_then_the_accepted_fields() {
     let fields = fields(
         "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = \"string\" } }\n\
          [tasks.fields.x-records]\ntype = { type = \"array\", items = { type = \"object\", properties = { a = \"string\" } } }\n\
-         [tasks.fields.x-machine]\nvalues = [\"alpha\"]\n",
+         [tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n",
     );
     let names = column_names(&fields);
     let (builtins, declared) = names.split_at(crate::config::ls::LS_COLUMNS.len());
@@ -344,7 +349,7 @@ fn column_names_lists_the_builtins_then_the_accepted_fields() {
 /// vocabulary refuses it as a column, and the enumeration never offers it.
 #[test]
 fn column_names_skips_a_declared_core_field() {
-    let fields = fields("[tasks.fields.kind]\nvalues = [\"feat\"]\n");
+    let fields = fields("[tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\"] }\n");
     assert!(!crate::config::ls::is_column("kind", &fields));
     assert_eq!(column_names(&fields), crate::config::ls::LS_COLUMNS);
 }
@@ -375,7 +380,7 @@ fn only_problem(ls: &LsConfig, toml: &str) -> Problem {
 }
 
 /// The `[tasks.fields]` table that declares `x-machine` and `x-status`.
-const TWO_FIELDS: &str = "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n[tasks.fields.x-status]\nvalues = [\"beta\"]\n";
+const TWO_FIELDS: &str = "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n[tasks.fields.x-status]\ntype = { type = \"string\", enum = [\"beta\"] }\n";
 
 #[test]
 fn a_label_that_matches_no_header_passes() {

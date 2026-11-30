@@ -8,11 +8,11 @@ use crate::support;
 /// `kind` lists its values in an order whose first value is not the
 /// template's example.
 const KIND_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
-     [tasks.fields.kind]\nvalues = [\"feat\", \"test\", \"chore\"]\nrequired = true\n";
+     [tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\", \"test\", \"chore\"] }\nrequired = true\n";
 
 /// A config whose `kind` refuses `chore`, so a fill of it has a list to fail.
 const NO_CHORE_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
-     [tasks.fields.kind]\nvalues = [\"feat\", \"test\"]\nrequired = true\n";
+     [tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\", \"test\"] }\nrequired = true\n";
 
 /// A template that declares its own `kind` slot with an example and no
 /// `choices`.
@@ -88,7 +88,7 @@ fn an_inherited_choice_files_a_listed_value() {
 #[test]
 fn the_template_check_files_the_slots_own_example() {
     const DOCS_ONLY_TEST: &str = "[tasks]\nroots = [\"tasks\"]\n\
-         [tasks.fields.kind]\nvalues = [\"feat\", \"test\"]\nrequired = true\n\
+         [tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\", \"test\"] }\nrequired = true\n\
          [[tasks.rules]]\nname = \"no-feat\"\nassert = \"kind != \\\"feat\\\"\"\n\
          severity = \"error\"\n";
     let dir = support::project_with_template_and_config(DOCS_ONLY_TEST, OWN_KIND_TEMPLATE);
@@ -97,7 +97,7 @@ fn the_template_check_files_the_slots_own_example() {
 
 /// A list-valued field: `x-machine` takes any of the listed machines.
 const MACHINE_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
-     [tasks.fields.x-machine]\ntype = { type = \"array\", items = \"string\" }\nvalues = [\"alpha\", \"beta\"]\n\
+     [tasks.fields.x-machine]\ntype = { type = \"array\", items = \"string\", enum = [\"alpha\", \"beta\"] }\n\
      required = true\nexample = [\"alpha\"]\n";
 
 /// A template that declares its own `x-machine` slot, with no `choices`.

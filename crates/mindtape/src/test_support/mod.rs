@@ -88,16 +88,17 @@ pub fn typed_field(ty: Shape) -> FieldConfig {
     }
 }
 
-/// [`typed_field`] with a `values` list of strings.
+/// [`typed_field`] with an `enum` of strings inside its `type`.
 #[must_use]
 pub fn valued_field(ty: Shape, values: &[&str]) -> FieldConfig {
-    FieldConfig {
-        values: values
-            .iter()
-            .map(|value| FieldLiteral::Str((*value).to_owned()))
-            .collect(),
-        ..typed_field(ty)
-    }
+    let entries: Vec<serde_json::Value> = values
+        .iter()
+        .map(|value| serde_json::Value::String((*value).to_owned()))
+        .collect();
+    let mut ty = ty;
+    ty.constraints_mut()
+        .insert("enum", serde_json::Value::Array(entries));
+    typed_field(ty)
 }
 
 /// [`typed_field`] with a `default` of `text`.

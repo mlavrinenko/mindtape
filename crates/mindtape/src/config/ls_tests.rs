@@ -378,7 +378,8 @@ fn every_builtin_name_is_a_column() {
 
 #[test]
 fn a_declared_x_field_is_a_column() {
-    let fields = fields("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n");
+    let fields =
+        fields("[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n");
     assert!(is_column("x-machine", &fields));
 }
 
@@ -423,7 +424,7 @@ fn a_declared_list_of_records_is_not_a_column() {
 
 #[test]
 fn a_path_a_declared_scalar_does_not_carry_is_not_a_column() {
-    let fields = fields("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n");
+    let fields = fields("[tasks.fields.x-machine]\ntype = \"string\"\n");
     assert!(!is_column("x-machine.foo", &fields));
 }
 
@@ -450,7 +451,10 @@ fn a_rule_accepts_a_declared_x_column() {
         columns: vec!["x-machine".to_owned()],
         ..LsRule::default()
     };
-    let config = parse_config("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n").unwrap();
+    let config = parse_config(
+        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n",
+    )
+    .unwrap();
     let problems =
         super::validate_ls_rules_with(std::slice::from_ref(&rule), &config, &BTreeMap::new());
     assert!(problems.is_empty(), "{problems:?}");

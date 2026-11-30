@@ -1,4 +1,4 @@
-//! `[tasks.fields.<name>] values`, `default` and `example` take the literal the
+//! `[tasks.fields.<name>] type.enum`, `default` and `example` take the literal the
 //! field's `type` spells, and `mt check` compares a held value canonically on
 //! every type.
 //!
@@ -12,14 +12,14 @@ use std::path::Path;
 
 use crate::support;
 
-/// A project declaring one field of each scalar type, each with a `values` list
+/// A project declaring one field of each scalar type, each with an `enum` list
 /// written as its own literal.
 const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
-     [tasks.fields.x-points]\ntype = \"number\"\nvalues = [1, 2, 3]\n\n\
-     [tasks.fields.x-count]\ntype = \"integer\"\nvalues = [\"3\"]\n\n\
-     [tasks.fields.x-shipped]\ntype = \"boolean\"\nvalues = [true]\n\n\
-     [tasks.fields.x-due]\ntype = \"date\"\nvalues = [\"2026-1-1\"]\n\n\
-     [tasks.fields.x-scores]\ntype = { type = \"array\", items = \"number\" }\nvalues = [3, 4]\n";
+     [tasks.fields.x-points]\ntype = { type = \"number\", enum = [1, 2, 3] }\n\n\
+     [tasks.fields.x-count]\ntype = { type = \"integer\", enum = [\"3\"] }\n\n\
+     [tasks.fields.x-shipped]\ntype = { type = \"boolean\", enum = [true] }\n\n\
+     [tasks.fields.x-due]\ntype = { type = \"date\", enum = [\"2026-1-1\"] }\n\n\
+     [tasks.fields.x-scores]\ntype = { type = \"array\", items = \"number\", enum = [3, 4] }\n";
 
 /// A task holding `extras` as its `x-` fields.
 fn task(extras: &str) -> String {
@@ -80,7 +80,7 @@ fn a_value_inside_the_set_passes_on_every_scalar_type() {
 }
 
 /// The same tree reaches the same verdict cold and warm, for a `date` field
-/// whose `values` entry takes the short form.
+/// whose `enum` entry takes the short form.
 #[test]
 fn a_date_field_reaches_the_same_verdict_cold_and_warm() {
     let dir = project(&[
@@ -124,37 +124,40 @@ fn a_number_list_compares_canonically() {
     assert!(ok, "{text}");
 }
 
-/// A `values` entry the field's type cannot read fails config load, naming the
-/// entry and the type, rather than loading and refusing every task.
-#[test]
-fn a_values_entry_the_type_cannot_read_fails_load() {
-    let dir = support::scaffold_config(
-        "[tasks]\nroots = [\"tasks\"]\n\n\
-         [tasks.fields.x-points]\ntype = \"number\"\nvalues = [\"three\"]\n",
-        &[],
-    );
+/// `mt check` on a project whose config is `config`, which must fail to load.
+/// Returns everything the run printed.
+fn refused_config(config: &str) -> String {
+    let dir = support::scaffold_config(config, &[]);
     let (ok, text) = check(dir.path());
     assert!(!ok, "{text}");
+    text
+}
+
+/// An `enum` entry the field's type cannot read fails config load, naming the
+/// entry and the type, rather than loading and refusing every task.
+#[test]
+fn an_enum_entry_the_type_cannot_read_fails_load() {
+    let text = refused_config(
+        "[tasks]\nroots = [\"tasks\"]\n\n\
+         [tasks.fields.x-points]\ntype = { type = \"number\", enum = [\"three\"] }\n",
+    );
     assert!(
-        text.contains("tasks.fields.x-points.values: `three` is not a number"),
+        text.contains("tasks.fields.x-points.type.enum: `three` is not a number"),
         "{text}"
     );
 }
 
-/// A record's values belong to its leaves. `values` on a record fails load with
+/// A record's values belong to its leaves. `enum` on a record fails load with
 /// a message that points at the table declaring one.
 #[test]
-fn a_values_list_on_a_record_names_the_leaves() {
-    let dir = support::scaffold_config(
+fn an_enum_list_on_a_record_names_the_leaves() {
+    let text = refused_config(
         "[tasks]\nroots = [\"tasks\"]\n\n\
-         [tasks.fields.x-goals]\ntype = { type = \"object\", properties = { impact = \"number\" } }\nvalues = [\"a\"]\n",
-        &[],
+         [tasks.fields.x-goals]\ntype = { type = \"object\", properties = { impact = \"number\" }, enum = [\"a\"] }\n",
     );
-    let (ok, text) = check(dir.path());
-    assert!(!ok, "{text}");
     assert!(
         text.contains(
-            "tasks.fields.x-goals.values: a record's values belong to its leaves; \
+            "tasks.fields.x-goals.enum: a record's values belong to its leaves; \
              declare [tasks.fields.x-goals.fields.<leaf>] for each leaf"
         ),
         "{text}"

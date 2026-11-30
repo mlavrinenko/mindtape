@@ -242,8 +242,8 @@ fn field_descriptor<'a>(
         validator,
         ty_declared: field.ty.is_declared(),
         allowed: Cow::Owned(
-            field
-                .values
+            ty.constraints()
+                .enum_literals()
                 .iter()
                 .filter_map(|value| canonical_text(ty, value))
                 .collect(),
@@ -258,7 +258,7 @@ fn field_descriptor<'a>(
             Cardinality::One
         },
         noun: &field.noun,
-        hint: !field.values.is_empty(),
+        hint: !ty.constraints().enum_literals().is_empty(),
         env: None,
         example: field
             .example

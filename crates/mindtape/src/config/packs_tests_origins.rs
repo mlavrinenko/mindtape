@@ -83,7 +83,7 @@ fn a_default_value_names_no_layer() {
 
 #[test]
 fn a_warning_sits_at_the_pack_file_and_line_of_its_key() {
-    let team = "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n\n[[tasks.rules]]\nname = \"r\"\n\
+    let team = "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n\n[[tasks.rules]]\nname = \"r\"\n\
         assert = 'x-machnie == \"alpha\"'\nseverity = \"warn\"\n";
     let (_tmp, _project, config) = load(team, "extends = [\"./team.toml\"]\n");
     let warnings = config.warnings();

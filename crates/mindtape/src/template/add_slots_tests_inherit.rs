@@ -6,7 +6,8 @@ use crate::template::{SlotKind, discover_slots};
 
 use super::inherit_field_choices;
 
-const KIND: &str = "[tasks.fields.kind]\nvalues = [\"feat\", \"test\"]\n";
+const KIND: &str =
+    "[tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\", \"test\"] }\n";
 
 /// The `(kind, choices)` of the slot named `name` once `template` inherits
 /// from `toml`.
@@ -65,7 +66,7 @@ fn a_slot_s_own_choices_win() {
 
 #[test]
 fn another_kind_or_a_nested_slot_is_left_alone() {
-    let toml = "[tasks.fields.x-ns]\nvalues = [\"a\", \"b\"]\n";
+    let toml = "[tasks.fields.x-ns]\ntype = { type = \"string\", enum = [\"a\", \"b\"] }\n";
     let template = r#"#show: task.with(x-ns: slot("x-ns", kind: "raw"))"#;
     assert_eq!(inherited(toml, template, "x-ns"), (SlotKind::Raw, None));
     let template = r#"#show: task.with(x-ns: (inner: slot("inner")))"#;
@@ -74,7 +75,8 @@ fn another_kind_or_a_nested_slot_is_left_alone() {
 
 #[test]
 fn an_extension_field_inherits_its_values() {
-    let toml = "[tasks.fields.x-machine]\nvalues = [\"alpha\", \"desk\"]\n";
+    let toml =
+        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\", \"desk\"] }\n";
     let template = r#"#show: task.with(x-machine: slot("machine"))"#;
     assert_eq!(
         inherited(toml, template, "machine"),

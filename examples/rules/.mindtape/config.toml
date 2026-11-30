@@ -42,7 +42,7 @@ color = "magenta"
 terminal = true
 
 [tasks.fields.kind]
-values = ["feat", "bug"]
+type = { type = "string", enum = ["feat", "bug"] }
 required = "!terminal"
 
 # docs:slice rules/required

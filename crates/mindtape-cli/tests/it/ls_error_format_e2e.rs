@@ -64,7 +64,9 @@ fn an_unknown_column_names_the_nearest_column() {
 /// (`truth/tasks/2026-11/accept-an-x-field-as-a-column-name.typ`).
 #[test]
 fn a_declared_x_field_is_a_legal_column_name() {
-    let dir = support::scaffold_project("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n");
+    let dir = support::scaffold_project(
+        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n",
+    );
     let output = support::run(dir.path(), &["ls", "--columns", "slug#,x-machine"]);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
 }
@@ -72,7 +74,9 @@ fn a_declared_x_field_is_a_legal_column_name() {
 /// A near miss on a declared field points at it, not at the built-ins.
 #[test]
 fn an_unknown_column_suggests_a_declared_x_field() {
-    let dir = support::scaffold_project("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n");
+    let dir = support::scaffold_project(
+        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n",
+    );
     support::assert_stderr(
         dir.path(),
         &["ls", "--columns", "x-machin"],
@@ -120,7 +124,9 @@ fn a_list_of_records_is_refused_as_a_column() {
 /// offers the column vocabulary instead of printing a blank column.
 #[test]
 fn a_declared_core_field_is_refused_as_a_column() {
-    let dir = support::scaffold_project("[tasks.fields.kind]\nvalues = [\"feat\", \"fix\"]\n");
+    let dir = support::scaffold_project(
+        "[tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\", \"fix\"] }\n",
+    );
     support::assert_stderr(
         dir.path(),
         &["ls", "--columns", "slug#,kind"],

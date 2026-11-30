@@ -246,15 +246,19 @@ fn a_dict_ref_in_tags_allowed_expands_to_the_dict_s_entries() {
     assert_eq!(config.tasks.tags.allowed, ["backend", "frontend", "swept"]);
 }
 
-/// The same expansion applies to `[tasks.fields.<name>] values`.
+/// The same expansion applies to `[tasks.fields.<name>] type`'s `enum`.
 #[test]
-fn a_dict_ref_in_field_values_expands_to_the_dict_s_entries() {
+fn a_dict_ref_in_field_enum_expands_to_the_dict_s_entries() {
     let config = loaded(
         "[dicts.kinds]\nvalues = [\"chore\", \"bug\"]\n\n\
-         [tasks.fields.kind]\nvalues = [\"@kinds\"]\n",
+         [tasks.fields.kind]\ntype = { type = \"string\", enum = [\"@kinds\"] }\n",
     );
     assert_eq!(
-        config.tasks.fields["kind"].values,
+        config.tasks.fields["kind"]
+            .ty
+            .ty()
+            .constraints()
+            .enum_literals(),
         [
             FieldLiteral::Str("bug".into()),
             FieldLiteral::Str("chore".into())

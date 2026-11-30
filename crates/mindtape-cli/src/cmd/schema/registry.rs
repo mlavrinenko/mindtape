@@ -139,7 +139,7 @@ pub const DICT: SchemaId = SchemaId {
 /// `mt config show --json`.
 pub const CONFIG_SHOW: SchemaId = SchemaId {
     name: "config-show",
-    version: 2,
+    version: 3,
 };
 
 // jscpd:ignore-end

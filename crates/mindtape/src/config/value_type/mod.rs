@@ -95,6 +95,12 @@ impl DeclaredType {
         &self.ty
     }
 
+    /// The shape the field holds, for a writer. Config load expands an
+    /// `@<dict>` entry of `enum` through this.
+    pub const fn ty_mut(&mut self) -> &mut Shape {
+        &mut self.ty
+    }
+
     /// Whether the config wrote the `type` key.
     #[must_use]
     pub const fn is_declared(&self) -> bool {

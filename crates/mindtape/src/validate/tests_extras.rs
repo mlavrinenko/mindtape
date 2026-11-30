@@ -10,7 +10,6 @@ use typst_harvest::HVal;
 
 use super::tests::{config, task};
 use super::validate;
-use crate::config::field_literal::FieldLiteral;
 use crate::config::value_type::{Atom, Shape};
 use crate::config::{Config, FieldConfig, Requirement, parse_config};
 
@@ -19,10 +18,7 @@ fn machine_config(values: &[&str]) -> Config {
     cfg.tasks.fields.insert(
         "x-machine".into(),
         FieldConfig {
-            values: values
-                .iter()
-                .map(|&v| FieldLiteral::Str(v.to_owned()))
-                .collect(),
+            ty: crate::test_support::valued_field(Shape::atom(Atom::String), values).ty,
             required: Requirement::Expr("!terminal".to_owned()),
             ..FieldConfig::default()
         },
@@ -34,7 +30,7 @@ fn machine_config(values: &[&str]) -> Config {
 fn list_config(values: &[&str]) -> Config {
     let mut cfg = machine_config(values);
     cfg.tasks.fields.get_mut("x-machine").unwrap().ty =
-        Shape::list(Shape::atom(Atom::String)).into();
+        crate::test_support::valued_field(Shape::list(Shape::atom(Atom::String)), values).ty;
     cfg
 }
 
@@ -176,7 +172,9 @@ fn load_problem(toml: &str) -> Option<String> {
 #[test]
 fn extension_field_name_loads() {
     assert_eq!(
-        load_problem("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n"),
+        load_problem(
+            "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n"
+        ),
         None
     );
 }

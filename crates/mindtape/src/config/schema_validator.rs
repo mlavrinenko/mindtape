@@ -66,7 +66,15 @@ impl FieldValidators {
     ) -> Result<Self, Problem> {
         let mut out = BTreeMap::new();
         for (name, field) in fields {
-            let schema = field.ty.ty().to_schema();
+            let mut schema = field.ty.ty().to_schema();
+            // The field's own `enum` is the allowed set, which
+            // `Descriptor::allowed` reads and refuses with a message naming the
+            // nearest entry. A validator that also enforced it would answer
+            // first, with the bare `type` refusal. A leaf's `enum` stays, since
+            // no reader owns it.
+            if let Value::Object(entries) = &mut schema {
+                entries.remove("enum");
+            }
             let validator = compile(&schema, &base(name))
                 .map_err(|problem| problem.under(&format!("tasks.fields.{name}.type")))?;
             out.insert(name.clone(), validator);

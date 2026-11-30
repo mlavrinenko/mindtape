@@ -147,7 +147,7 @@ fn the_column_hint_lists_every_column() {
     let config = parse_config(
         "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = \"string\" } }\n\
          [tasks.fields.x-records]\ntype = { type = \"array\", items = { type = \"object\", properties = { a = \"string\" } } }\n\
-         [tasks.fields.x-machine]\nvalues = [\"alpha\"]\n",
+         [tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n",
     )
     .unwrap();
     assert_eq!(
@@ -169,7 +169,10 @@ fn column_refusal(spec: &str, toml: &str) -> String {
 
 #[test]
 fn resolve_columns_accepts_a_declared_x_field() {
-    let config = parse_config("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n").unwrap();
+    let config = parse_config(
+        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n",
+    )
+    .unwrap();
     assert_eq!(
         super::resolve_columns("slug#,x-machine", &config).unwrap(),
         vec!["slug#".to_owned(), "x-machine".to_owned()]
@@ -193,7 +196,7 @@ fn resolve_columns_suggests_a_declared_x_field() {
     assert_eq!(
         column_refusal(
             "x-machin",
-            "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n"
+            "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n"
         ),
         "error: unknown column: 'x-machin'\nhint: did you mean x-machine?\n"
     );
@@ -229,10 +232,10 @@ fn resolve_columns_names_the_declared_type_for_a_miss() {
     assert_eq!(
         column_refusal(
             "x-machine.foo",
-            "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n"
+            "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n"
         ),
         "error: unknown column: 'x-machine.foo'\n\
-         hint: `x-machine` is declared `type = \"string\"`\n"
+         hint: `x-machine` is declared `type = { type = \"string\", enum = [\"alpha\"] }`\n"
     );
 }
 
@@ -262,7 +265,10 @@ fn resolve_columns_says_a_list_of_records_has_no_column() {
 #[test]
 fn resolve_columns_refuses_a_declared_core_field() {
     assert_eq!(
-        column_refusal("slug#,kind", "[tasks.fields.kind]\nvalues = [\"feat\"]\n"),
+        column_refusal(
+            "slug#,kind",
+            "[tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\"] }\n"
+        ),
         format!(
             "error: unknown column: 'kind'\nhint: columns are {}\n",
             mindtape::LS_COLUMNS.join(", ")

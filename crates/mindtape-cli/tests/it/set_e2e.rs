@@ -310,7 +310,7 @@ fn dir_is_refused_with_the_add_or_rename_hint() {
 /// number, a date, and a record that stays a hand edit.
 const X_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
 [[tasks.status]]\nvalue = \"wip\"\n\n\
-[tasks.fields.x-machine]\ntype = \"string\"\nvalues = [\"alpha\", \"beta\"]\n\n\
+[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\", \"beta\"] }\n\n\
 [tasks.fields.x-owners]\ntype = { type = \"array\", items = \"string\" }\n\n\
 [tasks.fields.x-shipped]\ntype = \"boolean\"\n\n\
 [tasks.fields.x-points]\ntype = \"number\"\n\n\

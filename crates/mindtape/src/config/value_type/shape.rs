@@ -15,6 +15,7 @@ use serde_json::{Map, Value};
 use typst_harvest::HVal;
 
 use super::atoms::{Atom, Atoms, quoted};
+use crate::config::field_literal::FieldLiteral;
 
 /// The keywords a [`Shape`] carries that the eight reads never look at: the
 /// constraints the validator enforces and the annotations a reader sees.
@@ -33,6 +34,17 @@ impl Constraints {
     /// `keyword` set to `value`.
     pub fn insert(&mut self, keyword: impl Into<String>, value: Value) {
         self.0.insert(keyword.into(), value);
+    }
+
+    /// The values `enum` holds, as the literals a field's `type` spells. Empty
+    /// when the shape writes no `enum`, and an entry that is not a string, a
+    /// number or a boolean drops out, since a config cannot spell it.
+    #[must_use]
+    pub fn enum_literals(&self) -> Vec<FieldLiteral> {
+        let Some(Value::Array(items)) = self.0.get("enum") else {
+            return Vec::new();
+        };
+        items.iter().filter_map(literal).collect()
     }
 
     /// Every keyword and its value, in name order.
@@ -235,6 +247,16 @@ impl Shape {
         }
     }
 
+    /// The keywords this shape carries, for a writer. Config load expands an
+    /// `@<dict>` entry of `enum` through this.
+    pub const fn constraints_mut(&mut self) -> &mut Constraints {
+        match self {
+            Self::Atom(_, constraints)
+            | Self::List(_, constraints)
+            | Self::Record(_, constraints) => constraints,
+        }
+    }
+
     /// The atoms a scalar allows, or `None` for a list and a record.
     #[must_use]
     pub fn atoms(&self) -> Option<&Atoms> {
@@ -363,6 +385,20 @@ impl Shape {
 impl fmt::Display for Shape {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(&self.describe())
+    }
+}
+
+/// One `enum` entry as the literal it spells, or `None` for a value a config
+/// cannot write.
+fn literal(value: &Value) -> Option<FieldLiteral> {
+    match value {
+        Value::String(text) => Some(FieldLiteral::Str(text.clone())),
+        Value::Bool(flag) => Some(FieldLiteral::Bool(*flag)),
+        Value::Number(num) => match num.as_i64() {
+            Some(int) => Some(FieldLiteral::Int(int)),
+            None => num.as_f64().map(FieldLiteral::Float),
+        },
+        Value::Null | Value::Array(_) | Value::Object(_) => None,
     }
 }
 

@@ -42,7 +42,7 @@ fn a_set_opens_in_the_order_given_and_a_broken_config_fails_only_its_member() {
 fn a_members_config_warning_and_held_commands_name_it() {
     let root = PathBuf::from("/member-warnings");
     let config = mindtape::parse_config(
-        "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n\
+        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n\
          [[tasks.rules]]\nname = \"r\"\nassert = 'x-machnie == \"alpha\"'\n",
     )
     .unwrap();
@@ -129,7 +129,7 @@ fn a_warned_set_keeps_each_members_load_errors_and_warns_its_config() {
     write_file(
         &noisy.1,
         ".mindtape/config.toml",
-        "[tasks]\nroots = [\"tasks\"]\n[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n\
+        "[tasks]\nroots = [\"tasks\"]\n[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n\
          [[tasks.rules]]\nname = \"r\"\nassert = 'x-machnie == \"alpha\"'\n",
     );
     write_file(

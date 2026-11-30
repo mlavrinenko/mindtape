@@ -61,7 +61,7 @@ value = "done"
 terminal = true
 
 [tasks.fields.x-level]
-values = ["low", "high"]
+type = { type = "string", enum = ["low", "high"] }
 required = "!terminal"
 
 [tasks.fields.kind]
@@ -87,7 +87,7 @@ filter = "status != \"done\""
     let level = config.tasks.fields.get("x-level").unwrap();
     assert_eq!(level.required, Requirement::Expr("!terminal".to_owned()));
     assert_eq!(
-        level.values,
+        level.ty.ty().constraints().enum_literals(),
         vec![
             FieldLiteral::Str("low".to_owned()),
             FieldLiteral::Str("high".to_owned())
@@ -273,7 +273,8 @@ fn unknown_priority_key_fails_the_load_naming_it() {
     );
 }
 
-const MACHINE: &str = "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n";
+const MACHINE: &str =
+    "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n";
 
 fn rule_reading(expr: &str) -> String {
     format!("{MACHINE}[[tasks.rules]]\nname = \"r\"\nassert = '{expr}'\nwhen = '{expr}'\n")
@@ -384,7 +385,7 @@ fn a_filter_naming_a_path_the_declared_type_lacks_fails_the_load() {
     );
     assert_eq!(
         problem.hint.as_deref(),
-        Some("`x-machine` is declared `type = \"string\"`")
+        Some("`x-machine` is declared `type = { type = \"string\", enum = [\"alpha\"] }`")
     );
 }
 

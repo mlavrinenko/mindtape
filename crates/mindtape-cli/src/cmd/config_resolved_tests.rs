@@ -77,7 +77,7 @@ glyph = "!"
 color = "red"
 
 [tasks.fields.kind]
-values = ["bug"]
+type = { type = "string", enum = ["bug"] }
 default = "bug"
 required = true
 example = "bug"

@@ -64,16 +64,14 @@ fn a_value_inside_the_constraints_passes() {
     assert!(breaches(&machine(&checked(config(field))), &HVal::Int(1)).is_empty());
 }
 
-/// An `enum` refuses a value outside it.
+/// An `enum` refuses a value outside it. The allowed set answers rather than
+/// the compiled validator, and its message lists the nearest entry.
 #[test]
 fn a_value_outside_the_enum_is_refused() {
     let field = typed(&json!({"type": "string", "enum": ["a", "b"]}));
     let drawn = breaches(&machine(&checked(config(field))), &HVal::Str("c".into()));
     assert_eq!(drawn.len(), 1);
-    assert_eq!(
-        drawn.first().unwrap().text,
-        "\"c\" is outside `type = { type = \"string\", enum = [\"a\", \"b\"] }`"
-    );
+    assert_eq!(drawn.first().unwrap().text, "`c` is not an allowed value");
 }
 
 /// A record's `required` name refuses a dict that omits it, and the shape check

@@ -170,7 +170,7 @@ fn framework_with_manual_priority_still_offers_int_slot() {
 #[test]
 fn required_kind_yields_choice_slot_with_values() {
     let config = parse_config(
-        "[tasks.fields.kind]\nvalues = [\"feature\", \"bug\"]\nrequired = true\ndefault = \"feature\"\n",
+        "[tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feature\", \"bug\"] }\nrequired = true\ndefault = \"feature\"\n",
     )
     .unwrap();
     let call = single(&config).call;
@@ -182,7 +182,7 @@ fn required_kind_yields_choice_slot_with_values() {
 #[test]
 fn required_extra_yields_choice_slot_named_after_it() {
     let config = parse_config(
-        "[tasks.fields.x-machine]\nvalues = [\"alpha\", \"desk\"]\nrequired = true\ndefault = \"alpha\"\nexample = \"desk\"\n",
+        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\", \"desk\"] }\nrequired = true\ndefault = \"alpha\"\nexample = \"desk\"\n",
     )
     .unwrap();
     let slot = single(&config);
@@ -197,7 +197,7 @@ fn required_extra_yields_choice_slot_named_after_it() {
 
 #[test]
 fn optional_extra_yields_no_slot() {
-    let config = parse_config("[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n").unwrap();
+    let config = parse_config("[tasks.fields.x-machine]\ntype = \"string\"\n").unwrap();
     assert!(required_core_slots(&config, None).is_empty());
 }
 
@@ -214,7 +214,7 @@ fn order_is_priority_difficulty_kind_assignee_estimate() {
     let config = parse_config(
         "[tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
          [tasks.difficulty]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
-         [tasks.fields.kind]\nvalues = [\"a\"]\nrequired = true\n\
+         [tasks.fields.kind]\ntype = { type = \"string\", enum = [\"a\"] }\nrequired = true\n\
          [tasks.assignee]\nrequired = true\n\
          [tasks.estimate]\nrequired = true\n",
     )
@@ -249,7 +249,7 @@ fn required_slots_carry_their_resolution() {
     let config = parse_config(
         "[tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
          [tasks.difficulty]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
-         [tasks.fields.kind]\nvalues = [\"feature\"]\nrequired = true\ndefault = \"feature\"\n\
+         [tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feature\"] }\nrequired = true\ndefault = \"feature\"\n\
          [tasks.assignee]\nrequired = true\n\
          [tasks.estimate]\nrequired = true\n",
     )
@@ -333,7 +333,7 @@ fn a_spliced_slot_shows_its_configured_example_and_invents_none() {
     let cases = [
         (
             "kind",
-            "[tasks.fields.kind]\nvalues = [\"feat\", \"fix\"]\nrequired = true\n",
+            "[tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\", \"fix\"] }\nrequired = true\n",
             "\"fix\"",
         ),
         (
@@ -374,7 +374,7 @@ fn a_spliced_slot_shows_its_configured_example_and_invents_none() {
 #[test]
 fn a_list_field_s_example_is_a_list() {
     let slot = slot_for(
-        "[tasks.fields.x-machine]\ntype = { type = \"array\", items = \"string\" }\nvalues = [\"alpha\", \"beta\"]\n\
+        "[tasks.fields.x-machine]\ntype = { type = \"array\", items = \"string\", enum = [\"alpha\", \"beta\"] }\n\
          required = true\nexample = [\"alpha\"]\n",
         "x-machine",
     );
@@ -387,7 +387,7 @@ fn a_list_field_s_example_is_a_list() {
 #[test]
 fn a_number_field_takes_a_float_slot_with_its_values_in_the_prompt() {
     let slot = slot_for(
-        "[tasks.fields.x-points]\ntype = \"number\"\nvalues = [\"1\", \"2\"]\n\
+        "[tasks.fields.x-points]\ntype = { type = \"number\", enum = [\"1\", \"2\"] }\n\
          required = true\nexample = \"1\"\n",
         "x-points",
     );
@@ -447,7 +447,7 @@ fn an_assignee_slot_keeps_its_choices_and_environment() {
 #[test]
 fn a_single_choice_keeps_its_singleton_comma() {
     let slot = slot_for(
-        "[tasks.fields.x-stage]\nvalues = [\"alpha\"]\nrequired = true\n",
+        "[tasks.fields.x-stage]\ntype = { type = \"string\", enum = [\"alpha\"] }\nrequired = true\n",
         "x-stage",
     );
     assert!(slot.call.contains("choices: (\"alpha\",)"), "{}", slot.call);

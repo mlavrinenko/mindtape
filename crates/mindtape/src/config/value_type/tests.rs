@@ -6,6 +6,7 @@ use serde_json::json;
 use typst_harvest::HVal;
 
 use super::{Atom, Atoms, DeclaredType, Shape};
+use crate::config::field_literal::FieldLiteral;
 
 /// The scalar shape of one atom.
 fn scalar(atom: Atom) -> Shape {
@@ -206,6 +207,14 @@ fn enum_and_const_ride_along_as_a_constraint() {
     );
     let pinned = read(&json!({"type": "string", "const": "bug"}));
     assert_eq!(pinned.describe(), "{ type = \"string\", enum = [\"bug\"] }");
+    let mut mixed = Shape::atom(Atom::String);
+    mixed
+        .constraints_mut()
+        .insert("enum", json!(["bug", null, ["a"]]));
+    assert_eq!(
+        mixed.constraints().enum_literals(),
+        [FieldLiteral::Str("bug".to_owned())]
+    );
 }
 
 /// A constraint keyword survives into `describe`, which the eight reads ignore.

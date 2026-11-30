@@ -162,7 +162,7 @@ fn a_pack_under_a_symlinked_root_is_named_relative_to_it() {
 #[test]
 fn a_semantic_failure_keeps_its_hint() {
     let err = failure(
-        "[tasks.fields.x-machine]\nvalues = [\"alpha\"]\n\n\
+        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n\n\
          [views.mine]\nfilter = 'x-machine.leaf == \"alpha\"'\n",
         &[],
     );
@@ -171,6 +171,6 @@ fn a_semantic_failure_keeps_its_hint() {
     };
     assert_eq!(
         problems[0].hint.as_deref(),
-        Some("`x-machine` is declared `type = \"string\"`")
+        Some("`x-machine` is declared `type = { type = \"string\", enum = [\"alpha\"] }`")
     );
 }
