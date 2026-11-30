@@ -4,6 +4,7 @@
 use serde_json::json;
 
 use super::Shape;
+use crate::problem::Problem;
 
 /// `schema` read as a shape.
 fn read(schema: &serde_json::Value) -> Shape {
@@ -213,6 +214,78 @@ fn an_inapplicable_structural_keyword_is_refused() {
     assert_eq!(
         refused(&json!({"type": "string", "required": ["a"]})),
         "#/required: `required` does not apply to a scalar"
+    );
+}
+
+/// The refusal a `type` of `"string"` earns when it writes `$schema = uri`.
+fn refused_schema(uri: &str) -> Problem {
+    Shape::from_schema(&json!({"$schema": uri, "type": "string"})).unwrap_err()
+}
+
+/// The hint every `$schema` refusal carries: the one URI the subset follows.
+const DRAFT_HINT: &str =
+    "write `$schema = \"https://json-schema.org/draft/2020-12/schema\"`, or drop the key";
+
+/// A `$schema` naming another dialect draws a refusal at its pointer, and the
+/// hint points at the URI the subset follows.
+#[test]
+fn a_schema_naming_another_draft_draws_a_refusal() {
+    let problem = refused_schema("http://json-schema.org/draft-07/schema#");
+    assert_eq!(problem.text, "#/$schema: `$schema` names draft-07");
+    assert_eq!(problem.hint.as_deref(), Some(DRAFT_HINT));
+    assert_eq!(
+        refused_schema("https://json-schema.org/draft/2019-09/schema").text,
+        "#/$schema: `$schema` names draft 2019-09"
+    );
+}
+
+/// A `$schema` naming a URL no dialect answers draws the same refusal, and no
+/// message from the validator reaches the user.
+#[test]
+fn a_schema_naming_an_unknown_url_draws_a_refusal() {
+    let problem = refused_schema("https://example.com/nope");
+    assert_eq!(
+        problem.text,
+        "#/$schema: `$schema` names 'https://example.com/nope' is not a schema `mt` reads"
+    );
+    assert_eq!(problem.hint.as_deref(), Some(DRAFT_HINT));
+}
+
+/// The one dialect the subset follows rides along as an annotation, and a
+/// `$schema` that is no URI draws a refusal at its pointer.
+#[test]
+fn the_draft_2020_12_schema_rides_along() {
+    let schema = json!({
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "string"
+    });
+    assert_eq!(read(&schema).to_schema(), schema);
+    assert_eq!(
+        refused(&json!({"$schema": 1, "type": "string"})),
+        "#/$schema: `$schema` is a URI, not '1'"
+    );
+}
+
+/// `walk` recurses, so a `$schema` nested in `properties` or `items` draws the
+/// same refusal at its own pointer.
+#[test]
+fn a_nested_schema_naming_another_draft_draws_a_refusal() {
+    assert_eq!(
+        refused(&json!({
+            "type": "object",
+            "properties": {"a": {
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "type": "string"
+            }}
+        })),
+        "#/properties/a/$schema: `$schema` names draft-07"
+    );
+    assert_eq!(
+        refused(&json!({
+            "type": "array",
+            "items": {"$schema": "https://example.com/nope", "type": "string"}
+        })),
+        "#/items/$schema: `$schema` names 'https://example.com/nope' is not a schema `mt` reads"
     );
 }
 

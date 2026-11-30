@@ -475,6 +475,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A `$schema` other than draft 2020-12 is refused at config load.** The
+  keyword rode along as an annotation, so a `type` naming draft-07 compiled
+  silently and the subset's own dialect went unstated. An unknown URL drew the
+  validator's message about a registry and a fetch. `walk` now reads `$schema`
+  before it carries the keyword, and refuses any value but
+  `https://json-schema.org/draft/2020-12/schema`, naming the dialect it found
+  and the URI to write. The check runs at every position `walk` reaches, so a
+  `$schema` inside `properties` or `items` earns the same refusal at its own
+  JSON pointer.
 - **A field written `none` reads as unset on every surface.** `mt check` passed a
   required `x-<ns>` field written `none`, and `has()` called it present, while
   every comparison read it as missing. `fields::walk` now answers `None` for a

@@ -27,6 +27,10 @@ const OBJECT_READS: [&str; 6] = [
 ];
 const SCALAR_READS: [&str; 4] = ["type", "format", "enum", "const"];
 
+/// The one dialect a `type` may name in `$schema`: the subset follows it, and
+/// the validator compiles it.
+const DRAFT: &str = "https://json-schema.org/draft/2020-12/schema";
+
 /// Whether `keyword` sets the shape itself, rather than riding along as a
 /// constraint or an annotation.
 fn structural(keyword: &str) -> bool {
@@ -99,6 +103,7 @@ fn type_shorthand(value: &Value) -> Map<String, Value> {
 /// `entries`, already normalized, read as a shape.
 fn walk(entries: &Map<String, Value>, at: &str) -> Result<Shape, Problem> {
     refuse_unknown(entries, at)?;
+    refuse_schema(entries, at)?;
     let mut constraints = Constraints::default();
     carry(entries, &mut constraints, at)?;
     let Some(ty) = entries.get("type") else {
@@ -348,6 +353,41 @@ fn refuse_unknown(entries: &Map<String, Value>, at: &str) -> Result<(), Problem>
         }
     }
     Ok(())
+}
+
+/// Refuse a `$schema` other than the one the subset follows, before the
+/// validator reads it. A `$schema` rides along as an annotation, and the
+/// validator would compile the dialect it points at, or draw its own message
+/// for a URL it cannot reach.
+fn refuse_schema(entries: &Map<String, Value>, at: &str) -> Result<(), Problem> {
+    let Some(value) = entries.get("$schema") else {
+        return Ok(());
+    };
+    let key = format!("{at}/$schema");
+    let Some(uri) = value.as_str() else {
+        return Err(Problem::new(format!(
+            "{key}: `$schema` is a URI, not {}",
+            crate::config::quote(&value.to_string())
+        ))
+        .hint(format!("write `$schema = \"{DRAFT}\"`")));
+    };
+    if uri == DRAFT {
+        return Ok(());
+    }
+    let named =
+        match uri {
+            "http://json-schema.org/draft-07/schema#"
+            | "http://json-schema.org/draft-07/schema" => "draft-07".to_owned(),
+            "https://json-schema.org/draft/2019-09/schema"
+            | "http://json-schema.org/draft/2019-09/schema" => "draft 2019-09".to_owned(),
+            "http://json-schema.org/draft-06/schema#"
+            | "http://json-schema.org/draft-06/schema" => "draft-06".to_owned(),
+            "http://json-schema.org/draft-04/schema#"
+            | "http://json-schema.org/draft-04/schema" => "draft-04".to_owned(),
+            other => format!("{} is not a schema `mt` reads", crate::config::quote(other)),
+        };
+    Err(Problem::new(format!("{key}: `$schema` names {named}"))
+        .hint(format!("write `$schema = \"{DRAFT}\"`, or drop the key")))
 }
 
 /// Every constraint and annotation `entries` writes, into `constraints`.
