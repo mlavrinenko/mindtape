@@ -6,9 +6,9 @@
 //! slot-bearing expressions those fields need, so a CLI can splice them into
 //! `task.with(…)`. It surfaces them in the fill scaffold and the `--describe`
 //! schema, and writes them into the final task. A slot the template does
-//! declare for such a field inherits the field's config `values` as its
-//! choices ([`inherit_field_choices`]). Consumer-blind: pure over [`Config`]
-//! and the template source, no I/O.
+//! declare for such a field inherits the field's config `enum` as its choices
+//! ([`inherit_field_choices`]). Consumer-blind: pure over [`Config`] and the
+//! template source, no I/O.
 
 use typst_edit::{Call, Edit, EditError, apply, find_calls, find_method_calls};
 
@@ -173,7 +173,7 @@ fn leaf_slot(framework: &str, input: &str, spec: &Input) -> String {
             format!(r#"slot("{input}", kind: "bool", prompt: "{prompt}", example: false)"#)
         }
         InputKind::Enum => {
-            let choices = choice_list(&spec.values);
+            let choices = choice_list(&Shape::atom(Atom::String), &spec.values);
             let example = spec.values.first().map_or("", String::as_str);
             format!(
                 r#"slot("{input}", kind: "choice", choices: {choices}, prompt: "{prompt}", example: {example:?})"#
@@ -194,11 +194,29 @@ fn scale_slot(name: &str, field: &NumericField) -> String {
     )
 }
 
-/// `values` as a Typst array literal of strings, through the one renderer that
-/// owns the singleton-comma rule.
-fn choice_list(values: &[String]) -> String {
-    let elems: Vec<String> = values.iter().map(|value| format!("{value:?}")).collect();
+/// `values` as a Typst array literal, each rendered as `ty` spells it, through
+/// the one renderer that owns the singleton-comma rule.
+fn choice_list(ty: &Shape, values: &[String]) -> String {
+    let elems: Vec<String> = values
+        .iter()
+        .map(|value| choice_source(ty, value))
+        .collect();
     typ_array(&elems)
+}
+
+/// `text` as the Typst source a choice spells. A `number`, an `int` and a
+/// `bool` stay bare. The slot then reads each back as its own type. Text, a
+/// `path` and a `date` quote, since a slot holds those as strings.
+fn choice_source(ty: &Shape, text: &str) -> String {
+    let bare = matches!(
+        ty.entry_type(),
+        Some(Shape::Atom(atoms, _)) if matches!(atoms.single(), Some(Atom::Int | Atom::Number | Atom::Bool))
+    );
+    if bare {
+        text.to_owned()
+    } else {
+        format!("{text:?}")
+    }
 }
 
 /// The DSL spelling of a numeric field's scale. It mirrors `ScaleKind`'s own
@@ -228,24 +246,24 @@ fn slot_kind(ty: &Shape) -> &'static str {
     }
 }
 
-/// Whether a field's values are strings, which a choice slot can render. A
-/// choice quotes its value, so a `number` field's choices would file `"3"` and
-/// the type check would then refuse it.
-fn is_string_field(ty: &Shape) -> bool {
+/// Whether a field's values take a choice slot: a scalar field, or a list of
+/// strings. A choice renders the matched literal, so a `number`, `bool` or
+/// `date` field keeps its own type. A list of numbers stays on the prompt form
+/// until `multichoice` carries literals too.
+fn takes_choice(ty: &Shape) -> bool {
     match ty {
-        Shape::Atom(..) => ty.is_atom(Atom::String),
+        Shape::Atom(..) => true,
         Shape::List(inner, _) => inner.is_atom(Atom::String),
         Shape::Record(..) => false,
     }
 }
 
-/// The slot for a required described field. A field that holds strings and
-/// declares allowed values gets a choice over them. Any other field gets a slot
-/// of its own kind, with its allowed values in the prompt. A choice quotes its
-/// value, and the type check would then refuse it. Either way the slot falls
-/// back to `default`, and its example is the one the descriptor carries,
-/// rendered by the field's type. A typed default reaches the file as its own
-/// literal, not as text.
+/// The slot for a required described field. A field whose values take a choice
+/// gets one over its allowed values, each rendered as the field's type spells
+/// it. Any other field gets a slot of its own kind, with its allowed values in
+/// the prompt. Either way the slot falls back to `default`, and its example is the
+/// one the descriptor carries, rendered by the field's type. A typed default
+/// reaches the file as its own literal, not as text.
 fn field_slot(field: &Descriptor) -> RequiredSlot {
     let name = field.name.as_ref();
     let kind = slot_kind(&field.ty);
@@ -258,20 +276,20 @@ fn field_slot(field: &Descriptor) -> RequiredSlot {
         .map_or_else(String::new, |value| format!(", default: {value}"));
     let env = field
         .env
-        .map_or_else(String::new, |env| format!(", env: \"{env}\""));
+        .map_or_else(String::new, |env| format!(r#", env: "{env}""#));
     let example = field
         .example
         .as_ref()
         .map_or_else(String::new, |example| format!(", example: {example}"));
     let call = if field.allowed.is_empty() {
         format!(r#"slot("{name}", kind: "{kind}", prompt: "{name}"{fallback}{env}{example})"#)
-    } else if is_string_field(&field.ty) {
+    } else if takes_choice(&field.ty) {
         let choice = if field.cardinality.is_list() {
             "multichoice"
         } else {
             "choice"
         };
-        let choices = choice_list(&field.allowed);
+        let choices = choice_list(&field.ty, &field.allowed);
         format!(r#"slot("{name}", kind: "{choice}", choices: {choices}{fallback}{env}{example})"#)
     } else {
         let choices = field.allowed.join(", ");
@@ -302,14 +320,14 @@ fn estimate_slot(config: &Config) -> String {
 }
 
 /// `source` with each `slot(...)` that is the whole value of a `task.with`
-/// named argument made a choice over that field's `[tasks.fields]` values.
+/// named argument made a choice over that field's `[tasks.fields]` `enum`.
 ///
 /// The field is the argument the slot sits in, never the slot's name, so
 /// `kind: slot("type")` inherits `kind`'s values. A slot inherits only when it
-/// omits `choices` and its kind is absent, `string` or `choice`. Any other kind,
-/// and a slot nested inside a field's value, stays as written. The choices live
-/// only in the template source the fill reads: filling replaces the whole call,
-/// so none of them reach the filed task.
+/// omits `choices` and its kind is absent, the field's own slot kind, or
+/// `choice`. Any other kind, and a slot nested inside a field's value, stays as
+/// written. The choices live only in the template source the fill reads:
+/// filling replaces the whole call, so none of them reach the filed task.
 ///
 /// # Errors
 /// Returns an [`EditError`] when the edits fail, which two disjoint slot calls
@@ -337,20 +355,19 @@ pub fn inherit_field_choices(source: &str, config: &Config) -> Result<String, Ed
 
 /// The edits that make `slot` a choice over the field's allowed values (a
 /// multi-choice for a list field), or `None` when it keeps its own spec. A
-/// field whose values are not strings keeps its own kind, because a choice
-/// quotes its value and the type check would then refuse it.
+/// field whose values take no choice keeps its own kind.
 fn choice_edits(slot: &Call, field: &Descriptor) -> Option<Vec<Edit>> {
-    let values = field.allowed.as_ref();
-    if values.is_empty() || slot.named("choices").is_some() || !is_string_field(&field.ty) {
+    if field.allowed.is_empty() || slot.named("choices").is_some() || !takes_choice(&field.ty) {
         return None;
     }
-    let (plain, kind) = if field.cardinality.is_list() {
-        ("list", "multichoice")
+    let plain = slot_kind(&field.ty);
+    let kind = if field.cardinality.is_list() {
+        "multichoice"
     } else {
-        ("string", "choice")
+        "choice"
     };
     let after_name = slot.positional(0)?.value_range.end;
-    let choices = format!(", choices: {}", choice_list(values));
+    let choices = format!(", choices: {}", choice_list(&field.ty, &field.allowed));
     match slot.named("kind").map(|arg| (arg, arg.value.as_str())) {
         None => Some(vec![Edit::new(
             after_name..after_name,
@@ -367,6 +384,10 @@ fn choice_edits(slot: &Call, field: &Descriptor) -> Option<Vec<Edit>> {
 #[cfg(test)]
 #[path = "add_slots_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "add_slots_tests_fields.rs"]
+mod tests_fields;
 
 #[cfg(test)]
 #[path = "add_slots_tests_inherit.rs"]

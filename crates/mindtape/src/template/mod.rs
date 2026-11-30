@@ -20,6 +20,8 @@
 //!
 //! - `add_slots.rs`: synthetic `slot(...)` calls for config-required core fields.
 //! - `check.rs`: what `mt check` makes of a template.
+//! - `choices.rs`: the literals a `choices: (...)` argument spells, and their
+//!   Typst source.
 //! - `fill/`: slot fill, coercing caller-supplied values against the discovered slots.
 
 pub mod add_slots;
@@ -28,6 +30,12 @@ pub mod check;
 use std::ops::Range;
 
 use typst_edit::{Call, find_calls};
+
+use crate::config::FieldLiteral;
+
+/// The literals a `choices: (...)` argument spells, and the Typst source one
+/// renders as. Split out to keep this file under its line budget.
+mod choices;
 
 /// Coercion, rendering, and the source rewrite, split out to keep this file
 /// under its line budget. See [`fill()`].
@@ -80,9 +88,11 @@ pub enum SlotKind {
     /// slot spliced into an argument position, where the value is an expression
     /// and parens are not markup. See `template/fill/markup.rs`.
     Raw,
-    /// A string constrained to the slot's `choices`.
+    /// One of the slot's `choices`, rendered as the literal it is: `1` for a
+    /// number, `"a"` for a string, `true` for a bool.
     Choice,
-    /// A list of strings, each one of the slot's `choices`.
+    /// A list whose items are each one of the slot's `choices`, rendered the
+    /// same way.
     MultiChoice,
     /// A list of typed edges, each a `task`, `kind` and optional `note`,
     /// rendered as the dicts the `links:` helpers of the DSL build.
@@ -154,7 +164,7 @@ impl SlotKind {
 
 /// One discovered `slot(...)` call: its declared schema plus the source span to
 /// replace when filling.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct SlotSpec {
     /// Slot name (first positional argument), used as the fill key.
     pub name: String,
@@ -167,8 +177,10 @@ pub struct SlotSpec {
     /// Optional environment variable name the CLI reads at fill time. `None`
     /// keeps the implicit `MINDTAPE_ADD_<NAME>` lookup.
     pub env: Option<String>,
-    /// Allowed values for a `choice` slot.
-    pub choices: Option<Vec<String>>,
+    /// Allowed values for a `choice` slot, each the literal the template wrote.
+    /// A number stays a number and a bool a bool. A fill renders the matched
+    /// literal, never the caller's text.
+    pub choices: Option<Vec<FieldLiteral>>,
     /// Default expression's raw source (spliced verbatim when unfilled). `None`
     /// for `default: none` or an absent `default`.
     pub default: Option<String>,
@@ -222,7 +234,7 @@ fn spec_from_call(source: &str, call: &Call) -> Option<SlotSpec> {
     let env = call.named("env").map(|arg| arg.value.clone());
     let choices = call
         .named("choices")
-        .map(|arg| parse_string_array(&arg.value));
+        .map(|arg| choices::parse_literal_array(&arg.value));
     let (default, default_string) = literal(source, call, "default");
     let (example, example_string) = literal(source, call, "example");
     Some(SlotSpec {
@@ -311,6 +323,9 @@ mod tests;
 
 #[cfg(test)]
 mod tests_fill;
+
+#[cfg(test)]
+mod tests_fill_choice;
 
 #[cfg(test)]
 mod tests_fill_errors;

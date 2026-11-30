@@ -1,5 +1,7 @@
 //! `FillError` as a [`Diag`]: what a rejected `mt add` slot fill says.
 
+use mindtape::config::FieldLiteral;
+
 use super::render::render;
 use super::{Diag, Kind};
 
@@ -55,7 +57,10 @@ fn a_rejected_fill_value_names_the_slot() {
     let choice = Diag::from(FillError::BadChoice {
         slot: "kind".into(),
         value: "fix".into(),
-        choices: vec!["feat".into(), "fixup".into()],
+        choices: vec![
+            FieldLiteral::Str("feat".to_owned()),
+            FieldLiteral::Str("fixup".to_owned()),
+        ],
     });
     assert_eq!(
         plain(&choice),
@@ -65,7 +70,7 @@ fn a_rejected_fill_value_names_the_slot() {
     let far = Diag::from(FillError::BadChoice {
         slot: "kind".into(),
         value: "zzzzzz".into(),
-        choices: vec!["feat".into()],
+        choices: vec![FieldLiteral::Str("feat".to_owned())],
     });
     assert!(!plain(&far).contains("hint:"));
 

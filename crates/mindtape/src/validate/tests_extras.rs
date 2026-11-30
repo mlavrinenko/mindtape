@@ -1,5 +1,5 @@
 //! `[tasks.fields.x-<ns>]`: an extension slot held to its declared `type`,
-//! `values` and `required` rule, and the load-time refusal of a
+//! `enum` and `required` rule, and the load-time refusal of a
 //! `[tasks.fields]` key that references nothing the table constrains. Shares
 //! `validate/tests.rs`'s `config()`/`task()` fixtures.
 #![allow(clippy::unwrap_used)]

@@ -32,7 +32,7 @@
       "description": "One template slot.",
       "properties": {
         "choices": {
-          "description": "The values a `choice` slot accepts, or `null`.",
+          "description": "The values a `choice` slot accepts, each as the template wrote it, or\n`null`.",
           "items": {
             "type": "string"
           },

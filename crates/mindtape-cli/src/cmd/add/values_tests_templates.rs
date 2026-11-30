@@ -235,3 +235,26 @@ fn describe_text_lists_a_choice_slots_choices() {
         "{text}"
     );
 }
+
+/// A choice over numbers lists them as written, not quoted.
+#[test]
+fn describe_text_lists_a_numeric_choice_as_written() {
+    let specs = discover_slots(r#"#f(k: slot("points", kind: "choice", choices: (1, 2, 3)))"#);
+    let text = describe_text(&specs);
+    assert!(
+        text.starts_with("points  choice  required  one of: 1, 2, 3"),
+        "{text}"
+    );
+}
+
+/// The JSON shape carries the same written form.
+#[test]
+fn describe_json_lists_a_numeric_choice_as_written() {
+    let specs = discover_slots(r#"#f(k: slot("points", kind: "choice", choices: (1, 2, 3)))"#);
+    let json = describe_json(&specs);
+    assert_eq!(
+        json["slots"][0]["choices"],
+        serde_json::json!(["1", "2", "3"]),
+        "{json}"
+    );
+}

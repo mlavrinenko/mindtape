@@ -13,6 +13,8 @@ use crate::cmd::schema::DESCRIBE;
 use crate::diag::{Diag, Hint};
 use crate::render::envelope::Envelope;
 
+pub(crate) use super::values_ops::written;
+use super::values_ops::written_list;
 pub use super::values_ops::{Collected, collect_values, reject_unknown_keys};
 
 type Result<T> = std::result::Result<T, Diag>;
@@ -296,7 +298,7 @@ fn describe_text(specs: &[SlotSpec], hooks: &[&mindtape::config::add_hooks::AddH
         };
         let mut line = format!("{}  {}  {need}", spec.name, spec.kind.as_str());
         if let Some(choices) = &spec.choices {
-            line.push_str(&format!("  one of: {}", choices.join(", ")));
+            line.push_str(&format!("  one of: {}", written(choices)));
         }
         if let Some(env) = &spec.env {
             line.push_str(&format!("  env: {env}"));
@@ -438,7 +440,8 @@ pub struct SlotJson {
     pub prompt: Option<String>,
     /// The environment variable the slot reads, or `null`.
     pub env: Option<String>,
-    /// The values a `choice` slot accepts, or `null`.
+    /// The values a `choice` slot accepts, each as the template wrote it, or
+    /// `null`.
     pub choices: Option<Vec<String>>,
 }
 
@@ -453,7 +456,7 @@ impl SlotJson {
             example: example_of(spec).map(ToOwned::to_owned),
             prompt: spec.prompt.clone(),
             env: spec.env.clone(),
-            choices: spec.choices.clone(),
+            choices: spec.choices.as_deref().map(written_list),
         }
     }
 }

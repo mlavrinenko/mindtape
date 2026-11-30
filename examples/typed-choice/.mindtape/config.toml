@@ -1,0 +1,49 @@
+#:schema ../../../schema/config.schema.json
+# examples/typed-choice/.mindtape/config.toml — the checked project
+# /templates/ reads back as data.
+#
+# Its one job is a typed choice: `x-points` is a `number` field whose `enum`
+# holds numbers, so `mt add` offers them as a choice and the filed task carries
+# `3`, not `"3"`. `just check-examples` proves the fixture loads and its one
+# task holds.
+#
+# The template that omits the field takes the slot `mt add` derives from this
+# table, and the one that declares its own slot inherits these values as its
+# choices. Both paths run on every `mt check`.
+
+# Resolve @local/mindtape from lib/ two levels up — the prelude under test —
+# rather than the machine-global symlink; same entry and reasoning as the other
+# checked examples.
+[[typst.local-packages]]
+name = "mindtape"
+path = "../../lib"
+
+[tasks]
+roots = ["tasks"]
+
+[[tasks.status]]
+value = "todo"
+glyph = "📋"
+color = "cyan"
+
+[[tasks.status]]
+value = "wip"
+glyph = "🔨"
+color = "yellow"
+
+[[tasks.status]]
+value = "done"
+glyph = "✅"
+color = "green"
+terminal = true
+
+[[tasks.status]]
+value = "cancelled"
+glyph = "🚫"
+color = "magenta"
+terminal = true
+
+[tasks.fields.x-points]
+type = { type = "number", enum = [1, 2, 3, 5, 8] }
+required = "!terminal"
+example = 3

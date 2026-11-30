@@ -467,12 +467,13 @@ impl From<FillError> for Diag {
                 value,
                 choices,
             } => {
-                let known: Vec<&str> = choices.iter().map(String::as_str).collect();
+                let known: Vec<String> = choices.iter().map(ToString::to_string).collect();
+                let names: Vec<&str> = known.iter().map(String::as_str).collect();
                 let diag = Diag::usage("not one of the slot's choices")
                     .value(value.clone())
                     .context("for slot", slot)
-                    .reason(format!("expected one of {}", choices.join(", ")));
-                diag.did_you_mean(&value, &known)
+                    .reason(format!("expected one of {}", known.join(", ")));
+                diag.did_you_mean(&value, &names)
             }
             FillError::BadDate { slot, value } => Diag::usage("not a YYYY-MM-DD date")
                 .value(value)

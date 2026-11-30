@@ -292,7 +292,7 @@ impl Shape {
 
     /// The shape one entry takes, which is a list's element type, an atom
     /// itself, and `None` for a record, whose values belong to its leaves. A
-    /// `values` list and a `default` share this one descent. A list field's
+    /// `enum` list and a `default` share this one descent. A list field's
     /// entries then meet the element type rather than the list.
     #[must_use]
     pub fn entry_type(&self) -> Option<&Self> {

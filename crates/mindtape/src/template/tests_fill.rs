@@ -25,7 +25,7 @@ pub(super) fn fill_wrapped(inner: &str, pairs: &[(&str, RawValue)]) -> Result<St
 
 /// Asserts filling the wrapped `inner` with `pairs` yields the wrapped
 /// `expected`.
-fn assert_fills(inner: &str, pairs: &[(&str, RawValue)], expected: &str) {
+pub(super) fn assert_fills(inner: &str, pairs: &[(&str, RawValue)], expected: &str) {
     assert_eq!(fill_wrapped(inner, pairs).unwrap(), wrap(expected));
 }
 
@@ -209,16 +209,6 @@ fn bare_string_into_list_slot_errors_with_brackets_hint() {
         }
     ));
     assert!(err.to_string().contains("tags+="), "{err}");
-}
-
-#[test]
-fn choice_outside_set_errors() {
-    let err = fill_wrapped(
-        r#"k: slot("k", kind: "choice", choices: ("bug", "feat"))"#,
-        &[("k", RawValue::Str("spike".to_owned()))],
-    )
-    .unwrap_err();
-    assert!(matches!(err, FillError::BadChoice { .. }));
 }
 
 #[test]

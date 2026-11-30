@@ -4,6 +4,8 @@
 
 use std::fmt;
 
+use crate::config::FieldLiteral;
+
 use super::SlotKind;
 
 /// Why [`super::fill`] rejected a value.
@@ -26,8 +28,8 @@ pub enum FillError {
         slot: String,
         /// The rejected value.
         value: String,
-        /// The allowed values.
-        choices: Vec<String>,
+        /// The allowed values, each the literal the template wrote.
+        choices: Vec<FieldLiteral>,
     },
     /// A `date` value that is not `YYYY-MM-DD`.
     BadDate {
@@ -91,7 +93,7 @@ impl fmt::Display for FillError {
             } => write!(
                 f,
                 "slot {slot:?} value {value:?} is not one of: {}",
-                choices.join(", ")
+                written(choices)
             ),
             Self::BadDate { slot, value } => {
                 write!(f, "slot {slot:?} value {value:?} is not a YYYY-MM-DD date")
@@ -110,3 +112,11 @@ impl fmt::Display for FillError {
 }
 
 impl std::error::Error for FillError {}
+
+/// `choices` as the config wrote them, comma-joined: `1, 2, 3` for numbers and
+/// `bug, feat` for strings. A refusal shows the reader what to type, not a Rust
+/// variant.
+fn written(choices: &[FieldLiteral]) -> String {
+    let spelled: Vec<String> = choices.iter().map(ToString::to_string).collect();
+    spelled.join(", ")
+}

@@ -11,6 +11,7 @@
 
 use std::collections::BTreeMap;
 
+use mindtape::config::FieldLiteral;
 use mindtape::model::writable::{self, Shape, Writable};
 use mindtape::{Config, FieldOp, RawValue, SlotKind, SlotSpec};
 
@@ -147,6 +148,18 @@ pub(super) fn base_value(spec: &SlotSpec, value: &RawValue) -> RawValue {
         RawValue::List(_) | RawValue::Links(_) => value.clone(),
         scalar => RawValue::List(vec![scalar_text(scalar)]),
     }
+}
+
+/// A slot's choices as the template wrote them, comma-joined: `1, 2, 3` for
+/// numbers and `bug, feat` for strings. `--describe` and the editor scaffold
+/// both read it here, so the two show one list.
+pub(crate) fn written(choices: &[FieldLiteral]) -> String {
+    written_list(choices).join(", ")
+}
+
+/// [`written`] as one entry per choice.
+pub(crate) fn written_list(choices: &[FieldLiteral]) -> Vec<String> {
+    choices.iter().map(ToString::to_string).collect()
 }
 
 pub(super) fn scalar_text(value: &RawValue) -> String {

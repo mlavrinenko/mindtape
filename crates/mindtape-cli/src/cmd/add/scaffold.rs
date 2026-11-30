@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 use mindtape::{AddConfig, LinkValue, RawValue, SlotKind, SlotSpec, parse_ymd};
 
-use crate::cmd::add::values::example_of;
+use crate::cmd::add::values::{example_of, written};
 
 const DEFAULT_HEADER: &str = "\
 # mt add — fill the values below, then save and quit.
@@ -106,7 +106,7 @@ fn push_comment(out: &mut String, spec: &SlotSpec) {
     let label = spec.prompt.as_deref().unwrap_or(&spec.name);
     out.push_str(&format!("# {label} [{}, {need}]\n", spec.kind.as_str()));
     if let Some(choices) = &spec.choices {
-        out.push_str(&format!("# choices: {}\n", choices.join(", ")));
+        out.push_str(&format!("# choices: {}\n", written(choices)));
     }
     if let Some(default) = &spec.default {
         let shown = if spec.kind.splices_verbatim() {

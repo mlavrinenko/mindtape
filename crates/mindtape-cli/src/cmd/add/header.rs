@@ -14,7 +14,7 @@ use crate::task_edit::{initial_status, task_with, upsert_named_arg};
 /// omits. Their slots then surface in the fill scaffold, `--describe`, and the
 /// written task. The function leaves a field the template already set (literal
 /// or slot) untouched. A slot that is its whole value instead inherits the
-/// field's config `values` as choices
+/// field's config `enum` as choices
 /// ([`mindtape::inherit_field_choices`]). Runs before discovery, so a spliced
 /// value may itself nest slots. A strict-framework priority splices
 /// `framework("ice", impact: slot(…), …)`.

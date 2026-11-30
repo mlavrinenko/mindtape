@@ -109,6 +109,8 @@ scopes:
     - "examples/rules/**"
     - "examples/goals/**"
     - "examples/statuses/tasks/**"
+    - "examples/typed-choice/tasks/**"
+    - "examples/typed-choice/.mindtape/templates/**"
     - "examples/across-projects/projects/*/tasks/**"
     - "examples/lsp/**"
     - "www/content/**"
@@ -197,6 +199,7 @@ scopes:
     - "examples/priority/**"
     - "examples/recurring/**"
     - "examples/task-files/**"
+    - "examples/typed-choice/**"
     - "examples/across-projects/**"
 
   # Every example project's config, for `just docs::spans`: their status

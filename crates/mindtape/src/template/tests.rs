@@ -4,6 +4,8 @@
 //! sibling reaches it via `super::tests`.
 #![allow(clippy::unwrap_used)]
 
+use crate::config::FieldLiteral;
+
 use super::{RawValue, SlotKind, discover_slots};
 
 // Slots live in code context — inside a call's argument list. Wrap a fragment in
@@ -48,7 +50,13 @@ fn parses_choices() {
     ));
     assert_eq!(
         specs.first().unwrap().choices.as_deref(),
-        Some(["bug".to_owned(), "feat".to_owned()].as_slice())
+        Some(
+            [
+                FieldLiteral::Str("bug".to_owned()),
+                FieldLiteral::Str("feat".to_owned())
+            ]
+            .as_slice()
+        )
     );
 }
 

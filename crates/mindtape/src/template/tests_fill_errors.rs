@@ -3,6 +3,8 @@
 //! `template/tests_fill.rs`, which keeps the successful fills.
 #![allow(clippy::unwrap_used)]
 
+use crate::config::FieldLiteral;
+
 use super::tests_fill::fill_wrapped;
 use super::{FillError, RawValue, SlotKind};
 
@@ -39,7 +41,10 @@ fn every_error_displays_its_slot_and_remedy() {
             FillError::BadChoice {
                 slot: "k".to_owned(),
                 value: "x".to_owned(),
-                choices: vec!["bug".to_owned(), "feature".to_owned()],
+                choices: vec![
+                    FieldLiteral::Str("bug".to_owned()),
+                    FieldLiteral::Str("feature".to_owned()),
+                ],
             },
             "slot \"k\" value \"x\" is not one of: bug, feature",
         ),

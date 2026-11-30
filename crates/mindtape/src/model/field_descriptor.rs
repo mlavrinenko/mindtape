@@ -119,7 +119,7 @@ pub(crate) fn literal_of(ty: &Shape, entry: &FieldLiteral) -> String {
     }
 }
 
-/// The one normalization of a `values`, `default` or `example` entry: the text
+/// The one normalization of an `enum`, `default` or `example` entry: the text
 /// the field's own type renders it as, or `None` when the type cannot hold it.
 ///
 /// A list descends to its element type, and a list field's entries meet the
@@ -268,7 +268,7 @@ fn field_descriptor<'a>(
 }
 
 /// The type as a message names it: `a number`, `an int`, `a list of strings`,
-/// `a record`. One phrasing for the type refusal and for a `values` entry the
+/// `a record`. One phrasing for the type refusal and for an `enum` entry the
 /// type cannot read.
 #[must_use]
 pub(crate) fn named(ty: &Shape) -> String {

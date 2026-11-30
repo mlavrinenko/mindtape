@@ -388,3 +388,24 @@ fn quote_escapes_tab_to_backslash_t() {
         "tab must be YAML-escaped as \\t: {buffer:?}"
     );
 }
+
+// ── the prompt lists a choice's values as written ──
+
+/// A numeric choice's prompt lists the numbers bare. The caller then types `2`,
+/// and the fill writes a number.
+#[test]
+fn a_numeric_choice_lists_its_values_as_written() {
+    let buffer =
+        scaffold_of(r#"#show: task.with(x: slot("x", kind: "choice", choices: (1, 2, 3)))"#);
+    assert!(buffer.contains("# choices: 1, 2, 3"), "{buffer}");
+    assert!(!buffer.contains(r#"# choices: "1""#), "{buffer}");
+}
+
+/// A string choice keeps its values bare in the prompt too, since the caller
+/// types the text without quotes.
+#[test]
+fn a_string_choice_lists_its_values_as_written() {
+    let buffer =
+        scaffold_of(r#"#show: task.with(x: slot("x", kind: "choice", choices: ("feat", "test")))"#);
+    assert!(buffer.contains("# choices: feat, test"), "{buffer}");
+}

@@ -483,6 +483,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A choice slot keeps each value's own type.** `SlotSpec.choices` held
+  strings, so `render_choice` quoted every value: a `number` field's `enum`
+  filed `"3"`, and the type check then refused it. A choice now carries the
+  literal the template wrote, and a fill writes the matched one, so
+  `choices: (1, 2, 3)` files `3`. `discover_slots` reads each entry as a
+  literal, and `FillError::BadChoice` lists the choices as written.
+- **A non-string field's `enum` becomes a choice.** `mt add` put a `number`,
+  `bool` or `date` field's allowed values in the slot's prompt, because a
+  choice would have quoted them. `field_slot` now offers a real choice, and
+  `inherit_field_choices` makes a template's own slot one too, so the prompt
+  lists `1, 2, 3` and a value outside the set refuses before the write.
+  `examples/typed-choice/` proves it.
 - **A `$schema` other than draft 2020-12 is refused at config load.** The
   keyword rode along as an annotation, so a `type` naming draft-07 compiled
   silently and the subset's own dialect went unstated. An unknown URL drew the

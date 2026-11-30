@@ -1,7 +1,7 @@
 //! Tests for the choices a template's own slot inherits from config.
 #![allow(clippy::unwrap_used)]
 
-use crate::config::parse_config;
+use crate::config::{FieldLiteral, parse_config};
 use crate::template::{SlotKind, discover_slots};
 
 use super::inherit_field_choices;
@@ -11,7 +11,7 @@ const KIND: &str =
 
 /// The `(kind, choices)` of the slot named `name` once `template` inherits
 /// from `toml`.
-fn inherited(toml: &str, template: &str, name: &str) -> (SlotKind, Option<Vec<String>>) {
+fn inherited(toml: &str, template: &str, name: &str) -> (SlotKind, Option<Vec<FieldLiteral>>) {
     let config = parse_config(toml).unwrap();
     let source = inherit_field_choices(template, &config).unwrap();
     let spec = discover_slots(&source)
@@ -21,8 +21,21 @@ fn inherited(toml: &str, template: &str, name: &str) -> (SlotKind, Option<Vec<St
     (spec.kind, spec.choices)
 }
 
-fn feat_test() -> Vec<String> {
-    vec!["feat".to_owned(), "test".to_owned()]
+/// One row of a table-driven test: the config, the template, the slot's name,
+/// and the `(kind, choices)` the slot inherits.
+type InheritedCase = (
+    &'static str,
+    &'static str,
+    &'static str,
+    SlotKind,
+    Option<Vec<FieldLiteral>>,
+);
+
+fn feat_test() -> Vec<FieldLiteral> {
+    vec![
+        FieldLiteral::Str("feat".to_owned()),
+        FieldLiteral::Str("test".to_owned()),
+    ]
 }
 
 #[test]
@@ -60,7 +73,10 @@ fn a_slot_s_own_choices_win() {
     let template = r#"#show: task.with(kind: slot("kind", kind: "choice", choices: ("feat",)))"#;
     assert_eq!(
         inherited(KIND, template, "kind"),
-        (SlotKind::Choice, Some(vec!["feat".to_owned()]))
+        (
+            SlotKind::Choice,
+            Some(vec![FieldLiteral::Str("feat".to_owned())])
+        )
     );
 }
 
@@ -82,9 +98,69 @@ fn an_extension_field_inherits_its_values() {
         inherited(toml, template, "machine"),
         (
             SlotKind::Choice,
-            Some(vec!["alpha".to_owned(), "desk".to_owned()])
+            Some(vec![
+                FieldLiteral::Str("alpha".to_owned()),
+                FieldLiteral::Str("desk".to_owned())
+            ])
         )
     );
+}
+
+/// A `number`, `bool` or `date` field's slot inherits its values as the literals
+/// the config wrote. The fill then writes `1` rather than `"1"`.
+#[test]
+fn a_typed_field_inherits_its_values_as_literals() {
+    let cases: [(&str, &str, &str, Vec<FieldLiteral>); 4] = [
+        (
+            "[tasks.fields.x-points]\ntype = { type = \"number\", enum = [1, 2, 3] }\n",
+            r#"#show: task.with(x-points: slot("points", kind: "float"))"#,
+            "points",
+            vec![
+                FieldLiteral::Int(1),
+                FieldLiteral::Int(2),
+                FieldLiteral::Int(3),
+            ],
+        ),
+        (
+            "[tasks.fields.x-flag]\ntype = { type = \"boolean\", enum = [true, false] }\n",
+            r#"#show: task.with(x-flag: slot("flag", kind: "bool"))"#,
+            "flag",
+            vec![FieldLiteral::Bool(true), FieldLiteral::Bool(false)],
+        ),
+        (
+            "[tasks.fields.x-day]\ntype = { type = \"string\", format = \"date\", \
+             enum = [\"2026-01-01\", \"2026-02-01\"] }\n",
+            r#"#show: task.with(x-day: slot("day", kind: "date"))"#,
+            "day",
+            vec![
+                FieldLiteral::Str("2026-01-01".to_owned()),
+                FieldLiteral::Str("2026-02-01".to_owned()),
+            ],
+        ),
+        (
+            "[tasks.fields.x-flag]\ntype = { type = \"boolean\", enum = [\"true\", \"false\"] }\n",
+            r#"#show: task.with(x-flag: slot("flag", kind: "bool"))"#,
+            "flag",
+            vec![FieldLiteral::Bool(true), FieldLiteral::Bool(false)],
+        ),
+    ];
+    for (toml, template, name, expected) in cases {
+        assert_eq!(
+            inherited(toml, template, name),
+            (SlotKind::Choice, Some(expected)),
+            "{name}"
+        );
+    }
+}
+
+/// A list of numbers stays on its own kind until `multichoice` carries
+/// literals too.
+#[test]
+fn a_list_of_numbers_keeps_its_own_kind() {
+    let toml = "[tasks.fields.x-scores]\ntype = { type = \"array\", items = \"integer\", \
+                enum = [1, 2] }\n";
+    let template = r#"#show: task.with(x-scores: slot("scores", kind: "list"))"#;
+    assert_eq!(inherited(toml, template, "scores"), (SlotKind::List, None));
 }
 
 #[test]
@@ -98,32 +174,38 @@ fn a_field_without_values_or_a_source_without_task_with_is_unchanged() {
     }
 }
 
+/// `[tasks.assignee]` and `[tasks.tags]` write plain strings. Their allowed
+/// values reach a choice as string literals. A list field makes it a
+/// multi-choice, and a slot of another kind keeps its own spec.
 #[test]
-fn an_assignee_slot_offers_the_allowed_names() {
-    let template = r#"#show: task.with(assignee: slot("assignee"))"#;
-    let toml = "[tasks.assignee]\nallowed = [\"ada\", \"lin\"]\n";
-    assert_eq!(
-        inherited(toml, template, "assignee"),
+fn an_assignee_or_tags_slot_offers_its_allowed_values() {
+    let cases: [InheritedCase; 3] = [
         (
+            "[tasks.assignee]\nallowed = [\"ada\", \"lin\"]\n",
+            r#"#show: task.with(assignee: slot("assignee"))"#,
+            "assignee",
             SlotKind::Choice,
-            Some(vec!["ada".to_owned(), "lin".to_owned()])
-        )
-    );
-}
-
-#[test]
-fn a_tags_slot_of_another_kind_keeps_its_own_spec() {
-    let template = r#"#show: task.with(tags: slot("tags", kind: "string"))"#;
-    let toml = "[tasks.tags]\nallowed = [\"web\"]\n";
-    assert_eq!(inherited(toml, template, "tags"), (SlotKind::String, None));
-}
-
-#[test]
-fn a_tags_slot_offers_the_allowed_tags_as_a_multi_choice() {
-    let template = r#"#show: task.with(tags: slot("tags"))"#;
-    let toml = "[tasks.tags]\nallowed = [\"web\"]\n";
-    assert_eq!(
-        inherited(toml, template, "tags"),
-        (SlotKind::MultiChoice, Some(vec!["web".to_owned()]))
-    );
+            Some(vec![
+                FieldLiteral::Str("ada".to_owned()),
+                FieldLiteral::Str("lin".to_owned()),
+            ]),
+        ),
+        (
+            "[tasks.tags]\nallowed = [\"web\"]\n",
+            r#"#show: task.with(tags: slot("tags"))"#,
+            "tags",
+            SlotKind::MultiChoice,
+            Some(vec![FieldLiteral::Str("web".to_owned())]),
+        ),
+        (
+            "[tasks.tags]\nallowed = [\"web\"]\n",
+            r#"#show: task.with(tags: slot("tags", kind: "string"))"#,
+            "tags",
+            SlotKind::String,
+            None,
+        ),
+    ];
+    for (toml, template, name, kind, choices) in cases {
+        assert_eq!(inherited(toml, template, name), (kind, choices), "{name}");
+    }
 }

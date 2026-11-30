@@ -65,7 +65,7 @@ arguments:
   [The value's kind. #slot-kinds.kinds.map(k => [#raw(k.name) is #slot-kind-notes.at(k.name)]).join([, ], last: [ or ]).],
 
   [`choices`],
-  [The values a `choice` or `multichoice` slot accepts. If a slot is a whole field value, as in `kind: slot("kind", example: "test")`, and has no `choices` of its own, it takes the field's allowed values: `values` from `[tasks.fields.kind]`, `allowed` from `[tasks.assignee]`. A field that holds a list makes the slot a `multichoice`.],
+  [The values a `choice` or `multichoice` slot accepts, each written as the literal it is: `(1, 2, 3)` for numbers, `(true, false)` for booleans, `("a", "b")` for text, and a `YYYY-MM-DD` string for a date. A filled slot writes the matched literal. A number then stays a number. If a slot is a whole field value, as in `kind: slot("kind", example: "test")`, and has no `choices` of its own, it takes the field's allowed values: `enum` from `[tasks.fields.kind]`, `allowed` from `[tasks.assignee]`. A field that holds a list makes the slot a `multichoice`.],
 
   [`default`], [The value used when nothing fills the slot.],
   [`example`],

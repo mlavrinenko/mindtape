@@ -19,8 +19,10 @@ use std::ops::Range;
 
 use typst_edit::{Edit, apply};
 
+use crate::config::FieldLiteral;
 use crate::date::parse_ymd;
 
+use super::choices::literal_source;
 use super::{SlotKind, SlotSpec, discover_slots};
 
 mod error;
@@ -292,30 +294,40 @@ fn render(spec: &SlotSpec, value: &RawValue) -> Result<String, FillError> {
 
 fn render_multi_choice(spec: &SlotSpec, value: &RawValue) -> Result<String, FillError> {
     let items = coerce_list(spec, value)?;
-    if let Some(choices) = &spec.choices
-        && let Some(bad) = items.iter().find(|item| !choices.contains(item))
-    {
-        return Err(FillError::BadChoice {
-            slot: spec.name.clone(),
-            value: bad.clone(),
-            choices: choices.clone(),
-        });
-    }
-    Ok(render_list(&items))
+    let rendered: Vec<String> = items
+        .iter()
+        .map(|item| match &spec.choices {
+            None => Ok(quote(item)),
+            Some(choices) => matched_choice(choices, item)
+                .map(literal_source)
+                .ok_or_else(|| bad_choice(spec, item, choices)),
+        })
+        .collect::<Result<_, _>>()?;
+    Ok(render_sequence(&rendered))
 }
 
 fn render_choice(spec: &SlotSpec, value: &RawValue) -> Result<String, FillError> {
     let text = coerce_str(spec, value)?;
-    if let Some(choices) = &spec.choices
-        && !choices.contains(&text)
-    {
-        return Err(FillError::BadChoice {
-            slot: spec.name.clone(),
-            value: text,
-            choices: choices.clone(),
-        });
+    let Some(choices) = &spec.choices else {
+        return Ok(quote(&text));
+    };
+    matched_choice(choices, &text)
+        .map(literal_source)
+        .ok_or_else(|| bad_choice(spec, &text, choices))
+}
+
+/// The choice whose written form is `text`, so a caller's `3` meets the
+/// template's `3` whatever shape the caller's value arrived in.
+fn matched_choice<'a>(choices: &'a [FieldLiteral], text: &str) -> Option<&'a FieldLiteral> {
+    choices.iter().find(|choice| choice.to_string() == text)
+}
+
+fn bad_choice(spec: &SlotSpec, value: &str, choices: &[FieldLiteral]) -> FillError {
+    FillError::BadChoice {
+        slot: spec.name.clone(),
+        value: value.to_owned(),
+        choices: choices.to_vec(),
     }
-    Ok(quote(&text))
 }
 
 fn render_date(spec: &SlotSpec, text: &str) -> Result<String, FillError> {

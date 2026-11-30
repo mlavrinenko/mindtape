@@ -24,6 +24,7 @@ mod add_links_e2e;
 mod add_markers_e2e;
 mod add_markup_e2e;
 mod add_template_hint_e2e;
+mod add_typed_choice_e2e;
 mod add_verify_e2e;
 mod add_x_fields_e2e;
 mod allow_e2e;

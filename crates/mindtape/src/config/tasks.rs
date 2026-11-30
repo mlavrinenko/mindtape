@@ -9,7 +9,7 @@
 //! (`config/assignee.rs`), estimate (`config/estimate.rs`), naming
 //! (`crate::model::naming`), links (`crate::link`), recur (`crate::recur`),
 //! rules (`rules/mod.rs`), comments (`config/comments.rs`), and the literal a
-//! field's `values`, `default` and `example` write (`config/field_literal.rs`).
+//! field's `enum`, `default` and `example` write (`config/field_literal.rs`).
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Component, Path};
@@ -316,7 +316,7 @@ pub(crate) fn expand_dict_refs(tasks: &mut TasksConfig, dicts: &Dicts) -> Result
     }
 }
 
-/// One entry of a `values`/`allowed` list, as [`expand_list`] reads it. The two
+/// One entry of an `enum`/`allowed` list, as [`expand_list`] reads it. The two
 /// lists differ only in what an entry is: a tag is text, and a field's value is
 /// the literal its `type` spells.
 trait ListEntry: Clone {
@@ -359,7 +359,7 @@ impl ListEntry for FieldLiteral {
     }
 }
 
-/// Expand one `values`/`allowed` list in place against `dicts`. A `@<dict>`
+/// Expand one `enum`/`allowed` list in place against `dicts`. A `@<dict>`
 /// entry becomes that dictionary's entries, a literal entry stays as-is, and
 /// the result keeps the first occurrence of each value.
 /// `label` names the list in an error message (`tasks.tags.allowed`,

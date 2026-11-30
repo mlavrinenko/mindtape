@@ -54,7 +54,7 @@ groups:
       www/content/agents.typ: cffdfb91aa063873ec7b19caa7b70515944a4a9b2a4afdc0372310e079314b3f
       www/content/config.typ: 960bb3e05ee1c9bea2f731069129a78bc508cc24c5ce62a130e9e72e1868d0c4
       www/content/quickstart.typ: 42bbadd7446c9cd2d27f16b44dadf1d9bd57d92cefa0b07cc31d1ca9af1789cb
-      www/content/templates.typ: ec2b34ebdcdd84f99b21f68ffafe4a8a6b8ac88fd4e31b97a5ec0a879606e4b3
+      www/content/templates.typ: 4d4674032c6e0448f3368ceec08f13f157ebf7d6348feafef2d9f05717b7f5e0
       www/utils/cli-notes.typ: 3c55f8332f34ed6cbb32403fb31db759220f5179befa497ac16ba87fc3d40b27
   cli-allow-docs:
     source:
@@ -294,7 +294,7 @@ groups:
     dependents:
       www/content/cli/templates.typ: 97c07b0bf7ec347e3e0b4cdef610d7feefefa5d1628a9b67d7f8cbdf0978a123
       www/content/packs.typ: 396070f828a9f3737920604b617bbf27de3916fa83416d8969f0b12f17c860a5
-      www/content/templates.typ: ec2b34ebdcdd84f99b21f68ffafe4a8a6b8ac88fd4e31b97a5ec0a879606e4b3
+      www/content/templates.typ: 4d4674032c6e0448f3368ceec08f13f157ebf7d6348feafef2d9f05717b7f5e0
       www/utils/cli-notes.typ: dc048d27b1c920b57df56c764372ef004914af2f85de0576d07e519a6b3a8b45
   config-floor-docs:
     source:
@@ -337,12 +337,12 @@ groups:
       .just/meta.just: 50f81441c79a969597f3538652bcd95391806d272137b9bb5ac16388ca8a45fe
       .just/mutants.just: 2fc963a8cf93ea6a7ddea17132d68ae6a349489af89a4a83455fdd99386dd6d0
       .just/outdatty.just: fb95f90850c8179bb3fba01a8ae90e2fe703c1c551cb8181892bd24b03f95866
-      .just/scripts/check-examples.sh: 075a91969cca54b45f15d9dceafaf6ed7fa781d829eee3f9ed074a7f19052b8a
+      .just/scripts/check-examples.sh: 8d1fb8ed1c569f8b4e3915dfb26c6e222db8d13f8596e6fb2a3355a1084c9e30
       .just/scripts/clippy.sh: d586661b1bca816bcdf145d4fdd785125624d5b79e78f493b65811c66fb87df4
       .just/scripts/dry-reasons.sh: 19303aece1984ca396bf9711775eb1d210c1bdf7d9be765dfd82e34e94b9374a
       .just/scripts/wt-carry-lcov.sh: 97a4ef31a342a808c516133529368b33c6f976f8fb0cf5c573902ff4d0229d28
       .just/session.just: 4ec3006fe2b7e0d475e4cde780ead2e19d61a90ca48847664a3ef03a80955a04
-      Justfile: 7ca0d0dabde35ab3253619e5181cace46b58e37a5429fd1bfe85195d4be59be0
+      Justfile: cc39ec80aa6d9e44ef9f7b0e0326d36cef132f524bf6af5c2870e65412d9ad42
       flake.nix: 325112feb8cc629198bd6721f88d54efc933a1aebbf80d9a2e32f5f5ffc3cbc0
       nix/dev/flake.nix: 7dc39578b41326c6c8c2e129756bcdfea195de702f7ac254a7649bec47467734
       nix/dev/shell.nix: 214af59be55d13ced848501d53e2a5c50932d3042ba92ac6c1f217c84dc246c5
@@ -354,14 +354,14 @@ groups:
       docs/src/contributing.typ: 42c03688be4906026b144893e749c642ab3fd13b0fcf1b62ca835666a526da7b
       docs/src/contributing/coverage-crap.typ: 0dfdbd3b18326b67df5c6e49743183684befba2fc6a4eaa9eea808ac142ac4a2
       docs/src/contributing/crap-baseline.typ: 07406188acce4909e9a893d47453e4b54547f0a98035e8ec37955420be958c61
-      docs/src/contributing/docs-site-build.typ: 45e8561371e1feb4a1cad1b389216df3b3bf84e818b3027f7e6d29a60ad3326e
+      docs/src/contributing/docs-site-build.typ: bbc87e30596652256cc4934241cff13c4604d4a0051f86174afa51c80930241f
       docs/src/contributing/documentation.typ: 6f8898dfc7d4af6266a25dbe1d7c1e52dcb2cc51fd77b71121536b7ce531b402
       docs/src/contributing/example-projects.typ: 952534459fb3f06fe43736e8949beffdc296319a3c8ad2a979587f2fcd887ca0
-      docs/src/contributing/gates.typ: 05e017d7a3293b0bb7f79db1ee4a1a1df2ff3d9ea3bd6588e8e32913e9636624
+      docs/src/contributing/gates.typ: b8551a6510973d889fb1be4150aefde963ffe4c3249fe17f5dc29f0e9b0490a2
       docs/src/contributing/mutation-testing.typ: f36778b2af5e2af51105d606e374e4ff25e93adc2931244ec788b4d70902ba50
       docs/src/contributing/signal-sweep.typ: 3c4373901bfa452c8df97e4ea4fcba14d52a64e2507030cfe406eb2a494ba7f2
       docs/src/contributing/windows.typ: d19d7853f501ffaaf49f885c87f657d517d4e475f6683e532983c51441a47022
-      www/content/internals.typ: ffe181508ca152c8c18c309e3cee717866810e180b87fa015d964fc833a8cd7a
+      www/content/internals.typ: 4ab52b8d048bdb4d3986aa19af106daa12f54149401defe32087e162488ac708
       www/content/quickstart.typ: 42bbadd7446c9cd2d27f16b44dadf1d9bd57d92cefa0b07cc31d1ca9af1789cb
   dict-words-docs:
     source:
