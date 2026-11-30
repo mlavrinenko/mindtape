@@ -495,6 +495,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `inherit_field_choices` makes a template's own slot one too, so the prompt
   lists `1, 2, 3` and a value outside the set refuses before the write.
   `examples/typed-choice/` proves it.
+- **A misspelled schema keyword draws the nearest name.** `schema_subset::refusal`
+  computed the nearest allowed keyword, and the config error dropped it: a
+  field's `type` written `minimun = 1` drew an unknown-keyword refusal with no
+  candidate. `Shape::deserialize` now folds the nearest name into the serde
+  message, as it already folded the next step. The refusal's enumeration became
+  that next step. The nearest name takes its place on the one line a config
+  error holds, and a far miss keeps the enumeration.
 - **A `$schema` other than draft 2020-12 is refused at config load.** The
   keyword rode along as an annotation, so a `type` naming draft-07 compiled
   silently and the subset's own dialect went unstated. An unknown URL drew the

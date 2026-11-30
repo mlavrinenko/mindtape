@@ -91,13 +91,16 @@ fn keyword_name(token: &str) -> bool {
     head && chars.all(|c| c.is_ascii_alphanumeric() || c == '$')
 }
 
-/// A misspelling draws the nearest allowed name, over the one allowlist.
+/// A misspelling draws the nearest allowed name, over the one allowlist. The
+/// enumeration is the next step. A one-line message can put the nearest name in
+/// its place.
 #[test]
 fn suggests_a_near_miss_keyword() {
     let problem = refused(&json!({"propertes": {"a": {"type": "string"}}}));
+    assert_eq!(problem.text, "#/propertes: unknown keyword: `propertes`");
     assert_eq!(
-        problem.text,
-        "#/propertes: unknown keyword: `propertes`; use one of the subset's keywords"
+        problem.hint.as_deref(),
+        Some("use one of the subset's keywords")
     );
     let unknown = problem.unknown.as_ref().expect("a suggestion");
     assert_eq!(unknown.nearest.as_deref(), Some("properties"));

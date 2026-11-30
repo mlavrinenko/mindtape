@@ -19,19 +19,35 @@ pub use shape::{Constraints, Record, Shape};
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+use crate::problem::Problem;
+
 impl<'de> Deserialize<'de> for Shape {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
         D: Deserializer<'de>,
     {
         let schema = serde_json::Value::deserialize(deserializer)?;
-        Self::from_schema(&schema).map_err(|problem| {
-            serde::de::Error::custom(match &problem.hint {
-                Some(hint) => format!("{problem}; {hint}"),
-                None => problem.text,
-            })
-        })
+        Self::from_schema(&schema).map_err(|problem| serde::de::Error::custom(message(&problem)))
     }
+}
+
+/// `problem` as the one line a serde message holds. A [`Problem`] carries the
+/// nearest name an unknown keyword could have been, and the next step, as data
+/// the CLI prints under the problem as `hint:` lines. A serde message is one
+/// string. The nearest name rides along inline, and the next step follows when
+/// no name is near enough to offer.
+fn message(problem: &Problem) -> String {
+    let mut out = problem.text.clone();
+    if let Some(nearest) = problem
+        .unknown
+        .as_ref()
+        .and_then(|unknown| unknown.nearest.as_deref())
+    {
+        out.push_str(&format!("; did you mean {nearest}?"));
+    } else if let Some(hint) = &problem.hint {
+        out.push_str(&format!("; {hint}"));
+    }
+    out
 }
 
 /// A bare atom writes back as the shorthand the config wrote, so

@@ -309,3 +309,16 @@ fn a_refusal_without_a_hint_keeps_its_text() {
         "{message}"
     );
 }
+
+/// A misspelled keyword draws the nearest allowed name, and the suggestion
+/// survives the serde boundary the config error crosses.
+#[test]
+fn a_misspelled_keyword_draws_the_nearest_name() {
+    let message = toml::from_str::<Shape>("type = \"string\"\nminimun = 1")
+        .unwrap_err()
+        .to_string();
+    assert!(
+        message.contains("#/minimun: unknown keyword: `minimun`; did you mean minimum?"),
+        "{message}"
+    );
+}

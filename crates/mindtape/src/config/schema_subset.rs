@@ -220,16 +220,17 @@ fn unreadable(path: &Path, error: &std::io::Error) -> Problem {
 }
 
 /// The refusal of `keyword`, led by `key`. A keyword in [`REFUSED`] draws its
-/// own workaround, and a misspelling draws the nearest name in [`ALLOWED`].
+/// own workaround, and a misspelling draws the nearest name in [`ALLOWED`]. The
+/// enumeration rides along as the next step. A one-line message that has a
+/// nearest name to offer puts it in the enumeration's place.
 pub(crate) fn refusal(keyword: &str, key: &str) -> Problem {
     match REFUSED.iter().find(|(name, _)| *name == keyword) {
         Some((_, instead)) => Problem::new(format!(
             "{key}: `{keyword}` is not in the subset; {instead}"
         )),
-        None => Problem::new(format!(
-            "{key}: unknown keyword: `{keyword}`; use one of the subset's keywords"
-        ))
-        .with(Unknown::among(keyword, ALLOWED)),
+        None => Problem::new(format!("{key}: unknown keyword: `{keyword}`"))
+            .with(Unknown::among(keyword, ALLOWED))
+            .hint("use one of the subset's keywords"),
     }
 }
 
