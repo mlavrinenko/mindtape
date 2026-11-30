@@ -158,6 +158,34 @@ fn an_array_without_items_is_refused() {
     );
 }
 
+/// `enum` inside `items` constrains each entry, and it reads back unchanged.
+#[test]
+fn an_enum_inside_items_is_read() {
+    let shape = read(&json!({
+        "type": "array",
+        "items": {"type": "string", "enum": ["web-1", "web-2"]},
+    }));
+    assert_eq!(
+        shape.describe(),
+        "{ type = \"array\", items = { type = \"string\", enum = [\"web-1\", \"web-2\"] } }"
+    );
+}
+
+/// `enum` beside `items` constrains the whole array, which is the standard's
+/// reading, and it reads back unchanged.
+#[test]
+fn an_enum_beside_items_is_read() {
+    let shape = read(&json!({
+        "type": "array",
+        "items": "string",
+        "enum": [["web-1"], ["web-2"]],
+    }));
+    assert_eq!(
+        shape.describe(),
+        "{ type = \"array\", items = \"string\", enum = [[\"web-1\"], [\"web-2\"]] }"
+    );
+}
+
 /// A keyword outside the subset earns a refusal at its JSON pointer, naming
 /// the keyword and the workaround that works.
 #[test]

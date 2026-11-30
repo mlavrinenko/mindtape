@@ -7,20 +7,7 @@ use typst_harvest::HVal;
 use super::{CountEstimate, annotate, parse_estimate, validate_config};
 use crate::config::parse_config;
 use crate::query::Query;
-use crate::test_support::{bare_task, git_init, tempdir, write_file};
-
-fn dict(pairs: &[(&str, HVal)]) -> HVal {
-    HVal::Dict(
-        pairs
-            .iter()
-            .map(|(key, value)| ((*key).to_owned(), value.clone()))
-            .collect(),
-    )
-}
-
-fn text(value: &str) -> HVal {
-    HVal::Str(value.to_owned())
-}
+use crate::test_support::{bare_task, dict, git_init, tempdir, text, write_file};
 
 fn grep(regex: &str, glob: Option<&str>) -> HVal {
     dict(&[

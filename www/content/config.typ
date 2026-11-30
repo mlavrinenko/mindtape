@@ -491,9 +491,13 @@ Schema, the same one a collector's `returns` spells: `"number"`,
 `{ type = "object", properties = { effect = "string" }, required = ["effect"] }`
 for a record. `mt check` refuses a value of the wrong type, and a value that
 misses a constraint the schema spells, such as `minimum`, `enum` or `pattern`.
-`enum` covers every element of a list. `mt add` offers a required one as a
-#link(u("/templates/"))[slot]. A #link(u("/filters/"))[filter] can read the
-value whether you declared the field or not.
+`enum` lists the values a field takes. For a list, write it inside `items`, as
+in `items = { type = "string", enum = ["web-1", "web-2"] }`, and each element
+meets it. Beside `items`, `enum` constrains the entire list, as JSON Schema
+reads it: the list must equal one of the listed values. `mt add` offers a
+required one as a #link(u("/templates/"))[slot]. A
+#link(u("/filters/"))[filter] can read the value whether you declared the
+field or not.
 
 A declared field is also a column name: `--columns x-machine` accepts it, and
 so does a view's `columns` and an `[[ls.rules]]` `columns` override. A dotted

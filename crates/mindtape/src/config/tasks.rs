@@ -23,6 +23,7 @@ use crate::config::collect::CollectorSpec;
 use crate::config::dicts::Dicts;
 use crate::config::estimate::EstimateConfig;
 use crate::config::field_literal::FieldLiteral;
+use crate::config::field_names::enum_key;
 use crate::config::priority::PriorityConfig;
 use crate::config::required::Requirement;
 use crate::config::roots::{DeriveConfig, RootSpec};
@@ -292,12 +293,12 @@ pub(crate) fn expand_dict_refs(tasks: &mut TasksConfig, dicts: &Dicts) -> Result
         problems.push(msg);
     }
     for (name, field) in &mut tasks.fields {
-        let label = format!("tasks.fields.{name}.type.enum");
         let ty = field.ty.ty().clone();
-        if ty.constraints().enum_literals().is_empty() {
+        let label = format!("tasks.fields.{name}.{}", enum_key(&ty));
+        let mut values = ty.entry_type().unwrap_or(&ty).constraints().enum_literals();
+        if values.is_empty() {
             continue;
         }
-        let mut values = ty.constraints().enum_literals();
         if let Err(msg) = expand_list(&mut values, Some(&ty), dicts, &label) {
             problems.push(msg);
             continue;
@@ -306,7 +307,7 @@ pub(crate) fn expand_dict_refs(tasks: &mut TasksConfig, dicts: &Dicts) -> Result
         field
             .ty
             .ty_mut()
-            .constraints_mut()
+            .entry_constraints_mut()
             .insert("enum", Value::Array(entries));
     }
     if problems.is_empty() {

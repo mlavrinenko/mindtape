@@ -100,7 +100,7 @@ pub(crate) mod required;
 pub(crate) mod rm;
 pub(crate) mod roots;
 pub(crate) mod schema;
-mod schema_subset;
+pub(crate) mod schema_subset;
 pub(crate) mod schema_validator;
 mod semantic;
 pub(crate) mod status;

@@ -257,6 +257,16 @@ impl Shape {
         }
     }
 
+    /// The keywords of the shape that holds one entry, for a writer: a list's
+    /// element type, and the shape itself otherwise. A list's `enum` sits
+    /// inside `items`, so a writer that expands it reaches the element type.
+    pub fn entry_constraints_mut(&mut self) -> &mut Constraints {
+        match self {
+            Self::List(items, _) => items.constraints_mut(),
+            other => other.constraints_mut(),
+        }
+    }
+
     /// The atoms a scalar allows, or `None` for a list and a record.
     #[must_use]
     pub fn atoms(&self) -> Option<&Atoms> {

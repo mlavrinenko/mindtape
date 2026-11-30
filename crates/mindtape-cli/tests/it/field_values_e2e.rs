@@ -19,7 +19,7 @@ const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
      [tasks.fields.x-count]\ntype = { type = \"integer\", enum = [\"3\"] }\n\n\
      [tasks.fields.x-shipped]\ntype = { type = \"boolean\", enum = [true] }\n\n\
      [tasks.fields.x-due]\ntype = { type = \"date\", enum = [\"2026-1-1\"] }\n\n\
-     [tasks.fields.x-scores]\ntype = { type = \"array\", items = \"number\", enum = [3, 4] }\n";
+     [tasks.fields.x-scores]\ntype = { type = \"array\", items = { type = \"number\", enum = [3, 4] } }\n";
 
 /// A task holding `extras` as its `x-` fields.
 fn task(extras: &str) -> String {

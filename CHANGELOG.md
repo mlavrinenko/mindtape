@@ -502,6 +502,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   message, as it already folded the next step. The refusal's enumeration became
   that next step. The nearest name takes its place on the one line a config
   error holds, and a far miss keeps the enumeration.
+- **A field's `type` reads `enum` the way JSON Schema reads it.** `mt` dropped
+  the top-level `enum` before compiling the validator, and read it itself as
+  "every entry is in the set". A list written `items = "string", enum = [...]`
+  then accepted `("web-1", "web-2")`, which the standard refuses, and
+  `mt check` accepted a record outside its `enum`. The validator compiles the
+  whole schema, and `mt check` renders its refusal in `mt`'s voice. A list's
+  per-entry allowed values come from `items.enum`, and its own `enum`
+  constrains the whole array.
 - **A `$schema` other than draft 2020-12 is refused at config load.** The
   keyword rode along as an annotation, so a `type` naming draft-07 compiled
   silently and the subset's own dialect went unstated. An unknown URL drew the

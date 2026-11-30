@@ -70,6 +70,29 @@ pub fn list_of(atom: Atom) -> Shape {
     Shape::list(Shape::atom(atom))
 }
 
+/// A record value of `pairs`, as a task holds one.
+#[must_use]
+pub fn dict(pairs: &[(&str, HVal)]) -> HVal {
+    HVal::Dict(
+        pairs
+            .iter()
+            .map(|(name, value)| ((*name).to_owned(), value.clone()))
+            .collect(),
+    )
+}
+
+/// A list value of `items`, as a task holds one.
+#[must_use]
+pub fn list(items: &[HVal]) -> HVal {
+    HVal::Array(items.to_vec())
+}
+
+/// A string value.
+#[must_use]
+pub fn text(value: &str) -> HVal {
+    HVal::Str(value.to_owned())
+}
+
 /// A scalar type of two atoms, as `type = ["string", "integer"]` spells it.
 #[must_use]
 pub fn union_of(first: Atom, second: Atom) -> Shape {
@@ -88,7 +111,8 @@ pub fn typed_field(ty: Shape) -> FieldConfig {
     }
 }
 
-/// [`typed_field`] with an `enum` of strings inside its `type`.
+/// [`typed_field`] with an `enum` of strings inside its `type`, on the shape
+/// that holds one entry.
 #[must_use]
 pub fn valued_field(ty: Shape, values: &[&str]) -> FieldConfig {
     let entries: Vec<serde_json::Value> = values
@@ -96,7 +120,7 @@ pub fn valued_field(ty: Shape, values: &[&str]) -> FieldConfig {
         .map(|value| serde_json::Value::String((*value).to_owned()))
         .collect();
     let mut ty = ty;
-    ty.constraints_mut()
+    ty.entry_constraints_mut()
         .insert("enum", serde_json::Value::Array(entries));
     typed_field(ty)
 }

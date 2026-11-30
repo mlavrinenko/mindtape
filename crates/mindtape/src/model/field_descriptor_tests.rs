@@ -13,13 +13,10 @@ use crate::config::{Config, parse_config};
 use crate::model::Task;
 use crate::test_support::{defaulted_field, typed_field, union_of, valued_field};
 
+/// `ty` with an `enum` of `values`, on the shape that holds one entry.
 fn enum_type(mut ty: Shape, values: &[FieldLiteral]) -> crate::config::DeclaredType {
-    let entries = values
-        .iter()
-        .map(|v| serde_json::to_value(v).unwrap())
-        .collect();
-    ty.constraints_mut()
-        .insert("enum", serde_json::Value::Array(entries));
+    let entries = serde_json::to_value(values).unwrap();
+    ty.entry_constraints_mut().insert("enum", entries);
     ty.into()
 }
 

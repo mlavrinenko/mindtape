@@ -74,7 +74,7 @@ fn a_spliced_slot_shows_its_configured_example_and_invents_none() {
 #[test]
 fn a_list_field_s_example_is_a_list() {
     let slot = slot_for(
-        "[tasks.fields.x-machine]\ntype = { type = \"array\", items = \"string\", enum = [\"alpha\", \"beta\"] }\n\
+        "[tasks.fields.x-machine]\ntype = { type = \"array\", items = { type = \"string\", enum = [\"alpha\", \"beta\"] } }\n\
          required = true\nexample = [\"alpha\"]\n",
         "x-machine",
     );
@@ -133,8 +133,8 @@ fn a_bool_or_date_field_takes_a_choice_over_its_values() {
 #[test]
 fn a_list_of_numbers_keeps_its_values_in_the_prompt() {
     let slot = slot_for(
-        "[tasks.fields.x-scores]\ntype = { type = \"array\", items = \"integer\", \
-         enum = [1, 2] }\nrequired = true\n",
+        "[tasks.fields.x-scores]\ntype = { type = \"array\", items = { type = \"integer\", \
+         enum = [1, 2] } }\nrequired = true\n",
         "x-scores",
     );
     assert!(slot.call.contains("kind: \"list\""), "{}", slot.call);

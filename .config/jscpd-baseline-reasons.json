@@ -230,6 +230,7 @@
   "2d8a99d27720036c": "a one-argument extractor wrapper; the extractor and the error type differ, so a shared helper would take both as arguments",
   "2da61608859fa785": "an `mt` invocation tail and its two assertions; the asserted message (a slot-file error in one copy) and the path checked differ, so a helper would only move them into arguments",
   "2dc788ed9262a299": "a collector fixture and its assertion; the pattern and the asserted word differ",
+  "2e25bd97a4fc5cf5": "a run of two small slot tests; the config text and asserted field differ, so a helper would only move them into arguments",
   "2ee9ea9b2c52bacc": "a test tail, an `effective_project_code` test and the next test's header; the config text, the path and the expected value differ, so a helper would only move them into arguments",
   "2f124418e2e08fa9": "a collector fixture and its assertion; the returns and the test name differ",
   "2f3b2103b1658769": "a test tail and the next test's header and `before` snapshot; the test names differ, so a helper would only move them into arguments",
@@ -861,6 +862,7 @@
   "ac019bef32c3032b": "a `-f` source reader; the `add` and `link` copies name different messages, so a shared helper would only move the message into an argument",
   "ac9240c1ed5d3473": "a `typst_task!` fixture's closing lines and the add call; the template text differs, so a helper would only move it into an argument",
   "acd1a0004a557a97": "a window of the `parse_named` match table at crates/mindtape-cli/src/render/color.rs:132-153; each arm names a different colour, so no helper removes it",
+  "ace923ec01cdbeb7": "a window of the `let` block in `scalar_constraint_cases` at crates/mindtape/src/model/field_descriptor_corpus_tests.rs:263-270; the block is one clone, and the window adds no statement of its own",
   "ad0000abf7b4311c": "a `CanonicalRecur` literal and its `to_recur` assertion; the unit, value and `on` list differ, so a helper would only move them into arguments",
   "ad1d9414d01135ef": "a window across a test boundary: a `StateLoader` setup and assertion, then the next test's header and `git_tempdir` setup; the layer tuple and the next test's body differ, so no helper removes it",
   "ad22f4bd5c05b718": "a window across two adjacent filter tests: one test's tail, the next test's header and `config()` line; the filter text and subject differ, so no helper removes it",
@@ -881,6 +883,7 @@
   "afe7ddfde85ba35a": "a test body: a scaffold, a `support::run` call and its output parsing; the command differs, so a helper would only move it into an argument",
   "b00ac5e8fbfd075d": "a window across the boundary between two loader tests: one test's error assertions and the next test's header and fixture; the needles and paths differ, so no helper removes it",
   "b09d3623dffecb3f": "a window across adjacent children tests; the task names and expected counts differ, so a helper would only move them into arguments",
+  "b0c971789bda80ee": "a window of the `case` table in `scalar_constraint_cases` at crates/mindtape/src/model/field_descriptor_corpus_tests.rs:272-282; the keyword and the two values differ, so a helper would only move them into arguments",
   "b0ca0140998b1795": "the head of a validation loop: the terminal set, the status skip and the per-status predicate; the predicate differs, so a helper would take it as a closure",
   "b1493ceeb498b141": "a `#[cfg(unix)]` test header and its non-UTF-8 path fixture; the test name and written body differ, so a helper would only move them into arguments",
   "b188bb58c6f980bf": "a window across the boundary between two tests: the tail of the `guarded_project` fixture and the next test's header and refusal assertion; the status and message differ, so no helper removes it",
@@ -1256,6 +1259,5 @@
   "ff8e50f9b49eab44": "a window across the test bodies at crates/mindtape/src/sort_compare_tests.rs:233-269; the field names and expected orders differ, so a helper would only move them into arguments",
   "ffce29d4fad7530c": "a test header and its preset fixture; the preset const and asserted text differ, so a helper would only move them into arguments",
   "ffd1d67ad02e7365": "a test header and its `run` fixture; the rule text and asserted message differ, so a helper would only move them into arguments",
-  "ffdd09ec4011cfa6": "a test header and its `parse_failure` fixture with message and span assertions; the unknown table and the expected span differ, so a helper would only move them into arguments",
-  "2e25bd97a4fc5cf5": "a run of two small slot tests; the config text and asserted field differ, so a helper would only move them into arguments"
+  "ffdd09ec4011cfa6": "a test header and its `parse_failure` fixture with message and span assertions; the unknown table and the expected span differ, so a helper would only move them into arguments"
 }

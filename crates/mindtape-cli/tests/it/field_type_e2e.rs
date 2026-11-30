@@ -14,7 +14,11 @@ const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
      [tasks.fields.x-points]\ntype = { type = \"integer\", minimum = 1 }\n\n\
      [tasks.fields.x-grade]\ntype = { type = \"string\", enum = [\"a\", \"b\"] }\n\n\
      [tasks.fields.x-metrics]\n\
-     type = { type = \"object\", properties = { effect = \"string\" }, required = [\"effect\"] }\n";
+     type = { type = \"object\", properties = { effect = \"string\" }, required = [\"effect\"] }\n\n\
+     [tasks.fields.x-goals]\n\
+     type = { type = \"object\", properties = { k = \"string\" }, enum = [{ k = \"v\" }] }\n\n\
+     [tasks.fields.x-machines]\n\
+     type = { type = \"array\", items = { type = \"string\", enum = [\"web-1\", \"db-1\"] } }\n";
 
 /// A task holding `extras` as its `x-` fields.
 fn task(extras: &str) -> String {
@@ -71,11 +75,40 @@ fn a_record_missing_a_required_name_is_refused() {
     );
 }
 
+/// A record's `enum` refuses a value outside it. A record has no text to quote.
+/// The refusal quotes the schema the way every other constraint does.
+#[test]
+fn a_record_outside_its_enum_is_refused() {
+    let text = refused(
+        "x-goals: (k: \"not-v\")",
+        "x-goals: (\"k\": \"not-v\") is outside `type = { type = \"object\", properties = { k = \
+         \"string\" }, enum = [{ k = \"v\" }] }`",
+    );
+    assert!(
+        text.contains("[tasks.fields.x-goals] declares it"),
+        "{text}"
+    );
+}
+
+/// A list entry outside the `enum` inside `items` names the entry, not the
+/// list, and offers the nearest one.
+#[test]
+fn a_list_entry_outside_the_enum_inside_items_names_the_entry() {
+    let text = refused(
+        "x-machines: (\"web-1\", \"web-2\")",
+        "x-machines: `web-2` is not an allowed value",
+    );
+    assert!(text.contains("use one of:"), "{text}");
+}
+
 /// A value inside every constraint passes, so the check is not a blanket
 /// refusal.
 #[test]
 fn a_value_inside_every_constraint_passes() {
-    let (ok, text) = check("x-points: 1, x-grade: \"a\", x-metrics: (effect: \"helps\")");
+    let (ok, text) = check(
+        "x-points: 1, x-grade: \"a\", x-metrics: (effect: \"helps\"), x-goals: (k: \"v\"), \
+         x-machines: (\"web-1\", \"db-1\")",
+    );
     assert!(ok, "{text}");
 }
 

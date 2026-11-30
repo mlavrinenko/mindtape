@@ -178,6 +178,19 @@ fn a_literal_the_type_cannot_read_is_refused() {
     }
 }
 
+/// A list field's `enum` sits inside `items`, and a literal the element type
+/// cannot read draws a refusal that names that key.
+#[test]
+fn a_list_s_enum_entry_is_checked_against_the_element_type() {
+    let field = valued_field(strings(), &["alpha"]);
+    assert!(texts(&tasks("x-machine", field)).is_empty());
+    let numbers = valued_field(Shape::list(Shape::atom(Atom::Number)), &["three"]);
+    assert_eq!(
+        texts(&tasks("x-scores", numbers)),
+        ["tasks.fields.x-scores.type.items.enum: `three` is not a number"]
+    );
+}
+
 /// A literal the type reads passes, whether the config writes the type's own
 /// literal or text the type parses.
 #[test]

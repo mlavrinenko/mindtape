@@ -90,21 +90,45 @@ fn a_list_with_no_at_refs_is_untouched() {
     assert_eq!(tasks.tags.allowed, ["swept", "size"]);
 }
 
+/// A `TasksConfig` whose only setting is one field of `ty`.
+fn one_field(name: &str, ty: crate::config::DeclaredType) -> TasksConfig {
+    let mut tasks = TasksConfig::default();
+    tasks.fields.insert(
+        name.to_owned(),
+        FieldConfig {
+            ty,
+            ..FieldConfig::default()
+        },
+    );
+    tasks
+}
+
+/// The `enum` `name` carries after `expand_dict_refs` reads `entry` against a
+/// dictionary of `entries`.
+fn expanded(
+    name: &str,
+    ty: Shape,
+    entry: &str,
+    dict_name: &str,
+    entries: &[&str],
+) -> Vec<FieldLiteral> {
+    let mut tasks = one_field(name, enum_type(ty, &[entry]));
+    expand_dict_refs(&mut tasks, &dicts(&[(dict_name, entries)])).unwrap();
+    enum_of(&tasks, name)
+}
+
 /// `[tasks.tags] allowed`'s expansion applies equally to a
 /// `[tasks.fields.<name>] type`'s `enum`.
 #[test]
 fn a_dict_ref_in_a_field_s_enum_expands() {
-    let mut tasks = TasksConfig::default();
-    tasks.fields.insert(
-        "kind".to_owned(),
-        FieldConfig {
-            ty: enum_type(Shape::atom(Atom::String), &["@kinds"]),
-            ..FieldConfig::default()
-        },
-    );
-    expand_dict_refs(&mut tasks, &dicts(&[("kinds", &["bug", "chore"])])).unwrap();
     assert_eq!(
-        enum_of(&tasks, "kind"),
+        expanded(
+            "kind",
+            Shape::atom(Atom::String),
+            "@kinds",
+            "kinds",
+            &["bug", "chore"]
+        ),
         [
             FieldLiteral::Str("bug".into()),
             FieldLiteral::Str("chore".into())
@@ -112,24 +136,41 @@ fn a_dict_ref_in_a_field_s_enum_expands() {
     );
 }
 
+/// A list field's `enum` sits inside `items`, and a `@<dict>` entry there
+/// expands the same way. The refusal quotes the key the project wrote.
+#[test]
+fn a_dict_ref_inside_items_expands() {
+    let machines = Shape::list(Shape::atom(Atom::String));
+    assert_eq!(
+        expanded(
+            "x-machine",
+            machines.clone(),
+            "@machines",
+            "machines",
+            &["web-1", "db-1"]
+        ),
+        [
+            FieldLiteral::Str("db-1".into()),
+            FieldLiteral::Str("web-1".into())
+        ]
+    );
+    let mut unknown = one_field("x-machine", enum_type(machines, &["@ghost"]));
+    let err = expand_dict_refs(&mut unknown, &dicts(&[])).unwrap_err();
+    assert!(
+        err.contains("tasks.fields.x-machine.type.items.enum: unknown dict: 'ghost'"),
+        "{err}"
+    );
+}
+
 /// An unknown ref in `tags.allowed` and one in a field's `enum` are
 /// both reported, joined into the one returned message.
 #[test]
 fn unknown_refs_in_both_lists_are_joined_into_one_error() {
-    let mut tasks = TasksConfig {
-        tags: TagsConfig {
-            allowed: vec!["@ghost".to_owned()],
-            ..TagsConfig::default()
-        },
-        ..TasksConfig::default()
+    let mut tasks = one_field("kind", enum_type(Shape::atom(Atom::String), &["@phantom"]));
+    tasks.tags = TagsConfig {
+        allowed: vec!["@ghost".to_owned()],
+        ..TagsConfig::default()
     };
-    tasks.fields.insert(
-        "kind".to_owned(),
-        FieldConfig {
-            ty: enum_type(Shape::atom(Atom::String), &["@phantom"]),
-            ..FieldConfig::default()
-        },
-    );
     let err = expand_dict_refs(&mut tasks, &dicts(&[])).unwrap_err();
     assert!(
         err.contains("tasks.tags.allowed: unknown dict: 'ghost'"),
@@ -204,20 +245,23 @@ fn points(values: &[FieldLiteral]) -> TasksConfig {
     tasks
 }
 
-/// `ty` carrying `values` as its `enum`.
+/// `ty` carrying `values` as its `enum`, on the shape that holds one entry: the
+/// element type of a list, and the scalar otherwise.
 fn enum_type(ty: Shape, values: &[&str]) -> crate::config::DeclaredType {
     let entries: Vec<Value> = values
         .iter()
         .map(|value| Value::String((*value).to_owned()))
         .collect();
     let mut ty = ty;
-    ty.constraints_mut().insert("enum", Value::Array(entries));
+    ty.entry_constraints_mut()
+        .insert("enum", Value::Array(entries));
     ty.into()
 }
 
 /// The `enum` a field's `type` carries, as the literals it spells.
 fn enum_of(tasks: &TasksConfig, name: &str) -> Vec<FieldLiteral> {
-    tasks.fields[name].ty.ty().constraints().enum_literals()
+    let ty = tasks.fields[name].ty.ty();
+    ty.entry_type().unwrap_or(ty).constraints().enum_literals()
 }
 
 /// The dedup key is the canonical text, so `enum = [1, "1"]` on a `number`

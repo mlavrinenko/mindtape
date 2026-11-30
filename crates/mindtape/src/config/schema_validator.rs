@@ -1,7 +1,7 @@
 //! The compiled JSON Schema validator behind a field's `type` or a collector's
 //! `returns`.
 //!
-//! [`compile`] builds the validator the `accepts` read answers with. It takes
+//! [`compile`] builds the validator the `refusal` read answers with. It takes
 //! the directory a `$ref` resolves against and percent-encodes it to a
 //! `file://` URI. It then reads every `$ref` target itself, before the
 //! validator compiles. `resolve-file` would otherwise read the file at compile
@@ -13,7 +13,10 @@
 //! `type = "date"` would then accept `"not-a-date"`.
 //!
 //! [`FieldValidators`] is the side table a config load fills: one compiled
-//! validator per `[tasks.fields.<name>]`, keyed by field name.
+//! validator per `[tasks.fields.<name>]`, keyed by field name. The whole schema
+//! compiles, `enum` included. A keyword `mt` dropped before compiling would
+//! make a config that looks standard behave differently, and
+//! `field_descriptor_validator_tests` holds the two readers to one answer.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -35,11 +38,32 @@ use crate::problem::Problem;
 pub struct SchemaValidator(Validator);
 
 impl SchemaValidator {
-    /// Whether `value` satisfies the schema.
+    /// The first way `value` misses the schema, skipping every refusal `skip`
+    /// answers for, or `None` when it meets the rest.
     #[must_use]
-    pub fn accepts(&self, value: &Value) -> bool {
-        self.0.is_valid(value)
+    pub fn refusal(&self, value: &Value, skip: impl Fn(&Refusal) -> bool) -> Option<Refusal> {
+        self.0
+            .iter_errors(value)
+            .map(|error| Refusal {
+                keyword: error.kind().keyword().to_owned(),
+                pointer: error.instance_path().to_string(),
+            })
+            .find(|refusal| !skip(refusal))
     }
+}
+
+/// The keyword that refused a value, and where in the value it sits.
+///
+/// The error type the validator gives borrows the value it read, and cannot
+/// leave [`SchemaValidator`]. This is the part a message needs. `enum` quotes
+/// the allowed values, and `type` states the shape. The pointer says which
+/// entry of a list or which name of a record the keyword refused.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Refusal {
+    /// The keyword that refused the value: `enum`, `type`, `minimum`.
+    pub keyword: String,
+    /// The JSON pointer into the value, empty for the value itself.
+    pub pointer: String,
 }
 
 /// The compiled validator behind each `[tasks.fields.<name>] type`, keyed by
@@ -66,15 +90,7 @@ impl FieldValidators {
     ) -> Result<Self, Problem> {
         let mut out = BTreeMap::new();
         for (name, field) in fields {
-            let mut schema = field.ty.ty().to_schema();
-            // The field's own `enum` is the allowed set, which
-            // `Descriptor::allowed` reads and refuses with a message naming the
-            // nearest entry. A validator that also enforced it would answer
-            // first, with the bare `type` refusal. A leaf's `enum` stays, since
-            // no reader owns it.
-            if let Value::Object(entries) = &mut schema {
-                entries.remove("enum");
-            }
+            let schema = field.ty.ty().to_schema();
             let validator = compile(&schema, &base(name))
                 .map_err(|problem| problem.under(&format!("tasks.fields.{name}.type")))?;
             out.insert(name.clone(), validator);
@@ -206,8 +222,8 @@ mod tests {
         write_file(&base, "x.json", r#"{"type": "string"}"#);
         let schema = json!({"$ref": "x.json"});
         let validator = compile(&schema, &base).expect("the reference resolves");
-        assert!(validator.accepts(&json!("ok")));
-        assert!(!validator.accepts(&json!(1)));
+        assert!(validator.refusal(&json!("ok"), |_| false).is_none());
+        assert!(validator.refusal(&json!(1), |_| false).is_some());
     }
 
     #[test]
@@ -223,8 +239,8 @@ mod tests {
     fn asserts_format() {
         let schema = json!({"type": "string", "format": "date"});
         let validator = compile(&schema, nowhere()).expect("the schema compiles");
-        assert!(validator.accepts(&json!("2026-01-31")));
-        assert!(!validator.accepts(&json!("not-a-date")));
+        assert!(validator.refusal(&json!("2026-01-31"), |_| false).is_none());
+        assert!(validator.refusal(&json!("not-a-date"), |_| false).is_some());
     }
 
     #[test]
@@ -235,8 +251,8 @@ mod tests {
             "required": ["a"],
         });
         let validator = compile(&schema, nowhere()).expect("the schema compiles");
-        assert!(validator.accepts(&json!({"a": 1})));
-        assert!(!validator.accepts(&json!({"a": "1"})));
+        assert!(validator.refusal(&json!({"a": 1}), |_| false).is_none());
+        assert!(validator.refusal(&json!({"a": "1"}), |_| false).is_some());
     }
 
     #[test]
@@ -256,18 +272,49 @@ mod tests {
         }
     }
 
+    /// Every field compiles and answers by name. The whole schema compiles,
+    /// `enum` included: a keyword dropped before compiling would make a config
+    /// that looks standard behave differently.
     #[test]
     fn compiles_every_field_and_answers_by_name() {
-        let fields = BTreeMap::from([(
-            "x-points".to_owned(),
-            field(&json!({"type": "integer", "minimum": 1})),
-        )]);
+        let fields = BTreeMap::from([
+            (
+                "x-points".to_owned(),
+                field(&json!({"type": "integer", "minimum": 1})),
+            ),
+            (
+                "x-machine".to_owned(),
+                field(&json!({"type": "string", "enum": ["alpha", "beta"]})),
+            ),
+        ]);
         let validators =
             FieldValidators::build(&fields, |_| nowhere().to_path_buf()).expect("it compiles");
-        let validator = validators.get("x-points").expect("the field is declared");
-        assert!(validator.accepts(&json!(1)));
-        assert!(!validator.accepts(&json!(0)));
+        let points = validators.get("x-points").expect("the field is declared");
+        assert!(points.refusal(&json!(1), |_| false).is_none());
+        assert!(points.refusal(&json!(0), |_| false).is_some());
+        let machine = validators.get("x-machine").expect("the field is declared");
+        assert!(machine.refusal(&json!("alpha"), |_| false).is_none());
+        assert!(machine.refusal(&json!("gamma"), |_| false).is_some());
         assert!(validators.get("x-absent").is_none());
+    }
+
+    /// A refusal quotes the keyword and the pointer into the value. A message
+    /// can then say which entry of a list the keyword refused.
+    #[test]
+    fn a_refusal_names_the_keyword_and_the_pointer() {
+        let schema = json!({"type": "array", "items": {"type": "string", "enum": ["a"]}});
+        let validator = compile(&schema, nowhere()).expect("the schema compiles");
+        let refusal = validator
+            .refusal(&json!(["a", "b"]), |_| false)
+            .expect("`b` is outside the enum");
+        assert_eq!(refusal.keyword, "enum");
+        assert_eq!(refusal.pointer, "/1");
+        assert!(validator.refusal(&json!(["a"]), |_| false).is_none());
+        assert!(
+            validator
+                .refusal(&json!(["a", "b"]), |refusal| refusal.keyword == "enum")
+                .is_none()
+        );
     }
 
     #[test]

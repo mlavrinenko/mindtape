@@ -169,15 +169,27 @@ fn record_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
     .collect()
 }
 
+/// The config key that holds a field's `enum`: inside `items` for a list, and
+/// on `type` itself otherwise. A refusal quotes the key the project wrote.
+#[must_use]
+pub(crate) fn enum_key(ty: &Shape) -> &'static str {
+    if matches!(ty, Shape::List(..)) {
+        "type.items.enum"
+    } else {
+        "type.enum"
+    }
+}
+
 /// Every literal the field writes, keyed by the config key it sits under.
 fn literals(field: &FieldConfig) -> Vec<(&'static str, FieldLiteral)> {
-    let mut out: Vec<(&'static str, FieldLiteral)> = field
-        .ty
-        .ty()
+    let ty = field.ty.ty();
+    let mut out: Vec<(&'static str, FieldLiteral)> = ty
+        .entry_type()
+        .unwrap_or(ty)
         .constraints()
         .enum_literals()
         .into_iter()
-        .map(|value| ("type.enum", value))
+        .map(|value| (enum_key(ty), value))
         .collect();
     out.extend(field.default.iter().map(|value| ("default", value.clone())));
     match &field.example {

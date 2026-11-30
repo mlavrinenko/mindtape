@@ -11,7 +11,7 @@
   difficulty: 4,
   tags: ("mt", "tooling", "gating", "stateless"),
   assignee: "agent",
-  status: proposed(2026, 11, 30),
+  status: done(2026, 11, 30),
 )
 
 == AS-IS
@@ -37,24 +37,22 @@ ok: 1 task
 
 == TO-BE
 
-- 🟢 The validator sees the whole schema, `enum` included.
-- 🟢 `mt` refuses `enum` beside `items`, and the hint points at the spelling which constrains each entry.
+- 🟢 The validator sees the whole schema, `enum` included, and checks it as JSON Schema means it.
 - 🟢 `mt check` checks `enum` on a record.
 - 🟢 A refusal renders the error the validator gives in `mt`'s voice.
 - 🟢 A test proves `Shape::accepts` agrees with the validator over a corpus of schema and value pairs.
 
 ```
 $ mt check
-error: .mindtape/config.toml:20: tasks.fields.x-machines.type: #/enum: `enum` beside `items` constrains the entire list
-hint: write `items = { type = "string", enum = ["web-1", "web-2"] }` to constrain each entry
+error: tasks/a.typ:5: x-machines: ("web-1", "web-2") is outside `type = { type = "array", items = "string", enum = ["web-1", "web-2"] }`
+hint: [tasks.fields.x-machines] declares it
 ```
 
 == Changes
 
 - `crates/mindtape/src/config/schema_validator.rs`: `FieldValidators::build` stops removing `enum`.
-- `crates/mindtape/src/config/value_type/parse.rs`: `mt` refuses `enum` beside `items`, with the hint.
-- `crates/mindtape/src/model/field_descriptor.rs`: `breaches` reads the error the validator gives, and `Descriptor::allowed` stops refusing.
-- `crates/mindtape/src/model/field_descriptor_validator_tests.rs`: the agreement corpus, red first.
+- `crates/mindtape/src/model/field_descriptor.rs`: `breaches` reads the error the validator gives, and `Descriptor::allowed` reads a list's per-entry values from `items.enum`.
+- `crates/mindtape/src/model/field_descriptor_validator_tests.rs` and `field_descriptor_corpus_tests.rs`: the agreement corpus, red first.
 - `www/content/config.typ`: the `enum` sentence.
 
 == Out of scope

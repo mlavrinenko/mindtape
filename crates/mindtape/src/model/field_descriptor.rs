@@ -9,7 +9,7 @@ use std::borrow::Cow;
 use typst_harvest::HVal;
 
 use crate::config::field_literal::FieldLiteral;
-use crate::config::schema_validator::SchemaValidator;
+use crate::config::schema_validator::{Refusal, SchemaValidator};
 use crate::config::tasks::FieldExample;
 use crate::config::value_type::{Atom, Atoms, Shape};
 use crate::config::{Config, Requirement, RequirementRule};
@@ -59,7 +59,8 @@ pub struct Descriptor<'a> {
     /// have no such key, so they read as declared.
     pub ty_declared: bool,
     /// Allowed values, normalized to the text a held value renders as. Empty
-    /// accepts any value.
+    /// accepts any value. A list field's `enum` sits inside `items`, and the
+    /// entry type carries it.
     pub allowed: Cow<'a, [String]>,
     /// The field's `required` rule, compiled.
     pub must: RequirementRule,
@@ -235,6 +236,7 @@ fn field_descriptor<'a>(
     validator: Option<&'a SchemaValidator>,
 ) -> Descriptor<'a> {
     let ty = field.ty.ty();
+    let listed = ty.entry_type().unwrap_or(ty).constraints().enum_literals();
     Descriptor {
         name: Cow::Borrowed(name),
         path: format!("[tasks.fields.{name}]"),
@@ -242,8 +244,7 @@ fn field_descriptor<'a>(
         validator,
         ty_declared: field.ty.is_declared(),
         allowed: Cow::Owned(
-            ty.constraints()
-                .enum_literals()
+            listed
                 .iter()
                 .filter_map(|value| canonical_text(ty, value))
                 .collect(),
@@ -258,7 +259,7 @@ fn field_descriptor<'a>(
             Cardinality::One
         },
         noun: &field.noun,
-        hint: !ty.constraints().enum_literals().is_empty(),
+        hint: !listed.is_empty(),
         env: None,
         example: field
             .example
@@ -301,8 +302,7 @@ impl Descriptor<'_> {
     /// The messages for one held value. The type check comes first and states
     /// the type the field declares. The allowed values come next, compared
     /// canonically so a number, a bool and a date meet their own literals. In a
-    /// list they cover an empty list, a repeated entry and an entry outside the
-    /// set. A field without allowed values takes any value of its type.
+    /// list they cover an empty list, a repeated entry and an entry outside it.
     #[must_use]
     pub fn breaches(&self, task: &Task, value: &HVal) -> Vec<Problem> {
         if value.is_null() {
@@ -311,9 +311,21 @@ impl Descriptor<'_> {
         if !self.ty.accepts(value) {
             return vec![self.type_refusal(value)];
         }
-        if let Some(problem) = self.constraint_refusal(value) {
-            return vec![problem];
+        let mut out = self.allowed_breaches(task, value);
+        if out.is_empty()
+            && let Some(problem) = self.constraint_refusal(task, value)
+        {
+            out.push(problem);
         }
+        out
+    }
+
+    /// The messages the allowed values alone decide: an entry outside the set,
+    /// an empty list, a repeated entry. Empty when the field declares none.
+    ///
+    /// It compares canonically, so `"2026-1-1"` and `"2026-01-01"` are one
+    /// date, and `3` and `3.0` are one number.
+    fn allowed_breaches(&self, task: &Task, value: &HVal) -> Vec<Problem> {
         if self.allowed.is_empty() {
             return Vec::new();
         }
@@ -329,17 +341,64 @@ impl Descriptor<'_> {
     /// The shape check runs first and stays: JSON Schema leaves a record open,
     /// and this project closes it, so the validator alone would let an
     /// undeclared key through. A config built in memory carries no compiled
-    /// validator, and the shape check then runs alone. A float with no JSON
-    /// spelling, such as `nan`, has no constraints to meet either.
-    fn constraint_refusal(&self, value: &HVal) -> Option<Problem> {
+    /// validator, and the allowed values then answer alone. A float with no
+    /// JSON spelling, such as `nan`, has no constraints to meet either.
+    ///
+    /// The allowed set owns `enum` wherever it answers, and the validator skips
+    /// that refusal: it compares the JSON spelling, and would refuse a value the
+    /// canonical comparison accepts. A `const` arrives as the one-element `enum`
+    /// it means, and one keyword covers both.
+    fn constraint_refusal(&self, task: &Task, value: &HVal) -> Option<Problem> {
         let validator = self.validator?;
         let json = serde_json::to_value(value).ok()?;
-        (!validator.accepts(&json)).then(|| self.constraint_problem(value))
+        let refusal = validator.refusal(&json, |refusal| self.allowed_answers(refusal))?;
+        Some(self.render_refusal(task, value, &refusal))
+    }
+
+    /// Whether the allowed set answers for the value `refusal` names. A scalar
+    /// answers for the value itself, and a list for one entry, which is where
+    /// `items.enum` sits. An `enum` beside `items` constrains the whole array,
+    /// and the validator alone reads it.
+    fn allowed_answers(&self, refusal: &Refusal) -> bool {
+        if self.allowed.is_empty() || refusal.keyword != "enum" {
+            return false;
+        }
+        match self.ty.as_ref() {
+            Shape::List(..) => !refusal.pointer.is_empty(),
+            _ => refusal.pointer.is_empty(),
+        }
+    }
+
+    /// The refusal the validator gives, in `mt`'s voice. An `enum` miss quotes
+    /// the value, a `type` miss states the type the field declares, and every
+    /// other keyword quotes the schema.
+    fn render_refusal(&self, task: &Task, value: &HVal, refusal: &Refusal) -> Problem {
+        match refusal.keyword.as_str() {
+            "enum" => self.offending(value, &refusal.pointer).map_or_else(
+                || self.constraint_problem(value),
+                |text| self.refusal(task, &text),
+            ),
+            "type" => self.type_refusal(value),
+            _ => self.constraint_problem(value),
+        }
+    }
+
+    /// The text of the value at `pointer`, rendered by the shape that holds it,
+    /// or `None` when the shape has no text for it, as a record's own `enum`.
+    fn offending(&self, value: &HVal, pointer: &str) -> Option<String> {
+        let mut shape = self.ty.as_ref();
+        let mut node = value;
+        for segment in pointer.split('/').filter(|segment| !segment.is_empty()) {
+            node = node
+                .get(segment)
+                .or_else(|| node.as_array()?.get(segment.parse::<usize>().ok()?))?;
+            shape = shape.field(segment).or_else(|| shape.entry_type())?;
+        }
+        rendered(shape, node)
     }
 
     /// The refusal of a value outside the constraints its `type` spells, with
-    /// the key that declares them. Only a `[tasks.fields]` descriptor carries a
-    /// compiled validator, so the key is always the one to name.
+    /// the key that declares them. Only a `[tasks.fields]` descriptor has one.
     fn constraint_problem(&self, value: &HVal) -> Problem {
         Problem::new(format!(
             "{} is outside `type = {}`",
@@ -359,8 +418,7 @@ impl Descriptor<'_> {
     }
 
     /// The refusal of a value the field's type does not accept, with where the
-    /// type comes from. Only a `[tasks.fields]` descriptor has a `type` key, so
-    /// `assignee` and `tags` name the type alone.
+    /// type comes from. `assignee` and `tags` have no `type` key to name.
     fn type_refusal(&self, value: &HVal) -> Problem {
         let problem = Problem::new(format!("takes {}, got {}", self.wanted(), value.to_typst()));
         if self.path.starts_with("[tasks.fields.") {
@@ -436,6 +494,10 @@ impl Descriptor<'_> {
 #[cfg(test)]
 #[path = "field_descriptor_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "field_descriptor_corpus_tests.rs"]
+mod corpus_tests;
 
 #[cfg(test)]
 #[path = "field_descriptor_validator_tests.rs"]
