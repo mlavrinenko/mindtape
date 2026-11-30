@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Declare a map type for an x- field",
-  kind: "feat",
+  kind: "decision",
   priority: ice(
     impact: 6,
     confidence: 0.8,
@@ -11,7 +11,11 @@
   difficulty: 2,
   tags: ("mt", "tooling", "gating", "stateless"),
   assignee: "agent",
-  status: proposed(2026, 11, 28),
+  status: done(
+    2026,
+    11,
+    30,
+  )[delivered by the JSON Schema rewrite: `additionalProperties` is the open map],
 )
 
 == AS-IS
