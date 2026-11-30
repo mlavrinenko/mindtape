@@ -18,18 +18,19 @@
   ),
   tags: ("found", "mt", "tooling", "stateless"),
   assignee: "agent",
-  status: proposed(2026, 11, 28),
+  status: done(2026, 11, 30),
 )
 
 == AS-IS
 
-A field written `none` satisfies `required` while `has()` says it is absent, so two surfaces disagree about the same task.
+A field written `none` reads as present to `has()` and to `mt check`, and as missing to every comparison.
 
 + Declare `[tasks.fields.x-machine] required = "!terminal"`.
 + Write `x-machine: none` in an open task.
-+ 🔴 `mt check` passes: `fields::held` returns `Some(HVal::Null)`, so the required check never fires.
-+ 🔴 `mt ls 'has(x-machine)'` returns an empty result: `fields::from_extra` reads `HVal::Null` as `FieldValue::Missing`.
-+ 🔴 `mt ls 'miss(x-machine)'` matches the task, so the same field is both present and absent.
++ 🔴 `mt check` passes: `fields::held` returns `Some(HVal::Null)` and the required check never fires.
++ 🔴 `mt ls 'has(x-machine)'` returns the task: `fields::walk` answers `Some(&HVal::Null)` and `present` reads that as present.
++ `mt ls 'miss(x-machine)'` returns nothing, because `miss()` is `!has()`.
++ `mt ls 'x-machine == "alpha"'` returns nothing: `fields::from_extra` reads `HVal::Null` as `FieldValue::Missing`.
 
 == TO-BE
 
@@ -44,10 +45,10 @@ error: tasks/2026-11/fix-login.typ:3: x-machine: required field is missing
 
 == Changes
 
-- `crates/mindtape/src/model/fields.rs`: `held` returns `None` for `HVal::Null`.
-- `crates/mindtape/src/validate/mod.rs`: `check_field` stays as it is, since it already reads `None` as missing.
+- `crates/mindtape/src/model/fields.rs`: `walk` returns `None` for a `HVal::Null` leaf. `present`, `extra` and `held` then answer the same way, and a dotted path into a record reads its leaf the same as a bare slot. `keys` names the path it walks, which keeps the file under its line cap.
+- `crates/mindtape/src/validate/mod.rs`: `check_field` stays as it is. It already reads `None` as missing.
 - `crates/mindtape/src/validate/tests_extras.rs`: the red test first, a required field written `none` reported missing.
-- `crates/mindtape/src/filter/extras_tests.rs`: `has()` and `miss()` agree on a field written `none`.
+- `crates/mindtape/src/filter/extras_tests.rs`: `has()` and `miss()` agree on a field written `none`, and both agree with the value read.
 
 == Out of scope
 

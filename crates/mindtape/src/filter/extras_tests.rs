@@ -68,6 +68,36 @@ fn a_missing_extra_is_unequal_to_every_value() {
     assert!(!hit(r#"has(x-machine, "alpha")"#, &task));
 }
 
+/// A slot written `none` reads as unset on every surface: `has()` and `miss()`
+/// agree, and both agree with the value a comparison reads.
+#[test]
+fn an_extra_written_none_reads_as_unset() {
+    let task = with_extra("x-machine", HVal::Null);
+    assert!(!hit("has(x-machine)", &task));
+    assert!(hit("miss(x-machine)", &task));
+    assert!(!hit(r#"has(x-machine, "alpha")"#, &task));
+    assert!(!hit(r#"x-machine == "alpha""#, &task));
+    assert!(hit(r#"x-machine != "alpha""#, &task));
+}
+
+/// A dotted path into a record whose leaf is `none` reads the same way as the
+/// bare slot.
+#[test]
+fn a_record_leaf_written_none_reads_as_unset() {
+    let task = with_extra(
+        "x-goals",
+        HVal::Dict(BTreeMap::from([(
+            "product".to_owned(),
+            HVal::Dict(BTreeMap::from([("effect".to_owned(), HVal::Null)])),
+        )])),
+    );
+    assert!(!hit("has(x-goals.product.effect)", &task));
+    assert!(hit("miss(x-goals.product.effect)", &task));
+    assert!(hit(r#"x-goals.product.effect != "helps""#, &task));
+    // The record itself still reads present.
+    assert!(hit("has(x-goals.product)", &task));
+}
+
 #[test]
 fn a_dict_extra_stays_presence_only() {
     let goals = HVal::Dict(BTreeMap::from([("product".to_owned(), text("helps"))]));

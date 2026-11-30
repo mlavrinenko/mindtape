@@ -336,10 +336,8 @@ pub fn carries_path(config: &Config, name: &str) -> bool {
 
 /// The record keys `name` walks after its `x-<ns>` slot.
 fn keys(name: &str) -> impl Iterator<Item = &str> + '_ {
-    split_path(name)
-        .1
-        .into_iter()
-        .flat_map(|rest| rest.split('.'))
+    let (_, path) = split_path(name);
+    path.into_iter().flat_map(|rest| rest.split('.'))
 }
 
 /// The type `name`'s leaf takes under the declared `root` type: the root itself
@@ -354,9 +352,10 @@ pub fn path_type<'a>(root: &'a Shape, name: &str) -> Option<&'a Shape> {
 }
 
 /// The value at `name` on `task`: the `x-<ns>` slot, then each record key.
-/// `None` when the slot is unset or a key misses.
+/// `None` when the slot is unset, a key misses, or the leaf is `none`.
 pub(crate) fn walk<'a>(task: &'a Task, name: &str) -> Option<&'a HVal> {
-    keys(name).try_fold(task.extras.get(root_of(name))?, |value, key| value.get(key))
+    let leaf = keys(name).try_fold(task.extras.get(root_of(name))?, |value, key| value.get(key));
+    leaf.filter(|leaf| !leaf.is_null())
 }
 
 /// The `x-<ns>` slot `name` starts with, before any `.`-separated record key.

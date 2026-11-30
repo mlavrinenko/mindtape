@@ -475,6 +475,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A field written `none` reads as unset on every surface.** `mt check` passed a
+  required `x-<ns>` field written `none`, and `has()` called it present, while
+  every comparison read it as missing. `fields::walk` now answers `None` for a
+  `none` leaf. `required` fires on it, `has()` is false, and `miss()` agrees
+  with both. A dotted path into a record reads its leaf the same way.
 - **An unsupported keyword in a field's `type` draws its own workaround.** Every
   keyword outside the subset drew one hint, `a value takes one shape, so write
   type and properties instead`, which cannot express a union: `oneOf` earned it

@@ -74,6 +74,19 @@ fn missing_extra_passes_where_required_does_not_apply() {
     assert!(machine_breaches(None, "done", &machine_config(&["alpha"])).is_empty());
 }
 
+/// A slot written `none` reads as unset, so `required` fires on it exactly as
+/// it does on an absent slot.
+#[test]
+fn a_required_extra_written_none_is_missing() {
+    let breaches = machine_breaches(Some(HVal::Null), "wip", &machine_config(&["alpha"]));
+    assert_eq!(breaches, ["required field is missing"]);
+}
+
+#[test]
+fn an_extra_written_none_passes_where_required_does_not_apply() {
+    assert!(machine_breaches(Some(HVal::Null), "done", &machine_config(&["alpha"])).is_empty());
+}
+
 /// Every scalar value against a `string` field, as `(value, allowed, expected
 /// breaches)`.
 #[test]

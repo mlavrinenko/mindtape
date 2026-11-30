@@ -403,7 +403,7 @@ groups:
       www/content/filters.typ: 6b9f494d63240ca3ac74aed6a7f7b456d1c1c737d6225ef9586600e081ac3cbc
   filter-fields-docs:
     source:
-      crates/mindtape/src/model/fields.rs: 71142e2c187b79d1df1c514f4784f851b8b9ccf90c5a8ca9e101e07e2fd1b799
+      crates/mindtape/src/model/fields.rs: 52a3fa12fdf810513ea25e1c0adf9fe5976f42ffd157cdc33a2deb6248cab6ec
     dependents:
       skills/mindtape/references/filters.md: c0ddc6e435ad288a92a6748c30167f1a5b4c895048286b726c8b271f00acf605
       www/content/cli/ls.typ: 41f40963dc1fe087f38c2fcf4b04c0302ca99f411045180731cf9074b3613932
