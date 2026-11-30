@@ -6,7 +6,7 @@
 //! `$dynamicRef` and `$id` would walk in.
 //!
 //! [`ALLOWED`] is the one list a `type` may spell. [`REFUSED`] holds each
-//! keyword outside it with what to write instead, and [`refusal`] draws both.
+//! keyword outside it, and [`refusal`] draws the refusal.
 //! [`load_refs`] reads every file a `$ref` names, for the validator to resolve.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -55,63 +55,35 @@ pub(crate) const ALLOWED: [&str; 30] = [
     "$comment",
 ];
 
-/// The workaround for a keyword that only names or points at a `$ref`. The
-/// shape goes inline until `carry-a-ref-in-a-field-type` lands.
-const INLINE_SHAPE: &str = "write the shape inline until `carry-a-ref-in-a-field-type` lands";
-
-/// The keywords a schema may not spell, each with what to write instead. A
-/// keyword in neither this table nor [`ALLOWED`] is a misspelling, and
-/// [`refusal`] offers the nearest allowed name.
-pub(crate) const REFUSED: [(&str, &str); 25] = [
-    (
-        "oneOf",
-        "write `type = [\"string\",\"object\"]` with `properties` for the shared shape, and a `[[tasks.rules]]` check for the branch rule",
-    ),
-    (
-        "anyOf",
-        "write `type` with every shape it allows, and a `[[tasks.rules]]` check for the branch rule",
-    ),
-    ("allOf", "write every keyword once, in one schema"),
-    (
-        "not",
-        "write the `type` and the constraints the value must meet",
-    ),
-    ("if", "write a `[[tasks.rules]]` check for the condition"),
-    ("then", "write a `[[tasks.rules]]` check for the condition"),
-    ("else", "write a `[[tasks.rules]]` check for the condition"),
-    (
-        "patternProperties",
-        "write `properties` with a `propertyNames` pattern",
-    ),
-    ("dependentSchemas", "write `dependentRequired`"),
-    ("unevaluatedProperties", "write `additionalProperties`"),
-    ("unevaluatedItems", "write `items`"),
-    ("prefixItems", "write `items` for one entry type"),
-    (
-        "contains",
-        "write `items` with the constraint every entry meets",
-    ),
-    (
-        "contentSchema",
-        "write `type` and the constraints the value must meet",
-    ),
-    (
-        "$ref",
-        "write `type` and `properties` until `carry-a-ref-in-a-field-type` lands",
-    ),
-    ("$defs", INLINE_SHAPE),
-    ("$id", INLINE_SHAPE),
-    ("$anchor", INLINE_SHAPE),
-    ("$dynamicRef", INLINE_SHAPE),
-    ("additionalItems", "write `items`"),
-    ("dependencies", "write `dependentRequired`"),
-    (
-        "minContains",
-        "write `items` with the constraint every entry meets",
-    ),
-    ("contentEncoding", "write `pattern`"),
-    ("readOnly", "drop it; Mindtape reads no such annotation"),
-    ("writeOnly", "drop it; Mindtape reads no such annotation"),
+/// The keywords a schema may not spell. A keyword in neither this table nor
+/// [`ALLOWED`] is a misspelling, and [`refusal`] offers the nearest allowed
+/// name.
+pub(crate) const REFUSED: [&str; 25] = [
+    "oneOf",
+    "anyOf",
+    "allOf",
+    "not",
+    "if",
+    "then",
+    "else",
+    "patternProperties",
+    "dependentSchemas",
+    "unevaluatedProperties",
+    "unevaluatedItems",
+    "prefixItems",
+    "contains",
+    "contentSchema",
+    "$ref",
+    "$defs",
+    "$id",
+    "$anchor",
+    "$dynamicRef",
+    "additionalItems",
+    "dependencies",
+    "minContains",
+    "contentEncoding",
+    "readOnly",
+    "writeOnly",
 ];
 
 /// Every file `schema` reaches through `$ref`, read once and parsed, keyed by
@@ -219,19 +191,16 @@ fn unreadable(path: &Path, error: &std::io::Error) -> Problem {
     ))
 }
 
-/// The refusal of `keyword`, led by `key`. A keyword in [`REFUSED`] draws its
-/// own workaround, and a misspelling draws the nearest name in [`ALLOWED`]. The
-/// enumeration rides along as the next step. A one-line message that has a
-/// nearest name to offer puts it in the enumeration's place.
+/// The refusal of `keyword`, led by `key`. A keyword in [`REFUSED`] draws one
+/// sentence: `mt` doesn't support it yet. A misspelling draws the nearest name
+/// in [`ALLOWED`], and the enumeration rides along as the next step.
 pub(crate) fn refusal(keyword: &str, key: &str) -> Problem {
-    match REFUSED.iter().find(|(name, _)| *name == keyword) {
-        Some((_, instead)) => Problem::new(format!(
-            "{key}: `{keyword}` is not in the subset; {instead}"
-        )),
-        None => Problem::new(format!("{key}: unknown keyword: `{keyword}`"))
-            .with(Unknown::among(keyword, ALLOWED))
-            .hint("use one of the subset's keywords"),
+    if REFUSED.contains(&keyword) {
+        return Problem::new(format!("{key}: `{keyword}` is not supported yet"));
     }
+    Problem::new(format!("{key}: unknown keyword: `{keyword}`"))
+        .with(Unknown::among(keyword, ALLOWED))
+        .hint("use one of the subset's keywords")
 }
 
 #[cfg(test)]

@@ -40,10 +40,13 @@ fn a_type_that_is_no_name_is_refused() {
     );
 }
 
-/// `null` alone is no shape, and a missing `type` is no schema.
+/// `mt` has no shape for `null` alone, and a missing `type` is no schema.
 #[test]
 fn a_type_that_names_no_shape_is_refused() {
-    assert_eq!(refused(&json!("null")), "#/type: `null` alone is no shape");
+    assert_eq!(
+        refused(&json!("null")),
+        "#/type: `null` alone is not supported yet"
+    );
     assert_eq!(
         refused(&json!({"description": "x"})),
         "#: `type` is missing"
@@ -154,7 +157,7 @@ fn the_old_names_are_refused() {
 fn an_array_without_items_is_refused() {
     assert_eq!(
         refused(&json!({"type": "array"})),
-        "#: an array needs `items`"
+        "#: `array` without `items` is not supported yet"
     );
 }
 
@@ -187,16 +190,13 @@ fn an_enum_beside_items_is_read() {
 }
 
 /// A keyword outside the subset earns a refusal at its JSON pointer, naming
-/// the keyword and the workaround that works.
+/// the keyword and saying `mt` doesn't support it yet.
 #[test]
 fn an_unknown_keyword_is_refused_by_name() {
     let text = refused(&json!({"type": "object", "properties": {"effect": {"oneOf": []}}}));
-    assert!(
-        text.starts_with(
-            "#/properties/effect/oneOf: `oneOf` is not in the subset; write `type = \
-             [\"string\",\"object\"]`"
-        ),
-        "{text}"
+    assert_eq!(
+        text,
+        "#/properties/effect/oneOf: `oneOf` is not supported yet"
     );
 }
 
@@ -205,7 +205,7 @@ fn an_unknown_keyword_is_refused_by_name() {
 fn a_union_of_shapes_is_refused() {
     assert_eq!(
         refused(&json!({"type": ["string", "object"]})),
-        "#/type: a union of shapes is not in the subset"
+        "#/type: a union of shapes is not supported yet"
     );
 }
 

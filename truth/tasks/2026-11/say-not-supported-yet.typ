@@ -11,7 +11,7 @@
   difficulty: 2,
   tags: ("mt", "tooling", "stateless"),
   assignee: "agent",
-  status: proposed(2026, 11, 30),
+  status: done(2026, 12, 1),
 )
 
 == AS-IS
@@ -52,7 +52,7 @@ error: .mindtape/config.toml:5:8: can't parse config: #/oneOf: `oneOf` is not su
 - `crates/mindtape/src/config/schema_subset.rs`: `REFUSED` loses its second column, and `refusal` stops building a hint from it.
 - `crates/mindtape/src/config/schema_subset_tests.rs`: `every_workaround_names_a_keyword_the_subset_takes` goes, and `every_refused_keyword_carries_a_workaround` becomes a check that each keyword draws the one sentence.
 - `crates/mindtape/src/config/value_type/tests_refusals.rs`: each refusal's expected text.
-- `www/content/config.typ`: the sentence about a refused keyword.
+- `CHANGELOG.md`: the entry under `### Changed`.
 
 
 == Out of scope

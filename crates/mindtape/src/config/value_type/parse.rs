@@ -207,16 +207,14 @@ fn no_type(at: &str) -> Problem {
         .hint("write `type = \"string\"` or another shape")
 }
 
-/// The refusal of a `type` that is `null` alone.
+/// The refusal of a `type` that is `null` alone, which `mt` has no shape for.
 fn only_null(at: &str) -> Problem {
-    Problem::new(format!("{at}/type: `null` alone is no shape"))
-        .hint("write `type = [\"string\", \"null\"]` for a nullable string")
+    Problem::new(format!("{at}/type: `null` alone is not supported yet"))
 }
 
-/// The refusal of a union of shapes, which no shape expresses.
+/// The refusal of a union of shapes, which `mt` has no shape for.
 fn union_of_shapes(at: &str) -> Problem {
-    Problem::new(format!("{at}/type: a union of shapes is not in the subset"))
-        .hint("write one type, and `enum` for the values it takes")
+    Problem::new(format!("{at}/type: a union of shapes is not supported yet"))
 }
 
 /// A scalar of the atoms `names` allow, and `null` when `nullable`.
@@ -269,8 +267,9 @@ fn list(
     at: &str,
 ) -> Result<Shape, Problem> {
     let Some(items) = entries.get("items") else {
-        return Err(Problem::new(format!("{at}: an array needs `items`"))
-            .hint("write `items = \"string\"`"));
+        return Err(Problem::new(format!(
+            "{at}: `array` without `items` is not supported yet"
+        )));
     };
     let child = pointer(at, "items");
     let items = walk(&normalize(items, &child)?, &child)?;

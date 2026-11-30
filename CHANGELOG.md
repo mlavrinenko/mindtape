@@ -323,6 +323,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A refused keyword says `mt` doesn't support it yet.** Each refusal named a
+  spelling to write instead, and that spelling was `mt`'s own: `oneOf` pointed
+  at `type = ["string","object"]` with a `[[tasks.rules]]` check, which says
+  something the standard doesn't. The refusal now names the keyword and stops.
+  A misspelling still draws the nearest allowed name.
+
 - **A field's allowed values live in `type`'s `enum`.** `[tasks.fields.<name>]
   values` sat beside `type`, and `type` is a JSON Schema, which already spells
   an allowed set as `enum`. The key moves inside: `type = { type = "string",
