@@ -37,9 +37,8 @@ ok: 1 task
 
 == TO-BE
 
-- 🟢 `mt` reads every keyword the way JSON Schema reads it. `enum` beside `items` constrains the array.
 - 🟢 The validator sees the whole schema, `enum` included.
-- 🟢 `mt` refuses `enum` beside `items`, with a hint that points at the spelling which constrains each entry.
+- 🟢 `mt` refuses `enum` beside `items`, and the hint points at the spelling which constrains each entry.
 - 🟢 `mt check` checks `enum` on a record.
 - 🟢 A refusal renders the error the validator gives in `mt`'s voice.
 - 🟢 A test proves `Shape::accepts` agrees with the validator over a corpus of schema and value pairs.
