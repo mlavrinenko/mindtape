@@ -33,14 +33,14 @@ hint: [tasks.fields.x-goals] declares it
 == TO-BE
 
 - 🟢 The refusal spells out the leaf's path: `x-goals.product.readable-tasks.effect`.
-- 🟢 The message comes from the validator, passed through: `"hlps" is not one of "helps", "hinders" or "neutral"`.
+- 🟢 `mt` renders the error the validator gives, in its own voice: `` `hlps` is not an allowed value `` with `did you mean helps?`.
 - 🟢 A leaf's rule is the schema's `enum`, `const` or `pattern`. The config doesn't gain a table for a leaf.
 - 🟢 A refusal that doesn't point at a leaf, such as a missing `required` key, still reads.
 
 ```
 $ mt check
-error: tasks/a.typ:6: x-goals.product.readable-tasks.effect: "hlps" is not one of "helps", "hinders" or "neutral"
-hint: [tasks.fields.x-goals] declares it
+error: tasks/a.typ:6: x-goals.product.readable-tasks.effect: `hlps` is not an allowed value
+hint: did you mean helps?
 ```
 
 == Changes
