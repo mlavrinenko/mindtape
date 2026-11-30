@@ -18,7 +18,7 @@
 
 A record leaf is a hand edit, because the writer replaces a whole argument and never a key inside one.
 
-+ Declare `[tasks.fields.x-goals] type = { * = { effect = "string", reason = "string" } }`.
++ Declare `[tasks.fields.x-goals] type = { type = "object", additionalProperties = { type = "object", additionalProperties = { type = "object", properties = { effect = "string", reason = "string" } } } }`.
 + Run `mt set 7tw x-goals.product.readable-tasks.effect=helps`.
 + 🔴 `mt set` refuses the name: `Writable::Extra` carries the path, but `task_edit::rewrite_field` edits a named argument of `task.with(…)`, not a key inside a dict literal.
 + 🔴 The only path left is a hand edit, which skips the validation `mt set` runs before it writes.

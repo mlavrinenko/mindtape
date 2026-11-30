@@ -24,12 +24,12 @@ A field's example value sits under a singular key, and JSON Schema spells it plu
 
 ```
 $ mt check
-error: .mindtape/config.toml:12: tasks.fields.x-machine: unknown field `examples`
+error: .mindtape/config.toml:21:1: can't parse config: unknown field `examples`, expected one of `type`, `values`, `noun`, `default`, `required`, `values-when`, `multiple`, `example`
 ```
 
 == Environment
 
-- `mt` built from `main` at `c01cf7d6`, on Linux.
+- `mt` built from `main` at `1a2446ad`, on Linux.
 - A scratch project declaring `[tasks.fields.x-machine] examples = ["alpa"]`.
 
 == TO-BE
@@ -47,13 +47,13 @@ hint: write `examples = ["alpa"]`
 == Changes
 
 - `crates/mindtape/src/config/tasks.rs`: `example` becomes `examples`, a `Vec<FieldLiteral>`, and `FieldExample` goes.
-- `crates/mindtape/src/config/tasks.rs`: a serde-only `example` field carries the refusal, as `multiple` does at `tasks.rs:215-220`.
-- `crates/mindtape/src/config/field_names.rs`: `literals()` at `field_names.rs:171-172` reads `examples`.
-- `crates/mindtape/src/model/field_descriptor.rs`: `example` at `field_descriptor.rs:263-266` reads the first entry.
+- `crates/mindtape/src/config/tasks.rs`: a serde-only `example` field carries the refusal, as `multiple` does.
+- `crates/mindtape/src/config/field_names.rs`: `literals()` reads `examples`.
+- `crates/mindtape/src/model/field_descriptor.rs`: `example` reads the first entry.
 - `crates/mindtape/src/config/schema.rs` and `schema/config.schema.json`: the key moves.
-- `crates/mindtape-cli/src/cmd/schema/registry.rs`: `config-show` to v4. If `read-a-fields-allowed-values-from-enum` has not landed, take v3.
-- `crates/mindtape/src/packs/tasks.toml:82`: the one field site.
-- `www/content/config.typ:485`: the `example` text.
+- `crates/mindtape-cli/src/cmd/schema/registry.rs`: `config-show` to v4, since `read-a-fields-allowed-values-from-enum` took v3.
+- `crates/mindtape/src/packs/tasks.toml`: the `kind` field's `example`.
+- `www/content/config.typ`: the `example` text.
 
 == Out of scope
 
@@ -62,7 +62,7 @@ hint: write `examples = ["alpa"]`
 
 == Dogfood
 
-The pack `mindtape:tasks` carries `[tasks.fields.kind] example` at `packs/tasks.toml:82`, so `mt check` proves the rename on the config this repo extends.
+The pack `mindtape:tasks` carries `[tasks.fields.kind] example`, so `mt check` proves the rename on the config this repo extends.
 
 == Goals
 

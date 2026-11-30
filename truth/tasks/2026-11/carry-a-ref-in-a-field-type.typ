@@ -24,7 +24,7 @@ A field's `type` cannot point at another schema.
 
 ```
 $ mt check
-error: .mindtape/config.toml:80:8: can't parse config: #/$ref: `$ref` is not in the subset; a value takes one shape, so write `type` and `properties` instead
+error: .mindtape/config.toml:20:8: can't parse config: #/$ref: `$ref` is not in the subset; write `type` and `properties` until `carry-a-ref-in-a-field-type` lands
 ```
 
 == TO-BE
@@ -44,9 +44,9 @@ hint: [tasks.fields.x-points] declares it
 
 == Changes
 
-- `crates/mindtape/src/config/value_type/shape.rs`: `Ref(Box<Shape>, String)`, and the eight reads. Six delegate, `describe` prints the `$ref` form, `to_schema` emits it.
-- `crates/mindtape/src/config/value_type/parse.rs`: `$ref` in the subset, the transitive resolution against the base, the cycle refusal, and the refusal of a keyword beside `$ref`.
-- `crates/mindtape/src/config/schema_subset.rs`: `check`, `Walk`, `Place` and `escape` return, walking into each file a `$ref` names.
+- `crates/mindtape/src/config/value_type/shape.rs`: `Ref(Box<Shape>, String)`, and the eight reads. Six delegate, `describe` prints the `$ref` form.
+- `crates/mindtape/src/config/value_type/parse.rs`: `$ref` in the subset, the resolution against the base, the cycle refusal, the refusal of a keyword beside `$ref`, and `to_schema` emitting the `$ref` form.
+- `crates/mindtape/src/config/schema_subset.rs`: `$ref` leaves `REFUSED` and joins `ALLOWED`. `load_refs` already reads every file a `$ref` names, transitively and with a cycle guard, so it doesn't need a change beyond the two keyword lists.
 - `crates/mindtape/src/config/schema_validator.rs`: `FieldValidators::build` compiles the raw schema a `Ref` carries.
 - `crates/mindtape/src/config/value_type/tests_refusals.rs`: the reference cases, the cycle, and the sibling keyword.
 - `CHANGELOG.md`: one `[Unreleased] / Added` entry.
