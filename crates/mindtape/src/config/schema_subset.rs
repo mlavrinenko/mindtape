@@ -55,6 +55,10 @@ pub(crate) const ALLOWED: [&str; 30] = [
     "$comment",
 ];
 
+/// The workaround for a keyword that only names or points at a `$ref`. The
+/// shape goes inline until `carry-a-ref-in-a-field-type` lands.
+const INLINE_SHAPE: &str = "write the shape inline until `carry-a-ref-in-a-field-type` lands";
+
 /// The keywords a schema may not spell, each with what to write instead. A
 /// keyword in neither this table nor [`ALLOWED`] is a misspelling, and
 /// [`refusal`] offers the nearest allowed name.
@@ -95,19 +99,10 @@ pub(crate) const REFUSED: [(&str, &str); 25] = [
         "$ref",
         "write `type` and `properties` until `carry-a-ref-in-a-field-type` lands",
     ),
-    (
-        "$defs",
-        "write the shape inline until `carry-a-ref-in-a-field-type` lands",
-    ),
-    (
-        "$id",
-        "write `$ref` with a path relative to the config file",
-    ),
-    ("$anchor", "write `$ref` with a JSON pointer into `$defs`"),
-    (
-        "$dynamicRef",
-        "write `$ref` with a JSON pointer into `$defs`",
-    ),
+    ("$defs", INLINE_SHAPE),
+    ("$id", INLINE_SHAPE),
+    ("$anchor", INLINE_SHAPE),
+    ("$dynamicRef", INLINE_SHAPE),
     ("additionalItems", "write `items`"),
     ("dependencies", "write `dependentRequired`"),
     (

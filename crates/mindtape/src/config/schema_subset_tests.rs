@@ -45,6 +45,52 @@ fn refuses_a_reference_with_the_task_that_lands_it() {
     }
 }
 
+/// Every keyword a workaround points at sits in [`ALLOWED`]. A hint that leads
+/// to a refused keyword draws a second refusal.
+#[test]
+fn every_workaround_names_a_keyword_the_subset_takes() {
+    for (keyword, instead) in REFUSED {
+        for named in backticked(instead) {
+            if !keyword_name(named) {
+                continue;
+            }
+            assert!(
+                ALLOWED.contains(&named),
+                "`{keyword}` points at `{named}`, which the subset refuses: {instead}"
+            );
+        }
+    }
+}
+
+/// `$id`, `$anchor` and `$dynamicRef` each name a reference the subset refuses.
+/// Their workarounds point at the task that lands `$ref`.
+#[test]
+fn a_reference_keyword_points_at_the_task_that_lands_it() {
+    for keyword in ["$id", "$anchor", "$dynamicRef"] {
+        let problem = refused(&json!({ keyword: "x", "type": "string" }));
+        let expected = format!(
+            "#/{keyword}: `{keyword}` is not in the subset; \
+             write the shape inline until `carry-a-ref-in-a-field-type` lands"
+        );
+        assert_eq!(problem.text, expected);
+    }
+}
+
+/// Every span `text` wraps in backticks.
+fn backticked(text: &str) -> Vec<&str> {
+    text.split('`').skip(1).step_by(2).collect()
+}
+
+/// Whether `token` reads as a keyword name: a bare identifier, with a leading
+/// `$` for the core vocabulary. A config expression and a task stem are neither.
+fn keyword_name(token: &str) -> bool {
+    let mut chars = token.chars();
+    let head = chars
+        .next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '$');
+    head && chars.all(|c| c.is_ascii_alphanumeric() || c == '$')
+}
+
 /// A misspelling draws the nearest allowed name, over the one allowlist.
 #[test]
 fn suggests_a_near_miss_keyword() {

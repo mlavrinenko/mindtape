@@ -516,7 +516,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `type = ["string","object"]` with `properties` and a `[[tasks.rules]]` check,
   and a misspelling draws the nearest allowed name. `$ref` and `$defs` leave the
   subset until `carry-a-ref-in-a-field-type` lands, and their refusal names that
-  task. One allowlist now covers every keyword a `type` may spell.
+  task. `$id`, `$anchor` and `$dynamicRef` name that task too, rather than the
+  `$ref` the subset refuses. One allowlist now covers every keyword a `type` may
+  spell.
 
 - **An undeclared `derived.<name>` in a stored filter prints once.** The
   derived check and the dry run both reported it, so `mt check` printed the
