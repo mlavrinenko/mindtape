@@ -394,10 +394,13 @@ unknown language, a bad glob, or a `returns` other than
 `{ type = "array", items = "path" }`.
 
 `returns` is a type expression. The atoms are `boolean`, `integer`, `number`,
-`string`, `path` and `date`. A list spells `{ type = "array", items = "path" }`,
-and a record spells `{ type = "object", properties = … }`. A regex query
-returns a list of `string` or of `path`, and an ast-grep query returns a list of
-`path`. A task the `when` excludes has no field at all.
+`string`, `path` and `date`. `path` and `date` are bare-string shorthands:
+`type = "path"` and `type = "date"`. Inside a `type` array, write `"string"` and
+set `format`, as in `{ type = ["string", "null"], format = "path" }`. A list
+spells `{ type = "array", items = "path" }`, and a record spells
+`{ type = "object", properties = … }`. A regex query returns a list of `string`
+or of `path`, and an ast-grep query returns a list of `path`. A task the `when`
+excludes has no field at all.
 
 Collectors merge by name across layers and packs, exactly as rules do, and
 `disable` drops one by name. Two collectors with the same name in one source
@@ -514,9 +517,14 @@ the branches, and each branch is a schema of its own:
 )
 
 `mt` reads one branch of each kind. `field` follows the record branch,
-`parse_text` follows the string branch, and `is_scalar` answers false. A union
+`parse_text` follows the scalar branch, and `is_scalar` answers false. A union
 with two scalar branches or two record branches fails the load, and the refusal
 specifies the second branch.
+
+A `type` may also point at another schema file. `{ "$ref" = "schemas/x-points.json" }`
+reads that file, and the schema it holds sets the field's shape and its
+constraints. The path resolves against the directory of the config file that
+declared the field, which puts `schemas/x-points.json` beside that config.
 
 `enum` lists the values a field takes. For a list, write it inside `items`, as
 in `items = { type = "string", enum = ["web-1", "web-2"] }`, and each element
@@ -526,10 +534,12 @@ required one as a #link(u("/templates/"))[slot]. A
 #link(u("/filters/"))[filter] can read the value whether you declared the
 field or not.
 
-A record's leaf takes its rule from a schema keyword. `additionalProperties`
-gives every key of a record the same shape, and a `properties` entry overrides
-it for one key. A refusal spells out the path to the leaf, such as
-`x-goals.product.effect`, and offers the nearest allowed value.
+A record's leaf takes its rule from a schema keyword. `mt` closes a record
+unless `additionalProperties` opens it with a shape, which covers every key the
+record doesn't declare. A `properties` entry overrides that shape for one key. A
+refusal about a leaf spells out that leaf's path, such as
+`x-goals.product.effect`, and an `enum` miss offers the nearest allowed value. A
+refusal about the whole value stops at the field name.
 
 A declared field is also a column name: `--columns x-machine` accepts it, and
 so does a view's `columns` and an `[[ls.rules]]` `columns` override. A dotted

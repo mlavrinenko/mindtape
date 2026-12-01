@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   or a record with a reason had no declaration, because `oneOf` and `anyOf`
   drew a refusal at every position. Both keywords now join the subset, and each
   branch is a schema of its own. `mt` reads one branch of each kind: `field`
-  follows the record branch, `parse_text` follows the string branch, and
+  follows the record branch, `parse_text` follows the scalar branch, and
   `is_scalar` answers false. A union with two scalar branches or two record
   branches fails the load, and the refusal names the second branch. A `const`
   or an `enum` with no `type` names the atoms its values belong to, so
@@ -356,6 +356,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the scanner's `ignore` array.
 
 ### Changed
+
+- **The config page states the `$ref`, the union and the closed record.** The
+  page listed `path` and `date` as atoms beside `string`, said `parse_text`
+  follows a union's string branch, and claimed every refusal spells out the
+  path to the leaf. A `$ref` resolves against the directory of the config file
+  that declared the field, and `mt` closes a record unless
+  `additionalProperties` opens it. `path` and `date` are bare-string
+  shorthands, and a `type` array spells `"string"` with `format`. `parse_text`
+  follows the scalar branch, and a refusal about the whole value stops at the
+  field name.
 
 - **A legal schema shape `mt` refuses says only that it is not supported yet.**
   A `format` other than `path` or `date`, a boolean schema, an open record, a
