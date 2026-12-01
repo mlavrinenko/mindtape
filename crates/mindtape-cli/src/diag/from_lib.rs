@@ -406,12 +406,17 @@ impl From<WritableError> for Diag {
             WritableError::Record { field } => Diag::usage("a record field is a hand edit")
                 .value(field)
                 .hint(Hint::new(
-                    "edit the dict by hand and run mt check, until mt set writes a leaf",
+                    "set one leaf at a time with mt set <task> <path>=<value>",
                 )),
+            WritableError::ListLeaf { field } => {
+                Diag::usage("a list inside a record is a hand edit")
+                    .value(field)
+                    .hint(Hint::new("edit the list by hand and run mt check"))
+            }
             WritableError::Leaf { field } => Diag::usage("a record leaf is a hand edit")
                 .value(field)
                 .hint(Hint::new(
-                    "edit the dict by hand and run mt check, until mt set writes a leaf",
+                    "set one leaf at a time with mt set <task> <path>=<value>",
                 )),
         }
     }

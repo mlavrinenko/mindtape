@@ -33,8 +33,8 @@ fn a_writable_fields_many_values_and_wrong_shape_are_usage_errors() {
     }
 }
 
-/// A record field and a dotted path both point at the hand edit that writes
-/// them until `mt set` can, and each says which shape it is.
+/// A record field, a list inside one, and a dotted path each name the hand edit
+/// that writes them, and each says which shape it is.
 #[test]
 fn a_record_field_and_a_record_leaf_name_the_hand_edit() {
     for (err, expected) in [
@@ -43,14 +43,21 @@ fn a_record_field_and_a_record_leaf_name_the_hand_edit() {
                 field: "x-goals".to_owned(),
             },
             "error: a record field is a hand edit: 'x-goals'\n\
-             hint: edit the dict by hand and run mt check, until mt set writes a leaf\n",
+             hint: set one leaf at a time with mt set <task> <path>=<value>\n",
+        ),
+        (
+            WritableError::ListLeaf {
+                field: "x-goals.tags".to_owned(),
+            },
+            "error: a list inside a record is a hand edit: 'x-goals.tags'\n\
+             hint: edit the list by hand and run mt check\n",
         ),
         (
             WritableError::Leaf {
                 field: "x-machine.leaf".to_owned(),
             },
             "error: a record leaf is a hand edit: 'x-machine.leaf'\n\
-             hint: edit the dict by hand and run mt check, until mt set writes a leaf\n",
+             hint: set one leaf at a time with mt set <task> <path>=<value>\n",
         ),
     ] {
         let diag: Diag = err.into();

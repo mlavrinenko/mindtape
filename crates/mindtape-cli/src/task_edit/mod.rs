@@ -2,6 +2,12 @@
 //!
 //! Locating the call and upserting a named argument (`reviewed:`, `status:`, …)
 //! is common to every command that stamps a field onto an existing task.
+//!
+//! - `dict.rs`: the dict-key span edit, which writes one leaf inside a record
+//!   argument.
+//! - `tests.rs`: the unit tests for both edits.
+
+mod dict;
 
 use std::path::Path;
 
@@ -11,6 +17,8 @@ use typst_edit::{Call, Edit, find_method_calls};
 use crate::diag::{Diag, Kind, Result};
 use crate::pre_write::Pending;
 use crate::util::Project;
+
+pub use dict::leaf_edit;
 
 /// The first `task.with(…)` call in `source`.
 ///
@@ -80,13 +88,52 @@ pub fn upsert_named_arg(source: &str, call: &Call, name: &str, value_text: &str)
 /// Returns an error when the read fails, the file doesn't hold a
 /// `task.with(…)` call, or the edit can't apply.
 pub fn rewrite_field(abs: &Path, name: &str, value_text: &str) -> Result<String> {
+    rewrite_with(abs, |source, call| {
+        upsert_named_arg(source, call, name, value_text)
+    })
+}
+
+/// The source of the task file at `abs` with the leaf at `path` set to
+/// `value_text`. `path` is a dotted path into a record argument, such as
+/// `x-goals.product.effect`. This reads the file and doesn't write it: the
+/// caller checks the result before it lands.
+///
+/// # Errors
+/// Returns an error when the read fails, the file doesn't hold a
+/// `task.with(…)` call, the argument's value is not a dict literal, or the edit
+/// can't apply.
+pub fn rewrite_leaf(abs: &Path, path: &str, value_text: &str) -> Result<String> {
+    rewrite_with(abs, |source, call| {
+        leaf_edit(source, call, path, value_text)
+    })
+}
+
+/// [`rewrite_leaf`] over a source string, for a caller that already holds the
+/// file's text.
+///
+/// # Errors
+/// As [`rewrite_leaf`], without the read.
+pub fn rewrite_leaf_in(source: &str, path: &str, value_text: &str) -> Result<String> {
+    let call = task_with(source)?;
+    let edit = leaf_edit(source, &call, path, value_text)?;
+    typst_edit::apply(source, vec![edit])
+        .map_err(|err| Diag::failed("can't apply the edit").cause(&err))
+}
+
+/// The source of the task file at `abs` with one edit applied to its
+/// `task.with(…)` call.
+///
+/// # Errors
+/// Returns an error when the read fails, the file doesn't hold a
+/// `task.with(…)` call, the edit can't build, or it can't apply.
+fn rewrite_with(abs: &Path, edit: impl FnOnce(&str, &Call) -> Result<Edit>) -> Result<String> {
     let source = std::fs::read_to_string(abs).map_err(|err| Diag::cannot_read(abs, &err))?;
     let call = task_with(&source).map_err(|err| {
         Diag::failed("can't find the task.with(…) call")
             .at_file(abs)
             .cause(&err)
     })?;
-    let edit = upsert_named_arg(&source, &call, name, value_text)?;
+    let edit = edit(&source, &call)?;
     typst_edit::apply(&source, vec![edit]).map_err(|err| {
         Diag::failed("can't apply the edit")
             .at_file(abs)
@@ -314,7 +361,6 @@ fn unchecked_fallback() -> crate::pre_write::Verdict {
 }
 
 #[cfg(test)]
-#[path = "task_edit_tests.rs"]
 mod tests;
 
 fn detect_indent(source: &str, call: &Call) -> String {

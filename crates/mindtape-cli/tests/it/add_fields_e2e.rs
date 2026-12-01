@@ -166,3 +166,68 @@ fn add_refuses_dir_with_the_add_or_rename_hint() {
     assert!(stderr.contains("mt mv only renames"), "{stderr}");
     assert!(!dir.path().join("tasks/hidden.typ").exists());
 }
+
+/// A project whose `x-goals` is a record of records, so `--set` can reach a
+/// leaf of it.
+const NESTED_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
+[[tasks.status]]\nvalue = \"wip\"\n\n\
+[tasks.fields.x-goals]\n\
+type = { type = \"object\", properties = { product = { type = \"object\", properties = { effect = \"string\", reason = \"string\" } } } }\n";
+
+/// A template with a `title` slot and no `x-goals` argument.
+const TITLE_TEMPLATE: &str =
+    mindtape::typst_task!("(title: slot(\"title\", example: \"Rated\"))\n");
+
+/// A dotted path files a record the template lacks, with every leaf the caller
+/// set in one `task.with(…)` argument.
+#[test]
+fn a_dotted_path_files_a_record_the_template_lacks() {
+    let dir = support::project_with_template_and_config(NESTED_CONFIG, TITLE_TEMPLATE);
+
+    support::run_ok(
+        dir.path(),
+        &[
+            "add",
+            "--name",
+            "rated",
+            "--set",
+            "title=Rated",
+            "--set",
+            "x-goals.product.effect=helps",
+            "--set",
+            "x-goals.product.reason=one line",
+        ],
+    );
+
+    let written = std::fs::read_to_string(dir.path().join("tasks/rated.typ")).unwrap();
+    assert!(
+        written.contains("product: (effect: \"helps\", reason: \"one line\")"),
+        "{written}"
+    );
+    support::check_ok(dir.path());
+}
+
+/// A leaf value the project's own type refuses never reaches the file, and the
+/// task is not filed.
+#[test]
+fn a_refused_leaf_value_files_nothing() {
+    let dir = support::project_with_template_and_config(NESTED_CONFIG, TITLE_TEMPLATE);
+
+    let stderr = support::stderr_of(&support::assert_fails(
+        dir.path(),
+        &[
+            "add",
+            "--name",
+            "rated",
+            "--set",
+            "title=Rated",
+            "--set",
+            "x-goals.product.effect=helps",
+            "--set",
+            "x-goals.product.nope=1",
+        ],
+    ));
+
+    assert!(stderr.contains("unknown slot or field"), "{stderr}");
+    assert!(!dir.path().join("tasks/rated.typ").exists());
+}

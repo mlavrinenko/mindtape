@@ -167,19 +167,19 @@ fn a_declared_field_renders_the_literal_its_type_spells() {
     }
 }
 
-/// A record field earns the record refusal and a dotted path the leaf one,
-/// until a dict-key span edit lands.
+/// A record field earns the record refusal, and a dotted path renders the
+/// literal its leaf declares.
 #[test]
-fn a_record_field_and_a_dotted_path_are_refused() {
+fn a_record_field_is_refused_and_a_dotted_path_renders_its_leaf() {
     let task = bare_task("subject");
     assert!(matches!(
         refused("x-goals", &set("3"), &task),
         WritableError::Record { field } if field == "x-goals"
     ));
-    assert!(matches!(
-        refused("x-goals.impact", &set("3"), &task),
-        WritableError::Leaf { field } if field == "x-goals.impact"
-    ));
+    assert_eq!(
+        rendered("x-goals.impact", &set("3"), &task),
+        Some("3".to_owned())
+    );
 }
 
 /// A declared field refuses a value its type cannot spell, naming the field.

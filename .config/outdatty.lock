@@ -278,14 +278,14 @@ groups:
       www/utils/cli-notes.typ: 3c55f8332f34ed6cbb32403fb31db759220f5179befa497ac16ba87fc3d40b27
   cli-set-docs:
     source:
-      crates/mindtape-cli/src/cmd/set.rs: de31e6d5bbadb6be73d19051aa0658ef949b9770c5573357d50ab1057ac7a819
+      crates/mindtape-cli/src/cmd/set.rs: 77aa0f9cc09ed82bc8f639b0a209a7bdb2d9fee224e0a3bfd53365dded72c8fc
     dependents:
-      docs/src/skill.typ: 347160fcc879aafed018049e3de3d6e1e2eb4c667c5afad93ff42c585558534a
+      docs/src/skill.typ: 81ca28b447aac81c7bb2dc4e9332b8a458db8d25644e329290c731eabdbd1a94
       skills/mindtape/evals/evals.json: a6fe5a4f3fea2a582733ae17d0e7feda6cf3184da368d3491487b645f1c30c5c
       skills/mindtape/references/blocking.md: 8972a45c32132a4a51859c0e2a2757249bba5f147886ba659e7243b84ad4c80b
-      skills/mindtape/references/hand-editing.md: f1bf070a7efb663b8034de2c14da3fa6316a1cc0763ed81282b6d813c69b5cef
+      skills/mindtape/references/hand-editing.md: 4a1cae2d56a916cb0b99b273112f5ba8c41dde98e29fc34c3811754df040723c
       www/content/cli/mv.typ: dc46ab77e4a0b17d742f5cf729e6dab8f9b9b05f49fc4c05f2e143b703735a53
-      www/content/cli/set.typ: 2687e49a4c549b4a58df6397604be0bc71e5b57018aadc372ff4b105623815fb
+      www/content/cli/set.typ: 14e09a55bc6ee12a4898497c6cdbc6c38475e395cbc883ea917949ca289ac20f
       www/content/estimates.typ: bd7c6caa5cfe9e6970a810ecff9f4ee285961ff4c31b99ca2c240d6bf2c1c4d4
       www/utils/cli-notes.typ: 3c55f8332f34ed6cbb32403fb31db759220f5179befa497ac16ba87fc3d40b27
   cli-templates-docs:
@@ -337,12 +337,12 @@ groups:
       .just/meta.just: 50f81441c79a969597f3538652bcd95391806d272137b9bb5ac16388ca8a45fe
       .just/mutants.just: 2fc963a8cf93ea6a7ddea17132d68ae6a349489af89a4a83455fdd99386dd6d0
       .just/outdatty.just: fb95f90850c8179bb3fba01a8ae90e2fe703c1c551cb8181892bd24b03f95866
-      .just/scripts/check-examples.sh: 8d1fb8ed1c569f8b4e3915dfb26c6e222db8d13f8596e6fb2a3355a1084c9e30
+      .just/scripts/check-examples.sh: 281f31c33526bd5ae2f44b43e64e7118637a97281d9b426bdc43e87bd923e69f
       .just/scripts/clippy.sh: d586661b1bca816bcdf145d4fdd785125624d5b79e78f493b65811c66fb87df4
       .just/scripts/dry-reasons.sh: 19303aece1984ca396bf9711775eb1d210c1bdf7d9be765dfd82e34e94b9374a
       .just/scripts/wt-carry-lcov.sh: 97a4ef31a342a808c516133529368b33c6f976f8fb0cf5c573902ff4d0229d28
       .just/session.just: 4ec3006fe2b7e0d475e4cde780ead2e19d61a90ca48847664a3ef03a80955a04
-      Justfile: cc39ec80aa6d9e44ef9f7b0e0326d36cef132f524bf6af5c2870e65412d9ad42
+      Justfile: d87ee776e2258993c4b4bf6566294169c21ef1429d79c389d4fb19c678e22d9f
       flake.nix: 325112feb8cc629198bd6721f88d54efc933a1aebbf80d9a2e32f5f5ffc3cbc0
       nix/dev/flake.nix: 7dc39578b41326c6c8c2e129756bcdfea195de702f7ac254a7649bec47467734
       nix/dev/shell.nix: 214af59be55d13ced848501d53e2a5c50932d3042ba92ac6c1f217c84dc246c5

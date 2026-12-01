@@ -360,10 +360,11 @@ pub(super) fn render(input: &Input<'_>) -> Result<Rendered> {
         verify,
     } = *input;
     let fields = field_values::touched(collected, specs, &project.config);
+    let leaves = field_values::leaves(collected, specs, &project.config);
     // A run that skips verification runs no hook: a hook reads fields the fill
     // has not written, and the task it would read is incomplete.
     let hooks_on = verify && !args.no_hooks && !project.config.on.add.is_empty();
-    if !hooks_on && fields.is_empty() {
+    if !hooks_on && fields.is_empty() && leaves.is_empty() {
         let filled = mindtape::fill_with(
             source,
             &markup_safe(values, specs),
@@ -397,8 +398,8 @@ pub(super) fn render(input: &Input<'_>) -> Result<Rendered> {
         hooks::Outcome::default()
     };
 
-    let touched = field_names(&fields, &outcome.touched, &project.config);
-    finish(&task, input, &touched, outcome.dir)
+    let touched = field_names(&fields, &leaves, &outcome.touched, &project.config);
+    finish(&task, input, &touched, &leaves, outcome.dir)
 }
 
 /// The explicit field names that a hook may not override. They are the
@@ -429,6 +430,7 @@ fn finish(
     task: &draft::Draft,
     input: &Input<'_>,
     touched: &BTreeSet<String>,
+    leaves: &[(Writable, Vec<writable::FieldOp>)],
     dir: Option<String>,
 ) -> Result<Rendered> {
     let specs = input.specs;
@@ -446,7 +448,7 @@ fn finish(
         .iter()
         .filter_map(|name| writable::get_in(name, config))
         .collect();
-    let source = field_values::upsert(&task.source, &upsert, &task.task, config)?;
+    let source = field_values::upsert(&task.source, &upsert, leaves, &task.task, config)?;
     let filled = mindtape::fill_with(
         &source,
         &markup_safe(&final_values, specs),
@@ -467,11 +469,13 @@ fn finish(
 /// Every field the caller's non-slot operations and the hooks touched.
 fn field_names(
     fields: &[(Writable, Vec<writable::FieldOp>)],
+    leaves: &[(Writable, Vec<writable::FieldOp>)],
     hook_touched: &BTreeSet<String>,
     config: &Config,
 ) -> BTreeSet<String> {
     let mut names: BTreeSet<String> = field_values::names(fields)
         .into_iter()
+        .chain(field_values::names(leaves))
         .map(str::to_owned)
         .collect();
     names.extend(

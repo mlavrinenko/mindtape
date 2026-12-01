@@ -227,9 +227,11 @@ A token may also set a field the template has no slot for.
 These are the fields `mt set` writes: `title`,
 `priority`, `difficulty`, `kind`, `assignee`, `waits-on`, `tags`, `due` and
 `start`, plus every `x-<ns>` field the project declares with a scalar or a list
-type. `mt add` refuses a `+=` on a single-valued field. It refuses a record
-field and a dotted path too, and the hint points at the hand edit. `dir` is not
-a field: `mt add --set dir=…` refuses and points at `--dir`.
+type. A dotted path into a record reaches one leaf, so `--set
+x-goals.product.effect=helps` files the record with that leaf set. `mt add`
+refuses a `+=` on a single-valued field, and it refuses a whole record field,
+whose hint points at the hand edit. `dir` is not a field: `mt add --set dir=…`
+refuses and points at `--dir`.
 
 When the template fills a field through a whole-value slot under another name,
 as in `kind: slot("type")` or `x-machine: slot("machine")`, a token or flag

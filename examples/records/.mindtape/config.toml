@@ -1,0 +1,45 @@
+#:schema ../../../schema/config.schema.json
+# examples/records/.mindtape/config.toml — a project whose tasks rate their
+# goals in a nested record field, `x-goals`.
+#
+# `mt set <task> x-goals.<goal>.<rating>.<key>=<value>` writes one leaf in
+# place, and every other leaf, its order, its line breaks and its prose stay as
+# the author wrote them. A key the dict lacks appends at the end of the literal.
+#
+# `just check-examples` proves the fixture loads and its one task holds.
+
+# Resolve @local/mindtape from lib/ two levels up — the prelude under test —
+# rather than the machine-global symlink; same entry and reasoning as the other
+# checked examples.
+[[typst.local-packages]]
+name = "mindtape"
+path = "../../lib"
+
+[tasks]
+roots = ["tasks"]
+
+[[tasks.status]]
+value = "proposed"
+glyph = "💡"
+color = "blue"
+
+[[tasks.status]]
+value = "wip"
+glyph = "🔨"
+color = "yellow"
+
+[[tasks.status]]
+value = "done"
+glyph = "✅"
+color = "green"
+terminal = true
+
+# Three levels deep, and open at the top two: a surface holds a goal, a goal
+# holds a rating, and each rating names its `effect` and its `reason`. Those two
+# are the only keys a rating declares, so `mt set` refuses any other. `effect`
+# is an enum, so a value outside it never reaches the file.
+[tasks.fields.x-goals]
+type = { type = "object", additionalProperties = { type = "object", additionalProperties = { type = "object", properties = { effect = { type = "string", enum = ["helps", "neutral"] }, reason = "string" } } } }
+
+[views.default]
+filter = "!terminal"

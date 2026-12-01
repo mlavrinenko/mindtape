@@ -47,8 +47,18 @@ fn set_ok(dir: &Path, token: &str) -> String {
 
 /// `mt set <task> <token>`, asserting refusal and returning stderr.
 fn set_err(dir: &Path, token: &str) -> String {
-    let assert = support::assert_fails(dir, &["set", "wire-oauth", token]);
-    String::from_utf8_lossy(&assert.get_output().stderr).into_owned()
+    support::stderr_of(&support::assert_fails(dir, &["set", "wire-oauth", token]))
+}
+
+/// Assert `token` earns a refusal carrying every `needle`, and the file stays
+/// byte-identical: what the whole `pre_write` detour buys.
+fn assert_refused(dir: &Path, token: &str, needles: &[&str]) {
+    let before = read(dir);
+    let stderr = set_err(dir, token);
+    for needle in needles {
+        assert!(stderr.contains(needle), "{token}: {stderr}");
+    }
+    assert_eq!(read(dir), before, "{token}: a refused write must not land");
 }
 
 /// One arm per literal shape `set` renders: a quoted string, a bare number, an
@@ -129,11 +139,8 @@ fn plain_assignment_replaces_a_list_field() {
 #[test]
 fn a_refused_value_leaves_the_file_byte_identical() {
     let dir = scaffold();
-    let before = read(dir.path());
 
-    let stderr = set_err(dir.path(), "priority=99");
-    assert!(stderr.contains("priority"), "{stderr}");
-    assert_eq!(read(dir.path()), before, "a refused write must not land");
+    assert_refused(dir.path(), "priority=99", &["priority"]);
 }
 
 /// `mt set` refuses an unknown field by name, with a suggestion and the
@@ -298,12 +305,12 @@ fn every_writable_field_can_be_set() {
 #[test]
 fn dir_is_refused_with_the_add_or_rename_hint() {
     let dir = scaffold();
-    let before = read(dir.path());
 
-    let stderr = set_err(dir.path(), "dir=elsewhere");
-    assert!(stderr.contains("--dir"), "{stderr}");
-    assert!(stderr.contains("mt mv only renames"), "{stderr}");
-    assert_eq!(read(dir.path()), before, "a refused write must not land");
+    assert_refused(
+        dir.path(),
+        "dir=elsewhere",
+        &["--dir", "mt mv only renames"],
+    );
 }
 
 /// A project that declares its own fields: a bounded string, a list, a bool, a
@@ -361,26 +368,113 @@ fn a_declared_list_appends_and_is_idempotent() {
 #[test]
 fn a_declared_field_refuses_a_value_the_project_rejects() {
     let dir = x_scaffold();
-    let before = read(dir.path());
 
-    let stderr = set_err(dir.path(), "x-machine=gamma");
-    assert!(stderr.contains("x-machine"), "{stderr}");
-    assert_eq!(read(dir.path()), before, "a refused write must not land");
+    assert_refused(dir.path(), "x-machine=gamma", &["x-machine"]);
 }
 
-/// A record field and a dotted path name the hand edit rather than reading as
-/// an unknown name.
+/// A record field earns the hand-edit refusal, and a dotted path writes the one
+/// leaf it points at.
 #[test]
-fn a_record_field_and_a_dotted_path_name_the_hand_edit() {
+fn a_record_field_names_the_hand_edit_and_a_dotted_path_writes() {
     let dir = x_scaffold();
+
+    assert_refused(dir.path(), "x-goals=3", &["hand edit"]);
+
+    let written = set_ok(dir.path(), "x-goals.impact=3");
+    assert!(written.contains("x-goals: (impact: 3)"), "{written}");
+    support::check_ok(dir.path());
+}
+
+/// A project whose `x-goals` is a record of records of records, and a task that
+/// already carries one, laid out the way an author writes it.
+const NESTED_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
+[[tasks.status]]\nvalue = \"wip\"\n\n\
+[tasks.fields.x-goals]\n\
+type = { type = \"object\", properties = { product = { type = \"object\", properties = { readable-tasks = { type = \"object\", properties = { effect = { type = \"string\", enum = [\"helps\", \"neutral\"] }, reason = \"string\", confidence = \"string\" } } } } } }\n";
+
+const NESTED_SUBJECT: &str = mindtape::typst_task!(
+    r#"(
+  title: "Ship the readable task list",
+  status: wip(2026, 6, 1),
+  x-goals: (
+    product: (
+      readable-tasks: (
+        effect: "helps",
+        reason: "a reader names the open work in one line",
+      ),
+    ),
+  ),
+)
+"#
+);
+
+fn nested_scaffold() -> tempfile::TempDir {
+    support::scaffold_config(NESTED_CONFIG, &[("wire-oauth.typ", NESTED_SUBJECT)])
+}
+
+/// A leaf rewrite replaces that one value span. Every other leaf, the author's
+/// order, the line breaks and the prose stay as written, and the file still
+/// validates.
+#[test]
+fn a_dotted_path_rewrites_one_leaf_and_keeps_the_layout() {
+    let dir = nested_scaffold();
     let before = read(dir.path());
 
-    for token in ["x-goals=3", "x-goals.impact=3"] {
-        let stderr = set_err(dir.path(), token);
-        assert!(stderr.contains("hand edit"), "{token}: {stderr}");
-        assert!(stderr.contains("mt check"), "{token}: {stderr}");
-    }
-    assert_eq!(read(dir.path()), before, "a refused write must not land");
+    let written = set_ok(dir.path(), "x-goals.product.readable-tasks.effect=neutral");
+    assert_eq!(written, before.replace("\"helps\"", "\"neutral\""));
+    support::check_ok(dir.path());
+}
+
+/// A leaf the dict lacks appends at the end of the literal, so a required
+/// record field stops being a dead end.
+#[test]
+fn a_dotted_path_appends_a_key_the_dict_lacks() {
+    let dir = nested_scaffold();
+
+    let written = set_ok(dir.path(), "x-goals.product.readable-tasks.confidence=high");
+    assert!(
+        written.contains("        confidence: \"high\",\n      ),"),
+        "{written}"
+    );
+    support::check_ok(dir.path());
+}
+
+/// A record the task lacks becomes a new `task.with(…)` argument, spelled from
+/// the path and the value.
+#[test]
+fn a_dotted_path_writes_a_record_the_task_lacks() {
+    let dir = x_scaffold();
+
+    let written = set_ok(dir.path(), "x-goals.impact=3");
+    assert!(written.contains("x-goals: (impact: 3)"), "{written}");
+    support::check_ok(dir.path());
+}
+
+/// A key the declared type does not carry reads as an unknown field, and a
+/// record leaf earns the hand-edit refusal. The file stays as it was.
+#[test]
+fn a_dotted_path_refuses_a_key_the_type_lacks() {
+    let dir = nested_scaffold();
+
+    assert_refused(
+        dir.path(),
+        "x-goals.product.readable-tasks.nope=1",
+        &["unknown field"],
+    );
+    assert_refused(dir.path(), "x-goals.product=1", &["hand edit"]);
+}
+
+/// A leaf value the project's own type refuses never reaches the file, the same
+/// as a scalar field's.
+#[test]
+fn a_refused_leaf_value_leaves_the_file_byte_identical() {
+    let dir = nested_scaffold();
+
+    assert_refused(
+        dir.path(),
+        "x-goals.product.readable-tasks.effect=hurts",
+        &["x-goals"],
+    );
 }
 
 /// The refusal for an unknown name lists the project's declared `x-` fields

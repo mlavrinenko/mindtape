@@ -57,21 +57,20 @@ fn reject_unknown_keys_knows_the_declared_fields() {
     assert!(err.contains("did you mean x-machine?"), "{err}");
 }
 
-/// A record field and a dotted path name the hand edit rather than reading as
-/// an unknown key, and each says which shape it is. A `+=` on a declared
-/// scalar earns its own refusal.
+/// A record field earns the hand-edit refusal rather than the unknown-key one,
+/// and a dotted path into it is a field of its own. A `+=` on a declared scalar
+/// earns its own refusal.
 #[test]
 fn reject_unknown_keys_refuses_a_record_and_a_scalar_append() {
     let specs = specs_of(BUILTIN_TASK); // one `title` slot
     let config = x_config();
-    for (key, shape) in [
-        ("x-goals", "record field"),
-        ("x-goals.impact", "record leaf"),
-    ] {
-        let err = refuse(&[(key, "3")], &config);
-        assert!(err.contains(shape), "{key}: {err}");
-        assert!(err.contains("mt check"), "{key}: {err}");
-    }
+    let err = refuse(&[("x-goals", "3")], &config);
+    assert!(err.contains("record field"), "{err}");
+    assert!(err.contains("mt set <task> <path>=<value>"), "{err}");
+    assert!(
+        reject_unknown_keys(&ops(&[("x-goals.impact", "3")]), &specs, &config).is_ok(),
+        "a dotted path into the record is a field of its own"
+    );
     let err = crate::diag::plain(
         &reject_unknown_keys(
             &[("x-machine".to_owned(), FieldOp::Append("alpha".to_owned()))],

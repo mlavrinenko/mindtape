@@ -184,24 +184,38 @@ fn a_hook_fills_a_declared_field_and_the_dir_expands_it() {
     support::check_ok(dir.path());
 }
 
-/// A record field and a dotted path name the hand edit rather than reading as
-/// an unknown key, and nothing lands.
+/// A record field earns the hand-edit refusal rather than the unknown-key one,
+/// and nothing lands. A dotted path into it is a field of its own.
 #[test]
-fn a_record_field_and_a_dotted_path_name_the_hand_edit() {
+fn a_record_field_names_the_hand_edit_and_a_dotted_path_writes() {
     let dir = plain();
 
-    for token in ["x-goals=3", "x-goals.impact=3"] {
-        let stderr = support::stderr_of(&support::assert_fails(
-            dir.path(),
-            &["add", "--name", "hidden", "--set", token],
-        ));
-        assert!(stderr.contains("hand edit"), "{token}: {stderr}");
-        assert!(stderr.contains("mt check"), "{token}: {stderr}");
-        assert!(
-            !dir.path().join("tasks/hidden.typ").exists(),
-            "{token}: a refused write must not land"
-        );
-    }
+    let stderr = support::stderr_of(&support::assert_fails(
+        dir.path(),
+        &["add", "--name", "hidden", "--set", "x-goals=3"],
+    ));
+    assert!(stderr.contains("hand edit"), "{stderr}");
+    assert!(stderr.contains("mt set <task> <path>=<value>"), "{stderr}");
+    assert!(
+        !dir.path().join("tasks/hidden.typ").exists(),
+        "a refused write must not land"
+    );
+
+    support::run_ok(
+        dir.path(),
+        &[
+            "add",
+            "--name",
+            "rated",
+            "--set",
+            "title=Rated",
+            "--set",
+            "x-goals.impact=3",
+        ],
+    );
+    let written = read(dir.path(), "rated");
+    assert!(written.contains("impact: 3"), "{written}");
+    support::check_ok(dir.path());
 }
 
 /// The refusal for an unknown key lists the project's declared `x-` fields

@@ -12,8 +12,10 @@
 //! field order. A project's own `x-` field comes from its config: [`get_in`]
 //! resolves a declared name to a [`Writable::Extra`], which carries the path
 //! into `task.extras` and the type the project declared. The literal it renders
-//! is then the project's own. A record field and a dotted path stay a hand edit
-//! until a dict-key span edit lands.
+//! is then the project's own. A dotted path resolves to the leaf's declared
+//! type, so `x-goals.product.effect` renders as the string `effect` declares,
+//! and a dict-key span edit writes that one leaf in place. A record field takes
+//! one leaf at a time, and a list inside a record stays a hand edit.
 //!
 //! The rendering lives here, not in the CLI, so the value `mt set` writes and
 //! the value `mt add` inserts cannot drift. Two siblings hold it, and this
@@ -106,13 +108,45 @@ impl Writable {
         }
     }
 
-    /// The literal its value renders to, or `None` for a record field and for
-    /// a dotted path, which no single literal spells.
+    /// The literal its value renders to, or `None` for a record, for a list
+    /// inside a record, and for a path the declared type does not carry.
     #[must_use]
     pub fn shape(&self, config: &Config) -> Option<Shape> {
         match self {
             Self::Core(field) => Some(field.shape),
             Self::Extra(field) => field.shape(config),
+        }
+    }
+
+    /// The path into `task.extras`: the field's name, or the dotted path to a
+    /// record leaf.
+    #[must_use]
+    pub fn path(&self) -> &str {
+        match self {
+            Self::Core(field) => field.name,
+            Self::Extra(field) => &field.path,
+        }
+    }
+
+    /// Whether the field is a whole `task.with(…)` argument rather than a leaf
+    /// inside a record one.
+    #[must_use]
+    pub fn is_leaf(&self) -> bool {
+        match self {
+            Self::Core(_) => true,
+            Self::Extra(field) => field.is_leaf(),
+        }
+    }
+
+    /// The literal its value renders to, or the refusal it earns.
+    ///
+    /// # Errors
+    /// [`WritableError::Record`] for a record and for a list inside a record,
+    /// which no single literal spells.
+    pub fn shape_or_refuse(&self, config: &Config) -> Result<Shape, WritableError> {
+        match self {
+            Self::Core(field) => Ok(field.shape),
+            Self::Extra(field) => field.shape_or_refuse(config),
         }
     }
 }
@@ -145,30 +179,40 @@ impl ExtraField {
         !self.path.contains('.')
     }
 
-    /// The literal its value renders to, or `None` for a record field and for
-    /// a dotted path, whose leaf belongs to a dict-key span edit.
+    /// The type the path's leaf declares: the field's own type for a leaf, and
+    /// the type each dotted segment resolves to for a path into a record.
+    /// `None` when a segment points at a key the declared type does not carry.
     #[must_use]
-    pub fn shape(&self, config: &Config) -> Option<Shape> {
-        if !self.is_leaf() {
-            return None;
+    pub fn leaf_ty<'a>(&'a self, config: &'a Config) -> Option<&'a ValueShape> {
+        let mut ty = self.ty_in(config);
+        for key in self.path.split('.').skip(1) {
+            ty = ty.field(key)?;
         }
-        shape_of(self.ty_in(config))
+        Some(ty)
     }
 
-    /// The literal its value renders to, or the refusal a record field and a
-    /// dotted path earn. No single literal spells either, so both stay a hand
-    /// edit until a dict-key span edit lands.
+    /// The literal the leaf's value renders to, or `None` for a record, for a
+    /// list inside a record, and for a path the declared type does not carry.
+    #[must_use]
+    pub fn shape(&self, config: &Config) -> Option<Shape> {
+        self.shape_or_refuse(config).ok()
+    }
+
+    /// The literal the leaf's value renders to, or the refusal it earns.
     ///
     /// # Errors
-    /// [`WritableError::Leaf`] for a dotted path, and
-    /// [`WritableError::Record`] for a record field.
+    /// [`WritableError::Record`] for a record, and [`WritableError::ListLeaf`]
+    /// for a list inside one, which no single literal spells.
     pub(super) fn shape_or_refuse(&self, config: &Config) -> Result<Shape, WritableError> {
-        if !self.is_leaf() {
-            return Err(WritableError::Leaf {
+        let ty = self.leaf_ty(config).ok_or_else(|| WritableError::Record {
+            field: self.path.clone(),
+        })?;
+        if !self.is_leaf() && matches!(ty, ValueShape::List(..)) {
+            return Err(WritableError::ListLeaf {
                 field: self.path.clone(),
             });
         }
-        self.shape(config).ok_or_else(|| WritableError::Record {
+        shape_of(ty).ok_or_else(|| WritableError::Record {
             field: self.path.clone(),
         })
     }
@@ -184,8 +228,8 @@ impl ExtraField {
     }
 }
 
-/// The literal shape `ty` renders to. `None` for a record, whose leaves belong
-/// to a dict-key span edit, and for a list of anything but a scalar, which no
+/// The literal shape `ty` renders to. `None` for a record, whose leaves a
+/// dict-key span edit writes, and for a list of anything but a scalar, which no
 /// single literal spells.
 fn shape_of(ty: &ValueShape) -> Option<Shape> {
     match ty.resolved() {
@@ -344,15 +388,22 @@ pub enum WritableError {
         /// The field the value was for.
         field: String,
     },
-    /// A record field, which no single literal spells. It stays a hand edit
-    /// until a dict-key span edit lands.
+    /// A record, which no single literal spells. A record field takes one leaf
+    /// at a time.
     #[error("a record field is a hand edit")]
     Record {
         /// The field the token named.
         field: String,
     },
-    /// A dotted path into a record: the leaf belongs to a dict-key span edit,
-    /// which no single literal spells.
+    /// A list inside a record, which stays a hand edit: `+=` on a leaf is its
+    /// own task, and `=` would replace the whole list the author laid out.
+    #[error("a list inside a record is a hand edit")]
+    ListLeaf {
+        /// The path the token named.
+        field: String,
+    },
+    /// A dotted path, which [`apply_op_in`] does not write: a leaf reaches the
+    /// file through the dict-key span edit, not through `task.extras`.
     #[error("a record leaf is a hand edit")]
     Leaf {
         /// The path the token named.
@@ -394,7 +445,7 @@ pub fn elsewhere(name: &str) -> Option<&'static str> {
 
 /// The writable field `name` names: a core field, or an `x-` field the project
 /// declares. `None` for any other name, and for a dotted path whose root the
-/// project does not declare.
+/// project does not declare or whose leaf the declared type does not carry.
 #[must_use]
 pub fn get_in(name: &str, config: &Config) -> Option<Writable> {
     if let Some(field) = get(name) {
@@ -405,10 +456,14 @@ pub fn get_in(name: &str, config: &Config) -> Option<Writable> {
         return None;
     }
     let declared = config.tasks.fields.get(root)?;
-    Some(Writable::Extra(ExtraField {
+    let field = ExtraField {
         path: name.to_owned(),
         ty: declared.ty.ty().clone(),
-    }))
+    };
+    // A dotted path must name a key the declared type carries, so an unknown
+    // key reads as an unknown field rather than as a record.
+    field.leaf_ty(config)?;
+    Some(Writable::Extra(field))
 }
 
 /// Every writable field name: the core ones in the emitter's field order, then

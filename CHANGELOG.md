@@ -20,6 +20,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it belongs to. `mt config show --resolved` prints the `$ref` the author
   wrote. A keyword beside `$ref` stays refused, because draft 2020-12 applies
   both and a shape that holds two schemas is the union `20m` lands.
+- **`mt set` writes one leaf of a record field.** A record field was the one
+  thing `mt set` could not reach, so a project that rated its goals in
+  `x-goals` kept that field a hand edit. `mt set 7tw
+  x-goals.product.readable-tasks.effect=helps` now rewrites that one value and
+  leaves every other leaf, its order, its line breaks and its prose as the
+  author wrote them. The literal comes from the leaf's declared `type`, the
+  same as a scalar field's. A key the dict lacks appends at the end of the
+  literal, and a record the task lacks becomes a new `task.with(…)` argument,
+  so `mt add --set x-box.x=1 --set x-box.y=2` files a task with both leaves.
+  The write goes through the pre-write check, so a value the project refuses
+  never reaches the file. A key the declared type does not carry reads as an
+  unknown field, and a list inside a record stays a hand edit.
 
 - **A label heads an `x-` column.** The header came from the column's key, so a
   project could not choose the word its own table shows. `[ls.columns.<key>]
@@ -109,8 +121,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   appends to a list field and refuses a scalar one, the same as `tags`. The
   refusal for an unknown name lists the project's declared `x-` fields beside
   the core ones, `mt set --help` prints them, and the shell completer offers
-  them. A record field and a dotted path are refused with a hint naming the
-  hand edit, until `mt set` can write a dict leaf.
+  them. A record field is refused with a hint naming the leaf path to set
+  instead.
 
 - **A refused `x-` value names the nearest allowed one.** An `x-` field's
   refusal said only that the value was wrong, while a bad tag spelled out the

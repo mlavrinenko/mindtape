@@ -40,6 +40,7 @@
   "c07343af9faa92b5": "a test function header; the names differ, so no helper removes it",
   "c372831224fd72b8": "a test function header; the names differ, so no helper removes it",
   "c50e5abfcd262b82": "a call and its assertion; the call and message differ, so a helper would only move them into arguments",
+  "d2b87f9bfb8690f5": "an assertion and the check that follows it; the needle differs, so a helper would only move it into an argument",
   "d85dbec870677a2a": "a call and its assertion; the call and message differ, so a helper would only move them into arguments",
   "da6ee298c1ae39d4": "a file header: a per-module attribute and import list; no helper can remove it",
   "dc0bc1bf365ef962": "a call and its assertion; the call and message differ, so a helper would only move them into arguments",

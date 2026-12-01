@@ -30,7 +30,7 @@ A project holds `.mindtape/config.toml`. Run `mt` at or below that directory, or
 ## References
 
 - `references/filters.md`: the filter language, and how a listing picks its rule or view.
-- `references/hand-editing.md`: a task’s name, and the body, priority, `estimate` and record `x-<ns>` fields no command writes.
+- `references/hand-editing.md`: a task’s name, and the body, priority, `estimate` and the record `x-<ns>` fields no command writes.
 - `references/add-slots.md`: `mt add` slots and their value kinds.
 - `references/import.md`: a batch `mt import`.
 - `references/blocking.md`: an external blocker, and a blocked task’s status.

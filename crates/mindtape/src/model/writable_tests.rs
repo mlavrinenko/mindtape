@@ -69,7 +69,8 @@ fn a_writable_names_the_argument_a_write_replaces() {
 }
 
 /// A core field's shape is its table entry's. A declared field's comes from
-/// its type, and a record or a dotted path has none.
+/// its type, and a record has none. A dotted path takes the shape its leaf
+/// declares.
 #[test]
 fn a_writable_shape_comes_from_the_table_or_the_declared_type() {
     let config = declared_fields_config();
@@ -91,12 +92,10 @@ fn a_writable_shape_comes_from_the_table_or_the_declared_type() {
         Some(Shape::Bool)
     ));
     assert!(get_in("x-goals", &config).unwrap().shape(&config).is_none());
-    assert!(
-        get_in("x-goals.impact", &config)
-            .unwrap()
-            .shape(&config)
-            .is_none()
-    );
+    assert!(matches!(
+        get_in("x-goals.impact", &config).unwrap().shape(&config),
+        Some(Shape::Num)
+    ));
 }
 
 /// A list of anything but a scalar has no shape, because no single literal
@@ -116,6 +115,46 @@ fn a_list_of_a_non_scalar_and_a_path_have_no_shape() {
         };
         assert!(field.shape(&config).is_none(), "{field:?}");
     }
+}
+
+/// A dotted path whose leaf is a list earns the list refusal: `=` would
+/// replace the whole list the author laid out.
+#[test]
+fn a_dotted_path_to_a_list_earns_the_list_refusal() {
+    let mut config = Config::default();
+    config.tasks.fields.insert(
+        "x-goals".to_owned(),
+        crate::config::FieldConfig {
+            ty: ValueShape::record(std::collections::BTreeMap::from([(
+                "tags".to_owned(),
+                ValueShape::list(ValueShape::atom(Atom::String)),
+            )]))
+            .into(),
+            ..crate::config::FieldConfig::default()
+        },
+    );
+    let field = get_in("x-goals.tags", &config).unwrap();
+    assert!(matches!(
+        field.shape_or_refuse(&config),
+        Err(WritableError::ListLeaf { field }) if field == "x-goals.tags"
+    ));
+}
+
+/// A hand-built path whose leaf the carried type does not carry earns the
+/// record refusal, the same as a whole record.
+#[test]
+fn a_hand_built_path_the_type_lacks_earns_the_record_refusal() {
+    let field = ExtraField {
+        path: "x-goals.nope".to_owned(),
+        ty: ValueShape::record(std::collections::BTreeMap::from([(
+            "impact".to_owned(),
+            ValueShape::atom(Atom::Number),
+        )])),
+    };
+    assert!(matches!(
+        field.shape_or_refuse(&Config::default()),
+        Err(WritableError::Record { field }) if field == "x-goals.nope"
+    ));
 }
 
 /// A scalar type is its own atom, and a list or a record has none, so a list
@@ -165,6 +204,16 @@ fn only_a_declared_x_name_resolves() {
     assert!(get_in("x-undeclared.leaf", &config).is_none());
     assert!(get_in("titel", &config).is_none());
     assert!(get_in("dir", &config).is_none());
+}
+
+/// A dotted path must point at a key the declared type carries. A misspelled
+/// leaf reads as an unknown field rather than as a record.
+#[test]
+fn a_dotted_path_must_name_a_key_the_type_carries() {
+    let config = declared_fields_config();
+    assert!(get_in("x-goals.impact", &config).is_some());
+    assert!(get_in("x-goals.imapct", &config).is_none());
+    assert!(get_in("x-goals.impact.deeper", &config).is_none());
 }
 
 /// The names a refusal and the completer list: the core ones, then each

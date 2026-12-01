@@ -134,15 +134,76 @@ fn a_declared_field_renders_by_its_type() {
     assert_renders("x-owners+=max", "(\"max\",)");
 }
 
-/// A record field and a dotted path earn the hand-edit refusal, not the
-/// unknown-name one.
+/// A record field earns the hand-edit refusal, not the unknown-name one, and a
+/// dotted path renders the literal its leaf declares.
 #[test]
-fn a_record_field_and_a_dotted_path_name_the_hand_edit() {
-    for name in ["x-goals", "x-goals.impact"] {
-        let err = crate::diag::plain(&rendered(&format!("{name}=3"), &[]).unwrap_err());
-        assert!(err.contains("hand edit"), "{name}: {err}");
-        assert!(err.contains("mt check"), "{name}: {err}");
-    }
+fn a_record_field_names_the_hand_edit_and_a_dotted_path_renders() {
+    let err = crate::diag::plain(&rendered("x-goals=3", &[]).unwrap_err());
+    assert!(err.contains("hand edit"), "{err}");
+    assert!(err.contains("mt set <task> <path>=<value>"), "{err}");
+    assert_renders("x-goals.impact=3", "3");
+}
+/// A task whose `x-goals` record follows the layout an author writes: one leaf
+/// per line, with prose in `reason`.
+const NESTED_TASK: &str = mindtape::typst_task!(
+    r#"(title: "Ship the readable task list", x-goals: (
+  product: (
+    readable-tasks: (
+      effect: "helps",
+      reason: "a reader names the open work in one line",
+    ),
+  ),
+))
+"#
+);
+
+/// A config whose `x-goals` is a record of records of records, the shape a
+/// project rates a goal in.
+fn nested_config() -> Config {
+    toml::from_str(
+        r#"
+[tasks.fields.x-goals]
+type = { type = "object", properties = { product = { type = "object", properties = { readable-tasks = { type = "object", properties = { effect = "string", reason = "string" } } } } } }
+"#,
+    )
+    .unwrap()
+}
+
+/// A dotted path resolves to its leaf, renders the literal the leaf's declared
+/// type spells, and rewrites that one value span. Every other leaf, the
+/// author's order, the line breaks and the prose stay as written.
+#[test]
+fn a_dotted_path_rewrites_one_leaf_and_keeps_the_layout() {
+    let config = nested_config();
+    let (name, op) = parse_assignment("x-goals.product.readable-tasks.effect=hurts").unwrap();
+    let field = writable(&name, &config).unwrap();
+    assert!(!field.is_leaf());
+    assert_eq!(field.path(), "x-goals.product.readable-tasks.effect");
+    let value = writer::render_op_in(&field, &op, &bare_task("subject"), &config)
+        .unwrap()
+        .unwrap();
+    assert_eq!(value, "\"hurts\"");
+    let out = crate::task_edit::rewrite_leaf_in(NESTED_TASK, field.path(), &value).unwrap();
+    assert_eq!(out, NESTED_TASK.replace("\"helps\"", "\"hurts\""));
+}
+
+/// A key the declared type does not carry reads as an unknown field, and a
+/// record leaf earns the hand-edit refusal.
+#[test]
+fn a_dotted_path_refuses_a_key_the_type_lacks() {
+    let config = nested_config();
+    let err = crate::diag::plain(&writable("x-goals.product.nope", &config).unwrap_err());
+    assert!(err.contains("unknown field"), "{err}");
+    let field = writable("x-goals.product", &config).unwrap();
+    let refused = writer::render_op_in(
+        &field,
+        &FieldOp::Set(mindtape::RawValue::Str("1".to_owned())),
+        &bare_task("subject"),
+        &config,
+    )
+    .unwrap_err();
+    let err = crate::diag::plain(&crate::diag::Diag::from(refused));
+    assert!(err.contains("hand edit"), "{err}");
 }
 
 #[test]

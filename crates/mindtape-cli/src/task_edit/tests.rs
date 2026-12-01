@@ -3,7 +3,7 @@
 use tempfile::TempDir;
 use typst_edit::apply;
 
-use super::{task_with, upsert_named_arg, verify_written};
+use super::{rewrite_leaf_in, task_with, upsert_named_arg, verify_written};
 
 use mindtape::test_support::PRELUDE;
 const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n";
@@ -275,4 +275,149 @@ fn candidate_problems_skips_a_destination_outside_the_root() {
     .unwrap();
 
     assert!(problems.is_none());
+}
+
+/// A task whose `x-goals` record follows the layout an author writes: one leaf
+/// per line, with prose in `reason`.
+const NESTED: &str = "#show: task.with(\n  title: \"Ship\",\n  x-goals: (\n    product: (\n      readable-tasks: (\n        effect: \"helps\",\n        reason: \"a reader names the open work in one line\",\n      ),\n    ),\n  ),\n)\n";
+
+/// [`rewrite_leaf_in`] over [`NESTED`], asserting it succeeds.
+fn leaf(path: &str, value: &str) -> String {
+    rewrite_leaf_in(NESTED, path, value).unwrap()
+}
+
+/// A leaf rewrite replaces that one value span. Every other leaf, the author's
+/// order, the line breaks and the prose stay as written.
+#[test]
+fn a_leaf_rewrite_keeps_every_other_byte() {
+    assert_eq!(
+        leaf("x-goals.product.readable-tasks.effect", "\"hurts\""),
+        NESTED.replace("\"helps\"", "\"hurts\"")
+    );
+}
+
+/// A key the dict lacks appends at the end of the literal, on its own line and
+/// at the indentation the entries already use.
+#[test]
+fn a_key_the_dict_lacks_appends_at_the_end() {
+    let out = leaf("x-goals.product.readable-tasks.confidence", "\"high\"");
+    assert!(
+        out.contains("        reason: \"a reader names the open work in one line\",\n        confidence: \"high\",\n      ),"),
+        "{out}"
+    );
+}
+
+/// A record the dict lacks appends as a nested literal, so a required record
+/// field stops being a dead end.
+#[test]
+fn a_missing_record_appends_as_a_nested_literal() {
+    let out = leaf("x-goals.product.trust.effect", "\"helps\"");
+    assert!(
+        out.contains("      trust: (effect: \"helps\"),\n    ),"),
+        "{out}"
+    );
+}
+
+/// A record the call lacks becomes a new `task.with(…)` argument, spelled from
+/// the path and the value.
+#[test]
+fn a_record_the_call_lacks_becomes_a_new_argument() {
+    let source = "#show: task.with(\n  title: \"Ship\",\n)\n";
+    let out = rewrite_leaf_in(source, "x-goals.product.effect", "\"helps\"").unwrap();
+    assert_eq!(
+        out,
+        "#show: task.with(\n  title: \"Ship\",\n  x-goals: (product: (effect: \"helps\")),\n)\n"
+    );
+}
+
+/// A one-line dict takes the new key before its closing paren, separated from
+/// the entry already there.
+#[test]
+fn a_one_line_dict_takes_the_key_before_its_paren() {
+    let source = "#show: task.with(x-goals: (effect: \"helps\"))\n";
+    let out = rewrite_leaf_in(source, "x-goals.reason", "\"why\"").unwrap();
+    assert_eq!(
+        out,
+        "#show: task.with(x-goals: (effect: \"helps\", reason: \"why\"))\n"
+    );
+}
+
+/// A key that is not a Typst identifier takes quotes. The literal still parses.
+#[test]
+fn a_key_that_is_not_an_identifier_is_quoted() {
+    let source = "#show: task.with(title: \"Ship\")\n";
+    let out = rewrite_leaf_in(source, "x-goals.2fa.effect", "\"helps\"").unwrap();
+    assert!(
+        out.contains("x-goals: (\"2fa\": (effect: \"helps\"))"),
+        "{out}"
+    );
+}
+
+/// A value that is not a dict literal has no key to walk to. The write refuses
+/// rather than splicing a key into something else.
+#[test]
+fn a_value_that_is_not_a_dict_literal_is_refused() {
+    let source = "#show: task.with(x-goals: my-goals)\n";
+    let err = rewrite_leaf_in(source, "x-goals.effect", "\"helps\"").unwrap_err();
+    assert!(err.to_string().contains("not a dict literal"), "{err}");
+}
+
+/// A path with no dot replaces the whole argument, the same as `mt set` on a
+/// scalar field.
+#[test]
+fn a_path_with_no_dot_replaces_the_argument() {
+    let source = "#show: task.with(x-goals: (effect: \"helps\"))\n";
+    let out = rewrite_leaf_in(source, "x-goals", "(effect: \"hurts\")").unwrap();
+    assert_eq!(out, "#show: task.with(x-goals: (effect: \"hurts\"))\n");
+}
+
+/// A key whose `-` ends it, and one holding a character a Typst identifier
+/// refuses, both take quotes.
+#[test]
+fn a_key_with_a_trailing_dash_or_a_stray_character_is_quoted() {
+    let source = "#show: task.with(title: \"Ship\")\n";
+    for key in ["x-", "x y"] {
+        let out = rewrite_leaf_in(source, &format!("x-goals.{key}.effect"), "\"helps\"").unwrap();
+        assert!(
+            out.contains(&format!("\"{key}\": (effect: \"helps\")")),
+            "{key}: {out}"
+        );
+    }
+}
+
+/// A dict literal holding a positional entry has no key to walk to. The write
+/// refuses.
+#[test]
+fn a_dict_with_a_positional_entry_is_refused() {
+    let source = "#show: task.with(x-goals: (1, 2))\n";
+    let err = rewrite_leaf_in(source, "x-goals.effect", "\"helps\"").unwrap_err();
+    assert!(err.to_string().contains("not a dict literal"), "{err}");
+}
+
+/// An empty dict takes the new key with no separator, and one ending in a
+/// comma keeps its own.
+#[test]
+fn an_empty_dict_and_a_trailing_comma_take_the_key() {
+    let empty = "#show: task.with(x-goals: ())\n";
+    assert_eq!(
+        rewrite_leaf_in(empty, "x-goals.effect", "\"helps\"").unwrap(),
+        "#show: task.with(x-goals: (effect: \"helps\"))\n"
+    );
+    let comma = "#show: task.with(x-goals: (effect: \"helps\",))\n";
+    assert_eq!(
+        rewrite_leaf_in(comma, "x-goals.reason", "\"why\"").unwrap(),
+        "#show: task.with(x-goals: (effect: \"helps\", reason: \"why\"))\n"
+    );
+}
+
+/// A multi-line dict with no entry yet takes the key two spaces past the
+/// closing paren.
+#[test]
+fn a_multiline_dict_with_no_entry_takes_the_key() {
+    let source = "#show: task.with(\n  x-goals: (\n  ),\n)\n";
+    let out = rewrite_leaf_in(source, "x-goals.effect", "\"helps\"").unwrap();
+    assert!(
+        out.contains("  x-goals: (\n    effect: \"helps\",\n  ),"),
+        "{out}"
+    );
 }

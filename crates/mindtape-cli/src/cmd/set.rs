@@ -27,8 +27,14 @@
 //! a name with its own command or add flag, whose shape carries more than a
 //! value. That covers a dated status, a typed edge, a renamed stem and a
 //! destination. It also leaves `estimate` alone, whose unit dict lacks an
-//! unambiguous `<field>=<value>` spelling to give it, and a record field or a
-//! dotted path, which wait for a dict-key span edit.
+//! unambiguous `<field>=<value>` spelling to give it, and a list inside a
+//! record, whose `+=` is its own task.
+//!
+//! A dotted path into a record is writable: `x-goals.product.effect=helps`
+//! resolves the leaf's declared type, renders its literal, and rewrites that one
+//! value span. A key the dict lacks appends at the end of the literal, and a
+//! record the task lacks becomes a new `task.with(…)` argument. Every other
+//! leaf, the author's order, line breaks and prose stay as written.
 
 use clap::Args;
 use mindtape::Atom;
@@ -40,7 +46,7 @@ use mindtape::model::writable::{self, ListSource, Shape, Writable};
 use crate::cmd::add::values_ops::field_op;
 use crate::diag::{Command, Diag, Hint, Result, next_line};
 use crate::pre_write;
-use crate::task_edit::rewrite_field;
+use crate::task_edit::{rewrite_field, rewrite_leaf};
 use crate::util;
 
 /// Arguments for `mt set`.
@@ -75,14 +81,18 @@ pub fn run(args: &SetArgs) -> Result<()> {
             "unchanged: {} already carries {:?} in {}",
             task.id,
             op_text(&op),
-            field.name()
+            field.path()
         );
         return Ok(());
     };
 
-    let updated = rewrite_field(&abs, field.name(), &value_text)?;
+    let updated = if field.is_leaf() {
+        rewrite_field(&abs, field.name(), &value_text)?
+    } else {
+        rewrite_leaf(&abs, field.path(), &value_text)?
+    };
     pre_write::write_checked(&project, &abs, updated)?;
-    util::report_change("set", &task, &format!("{}: {value_text}", field.name()));
+    util::report_change("set", &task, &format!("{}: {value_text}", field.path()));
     println!("{}", next_line(Command::mt().word("eval").arg(&task.id)));
     Ok(())
 }

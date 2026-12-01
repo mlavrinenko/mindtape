@@ -5,9 +5,15 @@
 use mindtape::model::writable::{self, Writable};
 use mindtape::{Config, FieldOp, RawValue};
 
-use super::{names, touched, upsert};
+use super::{leaves, names, touched, upsert};
 use crate::cmd::add::support_tests::{specs_of, x_config};
 use crate::cmd::add::values::Collected;
+
+/// The specs of a template with one `title` slot, and the config declaring
+/// every `x-` field the tests write.
+fn title_slot() -> (Vec<mindtape::SlotSpec>, Config) {
+    (specs_of(r#"#f(title: slot("title"))"#), x_config())
+}
 
 fn collected(ops: &[(&str, FieldOp)]) -> Collected {
     Collected {
@@ -44,8 +50,7 @@ fn a_field_the_template_exposes_as_a_slot_is_not_touched() {
 /// record field does not: no single literal spells one.
 #[test]
 fn a_declared_field_with_no_slot_is_touched() {
-    let specs = specs_of(r#"#f(title: slot("title"))"#);
-    let config = x_config();
+    let (specs, config) = title_slot();
     let values = collected(&[
         ("x-machine", FieldOp::Set(RawValue::Str("alpha".to_owned()))),
         ("x-owners", FieldOp::Append("max".to_owned())),
@@ -64,6 +69,40 @@ fn a_declared_field_the_template_exposes_as_a_slot_is_not_touched() {
     assert!(touched(&values, &specs, &x_config()).is_empty());
 }
 
+/// Two operations on one dotted path land in one entry, in caller order. The
+/// last one wins.
+#[test]
+fn two_operations_on_one_leaf_share_an_entry() {
+    let (specs, config) = title_slot();
+    let values = collected(&[
+        (
+            "x-goals.impact",
+            FieldOp::Set(RawValue::Str("1".to_owned())),
+        ),
+        (
+            "x-goals.impact",
+            FieldOp::Set(RawValue::Str("2".to_owned())),
+        ),
+    ]);
+    let found = leaves(&values, &specs, &config);
+    assert_eq!(names(&found), ["x-goals"]);
+    assert_eq!(found[0].1.len(), 2);
+}
+
+/// A leaf entry with no operation leaves the source alone. `upsert` never
+/// splices an empty literal into the file.
+#[test]
+fn upsert_skips_a_leaf_with_no_operation() {
+    let source = mindtape::typst_task!(r#"(title: "Do thing")"#);
+    let task = mindtape::Task::default();
+    let config = x_config();
+    let field = writable::get_in("x-goals.impact", &config).unwrap();
+    assert_eq!(
+        upsert(source, &[], &[(field, Vec::new())], &task, &config).unwrap(),
+        source
+    );
+}
+
 #[test]
 fn upsert_skips_a_field_the_task_does_not_hold() {
     let source = mindtape::typst_task!(r#"(title: "Do thing")"#);
@@ -72,6 +111,7 @@ fn upsert_skips_a_field_the_task_does_not_hold() {
         upsert(
             source,
             &[Writable::Core(writable::get("kind").unwrap())],
+            &[],
             &task,
             &Config::default()
         )

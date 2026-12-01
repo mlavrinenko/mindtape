@@ -232,6 +232,13 @@ pub fn reject_unknown_keys(
     }
     let mut known: Vec<String> = specs.iter().map(|spec| spec.name.clone()).collect();
     known.extend(writable::names_in(config).map(str::to_owned));
+    // A dotted path into a declared record is a field of its own, so it reads as
+    // known rather than as a typo of its root.
+    known.extend(
+        ops.iter()
+            .map(|(name, _)| name.clone())
+            .filter(|name| writable::get_in(name, config).is_some()),
+    );
     let mut seen: Vec<&str> = Vec::new();
     for (name, _) in ops {
         if !seen.contains(&name.as_str()) {
@@ -265,31 +272,17 @@ pub fn reject_unknown_keys(
 }
 
 /// Refuse a write the field's shape cannot hold. That is a `+=` on a
-/// single-valued field, and a record field or a dotted path, which no single
+/// single-valued field, and a record or a list inside one, which no single
 /// literal spells.
 ///
 /// # Errors
 /// The shared writer's own refusal, so `mt add` and `mt set` word it once.
 fn check_shape(field: &Writable, op: &FieldOp, config: &Config) -> Result<()> {
-    match (field.shape(config), op) {
-        (Some(Shape::List(..)), _) | (Some(_), FieldOp::Set(_)) => Ok(()),
-        (Some(_), FieldOp::Append(_)) => Err(Diag::usage("+= appends to a list field")
-            .value(field.name().to_owned())
+    let shape = field.shape_or_refuse(config).map_err(Diag::from)?;
+    match (shape, op) {
+        (Shape::List(..), _) | (_, FieldOp::Set(_)) => Ok(()),
+        (_, FieldOp::Append(_)) => Err(Diag::usage("+= appends to a list field")
+            .value(field.path().to_owned())
             .hint(Hint::new("replace the value with <field>=<value>"))),
-        (None, _) => Err(Diag::from(hand_edit(field))),
-    }
-}
-
-/// The refusal a record field earns, and a dotted path into one: both stay a
-/// hand edit. A core field always has a shape, so it reads as a record field
-/// here.
-fn hand_edit(field: &Writable) -> writable::WritableError {
-    match field {
-        Writable::Extra(extra) if !extra.is_leaf() => writable::WritableError::Leaf {
-            field: extra.path.clone(),
-        },
-        _ => writable::WritableError::Record {
-            field: field.name().to_owned(),
-        },
     }
 }
