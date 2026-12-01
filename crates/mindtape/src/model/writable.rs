@@ -188,7 +188,7 @@ impl ExtraField {
 /// to a dict-key span edit, and for a list of anything but a scalar, which no
 /// single literal spells.
 fn shape_of(ty: &ValueShape) -> Option<Shape> {
-    match ty {
+    match ty.resolved() {
         ValueShape::Atom(..) => match ty.atoms().and_then(Atoms::single) {
             Some(Atom::String) => Some(Shape::Text),
             Some(Atom::Int | Atom::Number) => Some(Shape::Num),
@@ -199,7 +199,7 @@ fn shape_of(ty: &ValueShape) -> Option<Shape> {
         ValueShape::List(inner, _) => {
             scalar_atom(inner).map(|atom| Shape::List(ListSource::Extra(atom)))
         }
-        ValueShape::Record(..) => None,
+        _ => None,
     }
 }
 

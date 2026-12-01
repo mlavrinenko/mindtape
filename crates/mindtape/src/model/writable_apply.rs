@@ -112,7 +112,7 @@ fn declared(extra: &ExtraField, config: &Config) -> Result<Declared, WritableErr
             field: extra.path.clone(),
         });
     }
-    match extra.ty_in(config) {
+    match extra.ty_in(config).resolved() {
         Shape::Atom(atoms, _) => {
             atoms
                 .single()
@@ -128,7 +128,7 @@ fn declared(extra: &ExtraField, config: &Config) -> Result<Declared, WritableErr
                     field: extra.path.clone(),
                 })
         }
-        Shape::Record(..) => Err(WritableError::Record {
+        _ => Err(WritableError::Record {
             field: extra.path.clone(),
         }),
     }

@@ -194,13 +194,13 @@ fn as_json(value: &HVal) -> Value {
 /// alone answers for it.
 fn unconstrained(shape: &Shape) -> bool {
     shape.constraints().is_empty()
-        && match shape {
+        && match shape.resolved() {
             Shape::List(items, _) => unconstrained(items),
             Shape::Record(record, _) => {
                 record.properties().values().all(unconstrained)
                     && record.additional().is_none_or(unconstrained)
             }
-            Shape::Atom(..) => true,
+            _ => true,
         }
 }
 

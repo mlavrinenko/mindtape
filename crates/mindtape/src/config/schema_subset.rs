@@ -19,9 +19,10 @@ use crate::suggest::Unknown;
 
 /// Every keyword a schema may spell: the structural ones `mt` reads, the
 /// constraints it hands to the validator, and the annotations it carries.
-pub(crate) const ALLOWED: [&str; 30] = [
+pub(crate) const ALLOWED: [&str; 31] = [
     // Structural.
     "type",
+    "$ref",
     "format",
     "properties",
     "required",
@@ -58,7 +59,7 @@ pub(crate) const ALLOWED: [&str; 30] = [
 /// The keywords a schema may not spell. A keyword in neither this table nor
 /// [`ALLOWED`] is a misspelling, and [`refusal`] offers the nearest allowed
 /// name.
-pub(crate) const REFUSED: [&str; 25] = [
+pub(crate) const REFUSED: [&str; 24] = [
     "oneOf",
     "anyOf",
     "allOf",
@@ -73,7 +74,6 @@ pub(crate) const REFUSED: [&str; 25] = [
     "prefixItems",
     "contains",
     "contentSchema",
-    "$ref",
     "$defs",
     "$id",
     "$anchor",
@@ -143,7 +143,7 @@ fn subschemas(map: &Map<String, Value>) -> Vec<&Value> {
 }
 
 /// The file `reference` names, or `None` for a pointer into the schema itself.
-fn external(base: &Path, reference: &str) -> Option<PathBuf> {
+pub(crate) fn external(base: &Path, reference: &str) -> Option<PathBuf> {
     let path = reference.split('#').next().unwrap_or(reference);
     if path.is_empty() {
         return None;
@@ -168,7 +168,7 @@ fn resolve(base: &Path, path: &str) -> PathBuf {
 }
 
 /// The schema `path` holds, read once.
-fn read(path: &Path) -> Result<Value, Problem> {
+pub(crate) fn read(path: &Path) -> Result<Value, Problem> {
     let text = std::fs::read_to_string(path).map_err(|error| unreadable(path, &error))?;
     serde_json::from_str(&text).map_err(|error| {
         Problem::new(format!(

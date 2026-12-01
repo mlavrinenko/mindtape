@@ -1,12 +1,18 @@
 //! [`Shape`]: the closed set of shapes a field's value takes, and the eight
 //! reads over it.
 //!
-//! A shape is a scalar, a list of one shape, or a record of named fields. The
-//! enum has three variants, and the compiler proves the eight reads cover every
-//! shape. A scalar carries the [`Atoms`] its `type` allows, which is one atom or
-//! a union of them. The keywords the reads never look at (`enum`, `minimum`,
-//! `pattern` and the annotations) ride along in [`Constraints`], which
-//! [`Shape::describe`] and the validator read.
+//! A shape is a scalar, a list of one shape, a record of named fields, or a
+//! reference to another schema file. The enum has four variants, and the
+//! compiler proves the eight reads cover every shape. A scalar carries the
+//! [`Atoms`] its `type` allows, which is one atom or a union of them. The
+//! keywords the reads never look at (`enum`, `minimum`, `pattern` and the
+//! annotations) ride along in [`Constraints`], which [`Shape::describe`] and the
+//! validator read.
+//!
+//! A reference carries the shape its file resolved to and the `$ref` text the
+//! config wrote. Every read returns the resolved shape, and a field whose `type`
+//! is a reference behaves as the file declares. `describe` and `to_schema` print
+//! the `$ref` form. The config reads back as its author wrote it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -216,6 +222,9 @@ pub enum Shape {
     List(Box<Self>, Constraints),
     /// A record of named fields, written `{ type = "object", properties = … }`.
     Record(Record, Constraints),
+    /// Another schema file, written `{ "$ref" = "schemas/x.json" }`: the shape
+    /// the file resolved to, and the `$ref` text the config wrote.
+    Ref(Box<Self>, String),
 }
 
 impl Shape {
@@ -244,6 +253,7 @@ impl Shape {
             Self::Atom(_, constraints)
             | Self::List(_, constraints)
             | Self::Record(_, constraints) => constraints,
+            Self::Ref(inner, _) => inner.constraints(),
         }
     }
 
@@ -251,6 +261,7 @@ impl Shape {
     /// `@<dict>` entry of `enum` through this.
     pub const fn constraints_mut(&mut self) -> &mut Constraints {
         match self {
+            Self::Ref(inner, _) => inner.constraints_mut(),
             Self::Atom(_, constraints)
             | Self::List(_, constraints)
             | Self::Record(_, constraints) => constraints,
@@ -263,6 +274,7 @@ impl Shape {
     pub fn entry_constraints_mut(&mut self) -> &mut Constraints {
         match self {
             Self::List(items, _) => items.constraints_mut(),
+            Self::Ref(inner, _) => inner.entry_constraints_mut(),
             other => other.constraints_mut(),
         }
     }
@@ -272,6 +284,7 @@ impl Shape {
     pub fn atoms(&self) -> Option<&Atoms> {
         match self {
             Self::Atom(atoms, _) => Some(atoms),
+            Self::Ref(inner, _) => inner.atoms(),
             Self::List(..) | Self::Record(..) => None,
         }
     }
@@ -287,7 +300,24 @@ impl Shape {
     /// order.
     #[must_use]
     pub fn is_scalar(&self) -> bool {
-        matches!(self, Self::Atom(..))
+        matches!(self.resolved(), Self::Atom(..))
+    }
+
+    /// Whether this is a list, which a slot kind and an `example` read.
+    #[must_use]
+    pub fn is_list(&self) -> bool {
+        matches!(self.resolved(), Self::List(..))
+    }
+
+    /// The shape a reference resolved to, or the shape itself. A caller that
+    /// matches on the variant reads through this first. A reference then reads
+    /// as the file it names.
+    #[must_use]
+    pub fn resolved(&self) -> &Self {
+        match self {
+            Self::Ref(inner, _) => inner.resolved(),
+            shape => shape,
+        }
     }
 
     /// The shape of one record field, or `None` for a non-record and for a name
@@ -296,6 +326,7 @@ impl Shape {
     pub fn field(&self, name: &str) -> Option<&Self> {
         match self {
             Self::Record(record, _) => record.field(name),
+            Self::Ref(inner, _) => inner.field(name),
             Self::Atom(..) | Self::List(..) => None,
         }
     }
@@ -309,6 +340,7 @@ impl Shape {
         match self {
             Self::List(items, _) => Some(items),
             Self::Atom(..) => Some(self),
+            Self::Ref(inner, _) => inner.entry_type(),
             Self::Record(..) => None,
         }
     }
@@ -320,6 +352,7 @@ impl Shape {
     pub fn parse_text(&self, text: &str) -> Option<HVal> {
         match self {
             Self::Atom(atoms, _) => atoms.parse_text(text),
+            Self::Ref(inner, _) => inner.parse_text(text),
             Self::List(..) | Self::Record(..) => None,
         }
     }
@@ -328,17 +361,22 @@ impl Shape {
     /// neither of them nullable.
     #[must_use]
     pub fn is_regex_output(&self) -> bool {
-        matches!(
-            self,
-            Self::List(items, _) if items.is_atom(Atom::String) || items.is_atom(Atom::Path)
-        )
+        match self {
+            Self::List(items, _) => items.is_atom(Atom::String) || items.is_atom(Atom::Path),
+            Self::Ref(inner, _) => inner.is_regex_output(),
+            Self::Atom(..) | Self::Record(..) => false,
+        }
     }
 
     /// Whether this is a list of paths, which `count_paths()` reads. A nullable
     /// path is not one: `count_paths()` would count the `null`s.
     #[must_use]
     pub fn is_path_list(&self) -> bool {
-        matches!(self, Self::List(items, _) if items.is_atom(Atom::Path))
+        match self {
+            Self::List(items, _) => items.is_atom(Atom::Path),
+            Self::Ref(inner, _) => inner.is_path_list(),
+            Self::Atom(..) | Self::Record(..) => false,
+        }
     }
 
     /// Whether `value` matches this shape. The constraints belong to the
@@ -352,6 +390,7 @@ impl Shape {
                 _ => false,
             },
             Self::Record(record, _) => record.accepts(value),
+            Self::Ref(inner, _) => inner.accepts(value),
         }
     }
 
@@ -387,6 +426,9 @@ impl Shape {
                 parts.extend(record.spelled());
                 parts.extend(constraints.spelled());
                 inline(&parts)
+            }
+            Self::Ref(_, reference) => {
+                inline(&[format!("{} = {}", toml_key("$ref"), quoted(reference))])
             }
         }
     }

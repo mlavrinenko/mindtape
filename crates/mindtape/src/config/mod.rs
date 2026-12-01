@@ -435,15 +435,22 @@ impl Config {
 /// real message comes from `validate` or from config load, which re-compiles
 /// against the project root.
 ///
+/// A `$ref` in a field's `type` resolves against the current directory, since
+/// this function reads text rather than a file. A config load passes the
+/// directory of the file that declared the field instead.
+///
 /// # Errors
 /// Returns [`ConfigError::Parse`] if the TOML is invalid (the user's text, or,
-/// were it ever malformed, the embedded floor itself).
+/// were it ever malformed, the embedded floor itself), and
+/// [`ConfigError::Invalid`] for a `$ref` that does not resolve.
 pub fn parse_config(text: &str) -> Result<Config, ConfigError> {
     let mut doc: toml::Table = toml::from_str(EMBEDDED_DEFAULTS)?;
     let overlay: toml::Table = toml::from_str(text)?;
     deep_merge_tables(&mut doc, overlay);
     merge_builtin_frameworks(&mut doc);
     let mut config: Config = toml::Value::Table(doc).try_into()?;
+    crate::config::value_type::resolve_field_types(&mut config.tasks.fields, |_| PathBuf::new())
+        .map_err(ConfigError::invalid)?;
     config.dict_cache = crate::config::dicts::compile_dicts_rootless(&config.dicts)
         .map(DictCache::from)
         .unwrap_or_default();

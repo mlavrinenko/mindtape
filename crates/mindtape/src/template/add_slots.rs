@@ -233,7 +233,7 @@ fn scale_kind_str(kind: ScaleKind) -> &'static str {
 /// because a slot's `int` refuses a fractional caller value, and `int` for the
 /// whole-number atom.
 fn slot_kind(ty: &Shape) -> &'static str {
-    match ty {
+    match ty.resolved() {
         Shape::List(..) => "list",
         Shape::Atom(atoms, _) => match atoms.single() {
             Some(Atom::Int) => "int",
@@ -242,7 +242,7 @@ fn slot_kind(ty: &Shape) -> &'static str {
             Some(Atom::Date) => "date",
             Some(Atom::String | Atom::Path) | None => "string",
         },
-        Shape::Record(..) => "string",
+        _ => "string",
     }
 }
 
@@ -251,11 +251,10 @@ fn slot_kind(ty: &Shape) -> &'static str {
 /// `date` field keeps its own type. A list of numbers stays on the prompt form
 /// until `multichoice` carries literals too.
 fn takes_choice(ty: &Shape) -> bool {
-    match ty {
-        Shape::Atom(..) => true,
-        Shape::List(inner, _) => inner.is_atom(Atom::String),
-        Shape::Record(..) => false,
-    }
+    ty.is_scalar()
+        || ty
+            .entry_type()
+            .is_some_and(|entry| entry.is_atom(Atom::String))
 }
 
 /// The slot for a required described field. A field whose values take a choice

@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A field's `type` may point at another schema file.** A project that keeps
+  its schemas in files copied each one into the config, and a `$ref` was
+  refused at every position. `type = { "$ref" = "schemas/x-points.json" }` now
+  reads that file, and the schema it holds sets the field's shape and its
+  constraints. The path resolves against the directory of the config file that
+  declared the field, and a file the chain reaches resolves against that same
+  directory. A chain that reaches a file it already read fails the load, as
+  does a missing file or one that does not hold JSON, and each names the field
+  it belongs to. `mt config show --resolved` prints the `$ref` the author
+  wrote. A keyword beside `$ref` stays refused, because draft 2020-12 applies
+  both and a shape that holds two schemas is the union `20m` lands.
+
 - **A label heads an `x-` column.** The header came from the column's key, so a
   project could not choose the word its own table shows. `[ls.columns.<key>]
   label` sets it: `label = "GOAL"` on

@@ -273,13 +273,13 @@ fn field_descriptor<'a>(
 /// type cannot read.
 #[must_use]
 pub(crate) fn named(ty: &Shape) -> String {
-    match ty {
+    match ty.resolved() {
         Shape::Atom(atoms, _) => atoms.named(),
         Shape::List(inner, _) => inner.atoms().and_then(Atoms::single).map_or_else(
             || format!("a list of {}", inner.describe()),
             |atom| format!("a list of {}s", atom.as_str()),
         ),
-        Shape::Record(..) => "a record".to_owned(),
+        _ => "a record".to_owned(),
     }
 }
 

@@ -373,10 +373,14 @@ pub(super) fn corpus() -> Vec<Case> {
 
 /// The keywords the corpus leaves out, and why. A keyword that joins the subset
 /// without a case here fails [`the_corpus_covers_every_keyword_the_subset_allows`].
-const UNEXERCISED: [(&str, &str); 8] = [
+const UNEXERCISED: [(&str, &str); 9] = [
     (
         "format",
         "a `path` or `date` atom reads a spelling the standard does not",
+    ),
+    (
+        "$ref",
+        "a reference reads a file, and the corpus holds schemas alone",
     ),
     ("description", "an annotation, which no read looks at"),
     ("title", "an annotation, which no read looks at"),

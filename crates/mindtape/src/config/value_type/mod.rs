@@ -1,24 +1,34 @@
 //! The type a field's `type` or a collector's `returns` spells, as a JSON
 //! Schema.
 //!
-//! [`Shape`] is the closed set of shapes `Mindtape` reads: a scalar atom, a list
-//! and a record. [`Shape::from_schema`] reads a JSON Schema into it, refusing
-//! what the set cannot express. [`DeclaredType`] wraps a shape with whether the
-//! config wrote the key.
+//! [`Shape`] is the closed set of shapes `mt` reads: a scalar atom, a list, a
+//! record and a reference to another schema file. [`Shape::from_schema`] reads a
+//! JSON Schema into it, refusing what the set cannot express. [`DeclaredType`]
+//! wraps a shape with whether the config wrote the key.
+//!
+//! A `$ref` resolves against the directory of the config file that declared the
+//! field, which a deserializer never sees. [`DeclaredType`] keeps the schema a
+//! `$ref` wrote until [`resolve_field_types`] passes it that directory. A load
+//! that skips the step reports the miss under the field's key.
 //!
 //! Files: `atoms.rs` holds the scalar vocabulary a `type` spells. `shape.rs`
-//! holds the enum, the eight reads and `describe`. `parse.rs` reads a schema
-//! into it and writes it back.
+//! holds the enum, the reads and `describe`. `parse.rs` reads a schema into it
+//! and writes it back. `reference.rs` resolves the file a `$ref` names.
 
 mod atoms;
 mod parse;
+mod reference;
 mod shape;
 
 pub use atoms::{Atom, Atoms};
 pub use shape::{Constraints, Record, Shape};
 
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+use crate::config::tasks::FieldConfig;
 use crate::problem::Problem;
 
 impl<'de> Deserialize<'de> for Shape {
@@ -102,6 +112,10 @@ pub struct DeclaredType {
     ty: Shape,
     /// Whether the config wrote the `type` key.
     declared: bool,
+    /// The schema a `$ref` wrote, kept until a load passes it the directory the
+    /// reference resolves against. `None` for a schema with no `$ref`, and once
+    /// [`DeclaredType::resolve`] has run.
+    deferred: Option<serde_json::Value>,
 }
 
 impl DeclaredType {
@@ -122,6 +136,59 @@ impl DeclaredType {
     pub const fn is_declared(&self) -> bool {
         self.declared
     }
+
+    /// Read `schema` as a declared type, with the serde message a refusal
+    /// becomes. A schema that writes a `$ref` waits for
+    /// [`DeclaredType::resolve`], because only a load knows the directory the
+    /// reference resolves against.
+    fn read(schema: &serde_json::Value) -> Result<Self, String> {
+        if reference::holds_ref(schema) {
+            return Ok(Self {
+                ty: Shape::atom(Atom::String),
+                declared: true,
+                deferred: Some(schema.clone()),
+            });
+        }
+        Ok(Self {
+            ty: Shape::from_schema(schema).map_err(|problem| message(&problem))?,
+            declared: true,
+            deferred: None,
+        })
+    }
+
+    /// Resolve the `$ref` this `type` wrote against `base`, the directory of the
+    /// config file that declared it. A `type` with no `$ref` is already
+    /// resolved.
+    ///
+    /// # Errors
+    /// A `$ref` file that is missing, that doesn't hold JSON, or that reaches
+    /// itself.
+    pub(crate) fn resolve(&mut self, base: &Path) -> Result<(), Problem> {
+        let Some(schema) = self.deferred.take() else {
+            return Ok(());
+        };
+        self.ty = Shape::from_schema_at(&schema, base)?;
+        Ok(())
+    }
+}
+
+/// Resolve the `$ref` each field's `type` wrote, against the directory `base`
+/// answers for the field's name.
+///
+/// # Errors
+/// Returns the first [`Problem`], led by the config key of the field it belongs
+/// to.
+pub(crate) fn resolve_field_types(
+    fields: &mut BTreeMap<String, FieldConfig>,
+    base: impl Fn(&str) -> PathBuf,
+) -> Result<(), Problem> {
+    for (name, field) in fields {
+        field
+            .ty
+            .resolve(&base(name))
+            .map_err(|problem| problem.under(&format!("tasks.fields.{name}.type")))?;
+    }
+    Ok(())
 }
 
 impl Default for DeclaredType {
@@ -129,6 +196,7 @@ impl Default for DeclaredType {
         Self {
             ty: Shape::atom(Atom::String),
             declared: false,
+            deferred: None,
         }
     }
 }
@@ -137,19 +205,18 @@ impl Default for DeclaredType {
 /// reads what a parsed one reads.
 impl From<Shape> for DeclaredType {
     fn from(ty: Shape) -> Self {
-        Self { ty, declared: true }
+        Self {
+            ty,
+            declared: true,
+            deferred: None,
+        }
     }
 }
 
 impl<'de> Deserialize<'de> for DeclaredType {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        Ok(Self {
-            ty: Shape::deserialize(deserializer)?,
-            declared: true,
-        })
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let schema = serde_json::Value::deserialize(deserializer)?;
+        Self::read(&schema).map_err(serde::de::Error::custom)
     }
 }
 
@@ -177,5 +244,7 @@ impl schemars::JsonSchema for DeclaredType {
 mod tests;
 #[cfg(test)]
 mod tests_record;
+#[cfg(test)]
+mod tests_reference;
 #[cfg(test)]
 mod tests_refusals;

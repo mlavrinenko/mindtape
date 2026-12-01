@@ -3,10 +3,14 @@
 //!
 //! A bare `type` value expands first, so `"number"` and `["string", "null"]`
 //! take the same path as the table that spells them. The walk then refuses
-//! every keyword outside the subset, naming the JSON pointer and the keyword,
-//! and draws the workaround the subset holds for it.
+//! every keyword outside the subset, naming the JSON pointer and the keyword.
+//!
+//! A `$ref` reads the file it names, against the directory the caller passes,
+//! and walks that file's schema the same way. The chain ends at a shape with no
+//! reference, and a file that reaches itself fails the load rather than looping.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 
@@ -26,6 +30,8 @@ const OBJECT_READS: [&str; 6] = [
     "const",
 ];
 const SCALAR_READS: [&str; 4] = ["type", "format", "enum", "const"];
+/// The keyword a reference reads, which no other shape spells.
+const REF_READS: [&str; 1] = ["$ref"];
 
 /// The one dialect a `type` may name in `$schema`: the subset follows it, and
 /// the validator compiles it.
@@ -37,10 +43,13 @@ fn structural(keyword: &str) -> bool {
     ARRAY_READS.contains(&keyword)
         || OBJECT_READS.contains(&keyword)
         || SCALAR_READS.contains(&keyword)
+        || REF_READS.contains(&keyword)
 }
 
 impl Shape {
-    /// Read `schema` as a shape.
+    /// Read `schema` as a shape. A `$ref` resolves against the current
+    /// directory, and a caller that knows the file the schema came from passes
+    /// its directory to [`Shape::from_schema_at`].
     ///
     /// # Errors
     /// A keyword outside the subset, a `type` the enum has no atom for, a
@@ -48,7 +57,18 @@ impl Shape {
     /// keyword takes none. The problem carries the JSON pointer it is about.
     /// A caller prepends the config key or the file it read.
     pub fn from_schema(schema: &Value) -> Result<Self, Problem> {
-        walk(&normalize(schema, "#")?, "#")
+        Self::from_schema_at(schema, Path::new(""))
+    }
+
+    /// Read `schema` as a shape, resolving every `$ref` against `base`, the
+    /// directory of the file that declared it.
+    ///
+    /// # Errors
+    /// As [`Shape::from_schema`], and a `$ref` file that is missing, that
+    /// doesn't hold JSON, or that reaches itself.
+    pub fn from_schema_at(schema: &Value, base: &Path) -> Result<Self, Problem> {
+        let mut seen = BTreeSet::new();
+        walk(&normalize(schema, "#")?, "#", base, &mut seen)
     }
 
     /// The shape as the JSON Schema it came from, the form a config writes
@@ -74,6 +94,9 @@ impl Shape {
                 record.write_map(&mut out);
                 constraints.write_map(&mut out);
             }
+            Self::Ref(_, reference) => {
+                out.insert("$ref".to_owned(), Value::String(reference.clone()));
+            }
         }
         Value::Object(out)
     }
@@ -82,7 +105,7 @@ impl Shape {
 /// `schema` as the table it spells, at `at`. A bare `type` value expands to the
 /// table around it, so `"number"` and `["string", "null"]` take the same path as
 /// the table that spells them.
-fn normalize(schema: &Value, at: &str) -> Result<Map<String, Value>, Problem> {
+pub(super) fn normalize(schema: &Value, at: &str) -> Result<Map<String, Value>, Problem> {
     match schema {
         Value::String(_) | Value::Array(_) => Ok(type_shorthand(schema)),
         Value::Object(entries) => Ok(entries.clone()),
@@ -101,7 +124,15 @@ fn type_shorthand(value: &Value) -> Map<String, Value> {
 }
 
 /// `entries`, already normalized, read as a shape.
-fn walk(entries: &Map<String, Value>, at: &str) -> Result<Shape, Problem> {
+pub(super) fn walk(
+    entries: &Map<String, Value>,
+    at: &str,
+    base: &Path,
+    seen: &mut BTreeSet<PathBuf>,
+) -> Result<Shape, Problem> {
+    if let Some(reference) = entries.get("$ref") {
+        return super::reference::shape(entries, reference, at, base, seen);
+    }
     refuse_unknown(entries, at)?;
     refuse_schema(entries, at)?;
     let mut constraints = Constraints::default();
@@ -124,11 +155,11 @@ fn walk(entries: &Map<String, Value>, at: &str) -> Result<Shape, Problem> {
         [] => Err(only_null(at)),
         ["array"] if !nullable => {
             refuse_inapplicable(entries, "an array", &ARRAY_READS, at)?;
-            list(entries, constraints, at)
+            list(entries, constraints, at, base, seen)
         }
         ["object"] if !nullable => {
             refuse_inapplicable(entries, "an object", &OBJECT_READS, at)?;
-            record(entries, constraints, at)
+            record(entries, constraints, at, base, seen)
         }
         names => {
             refuse_inapplicable(entries, "a scalar", &SCALAR_READS, at)?;
@@ -265,6 +296,8 @@ fn list(
     entries: &Map<String, Value>,
     constraints: Constraints,
     at: &str,
+    base: &Path,
+    seen: &mut BTreeSet<PathBuf>,
 ) -> Result<Shape, Problem> {
     let Some(items) = entries.get("items") else {
         return Err(Problem::new(format!(
@@ -272,7 +305,7 @@ fn list(
         )));
     };
     let child = pointer(at, "items");
-    let items = walk(&normalize(items, &child)?, &child)?;
+    let items = walk(&normalize(items, &child)?, &child, base, seen)?;
     Ok(Shape::List(Box::new(items), constraints))
 }
 
@@ -281,10 +314,12 @@ fn record(
     entries: &Map<String, Value>,
     constraints: Constraints,
     at: &str,
+    base: &Path,
+    seen: &mut BTreeSet<PathBuf>,
 ) -> Result<Shape, Problem> {
-    let properties = properties(entries, at)?;
+    let properties = properties(entries, at, base, seen)?;
     let required = required(entries, at)?;
-    let additional = additional(entries, at)?;
+    let additional = additional(entries, at, base, seen)?;
     Ok(Shape::Record(
         Record::with(properties, required, additional),
         constraints,
@@ -292,7 +327,12 @@ fn record(
 }
 
 /// The shapes `properties` names, by field name.
-fn properties(entries: &Map<String, Value>, at: &str) -> Result<BTreeMap<String, Shape>, Problem> {
+fn properties(
+    entries: &Map<String, Value>,
+    at: &str,
+    base: &Path,
+    seen: &mut BTreeSet<PathBuf>,
+) -> Result<BTreeMap<String, Shape>, Problem> {
     let Some(value) = entries.get("properties") else {
         return Ok(BTreeMap::new());
     };
@@ -305,7 +345,10 @@ fn properties(entries: &Map<String, Value>, at: &str) -> Result<BTreeMap<String,
         .iter()
         .map(|(name, schema)| {
             let child = pointer(at, &format!("properties/{name}"));
-            Ok((name.clone(), walk(&normalize(schema, &child)?, &child)?))
+            Ok((
+                name.clone(),
+                walk(&normalize(schema, &child)?, &child, base, seen)?,
+            ))
         })
         .collect()
 }
@@ -329,7 +372,12 @@ fn required(entries: &Map<String, Value>, at: &str) -> Result<BTreeSet<String>, 
 }
 
 /// The shape an undeclared name takes, or `None` for a closed record.
-fn additional(entries: &Map<String, Value>, at: &str) -> Result<Option<Shape>, Problem> {
+fn additional(
+    entries: &Map<String, Value>,
+    at: &str,
+    base: &Path,
+    seen: &mut BTreeSet<PathBuf>,
+) -> Result<Option<Shape>, Problem> {
     match entries.get("additionalProperties") {
         None | Some(Value::Bool(false)) => Ok(None),
         Some(Value::Bool(true)) => Err(Problem::new(format!(
@@ -338,7 +386,7 @@ fn additional(entries: &Map<String, Value>, at: &str) -> Result<Option<Shape>, P
         .hint("write `additionalProperties = \"string\"`")),
         Some(schema) => {
             let child = pointer(at, "additionalProperties");
-            Ok(Some(walk(&normalize(schema, &child)?, &child)?))
+            Ok(Some(walk(&normalize(schema, &child)?, &child, base, seen)?))
         }
     }
 }

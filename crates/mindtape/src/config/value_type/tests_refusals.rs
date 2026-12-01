@@ -1,10 +1,14 @@
-//! Every schema [`Shape::from_schema`] refuses, and the pointer it names.
+//! Every schema [`Shape::from_schema`] refuses, and the pointer it names, plus
+//! the `$ref` a `type` may write and the file it reads.
 #![allow(clippy::unwrap_used)]
+
+use std::path::Path;
 
 use serde_json::json;
 
-use super::Shape;
+use super::{Atom, Shape};
 use crate::problem::Problem;
+use crate::test_support::{tempdir, tempdir_with_files};
 
 /// `schema` read as a shape.
 fn read(schema: &serde_json::Value) -> Shape {
@@ -14,6 +18,18 @@ fn read(schema: &serde_json::Value) -> Shape {
 /// The refusal `schema` earns.
 fn refused(schema: &serde_json::Value) -> String {
     Shape::from_schema(schema).unwrap_err().text
+}
+
+/// `schema` read as a shape, with `dir` the directory a `$ref` resolves
+/// against.
+fn read_at(schema: &serde_json::Value, dir: &Path) -> Shape {
+    Shape::from_schema_at(schema, dir).unwrap()
+}
+
+/// The refusal `schema` earns, with `dir` the directory a `$ref` resolves
+/// against.
+fn refused_at(schema: &serde_json::Value, dir: &Path) -> String {
+    Shape::from_schema_at(schema, dir).unwrap_err().text
 }
 
 /// A bare value that is no schema at all.
@@ -348,5 +364,104 @@ fn a_misspelled_keyword_draws_the_nearest_name() {
     assert!(
         message.contains("#/minimun: unknown keyword: `minimun`; did you mean minimum?"),
         "{message}"
+    );
+}
+
+/// A `$ref` reads the file it names, and the file's schema sets the shape and
+/// the constraints. `describe` and `to_schema` keep the `$ref` the config wrote.
+#[test]
+fn a_reference_reads_the_file_it_names() {
+    let dir = tempdir_with_files(&[(
+        "schemas/x-points.json",
+        r#"{"type": "integer", "minimum": 1}"#,
+    )]);
+    let shape = read_at(&json!({"$ref": "schemas/x-points.json"}), dir.path());
+    assert!(shape.is_atom(Atom::Int));
+    assert_eq!(shape.constraints().iter().count(), 1);
+    assert_eq!(shape.describe(), "{ \"$ref\" = \"schemas/x-points.json\" }");
+    assert_eq!(shape.to_schema(), json!({"$ref": "schemas/x-points.json"}));
+}
+
+/// A reference resolves transitively, and every file in the chain resolves
+/// against the directory the config file sits in.
+#[test]
+fn a_reference_resolves_transitively() {
+    let dir = tempdir_with_files(&[
+        ("a.json", r#"{"$ref": "b.json"}"#),
+        ("b.json", r#"{"type": "string"}"#),
+    ]);
+    let shape = read_at(&json!({"$ref": "a.json"}), dir.path());
+    assert!(shape.is_atom(Atom::String));
+    assert_eq!(shape.describe(), "{ \"$ref\" = \"a.json\" }");
+}
+
+/// A file that reaches itself fails the load, naming the file.
+#[test]
+fn a_reference_cycle_is_refused() {
+    let dir = tempdir_with_files(&[("self.json", r#"{"$ref": "self.json"}"#)]);
+    let path = dir.path().join("self.json");
+    assert_eq!(
+        refused_at(&json!({"$ref": "self.json"}), dir.path()),
+        format!("{}: a `$ref` cycle", crate::display_path(&path))
+    );
+}
+
+/// The walk refuses a keyword beside `$ref`, and the hint states the task that
+/// lands one.
+#[test]
+fn a_keyword_beside_a_reference_is_refused() {
+    let dir = tempdir_with_files(&[("x.json", r#"{"type": "string"}"#)]);
+    let problem =
+        Shape::from_schema_at(&json!({"$ref": "x.json", "minimum": 1}), dir.path()).unwrap_err();
+    assert_eq!(
+        problem.text,
+        "#: `$ref` beside `minimum` is not supported yet"
+    );
+    assert_eq!(
+        problem.hint.as_deref(),
+        Some("`20m` lands a keyword beside `$ref`")
+    );
+}
+
+/// A `$ref` to a missing file fails, naming the path it resolved to.
+#[test]
+fn a_reference_to_a_missing_file_is_refused() {
+    let dir = tempdir();
+    let path = dir.path().join("schemas").join("gone.json");
+    assert_eq!(
+        refused_at(&json!({"$ref": "schemas/gone.json"}), dir.path()),
+        format!(
+            "{}: no such file; write the path relative to the config file",
+            crate::display_path(&path)
+        )
+    );
+}
+
+/// A `$ref` to a file that isn't JSON fails, naming the path.
+#[test]
+fn a_reference_to_a_file_that_is_not_json_is_refused() {
+    let dir = tempdir_with_files(&[("x.json", "not json")]);
+    let text = refused_at(&json!({"$ref": "x.json"}), dir.path());
+    assert!(text.contains("not JSON"), "{text}");
+    assert!(text.contains("write a JSON Schema document"), "{text}");
+}
+
+/// A pointer into the same schema is a reference the subset cannot resolve.
+#[test]
+fn a_pointer_reference_is_refused() {
+    let dir = tempdir();
+    assert_eq!(
+        refused_at(&json!({"$ref": "#/$defs/x"}), dir.path()),
+        "#/$ref: a pointer into the same schema is not supported yet"
+    );
+}
+
+/// The walk refuses a `$ref` that is not a path.
+#[test]
+fn a_reference_that_is_no_path_is_refused() {
+    let dir = tempdir();
+    assert_eq!(
+        refused_at(&json!({"$ref": 1}), dir.path()),
+        "#/$ref: `$ref` is a path"
     );
 }

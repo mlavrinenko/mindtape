@@ -4,8 +4,10 @@
 #
 # Its one job is a typed choice: `x-points` is a `number` field whose `enum`
 # holds numbers, so `mt add` offers them as a choice and the filed task carries
-# `3`, not `"3"`. `just check-examples` proves the fixture loads and its one
-# task holds.
+# `3`, not `"3"`. The type lives in `schemas/x-points.json`, which the field
+# names with `$ref`, so the fixture also proves a reference resolves against the
+# directory of the config file that declared the field. `just check-examples`
+# proves the fixture loads and its one task holds.
 #
 # The template that omits the field takes the slot `mt add` derives from this
 # table, and the one that declares its own slot inherits these values as its
@@ -44,6 +46,6 @@ color = "magenta"
 terminal = true
 
 [tasks.fields.x-points]
-type = { type = "number", enum = [1, 2, 3, 5, 8] }
+type = { "$ref" = "schemas/x-points.json" }
 required = "!terminal"
 example = 3

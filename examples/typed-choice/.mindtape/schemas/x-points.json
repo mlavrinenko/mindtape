@@ -1,0 +1,6 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The points a task is worth, on the Fibonacci scale the team estimates in.",
+  "type": "number",
+  "enum": [1, 2, 3, 5, 8]
+}

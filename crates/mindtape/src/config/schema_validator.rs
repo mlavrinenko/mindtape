@@ -27,6 +27,7 @@ use serde_json::Value;
 
 use crate::config::schema_subset;
 use crate::config::tasks::FieldConfig;
+use crate::config::value_type::Shape;
 use crate::problem::Problem;
 
 /// A schema compiled once, ready to accept or refuse a value.
@@ -90,7 +91,13 @@ impl FieldValidators {
     ) -> Result<Self, Problem> {
         let mut out = BTreeMap::new();
         for (name, field) in fields {
-            let schema = field.ty.ty().to_schema();
+            // A reference compiles the shape its file resolved to, so a keyword
+            // the load expanded, such as an `@<dict>` entry of `enum`, reaches
+            // the validator.
+            let schema = match field.ty.ty() {
+                Shape::Ref(inner, _) => inner.to_schema(),
+                shape => shape.to_schema(),
+            };
             let validator = compile(&schema, &base(name))
                 .map_err(|problem| problem.under(&format!("tasks.fields.{name}.type")))?;
             out.insert(name.clone(), validator);
@@ -262,6 +269,15 @@ mod tests {
         assert!(problem.text.starts_with("#/type: "), "{}", problem.text);
     }
 
+    /// One `[tasks.fields.<name>]` entry whose `type` is a reference to
+    /// `inner`.
+    fn reference(inner: Shape) -> FieldConfig {
+        FieldConfig {
+            ty: Shape::Ref(Box::new(inner), "x.json".to_owned()).into(),
+            ..FieldConfig::default()
+        }
+    }
+
     /// One `[tasks.fields.<name>]` entry whose `type` is `schema`.
     fn field(schema: &Value) -> FieldConfig {
         FieldConfig {
@@ -315,6 +331,23 @@ mod tests {
                 .refusal(&json!(["a", "b"]), |refusal| refusal.keyword == "enum")
                 .is_none()
         );
+    }
+
+    /// A reference compiles the shape its file resolved to, so a keyword the
+    /// load expanded reaches the validator.
+    #[test]
+    fn compiles_the_shape_a_reference_resolved_to() {
+        let inner = Shape::from_schema(&json!({"type": "integer", "minimum": 1}))
+            .expect("the schema is in the subset");
+        let fields = BTreeMap::from([("x-points".to_owned(), reference(inner))]);
+        let validators =
+            FieldValidators::build(&fields, |_| nowhere().to_path_buf()).expect("it compiles");
+        let refusal = validators
+            .get("x-points")
+            .expect("the field is declared")
+            .refusal(&json!(0), |_| false)
+            .expect("0 is below the minimum");
+        assert_eq!(refusal.keyword, "minimum");
     }
 
     #[test]

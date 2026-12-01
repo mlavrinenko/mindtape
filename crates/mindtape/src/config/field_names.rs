@@ -101,17 +101,13 @@ fn type_problem(name: &str, field: &FieldConfig) -> Option<Problem> {
 /// Whether `ty` is `path`, or a list of it. A field has no `count_paths()`
 /// reader, so neither type has anything to read the value with.
 fn is_path(ty: &Shape) -> bool {
-    let entry = match ty {
-        Shape::List(inner, _) => inner.as_ref(),
-        other => other,
-    };
-    entry.is_atom(Atom::Path)
+    ty.entry_type().unwrap_or(ty).is_atom(Atom::Path)
 }
 
 /// An `example` whose shape disagrees with the declared type: one value for a
 /// list, or a list for a scalar.
 fn example_problem(name: &str, field: &FieldConfig) -> Option<Problem> {
-    let list = matches!(field.ty.ty(), Shape::List(..));
+    let list = field.ty.ty().is_list();
     let want = match field.example {
         Some(FieldExample::Many(_)) if !list => "one value",
         Some(FieldExample::One(_)) if list => "a list",
@@ -173,7 +169,7 @@ fn record_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
 /// on `type` itself otherwise. A refusal quotes the key the project wrote.
 #[must_use]
 pub(crate) fn enum_key(ty: &Shape) -> &'static str {
-    if matches!(ty, Shape::List(..)) {
+    if ty.is_list() {
         "type.items.enum"
     } else {
         "type.enum"
