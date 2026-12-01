@@ -6,8 +6,9 @@
 # holds numbers, so `mt add` offers them as a choice and the filed task carries
 # `3`, not `"3"`. The type lives in `schemas/x-points.json`, which the field
 # names with `$ref`, so the fixture also proves a reference resolves against the
-# directory of the config file that declared the field. `just check-examples`
-# proves the fixture loads and its one task holds.
+# directory of the config file that declared the field. `x-goals` is a union of
+# two shapes, so the fixture also proves `oneOf` loads and each branch holds a
+# value. `just check-examples` proves the fixture loads and its two tasks hold.
 #
 # The template that omits the field takes the slot `mt add` derives from this
 # table, and the one that declares its own slot inherits these values as its
@@ -49,3 +50,13 @@ terminal = true
 type = { "$ref" = "schemas/x-points.json" }
 required = "!terminal"
 examples = [3]
+
+# docs:slice typed-choice/union
+# A leaf is `neutral` bare, or a record with a reason. `oneOf` is the standard
+# keyword for a union of shapes.
+[tasks.fields.x-goals]
+type = { oneOf = [
+  { const = "neutral" },
+  { type = "object", properties = { reason = "string" }, required = ["reason"] },
+] }
+# docs:end

@@ -12,16 +12,21 @@
 //! that skips the step reports the miss under the field's key.
 //!
 //! Files: `atoms.rs` holds the scalar vocabulary a `type` spells. `shape.rs`
-//! holds the enum, the reads and `describe`. `parse.rs` reads a schema into it
-//! and writes it back. `reference.rs` resolves the file a `$ref` names.
+//! holds the enum, the reads and `describe`. `record.rs` holds the record shape.
+//! `parse.rs` reads a schema into it and writes it back. `reference.rs` resolves
+//! the file a `$ref` names, and `union.rs` reads the branches `oneOf` and
+//! `anyOf` list.
 
 mod atoms;
 mod parse;
+mod record;
 mod reference;
 mod shape;
+mod union;
 
 pub use atoms::{Atom, Atoms};
-pub use shape::{Constraints, Record, Shape};
+pub use record::Record;
+pub use shape::{Constraints, Shape, UnionKind};
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -248,3 +253,5 @@ mod tests_record;
 mod tests_reference;
 #[cfg(test)]
 mod tests_refusals;
+#[cfg(test)]
+mod tests_union;

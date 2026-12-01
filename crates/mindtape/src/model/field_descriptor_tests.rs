@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use serde_json::json;
 use typst_harvest::HVal;
 
-use super::{canonical_text, descriptors, literal_of, named};
+use super::{canonical_text, descriptors, literal_of};
 use crate::config::field_literal::FieldLiteral;
 use crate::config::tasks::FieldConfig;
 use crate::config::value_type::{Atom, Shape};
@@ -480,11 +480,11 @@ fn an_empty_record_describes_without_a_double_space() {
 #[test]
 fn a_list_of_a_union_or_a_record_is_named_by_its_spelling() {
     assert_eq!(
-        named(&Shape::list(union_of(Atom::String, Atom::Int))),
+        Shape::list(union_of(Atom::String, Atom::Int)).named(),
         "a list of { type = [\"string\", \"integer\"] }"
     );
     assert_eq!(
-        named(&Shape::list(Shape::record(BTreeMap::new()))),
+        Shape::list(Shape::record(BTreeMap::new())).named(),
         "a list of { type = \"object\" }"
     );
 }
@@ -493,5 +493,5 @@ fn a_list_of_a_union_or_a_record_is_named_by_its_spelling() {
 #[test]
 fn a_nullable_union_is_named_with_its_null() {
     let nullable = Shape::from_schema(&json!({"type": ["string", "null"]})).unwrap();
-    assert_eq!(named(&nullable), "a string or null");
+    assert_eq!(nullable.named(), "a string or null");
 }

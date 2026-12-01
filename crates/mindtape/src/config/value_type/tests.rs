@@ -19,7 +19,7 @@ fn of(atom: Atom) -> Shape {
 }
 
 /// `schema` read as a shape.
-fn read(schema: &serde_json::Value) -> Shape {
+pub(super) fn read(schema: &serde_json::Value) -> Shape {
     Shape::from_schema(schema).unwrap()
 }
 

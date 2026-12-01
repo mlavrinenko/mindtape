@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A field's `type` may be a union of shapes.** A leaf that is `neutral` bare
+  or a record with a reason had no declaration, because `oneOf` and `anyOf`
+  drew a refusal at every position. Both keywords now join the subset, and each
+  branch is a schema of its own. `mt` reads one branch of each kind: `field`
+  follows the record branch, `parse_text` follows the string branch, and
+  `is_scalar` answers false. A union with two scalar branches or two record
+  branches fails the load, and the refusal names the second branch. A `const`
+  or an `enum` with no `type` names the atoms its values belong to, so
+  `{ const = "neutral" }` is a branch a project can write.
+
 - **A field's `type` may point at another schema file.** A project that keeps
   its schemas in files copied each one into the config, and a `$ref` was
   refused at every position. `type = { "$ref" = "schemas/x-points.json" }` now

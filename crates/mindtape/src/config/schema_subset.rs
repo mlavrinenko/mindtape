@@ -19,7 +19,7 @@ use crate::suggest::Unknown;
 
 /// Every keyword a schema may spell: the structural ones `mt` reads, the
 /// constraints it hands to the validator, and the annotations it carries.
-pub(crate) const ALLOWED: [&str; 31] = [
+pub(crate) const ALLOWED: [&str; 33] = [
     // Structural.
     "type",
     "$ref",
@@ -30,6 +30,8 @@ pub(crate) const ALLOWED: [&str; 31] = [
     "items",
     "enum",
     "const",
+    "oneOf",
+    "anyOf",
     // Constraint.
     "minLength",
     "maxLength",
@@ -59,9 +61,7 @@ pub(crate) const ALLOWED: [&str; 31] = [
 /// The keywords a schema may not spell. A keyword in neither this table nor
 /// [`ALLOWED`] is a misspelling, and [`refusal`] offers the nearest allowed
 /// name.
-pub(crate) const REFUSED: [&str; 24] = [
-    "oneOf",
-    "anyOf",
+pub(crate) const REFUSED: [&str; 22] = [
     "allOf",
     "not",
     "if",
@@ -138,6 +138,14 @@ fn subschemas(map: &Map<String, Value>) -> Vec<&Value> {
     }
     for keyword in ["additionalProperties", "items", "propertyNames"] {
         out.extend(map.get(keyword));
+    }
+    for keyword in ["oneOf", "anyOf"] {
+        out.extend(
+            map.get(keyword)
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten(),
+        );
     }
     out
 }

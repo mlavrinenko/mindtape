@@ -10,7 +10,7 @@ use typst_harvest::HVal;
 
 use crate::config::field_literal::FieldLiteral;
 use crate::config::schema_validator::{Refusal, SchemaValidator};
-use crate::config::value_type::{Atom, Atoms, Shape};
+use crate::config::value_type::{Atom, Shape};
 use crate::config::{Config, Requirement, RequirementRule};
 use crate::emit::format::typ_array;
 use crate::filter::Filter;
@@ -265,21 +265,6 @@ fn field_descriptor<'a>(
     }
 }
 
-/// The type as a message names it: `a number`, `an int`, `a list of strings`,
-/// `a record`. One phrasing for the type refusal and for an `enum` entry the
-/// type cannot read.
-#[must_use]
-pub(crate) fn named(ty: &Shape) -> String {
-    match ty.resolved() {
-        Shape::Atom(atoms, _) => atoms.named(),
-        Shape::List(inner, _) => inner.atoms().and_then(Atoms::single).map_or_else(
-            || format!("a list of {}", inner.describe()),
-            |atom| format!("a list of {}s", atom.as_str()),
-        ),
-        _ => "a record".to_owned(),
-    }
-}
-
 impl Descriptor<'_> {
     /// Whether the allowed values apply to `task`.
     #[must_use]
@@ -442,7 +427,7 @@ impl Descriptor<'_> {
     /// The type as a message names it: `a number`, `an int`, `a list of
     /// strings`.
     fn wanted(&self) -> String {
-        named(&self.ty)
+        self.ty.named()
     }
 
     fn refusal(&self, task: &Task, text: &str) -> Problem {

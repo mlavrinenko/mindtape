@@ -11,7 +11,7 @@
   difficulty: 3,
   tags: ("stateless",),
   assignee: "agent",
-  status: proposed(2026, 11, 29),
+  status: done(2026, 12, 1),
 )
 
 == AS-IS
@@ -39,7 +39,7 @@ type = { oneOf = [
 
 == Changes
 
-- `crates/mindtape/src/config/value_type/tests.rs`: the red test first, a union whose branches differ in shape.
+- `crates/mindtape/src/config/value_type/tests_union.rs`: the red test first, a union whose branches differ in shape.
 - `crates/mindtape/src/config/schema_subset.rs`: `oneOf` and `anyOf` join `ALLOWED`, and `REFUSED` loses them.
 - `crates/mindtape/src/config/value_type/shape.rs`: the closed `Shape` enum gains a union variant, and the eight reads answer it.
 - `www/content/config.typ`: the subset section specifies the union spelling and what the reads answer.

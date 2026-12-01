@@ -200,6 +200,7 @@ fn unconstrained(shape: &Shape) -> bool {
                 record.properties().values().all(unconstrained)
                     && record.additional().is_none_or(unconstrained)
             }
+            Shape::Union(branches, ..) => branches.iter().all(unconstrained),
             _ => true,
         }
 }

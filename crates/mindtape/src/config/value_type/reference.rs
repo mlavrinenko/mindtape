@@ -5,7 +5,7 @@
 //! the field. Every file the chain reaches resolves against that same
 //! directory. A file that reaches itself fails the load rather than looping.
 //! The walk refuses a keyword beside `$ref`, because draft 2020-12 applies both
-//! and a shape that holds two schemas is the union `20m` lands.
+//! and the subset reads one schema per shape.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -56,8 +56,7 @@ fn refuse_sibling(entries: &Map<String, Value>, at: &str) -> Result<(), Problem>
     };
     Err(Problem::new(format!(
         "{at}: `$ref` beside `{keyword}` is not supported yet"
-    ))
-    .hint("`20m` lands a keyword beside `$ref`"))
+    )))
 }
 
 /// The refusal of a `$ref` chain that reaches a file it already read. The text

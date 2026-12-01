@@ -349,6 +349,32 @@ fn record_constraint_cases() -> Vec<Case> {
     ]
 }
 
+/// `oneOf` and `anyOf` over a scalar and a record: a leaf is `neutral` bare, or
+/// a record with a reason.
+fn union_cases() -> Vec<Case> {
+    let one = json!({
+        "oneOf": [
+            {"const": "neutral"},
+            {"type": "object", "properties": {"reason": "string"}, "required": ["reason"]},
+        ]
+    });
+    let any = json!({
+        "anyOf": [
+            {"type": "string", "enum": ["neutral"]},
+            {"type": "object", "properties": {"reason": "string"}, "required": ["reason"]},
+        ]
+    });
+    let reason = dict(&[("reason", text("helps"))]);
+    vec![
+        case(one.clone(), text("neutral"), accepts()),
+        case(one.clone(), reason.clone(), accepts()),
+        case(one, text("anything"), refuses()),
+        case(any.clone(), text("neutral"), accepts()),
+        case(any.clone(), reason, accepts()),
+        case(any, text("anything"), refuses()),
+    ]
+}
+
 /// Every keyword a field's `type` may spell, at every level, with a value inside
 /// it and one outside it. `enum` beside `items` and `enum` on a record are the
 /// two readings this gate exists for.
@@ -362,6 +388,7 @@ pub(super) fn corpus() -> Vec<Case> {
         nested_enum_cases(),
         record_enum_cases(),
         const_cases(),
+        union_cases(),
         scalar_constraint_cases(),
         list_constraint_cases(),
         record_constraint_cases(),
@@ -409,6 +436,13 @@ fn keywords(schema: &Value, out: &mut BTreeSet<String>) {
                 }
             }
             "items" | "additionalProperties" | "propertyNames" => keywords(value, out),
+            "oneOf" | "anyOf" => {
+                if let Value::Array(branches) = value {
+                    for branch in branches {
+                        keywords(branch, out);
+                    }
+                }
+            }
             _ => {}
         }
     }

@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 
-use super::{Atom, Atoms, Constraints, Record, Shape};
+use super::{Atom, Atoms, Constraints, Record, Shape, union};
 use crate::config::schema_subset::{ALLOWED, refusal};
 use crate::problem::Problem;
 
@@ -29,7 +29,7 @@ const OBJECT_READS: [&str; 6] = [
     "enum",
     "const",
 ];
-const SCALAR_READS: [&str; 4] = ["type", "format", "enum", "const"];
+pub(super) const SCALAR_READS: [&str; 4] = ["type", "format", "enum", "const"];
 /// The keyword a reference reads, which no other shape spells.
 const REF_READS: [&str; 1] = ["$ref"];
 
@@ -43,6 +43,7 @@ fn structural(keyword: &str) -> bool {
     ARRAY_READS.contains(&keyword)
         || OBJECT_READS.contains(&keyword)
         || SCALAR_READS.contains(&keyword)
+        || union::UNION_READS.contains(&keyword)
         || REF_READS.contains(&keyword)
 }
 
@@ -97,6 +98,11 @@ impl Shape {
             Self::Ref(_, reference) => {
                 out.insert("$ref".to_owned(), Value::String(reference.clone()));
             }
+            Self::Union(branches, kind, constraints) => {
+                let branches: Vec<Value> = branches.iter().map(Self::to_schema).collect();
+                out.insert(kind.keyword().to_owned(), Value::Array(branches));
+                constraints.write_map(&mut out);
+            }
         }
         Value::Object(out)
     }
@@ -135,11 +141,13 @@ pub(super) fn walk(
     }
     refuse_unknown(entries, at)?;
     refuse_schema(entries, at)?;
+    if let Some(kind) = union::kind(entries, at)? {
+        return union::read(entries, kind, at, base, seen);
+    }
     let mut constraints = Constraints::default();
     carry(entries, &mut constraints, at)?;
     let Some(ty) = entries.get("type") else {
-        return Err(Problem::new(format!("{at}: `type` is missing"))
-            .hint("write `type = \"string\"` or another shape"));
+        return union::implied(entries, constraints, at);
     };
     let names = type_names(ty, at)?;
     if names.is_empty() {
@@ -171,7 +179,7 @@ pub(super) fn walk(
 /// Refuse a structural keyword that does not apply to a shape of `kind`, which
 /// `reads` lists the keywords of. Without this, `properties` on an array would
 /// vanish from `describe` and `to_schema` without a word.
-fn refuse_inapplicable(
+pub(super) fn refuse_inapplicable(
     entries: &Map<String, Value>,
     kind: &str,
     reads: &[&str],
@@ -249,7 +257,7 @@ fn union_of_shapes(at: &str) -> Problem {
 }
 
 /// A scalar of the atoms `names` allow, and `null` when `nullable`.
-fn atom(
+pub(super) fn atom(
     names: &[&str],
     nullable: bool,
     entries: &Map<String, Value>,
@@ -438,7 +446,7 @@ fn refuse_schema(entries: &Map<String, Value>, at: &str) -> Result<(), Problem> 
 }
 
 /// Every constraint and annotation `entries` writes, into `constraints`.
-fn carry(
+pub(super) fn carry(
     entries: &Map<String, Value>,
     constraints: &mut Constraints,
     at: &str,
@@ -492,6 +500,6 @@ fn contains_null(value: &Value) -> bool {
 }
 
 /// The JSON pointer `at` extended by `segment`.
-fn pointer(at: &str, segment: &str) -> String {
+pub(super) fn pointer(at: &str, segment: &str) -> String {
     format!("{at}/{segment}")
 }

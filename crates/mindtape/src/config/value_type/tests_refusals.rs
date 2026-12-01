@@ -16,7 +16,7 @@ fn read(schema: &serde_json::Value) -> Shape {
 }
 
 /// The refusal `schema` earns.
-fn refused(schema: &serde_json::Value) -> String {
+pub(super) fn refused(schema: &serde_json::Value) -> String {
     Shape::from_schema(schema).unwrap_err().text
 }
 
@@ -209,10 +209,10 @@ fn an_enum_beside_items_is_read() {
 /// the keyword and saying `mt` doesn't support it yet.
 #[test]
 fn an_unknown_keyword_is_refused_by_name() {
-    let text = refused(&json!({"type": "object", "properties": {"effect": {"oneOf": []}}}));
+    let text = refused(&json!({"type": "object", "properties": {"effect": {"allOf": []}}}));
     assert_eq!(
         text,
-        "#/properties/effect/oneOf: `oneOf` is not supported yet"
+        "#/properties/effect/allOf: `allOf` is not supported yet"
     );
 }
 
@@ -406,8 +406,7 @@ fn a_reference_cycle_is_refused() {
     );
 }
 
-/// The walk refuses a keyword beside `$ref`, and the hint states the task that
-/// lands one.
+/// The walk refuses a keyword beside `$ref`, and the refusal stops there.
 #[test]
 fn a_keyword_beside_a_reference_is_refused() {
     let dir = tempdir_with_files(&[("x.json", r#"{"type": "string"}"#)]);
@@ -417,10 +416,7 @@ fn a_keyword_beside_a_reference_is_refused() {
         problem.text,
         "#: `$ref` beside `minimum` is not supported yet"
     );
-    assert_eq!(
-        problem.hint.as_deref(),
-        Some("`20m` lands a keyword beside `$ref`")
-    );
+    assert_eq!(problem.hint, None);
 }
 
 /// A `$ref` to a missing file fails, naming the path it resolved to.

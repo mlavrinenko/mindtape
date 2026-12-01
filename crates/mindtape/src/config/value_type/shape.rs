@@ -1,26 +1,35 @@
 //! [`Shape`]: the closed set of shapes a field's value takes, and the eight
 //! reads over it.
 //!
-//! A shape is a scalar, a list of one shape, a record of named fields, or a
-//! reference to another schema file. The enum has four variants, and the
-//! compiler proves the eight reads cover every shape. A scalar carries the
-//! [`Atoms`] its `type` allows, which is one atom or a union of them. The
-//! keywords the reads never look at (`enum`, `minimum`, `pattern` and the
-//! annotations) ride along in [`Constraints`], which [`Shape::describe`] and the
-//! validator read.
+//! A shape is a scalar, a list of one shape, a record of named fields, a
+//! reference to another schema file, or a union of shapes. The enum has five
+//! variants, and the compiler proves the eight reads cover every shape. A scalar
+//! carries the [`Atoms`] its `type` allows, which is one atom or a union of
+//! them. The keywords the reads never look at (`enum`, `minimum`, `pattern` and
+//! the annotations) ride along in [`Constraints`], which [`Shape::describe`] and
+//! the validator read.
 //!
 //! A reference carries the shape its file resolved to and the `$ref` text the
 //! config wrote. Every read returns the resolved shape, and a field whose `type`
 //! is a reference behaves as the file declares. `describe` and `to_schema` print
 //! the `$ref` form. The config reads back as its author wrote it.
+//!
+//! A union carries its branches and the keyword it wrote, [`UnionKind::OneOf`]
+//! or [`UnionKind::AnyOf`]. A read that needs one branch follows the branch of
+//! its kind: [`Shape::field`] the record branch, [`Shape::parse_text`] and
+//! [`Shape::entry_type`] the scalar branch. A union with two branches of one of
+//! those kinds fails the load, because the read has no branch to follow.
+//! [`Shape::accepts`] answers for every branch, and `describe` and `to_schema`
+//! print the union form.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fmt;
 
 use serde_json::{Map, Value};
 use typst_harvest::HVal;
 
 use super::atoms::{Atom, Atoms, quoted};
+use super::record::Record;
 use crate::config::field_literal::FieldLiteral;
 
 /// The keywords a [`Shape`] carries that the eight reads never look at: the
@@ -75,140 +84,22 @@ impl Constraints {
     }
 }
 
-/// A record's fields, the properties it requires, and what it does with a name
-/// it does not declare.
-///
-/// `additional` is `None` for `additionalProperties: false`, the default.
-/// `Mindtape` closes a record, and [`Shape::field`] answers `None` for an
-/// undeclared name. An open record carries the shape every undeclared name
-/// takes.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct Record {
-    /// The declared fields, by name.
-    properties: BTreeMap<String, Shape>,
-    /// The names a value must carry.
-    required: BTreeSet<String>,
-    /// The shape an undeclared name takes, or `None` for a closed record.
-    additional: Option<Box<Shape>>,
+/// The keyword a union writes, which decides how many branches a value meets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UnionKind {
+    /// `oneOf`: exactly one branch accepts the value.
+    OneOf,
+    /// `anyOf`: at least one branch accepts the value.
+    AnyOf,
 }
 
-impl Record {
-    /// A closed record with no required name, the shape a config that writes no
-    /// `required` declares.
+impl UnionKind {
+    /// The keyword a config writes.
     #[must_use]
-    pub fn new(properties: BTreeMap<String, Shape>) -> Self {
-        Self {
-            properties,
-            required: BTreeSet::new(),
-            additional: None,
-        }
-    }
-
-    /// A record with the given `required` names and `additional` shape, the
-    /// shape [`Shape::from_schema`] builds.
-    #[must_use]
-    pub(crate) fn with(
-        properties: BTreeMap<String, Shape>,
-        required: BTreeSet<String>,
-        additional: Option<Shape>,
-    ) -> Self {
-        Self {
-            properties,
-            required,
-            additional: additional.map(Box::new),
-        }
-    }
-
-    /// The declared fields, by name.
-    #[must_use]
-    pub const fn properties(&self) -> &BTreeMap<String, Shape> {
-        &self.properties
-    }
-
-    /// The names a value must carry.
-    #[must_use]
-    pub const fn required(&self) -> &BTreeSet<String> {
-        &self.required
-    }
-
-    /// The shape an undeclared name takes, or `None` for a closed record.
-    #[must_use]
-    pub fn additional(&self) -> Option<&Shape> {
-        self.additional.as_deref()
-    }
-
-    /// Whether the record's `properties` is empty.
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.properties.is_empty()
-    }
-
-    /// The shape `name` takes: its own property, else the open record's shape.
-    fn field(&self, name: &str) -> Option<&Shape> {
-        self.properties.get(name).or(self.additional.as_deref())
-    }
-
-    /// Whether `value` is a dictionary this record holds.
-    fn accepts(&self, value: &HVal) -> bool {
-        let HVal::Dict(entries) = value else {
-            return false;
-        };
-        self.required.iter().all(|name| self.holds(entries, name))
-            && entries
-                .iter()
-                .all(|(name, entry)| self.field(name).is_some_and(|shape| shape.accepts(entry)))
-    }
-
-    /// Whether `entries` carries `name` with a value its property holds.
-    fn holds(&self, entries: &BTreeMap<String, HVal>, name: &str) -> bool {
-        entries
-            .get(name)
-            .is_some_and(|entry| self.field(name).is_some_and(|shape| shape.accepts(entry)))
-    }
-
-    /// The record's own keywords as `name = value`, in the order `describe`
-    /// prints them.
-    fn spelled(&self) -> Vec<String> {
-        let mut parts = Vec::new();
-        if !self.properties.is_empty() {
-            let properties: Vec<String> = self
-                .properties
-                .iter()
-                .map(|(name, shape)| format!("{} = {}", toml_key(name), shape.describe()))
-                .collect();
-            parts.push(format!("properties = {}", inline(&properties)));
-        }
-        if !self.required.is_empty() {
-            let names: Vec<String> = self.required.iter().map(|name| quoted(name)).collect();
-            parts.push(format!("required = [{}]", names.join(", ")));
-        }
-        if let Some(additional) = &self.additional {
-            parts.push(format!("additionalProperties = {}", additional.describe()));
-        }
-        parts
-    }
-
-    /// The record's own keywords into `out`, the schema [`Shape::to_schema`]
-    /// builds.
-    pub(super) fn write_map(&self, out: &mut Map<String, Value>) {
-        if !self.properties.is_empty() {
-            let properties: Map<String, Value> = self
-                .properties
-                .iter()
-                .map(|(name, shape)| (name.clone(), shape.to_schema()))
-                .collect();
-            out.insert("properties".to_owned(), Value::Object(properties));
-        }
-        if !self.required.is_empty() {
-            let names: Vec<Value> = self
-                .required
-                .iter()
-                .map(|name| Value::String(name.clone()))
-                .collect();
-            out.insert("required".to_owned(), Value::Array(names));
-        }
-        if let Some(additional) = &self.additional {
-            out.insert("additionalProperties".to_owned(), additional.to_schema());
+    pub const fn keyword(self) -> &'static str {
+        match self {
+            Self::OneOf => "oneOf",
+            Self::AnyOf => "anyOf",
         }
     }
 }
@@ -225,6 +116,9 @@ pub enum Shape {
     /// Another schema file, written `{ "$ref" = "schemas/x.json" }`: the shape
     /// the file resolved to, and the `$ref` text the config wrote.
     Ref(Box<Self>, String),
+    /// A union of shapes, written `{ oneOf = [ … ] }` or `{ anyOf = [ … ] }`:
+    /// the branches, and the keyword the config wrote.
+    Union(Vec<Self>, UnionKind, Constraints),
 }
 
 impl Shape {
@@ -246,13 +140,20 @@ impl Shape {
         Self::Record(Record::new(properties), Constraints::default())
     }
 
+    /// A union of `branches` under `kind`, carrying no constraint.
+    #[must_use]
+    pub fn union(branches: Vec<Self>, kind: UnionKind) -> Self {
+        Self::Union(branches, kind, Constraints::default())
+    }
+
     /// The keywords this shape carries that the eight reads never look at.
     #[must_use]
     pub const fn constraints(&self) -> &Constraints {
         match self {
             Self::Atom(_, constraints)
             | Self::List(_, constraints)
-            | Self::Record(_, constraints) => constraints,
+            | Self::Record(_, constraints)
+            | Self::Union(_, _, constraints) => constraints,
             Self::Ref(inner, _) => inner.constraints(),
         }
     }
@@ -264,28 +165,36 @@ impl Shape {
             Self::Ref(inner, _) => inner.constraints_mut(),
             Self::Atom(_, constraints)
             | Self::List(_, constraints)
-            | Self::Record(_, constraints) => constraints,
+            | Self::Record(_, constraints)
+            | Self::Union(_, _, constraints) => constraints,
         }
     }
 
     /// The keywords of the shape that holds one entry, for a writer: a list's
     /// element type, and the shape itself otherwise. A list's `enum` sits
-    /// inside `items`, so a writer that expands it reaches the element type.
+    /// inside `items`, so a writer that expands it reaches the element type. A
+    /// union reaches its scalar branch, the one [`Shape::entry_type`] answers.
     pub fn entry_constraints_mut(&mut self) -> &mut Constraints {
         match self {
             Self::List(items, _) => items.constraints_mut(),
             Self::Ref(inner, _) => inner.entry_constraints_mut(),
-            other => other.constraints_mut(),
+            Self::Union(branches, _, constraints) => {
+                match branches.iter_mut().find(|branch| branch.is_scalar()) {
+                    Some(branch) => branch.constraints_mut(),
+                    None => constraints,
+                }
+            }
+            Self::Atom(_, constraints) | Self::Record(_, constraints) => constraints,
         }
     }
 
-    /// The atoms a scalar allows, or `None` for a list and a record.
+    /// The atoms a scalar allows, or `None` for a list, a record and a union.
     #[must_use]
     pub fn atoms(&self) -> Option<&Atoms> {
         match self {
             Self::Atom(atoms, _) => Some(atoms),
             Self::Ref(inner, _) => inner.atoms(),
-            Self::List(..) | Self::Record(..) => None,
+            Self::List(..) | Self::Record(..) | Self::Union(..) => None,
         }
     }
 
@@ -321,18 +230,20 @@ impl Shape {
     }
 
     /// The shape of one record field, or `None` for a non-record and for a name
-    /// the record neither declares nor opens.
+    /// the record neither declares nor opens. A union reads its record branch.
     #[must_use]
     pub fn field(&self, name: &str) -> Option<&Self> {
         match self {
             Self::Record(record, _) => record.field(name),
             Self::Ref(inner, _) => inner.field(name),
+            Self::Union(branches, ..) => branches.iter().find_map(|branch| branch.field(name)),
             Self::Atom(..) | Self::List(..) => None,
         }
     }
 
     /// The shape one entry takes, which is a list's element type, an atom
     /// itself, and `None` for a record, whose values belong to its leaves. A
+    /// union reads its scalar branch, the one a text entry parses as. A
     /// `enum` list and a `default` share this one descent. A list field's
     /// entries then meet the element type rather than the list.
     #[must_use]
@@ -341,18 +252,24 @@ impl Shape {
             Self::List(items, _) => Some(items),
             Self::Atom(..) => Some(self),
             Self::Ref(inner, _) => inner.entry_type(),
+            Self::Union(branches, ..) => branches.iter().find(|branch| branch.is_scalar()),
             Self::Record(..) => None,
         }
     }
 
     /// `text` read as one entry of this shape, or `None` when the shape takes
     /// no text entry or the text does not parse. A `date` comes back padded, so
-    /// `2026-1-1` and `2026-01-01` read as one value.
+    /// `2026-1-1` and `2026-01-01` read as one value. A union reads its scalar
+    /// branch.
     #[must_use]
     pub fn parse_text(&self, text: &str) -> Option<HVal> {
         match self {
             Self::Atom(atoms, _) => atoms.parse_text(text),
             Self::Ref(inner, _) => inner.parse_text(text),
+            Self::Union(branches, ..) => branches
+                .iter()
+                .find(|branch| branch.is_scalar())?
+                .parse_text(text),
             Self::List(..) | Self::Record(..) => None,
         }
     }
@@ -361,26 +278,29 @@ impl Shape {
     /// neither of them nullable.
     #[must_use]
     pub fn is_regex_output(&self) -> bool {
-        match self {
-            Self::List(items, _) => items.is_atom(Atom::String) || items.is_atom(Atom::Path),
-            Self::Ref(inner, _) => inner.is_regex_output(),
-            Self::Atom(..) | Self::Record(..) => false,
-        }
+        self.list_items()
+            .is_some_and(|items| items.is_atom(Atom::String) || items.is_atom(Atom::Path))
     }
 
     /// Whether this is a list of paths, which `count_paths()` reads. A nullable
     /// path is not one: `count_paths()` would count the `null`s.
     #[must_use]
     pub fn is_path_list(&self) -> bool {
-        match self {
-            Self::List(items, _) => items.is_atom(Atom::Path),
-            Self::Ref(inner, _) => inner.is_path_list(),
-            Self::Atom(..) | Self::Record(..) => false,
+        self.list_items()
+            .is_some_and(|items| items.is_atom(Atom::Path))
+    }
+
+    /// The element shape of a list, or `None` for every other shape.
+    fn list_items(&self) -> Option<&Self> {
+        match self.resolved() {
+            Self::List(items, _) => Some(items),
+            _ => None,
         }
     }
 
     /// Whether `value` matches this shape. The constraints belong to the
-    /// validator, and `enum`, `minimum` and the rest do not narrow it here.
+    /// validator, and `enum`, `minimum` and the rest do not narrow it here. A
+    /// union matches when one of its branches does.
     #[must_use]
     pub fn accepts(&self, value: &HVal) -> bool {
         match self {
@@ -391,6 +311,26 @@ impl Shape {
             },
             Self::Record(record, _) => record.accepts(value),
             Self::Ref(inner, _) => inner.accepts(value),
+            Self::Union(branches, ..) => branches.iter().any(|branch| branch.accepts(value)),
+        }
+    }
+
+    /// The type as a message names it: `a number`, `an int`, `a list of strings`,
+    /// `a record`, `one of a string or a record`. One phrasing for the type refusal
+    /// and for an `enum` entry the type cannot read.
+    #[must_use]
+    pub fn named(&self) -> String {
+        match self.resolved() {
+            Shape::Atom(atoms, _) => atoms.named(),
+            Shape::List(inner, _) => inner.atoms().and_then(Atoms::single).map_or_else(
+                || format!("a list of {}", inner.describe()),
+                |atom| format!("a list of {}s", atom.as_str()),
+            ),
+            Shape::Union(branches, ..) => {
+                let named: Vec<String> = branches.iter().map(Self::named).collect();
+                format!("one of {}", named.join(" or "))
+            }
+            _ => "a record".to_owned(),
         }
     }
 
@@ -430,6 +370,16 @@ impl Shape {
             Self::Ref(_, reference) => {
                 inline(&[format!("{} = {}", toml_key("$ref"), quoted(reference))])
             }
+            Self::Union(branches, kind, constraints) => {
+                let branches: Vec<String> = branches.iter().map(Self::describe).collect();
+                let mut parts = vec![format!(
+                    "{} = [{}]",
+                    toml_key(kind.keyword()),
+                    branches.join(", ")
+                )];
+                parts.extend(constraints.spelled());
+                inline(&parts)
+            }
         }
     }
 }
@@ -455,12 +405,12 @@ fn literal(value: &Value) -> Option<FieldLiteral> {
 }
 
 /// `parts` as a TOML inline table.
-fn inline(parts: &[String]) -> String {
+pub(super) fn inline(parts: &[String]) -> String {
     format!("{{ {} }}", parts.join(", "))
 }
 
 /// `name` as a TOML key: bare when it can be, quoted otherwise.
-fn toml_key(name: &str) -> String {
+pub(super) fn toml_key(name: &str) -> String {
     let bare = !name.is_empty()
         && name
             .chars()

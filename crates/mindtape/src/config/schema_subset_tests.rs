@@ -10,14 +10,14 @@ fn refused(schema: &serde_json::Value) -> crate::problem::Problem {
     Shape::from_schema(schema).expect_err("the schema is outside the subset")
 }
 
-/// `oneOf` draws one sentence: `mt` doesn't support it yet.
+/// `allOf` draws one sentence: `mt` doesn't support it yet.
 #[test]
-fn refuses_one_of_as_unsupported() {
+fn refuses_all_of_as_unsupported() {
     let problem = refused(&json!({
         "type": "string",
-        "oneOf": [{"type": "string"}],
+        "allOf": [{"type": "string"}],
     }));
-    assert_eq!(problem.text, "#/oneOf: `oneOf` is not supported yet");
+    assert_eq!(problem.text, "#/allOf: `allOf` is not supported yet");
     assert_eq!(problem.hint, None);
 }
 

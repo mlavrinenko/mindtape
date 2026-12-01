@@ -24,6 +24,14 @@
 )
 #let rule-slices = json("../generated/rules-config.json").slices
 
+// The union spelling is a slice of examples/typed-choice/, which
+// `just check-examples` validates.
+#let union-slice = checked-slices(
+  json("../generated/typed-choice-config.json"),
+  "typed-choice-config",
+  ("union",),
+)
+
 A project's config is in `.mindtape/config.toml` at its root. Every key is
 optional. Any key you leave out takes its value from the floor, the defaults
 built into `mt`. To see what `mt` ends up with, `mt config show --resolved`
@@ -492,6 +500,24 @@ otherwise. `type` is a JSON Schema, the same one a collector's `returns` spells:
 `{ type = "object", properties = { effect = "string" }, required = ["effect"] }`
 for a record. `mt check` refuses a value of the wrong type, and a value that
 misses a constraint the schema spells, such as `minimum`, `enum` or `pattern`.
+A value that takes one of two or more shapes is a union. `oneOf` or `anyOf` lists
+the branches, and each branch is a schema of its own:
+
+#raw(
+  render-slices(
+    union-slice,
+    (("union", "the union spelling"),),
+    comment: "#",
+  ),
+  lang: "toml",
+  block: true,
+)
+
+`mt` reads one branch of each kind. `field` follows the record branch,
+`parse_text` follows the string branch, and `is_scalar` answers false. A union
+with two scalar branches or two record branches fails the load, and the refusal
+specifies the second branch.
+
 `enum` lists the values a field takes. For a list, write it inside `items`, as
 in `items = { type = "string", enum = ["web-1", "web-2"] }`, and each element
 meets it. Beside `items`, `enum` constrains the entire list, as JSON Schema

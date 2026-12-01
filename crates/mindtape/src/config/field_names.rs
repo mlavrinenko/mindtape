@@ -9,7 +9,7 @@
 use crate::config::field_literal::FieldLiteral;
 use crate::config::tasks::{FieldConfig, TasksConfig};
 use crate::config::value_type::{Atom, Shape};
-use crate::model::field_descriptor::{canonical_text, named};
+use crate::model::field_descriptor::canonical_text;
 use crate::problem::Problem;
 
 /// Core fields that carry their own `[tasks.<name>]` table, which a
@@ -135,7 +135,7 @@ fn literal_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
         .map(|(key, literal)| {
             Problem::new(format!(
                 "tasks.fields.{name}.{key}: `{literal}` is not {}",
-                named(entry)
+                entry.named()
             ))
         })
         .collect()

@@ -901,6 +901,7 @@
   "b2f5476a19706875": "a test helper's header and the start of its unix script body; the script name and the script text differ, so no helper removes it",
   "b38fc799102d3804": "a `plan` call and its assertions; the task status differs, so a helper would only move it into an argument",
   "b3bdf3042e372238": "a `dig` lookup and its array assertions; the dotted path and the asserted value differ, so a helper would only move them into arguments",
+  "b426f6c32fe82bf3": "`UnionKind::keyword` and `Severity::label` each name two variants; the types, the variants and the words differ, so no helper removes it",
   "b45b187b05b61b02": "a test fixture's `format!` source and `load_real_prelude` call; the interpolated field and the assert message differ, so a helper would only move them into arguments",
   "b45ed86eea40621e": "the tail of a TOML fixture, `resolve` with args and an assertion chain on the bundle and applied; the fixture values, args and asserted values differ, so a helper would only move them into arguments",
   "b55ab0e76c9b541d": "an assertion chain over a validation error; the asserted keys differ, so a helper would only move them into arguments",
