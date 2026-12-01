@@ -18,7 +18,7 @@
 
 The docs present `kind` as a core field, and a project with its own term has no example.
 
-+ 🔴 `www/content/dsl.typ` lists `kind` among the fields a task carries, with no word on what a project does when its own term differs.
++ 🔴 `www/content/schema.typ` lists `kind` among the fields a task carries, with no word on what a project does when its own term differs.
 + 🔴 No example declares an `x-` field that `mt add` asks for, a filter reads, a commit rule reads and a filename template resolves.
 + 🔴 The config page says `x-` fields exist and never says one behaves like a core field.
 
@@ -35,7 +35,7 @@ $ grep -rn 'x-kind' www/content/ examples/ | wc -l
 == TO-BE
 
 - 🟢 An example declares `x-kind` and shows the four readers reaching it.
-- 🟢 `www/content/dsl.typ` says why both exist: `kind` is a vocabulary every project shares, and `x-kind` is one project's own term.
+- 🟢 `www/content/schema.typ` says why both exist: `kind` is a vocabulary every project shares, and `x-kind` is one project's own term.
 - 🟢 `www/content/config.typ` points at the example.
 
 ```
@@ -49,7 +49,7 @@ examples/own-kind/.mindtape/config.toml:14:required = "!terminal"
 
 - `examples/own-kind/.mindtape/config.toml`: the field, its enum and its required rule.
 - `examples/own-kind/tasks/`: one task carrying `x-kind`.
-- `www/content/dsl.typ`: the two vocabularies, and the example.
+- `www/content/schema.typ`: the two vocabularies, and the example.
 - `www/content/config.typ`: a pointer at the example.
 
 == Out of scope

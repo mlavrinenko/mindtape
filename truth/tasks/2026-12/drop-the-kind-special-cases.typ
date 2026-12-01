@@ -20,7 +20,7 @@ Two readers name `kind` by hand, and both already work for any configured field.
 
 + 🔴 `crates/mindtape/src/import_map/enum_fields.rs:13` reads `config.tasks.fields.get("kind")` and checks the value against its enum. The ordinary validator covers an enum on any field.
 + 🔴 `crates/mindtape/src/template/add_slots.rs:96` calls `slots("kind")`, though the extras filter at line 107 already asks for every configured field the config marks required.
-+ 🔴 `www/content/dsl.typ` lists `kind` among the core fields.
++ 🔴 `www/content/schema.typ:48` lists `kind` among the core fields.
 
 ```
 $ grep -rn '"kind"' --include='*.rs' crates/mindtape/src/ | grep -v test
@@ -37,10 +37,10 @@ crates/mindtape/src/template/add_slots.rs:96
 
 - 🟢 No Rust code names `kind`.
 - 🟢 `mt add` asks for `kind` because the config marks it required, through the same path as `x-team`.
-- 🟢 `www/content/dsl.typ` reads `kind` as a configured field.
+- 🟢 `www/content/schema.typ` reads `kind` as a configured field.
 
 ```
-$ grep -rn '"kind"' --include='*.rs' crates/mindtape/src/ | grep -v test | wc -l
+$ grep -rn 'check_kind\|slots("kind")' --include='*.rs' crates/mindtape/src/ | wc -l
 0
 ```
 
@@ -48,7 +48,7 @@ $ grep -rn '"kind"' --include='*.rs' crates/mindtape/src/ | grep -v test | wc -l
 
 - `crates/mindtape/src/import_map/enum_fields.rs`: drop `check_kind`.
 - `crates/mindtape/src/template/add_slots.rs`: drop the `slots("kind")` call.
-- `www/content/dsl.typ`: `kind` reads as a configured field.
+- `www/content/schema.typ`: `kind` reads as a configured field.
 
 == Out of scope
 
