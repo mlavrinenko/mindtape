@@ -219,6 +219,18 @@ fn an_unknown_keyword_is_refused_by_name() {
     );
 }
 
+/// `propertyNames` holds a schema that no shape reads, and the gate reads it
+/// all the same.
+#[test]
+fn a_keyword_under_property_names_is_refused_by_name() {
+    let text = refused(&json!({
+        "type": "object",
+        "additionalProperties": "string",
+        "propertyNames": {"allOf": [{"pattern": "^a"}]}
+    }));
+    assert_eq!(text, "#/propertyNames/allOf: `allOf` is not supported yet");
+}
+
 /// A union of two shapes is no shape, and the refusal says so.
 #[test]
 fn a_union_of_shapes_is_refused() {

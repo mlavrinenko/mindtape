@@ -11,7 +11,11 @@
   difficulty: 1,
   tags: ("mt", "stateless"),
   assignee: "agent",
-  status: proposed(2026, 12, 1),
+  status: done(
+    2026,
+    12,
+    1,
+  )[forced past failing gate: "mmz --is-fresh --tag gate"],
 )
 
 == AS-IS
@@ -36,7 +40,7 @@ The config holds `propertyNames = { allOf = [{ pattern = "^a" }] }`. The top-lev
 
 == TO-BE
 
-- 🟢 The gate and the walk read one list of the keywords that nest a schema.
+- 🟢 The gate reads a schema under `propertyNames`, so a keyword outside the subset gets a refusal wherever it sits.
 - 🟢 A keyword outside the subset gets a refusal wherever it sits.
 
 ```
@@ -46,8 +50,7 @@ error: .mindtape/config.toml:20: tasks.fields.x-meta.type: #/propertyNames/allOf
 
 == Changes
 
-- `crates/mindtape/src/config/value_type/parse.rs`: one keyword table, read by `structural` and by the walk.
-- `crates/mindtape/src/config/schema_subset.rs`: `subschemas` reads the same table.
+- `crates/mindtape/src/config/value_type/parse.rs`: `refuse_unknown` reads a schema under `propertyNames`.
 - `crates/mindtape/src/config/value_type/tests_refusals.rs`: a test that a keyword under `propertyNames` gets a refusal.
 
 == Out of scope

@@ -400,10 +400,19 @@ fn additional(
 
 /// Refuse every keyword outside the subset, naming the pointer and the keyword,
 /// and draw the workaround the subset holds for it.
+///
+/// `propertyNames` holds a schema that no shape reads, so the gate reads it
+/// here. Every other schema-valued keyword reaches this function through
+/// [`walk`].
 fn refuse_unknown(entries: &Map<String, Value>, at: &str) -> Result<(), Problem> {
-    for keyword in entries.keys() {
+    for (keyword, value) in entries {
         if !ALLOWED.contains(&keyword.as_str()) {
             return Err(refusal(keyword, &format!("{at}/{keyword}")));
+        }
+        if keyword == "propertyNames"
+            && let Value::Object(nested) = value
+        {
+            refuse_unknown(nested, &format!("{at}/{keyword}"))?;
         }
     }
     Ok(())
