@@ -230,10 +230,10 @@ fn base_uri(base: &Path) -> String {
 
 /// The refusal of a `$ref` the registry cannot hold, led by `base`.
 fn unresolvable(base: &Path, error: &jsonschema::ReferencingError) -> Problem {
-    Problem::new(format!(
-        "{}: {error}; write a `$ref` the validator can resolve",
-        crate::display_path(base)
-    ))
+    Problem::at(
+        base,
+        format!("{error}; write a `$ref` the validator can resolve"),
+    )
 }
 
 /// The refusal of a schema the validator will not compile, led by the JSON
@@ -253,7 +253,7 @@ fn refused(error: &jsonschema::ValidationError<'_>) -> Problem {
 mod tests {
     #![allow(clippy::unwrap_used)]
 
-    use super::{FieldValidators, compile};
+    use super::{FieldValidators, SchemaValidator, compile};
     use crate::config::tasks::FieldConfig;
     use crate::config::value_type::Shape;
     use crate::test_support::{tempdir, write_file};
@@ -266,6 +266,12 @@ mod tests {
         Path::new("/nonexistent-config-dir")
     }
 
+    /// `validator` accepts `ok` and refuses `bad`.
+    fn accepts_and_refuses(validator: &SchemaValidator, ok: &Value, bad: &Value) {
+        assert!(validator.refusal(ok, |_| false).is_none(), "{ok}");
+        assert!(validator.refusal(bad, |_| false).is_some(), "{bad}");
+    }
+
     #[test]
     fn resolves_a_reference_through_a_path_with_a_space() {
         let dir = tempdir();
@@ -273,8 +279,7 @@ mod tests {
         write_file(&base, "x.json", r#"{"type": "string"}"#);
         let schema = json!({"$ref": "x.json"});
         let validator = compile(&schema, &base).expect("the reference resolves");
-        assert!(validator.refusal(&json!("ok"), |_| false).is_none());
-        assert!(validator.refusal(&json!(1), |_| false).is_some());
+        accepts_and_refuses(&validator, &json!("ok"), &json!(1));
     }
 
     #[test]
@@ -465,8 +470,7 @@ mod tests {
         let validators =
             FieldValidators::build(&fields, |_| dir.path().to_path_buf()).expect("it compiles");
         let points = validators.get("x-points").expect("the field is declared");
-        assert!(points.refusal(&json!(2), |_| false).is_none());
-        assert!(points.refusal(&json!(0), |_| false).is_some());
+        accepts_and_refuses(points, &json!(2), &json!(0));
     }
 
     #[test]

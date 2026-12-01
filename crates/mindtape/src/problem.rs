@@ -6,6 +6,7 @@
 
 use std::fmt;
 use std::ops::Deref;
+use std::path::Path;
 
 use crate::suggest::Unknown;
 
@@ -35,6 +36,12 @@ impl Problem {
             hint: None,
             parts: Vec::new(),
         }
+    }
+
+    /// A problem led by `path`, the file it is about: `<path>: <text>`.
+    #[must_use]
+    pub fn at(path: &Path, text: impl fmt::Display) -> Self {
+        Self::new(format!("{}: {text}", crate::display_path(path)))
     }
 
     /// `self` with what the unknown name could have been. Empty when the

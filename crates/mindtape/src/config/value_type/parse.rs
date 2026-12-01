@@ -14,8 +14,12 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 
+use super::refusals::{
+    names_refusal, no_type, only_null, refuse_inapplicable, refuse_schema, refuse_unknown,
+    shorthand_only, union_of_shapes, unknown_format, unknown_type,
+};
 use super::{Atom, Atoms, Constraints, Record, Shape, union};
-use crate::config::schema_subset::{ALLOWED, refusal};
+use crate::config::schema_subset::ALLOWED;
 use crate::problem::Problem;
 
 /// The keywords a shape of each kind reads. Every other keyword in [`ALLOWED`]
@@ -33,13 +37,9 @@ pub(super) const SCALAR_READS: [&str; 4] = ["type", "format", "enum", "const"];
 /// The keyword a reference reads, which no other shape spells.
 const REF_READS: [&str; 1] = ["$ref"];
 
-/// The one dialect a `type` may name in `$schema`: the subset follows it, and
-/// the validator compiles it.
-const DRAFT: &str = "https://json-schema.org/draft/2020-12/schema";
-
 /// Whether `keyword` sets the shape itself, rather than riding along as a
 /// constraint or an annotation.
-fn structural(keyword: &str) -> bool {
+pub(super) fn structural(keyword: &str) -> bool {
     ARRAY_READS.contains(&keyword)
         || OBJECT_READS.contains(&keyword)
         || SCALAR_READS.contains(&keyword)
@@ -180,25 +180,6 @@ pub(super) fn walk(
     }
 }
 
-/// Refuse a structural keyword that does not apply to a shape of `kind`, which
-/// `reads` lists the keywords of. Without this, `properties` on an array would
-/// vanish from `describe` and `to_schema` without a word.
-pub(super) fn refuse_inapplicable(
-    entries: &Map<String, Value>,
-    kind: &str,
-    reads: &[&str],
-    at: &str,
-) -> Result<(), Problem> {
-    for keyword in ALLOWED {
-        if structural(keyword) && !reads.contains(&keyword) && entries.contains_key(keyword) {
-            return Err(Problem::new(format!(
-                "{at}/{keyword}: `{keyword}` on {kind} is not supported yet"
-            )));
-        }
-    }
-    Ok(())
-}
-
 /// The names `ty` holds, each one a name a `type` may spell.
 fn type_names<'a>(ty: &'a Value, at: &str) -> Result<Vec<&'a str>, Problem> {
     let names: Vec<&str> = match ty {
@@ -215,49 +196,6 @@ fn type_names<'a>(ty: &'a Value, at: &str) -> Result<Vec<&'a str>, Problem> {
         return Err(shorthand_only(name, at));
     }
     Ok(names)
-}
-
-/// The refusal of a `type` that is neither a name nor an array of names.
-fn names_refusal(at: &str, keyword: &str) -> Problem {
-    Problem::new(format!("{at}/{keyword}: `{keyword}` is an array of names"))
-}
-
-/// The refusal of a `type` `Mindtape` has no atom for.
-fn unknown_type(name: &str, at: &str) -> Problem {
-    let hint = match name {
-        "bool" => "write `boolean`",
-        "int" => "write `integer`",
-        _ => "use one of null, boolean, integer, number, string, array or object",
-    };
-    Problem::new(format!(
-        "{at}/type: {} is not a type",
-        crate::config::quote(name)
-    ))
-    .hint(hint)
-}
-
-/// The refusal of `path` or `date` written as a `type` name, which is a
-/// bare-string shorthand only.
-fn shorthand_only(name: &str, at: &str) -> Problem {
-    Problem::new(format!("{at}/type: `{name}` is a shorthand")).hint(format!(
-        "write `type = \"string\"` and `format = \"{name}\"`"
-    ))
-}
-
-/// The refusal of a `type` array that spells no name.
-fn no_type(at: &str) -> Problem {
-    Problem::new(format!("{at}/type: `type` names no shape"))
-        .hint("write `type = \"string\"` or another shape")
-}
-
-/// The refusal of a `type` that is `null` alone, which `mt` has no shape for.
-fn only_null(at: &str) -> Problem {
-    Problem::new(format!("{at}/type: `null` alone is not supported yet"))
-}
-
-/// The refusal of a union of shapes, which `mt` has no shape for.
-fn union_of_shapes(at: &str) -> Problem {
-    Problem::new(format!("{at}/type: a union of shapes is not supported yet"))
 }
 
 /// A scalar of the atoms `names` allow, and `null` when `nullable`.
@@ -292,11 +230,6 @@ fn atom_kind(name: &str, format: Option<&str>, at: &str) -> Result<Atom, Problem
         ))),
         (other, None) => Err(unknown_type(other, at)),
     }
-}
-
-/// The refusal of a `format` `Mindtape` has no atom for.
-fn unknown_format(format: &str, at: &str) -> Problem {
-    Problem::new(format!("{at}/format: `{format}` is not supported yet"))
 }
 
 /// A list of the shape `items` names.
@@ -396,62 +329,6 @@ fn additional(
             Ok(Some(walk(&normalize(schema, &child)?, &child, base, seen)?))
         }
     }
-}
-
-/// Refuse every keyword outside the subset, naming the pointer and the keyword,
-/// and draw the workaround the subset holds for it.
-///
-/// `propertyNames` holds a schema that no shape reads, so the gate reads it
-/// here. Every other schema-valued keyword reaches this function through
-/// [`walk`].
-fn refuse_unknown(entries: &Map<String, Value>, at: &str) -> Result<(), Problem> {
-    for (keyword, value) in entries {
-        if !ALLOWED.contains(&keyword.as_str()) {
-            return Err(refusal(keyword, &format!("{at}/{keyword}")));
-        }
-        if keyword == "propertyNames"
-            && let Value::Object(nested) = value
-        {
-            refuse_unknown(nested, &format!("{at}/{keyword}"))?;
-        }
-    }
-    Ok(())
-}
-
-/// Refuse a `$schema` other than the one the subset follows, before the
-/// validator reads it. A `$schema` rides along as an annotation, and the
-/// validator would compile the dialect it points at, or draw its own message
-/// for a URL it cannot reach.
-fn refuse_schema(entries: &Map<String, Value>, at: &str) -> Result<(), Problem> {
-    let Some(value) = entries.get("$schema") else {
-        return Ok(());
-    };
-    let key = format!("{at}/$schema");
-    let Some(uri) = value.as_str() else {
-        return Err(Problem::new(format!(
-            "{key}: `$schema` is a URI, not {}",
-            crate::config::quote(&value.to_string())
-        ))
-        .hint(format!("write `$schema = \"{DRAFT}\"`")));
-    };
-    if uri == DRAFT {
-        return Ok(());
-    }
-    let named =
-        match uri {
-            "http://json-schema.org/draft-07/schema#"
-            | "http://json-schema.org/draft-07/schema" => "draft-07".to_owned(),
-            "https://json-schema.org/draft/2019-09/schema"
-            | "http://json-schema.org/draft/2019-09/schema" => "draft 2019-09".to_owned(),
-            "http://json-schema.org/draft-06/schema#"
-            | "http://json-schema.org/draft-06/schema" => "draft-06".to_owned(),
-            "http://json-schema.org/draft-04/schema#"
-            | "http://json-schema.org/draft-04/schema" => "draft-04".to_owned(),
-            other => crate::config::quote(other),
-        };
-    Err(Problem::new(format!(
-        "{key}: `$schema` names {named}, which is not supported yet"
-    )))
 }
 
 /// Every constraint and annotation `entries` writes, into `constraints`.

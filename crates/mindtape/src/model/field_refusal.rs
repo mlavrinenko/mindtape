@@ -127,11 +127,11 @@ impl Descriptor<'_> {
             .unwrap_or_else(|| self.type_refusal(value))
     }
 
-    /// The refusal of the leaf the validator names inside a value the shape
-    /// rejects, or `None` when the validator names no leaf.
+    /// The refusal of the leaf the validator reports inside a value the shape
+    /// rejects, or `None` when the validator doesn't report a leaf.
     ///
-    /// A `type` refusal at the value itself names no leaf, and the value then
-    /// reads as the type the field declares. A `required` or an
+    /// A `type` refusal at the value itself doesn't report a leaf, and the
+    /// value then reads as the type the field declares. A `required` or an
     /// `additionalProperties` refusal sits at the value too, and the record
     /// around it is what the reader needs to see.
     fn leaf_type_refusal(&self, value: &HVal) -> Option<Breach> {

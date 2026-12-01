@@ -69,10 +69,7 @@ fn refuse_sibling(entries: &Map<String, Value>, at: &str) -> Result<(), Problem>
 /// The refusal of a `$ref` chain that reaches a file it already read. The text
 /// states the file, and the caller's key states the field.
 fn cycle(path: &Path) -> Problem {
-    Problem::new(format!(
-        "{}: a `$ref` cycle is not supported yet",
-        crate::display_path(path)
-    ))
+    Problem::at(path, "a `$ref` cycle is not supported yet")
 }
 
 /// Whether `schema` writes a `$ref` anywhere, which only a load can resolve.

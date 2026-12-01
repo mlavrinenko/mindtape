@@ -112,6 +112,33 @@ pub fn tempdir_with_files(files: &[(&str, &str)]) -> tempfile::TempDir {
     dir
 }
 
+/// A fresh [`tempdir`] holding `schemas/a.json`, a `$ref` to `b.json` beside
+/// it, and `schemas/b.json` holding `leaf`. The fixture a test reads to check
+/// that a reference inside a file resolves against that file's directory.
+///
+/// # Panics
+/// Panics if writing a file fails, a test-harness bug.
+#[must_use]
+pub fn nested_reference_dir(leaf: &str) -> tempfile::TempDir {
+    tempdir_with_files(&[
+        ("schemas/a.json", r#"{"$ref": "b.json"}"#),
+        ("schemas/b.json", leaf),
+    ])
+}
+
+/// A fresh [`tempdir`] holding `a.json` and `b.json`, each a `$ref` to the
+/// other. The fixture a test reads to check that a cycle ends.
+///
+/// # Panics
+/// Panics if writing a file fails, a test-harness bug.
+#[must_use]
+pub fn reference_cycle_dir() -> tempfile::TempDir {
+    tempdir_with_files(&[
+        ("a.json", r#"{"$ref": "b.json"}"#),
+        ("b.json", r#"{"$ref": "a.json"}"#),
+    ])
+}
+
 /// `dir` with `rel` written to `source`: a fresh project plus the one file a
 /// test needs in it.
 ///

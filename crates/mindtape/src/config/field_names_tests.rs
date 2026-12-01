@@ -226,7 +226,7 @@ fn a_literal_the_type_reads_passes() {
 
 /// A record's values belong to its leaves. The three literal keys draw their
 /// refusal on a record before it reads any entry. The message says `mt`
-/// doesn't support the key yet, and names no other spelling.
+/// doesn't support the key yet, and doesn't specify another spelling.
 #[test]
 fn a_literal_on_a_record_is_not_supported_yet() {
     let want = |key: &str| format!("tasks.fields.x-goals.{key}: not supported yet");

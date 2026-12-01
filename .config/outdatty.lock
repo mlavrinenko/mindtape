@@ -403,10 +403,10 @@ groups:
       www/content/filters.typ: f66f4854e8df17fdbb638571877a7ff99a4c377af4c1f4a8cb2e0b28ea5b12d2
   filter-fields-docs:
     source:
-      crates/mindtape/src/model/fields.rs: 52a3fa12fdf810513ea25e1c0adf9fe5976f42ffd157cdc33a2deb6248cab6ec
+      crates/mindtape/src/model/fields.rs: a4d523f205d6f6d26e4d2b5ac6db18a05d87488f292c48aa57ff5c860e7e2791
     dependents:
-      skills/mindtape/references/filters.md: c0ddc6e435ad288a92a6748c30167f1a5b4c895048286b726c8b271f00acf605
-      www/content/cli/ls.typ: 41f40963dc1fe087f38c2fcf4b04c0302ca99f411045180731cf9074b3613932
+      skills/mindtape/references/filters.md: 1f984255eea038130c93b5d15e4dee5154155542de51bd3039ebeb2a15bdaa0b
+      www/content/cli/ls.typ: 68510913ef4d84200d78afa919f218299c070035f03c9a6426842f9e184ea896
       www/utils/filter-field-notes.typ: d43926971752ff2d22eeded008a9e114b0b66c5dc1a2fb94e724a548a497e944
   flow-preset-docs:
     source:

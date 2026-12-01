@@ -13,14 +13,15 @@
 //!
 //! Files: `atoms.rs` holds the scalar vocabulary a `type` spells. `shape.rs`
 //! holds the enum, the reads and `describe`. `record.rs` holds the record shape.
-//! `parse.rs` reads a schema into it and writes it back. `reference.rs` resolves
-//! the file a `$ref` names, and `union.rs` reads the branches `oneOf` and
-//! `anyOf` list.
+//! `parse.rs` reads a schema into it and writes it back, and `refusals.rs` draws
+//! the refusal each miss earns. `reference.rs` resolves the file a `$ref` names,
+//! and `union.rs` reads the branches `oneOf` and `anyOf` list.
 
 mod atoms;
 mod parse;
 mod record;
 mod reference;
+mod refusals;
 mod shape;
 mod union;
 
@@ -253,5 +254,7 @@ mod tests_record;
 mod tests_reference;
 #[cfg(test)]
 mod tests_refusals;
+#[cfg(test)]
+mod tests_refusals_reference;
 #[cfg(test)]
 mod tests_union;

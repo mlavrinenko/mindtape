@@ -1,7 +1,6 @@
-//! Every schema [`Shape::from_schema`] refuses, and the pointer it names, plus
-//! the `$ref` a `type` may write and the file it reads. Two tests hold the
-//! refusals a field's `type` draws after the read: a literal on a record, and a
-//! schema the validator will not compile.
+//! Every schema [`Shape::from_schema`] refuses, and the pointer it names. Two
+//! tests hold the refusals a field's `type` draws after the read: a literal on
+//! a record, and a schema the validator will not compile.
 #![allow(clippy::unwrap_used)]
 
 use std::collections::BTreeMap;
@@ -13,9 +12,7 @@ use super::{Atom, Shape};
 use crate::config::field_names::validate_field_names;
 use crate::config::tasks::{FieldConfig, TasksConfig};
 use crate::problem::Problem;
-use crate::test_support::{
-    defaulted_field, exampled_field, tempdir, tempdir_with_files, valued_field,
-};
+use crate::test_support::{defaulted_field, exampled_field, valued_field};
 
 /// `schema` read as a shape.
 fn read(schema: &serde_json::Value) -> Shape {
@@ -25,18 +22,6 @@ fn read(schema: &serde_json::Value) -> Shape {
 /// The refusal `schema` earns.
 pub(super) fn refused(schema: &serde_json::Value) -> String {
     Shape::from_schema(schema).unwrap_err().text
-}
-
-/// `schema` read as a shape, with `dir` the directory a `$ref` resolves
-/// against.
-fn read_at(schema: &serde_json::Value, dir: &Path) -> Shape {
-    Shape::from_schema_at(schema, dir).unwrap()
-}
-
-/// The refusal `schema` earns, with `dir` the directory a `$ref` resolves
-/// against.
-fn refused_at(schema: &serde_json::Value, dir: &Path) -> String {
-    Shape::from_schema_at(schema, dir).unwrap_err().text
 }
 
 /// A bare value that is no schema at all.
@@ -149,8 +134,8 @@ fn a_null_in_a_constraint_is_not_supported_yet() {
     );
 }
 
-/// A literal on a record says `mt` doesn't support it yet, and names no other
-/// spelling.
+/// A literal on a record says `mt` doesn't support it yet, and doesn't specify
+/// another spelling.
 #[test]
 fn a_literal_on_a_record_is_not_supported_yet() {
     let record = Shape::record(BTreeMap::from([(
@@ -267,7 +252,7 @@ fn an_unknown_keyword_is_refused_by_name() {
     );
 }
 
-/// `propertyNames` holds a schema that no shape reads, and the gate reads it
+/// `propertyNames` holds a schema the walk doesn't read. The gate reads it here
 /// all the same.
 #[test]
 fn a_keyword_under_property_names_is_refused_by_name() {
@@ -427,103 +412,5 @@ fn a_misspelled_keyword_draws_the_nearest_name() {
     assert!(
         message.contains("#/minimun: unknown keyword: `minimun`; did you mean minimum?"),
         "{message}"
-    );
-}
-
-/// A `$ref` reads the file it names, and the file's schema sets the shape and
-/// the constraints. `describe` and `to_schema` keep the `$ref` the config wrote.
-#[test]
-fn a_reference_reads_the_file_it_names() {
-    let dir = tempdir_with_files(&[(
-        "schemas/x-points.json",
-        r#"{"type": "integer", "minimum": 1}"#,
-    )]);
-    let shape = read_at(&json!({"$ref": "schemas/x-points.json"}), dir.path());
-    assert!(shape.is_atom(Atom::Int));
-    assert_eq!(shape.constraints().iter().count(), 1);
-    assert_eq!(shape.describe(), "{ \"$ref\" = \"schemas/x-points.json\" }");
-    assert_eq!(shape.to_schema(), json!({"$ref": "schemas/x-points.json"}));
-}
-
-/// A reference resolves transitively: `a.json` names `b.json`, and the walk
-/// reads both.
-#[test]
-fn a_reference_resolves_transitively() {
-    let dir = tempdir_with_files(&[
-        ("a.json", r#"{"$ref": "b.json"}"#),
-        ("b.json", r#"{"type": "string"}"#),
-    ]);
-    let shape = read_at(&json!({"$ref": "a.json"}), dir.path());
-    assert!(shape.is_atom(Atom::String));
-    assert_eq!(shape.describe(), "{ \"$ref\" = \"a.json\" }");
-}
-
-/// A file that reaches itself fails the load, naming the file.
-#[test]
-fn a_reference_cycle_is_refused() {
-    let dir = tempdir_with_files(&[("self.json", r#"{"$ref": "self.json"}"#)]);
-    let path = dir.path().join("self.json");
-    assert_eq!(
-        refused_at(&json!({"$ref": "self.json"}), dir.path()),
-        format!(
-            "{}: a `$ref` cycle is not supported yet",
-            crate::display_path(&path)
-        )
-    );
-}
-
-/// The walk refuses a keyword beside `$ref`, and the refusal stops there.
-#[test]
-fn a_keyword_beside_a_reference_is_refused() {
-    let dir = tempdir_with_files(&[("x.json", r#"{"type": "string"}"#)]);
-    let problem =
-        Shape::from_schema_at(&json!({"$ref": "x.json", "minimum": 1}), dir.path()).unwrap_err();
-    assert_eq!(
-        problem.text,
-        "#: `$ref` beside `minimum` is not supported yet"
-    );
-    assert_eq!(problem.hint, None);
-}
-
-/// A `$ref` to a missing file fails, naming the path it resolved to.
-#[test]
-fn a_reference_to_a_missing_file_is_refused() {
-    let dir = tempdir();
-    let path = dir.path().join("schemas").join("gone.json");
-    assert_eq!(
-        refused_at(&json!({"$ref": "schemas/gone.json"}), dir.path()),
-        format!(
-            "{}: no such file; write the path relative to the config file",
-            crate::display_path(&path)
-        )
-    );
-}
-
-/// A `$ref` to a file that isn't JSON fails, naming the path.
-#[test]
-fn a_reference_to_a_file_that_is_not_json_is_refused() {
-    let dir = tempdir_with_files(&[("x.json", "not json")]);
-    let text = refused_at(&json!({"$ref": "x.json"}), dir.path());
-    assert!(text.contains("not JSON"), "{text}");
-    assert!(text.contains("write a JSON Schema document"), "{text}");
-}
-
-/// A pointer into the same schema is a reference the subset cannot resolve.
-#[test]
-fn a_pointer_reference_is_refused() {
-    let dir = tempdir();
-    assert_eq!(
-        refused_at(&json!({"$ref": "#/$defs/x"}), dir.path()),
-        "#/$ref: a pointer into the same schema is not supported yet"
-    );
-}
-
-/// The walk refuses a `$ref` that is not a path.
-#[test]
-fn a_reference_that_is_no_path_is_refused() {
-    let dir = tempdir();
-    assert_eq!(
-        refused_at(&json!({"$ref": 1}), dir.path()),
-        "#/$ref: `$ref` is a path"
     );
 }

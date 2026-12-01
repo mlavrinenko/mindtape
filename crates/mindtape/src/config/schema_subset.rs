@@ -180,10 +180,10 @@ fn resolve(base: &Path, path: &str) -> PathBuf {
 pub(crate) fn read(path: &Path) -> Result<Value, Problem> {
     let text = std::fs::read_to_string(path).map_err(|error| unreadable(path, &error))?;
     serde_json::from_str(&text).map_err(|error| {
-        Problem::new(format!(
-            "{}: not JSON: {error}; write a JSON Schema document",
-            crate::display_path(path)
-        ))
+        Problem::at(
+            path,
+            format!("not JSON: {error}; write a JSON Schema document"),
+        )
     })
 }
 
@@ -194,10 +194,10 @@ fn unreadable(path: &Path, error: &std::io::Error) -> Problem {
     } else {
         error.to_string()
     };
-    Problem::new(format!(
-        "{}: {what}; write the path relative to the config file",
-        crate::display_path(path)
-    ))
+    Problem::at(
+        path,
+        format!("{what}; write the path relative to the config file"),
+    )
 }
 
 /// The refusal of `keyword`, led by `key`. A keyword in [`REFUSED`] draws one

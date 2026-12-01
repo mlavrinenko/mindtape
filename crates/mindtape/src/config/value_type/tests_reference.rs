@@ -9,7 +9,9 @@ use serde_json::json;
 
 use super::{Atom, Shape, resolve_field_types};
 use crate::config::tasks::FieldConfig;
-use crate::test_support::{dict, list, tempdir_with_files, text};
+use crate::test_support::{
+    dict, list, nested_reference_dir, reference_cycle_dir, tempdir_with_files, text,
+};
 
 /// `schema` read as a shape.
 fn read(schema: &serde_json::Value) -> Shape {
@@ -60,10 +62,7 @@ fn a_resolved_reference_sets_the_field_shape() {
 /// config.
 #[test]
 fn a_reference_inside_a_file_resolves_against_that_file() {
-    let dir = tempdir_with_files(&[
-        ("schemas/a.json", r#"{"$ref": "b.json"}"#),
-        ("schemas/b.json", r#"{"type": "integer", "minimum": 1}"#),
-    ]);
+    let dir = nested_reference_dir(r#"{"type": "integer", "minimum": 1}"#);
     let shape = Shape::from_schema_at(&json!({"$ref": "schemas/a.json"}), dir.path())
         .expect("both files read");
     assert!(shape.is_atom(Atom::Int));
@@ -74,10 +73,7 @@ fn a_reference_inside_a_file_resolves_against_that_file() {
 /// says the shape is outside the subset.
 #[test]
 fn a_reference_cycle_is_not_supported_yet() {
-    let dir = tempdir_with_files(&[
-        ("a.json", r#"{"$ref": "b.json"}"#),
-        ("b.json", r#"{"$ref": "a.json"}"#),
-    ]);
+    let dir = reference_cycle_dir();
     let problem = Shape::from_schema_at(&json!({"$ref": "a.json"}), dir.path())
         .expect_err("the chain reaches itself");
     assert_eq!(

@@ -2,7 +2,7 @@
 
 use super::{ALLOWED, REFUSED, load_refs};
 use crate::config::value_type::Shape;
-use crate::test_support::{tempdir, tempdir_with_files};
+use crate::test_support::{nested_reference_dir, reference_cycle_dir, tempdir, tempdir_with_files};
 use serde_json::json;
 
 /// The refusal `schema` earns as a field's `type`.
@@ -75,10 +75,7 @@ fn reads_every_file_a_reference_reaches() {
 /// chain that crosses a subdirectory reads every file it names.
 #[test]
 fn a_reference_inside_a_file_resolves_against_that_file() {
-    let dir = tempdir_with_files(&[
-        ("schemas/a.json", r#"{"$ref": "b.json"}"#),
-        ("schemas/b.json", r#"{"type": "string"}"#),
-    ]);
+    let dir = nested_reference_dir(r#"{"type": "string"}"#);
     let files = load_refs(&json!({"$ref": "schemas/a.json"}), dir.path()).expect("both read");
     assert_eq!(files.len(), 2);
     assert!(files.contains_key(&dir.path().join("schemas").join("b.json")));
@@ -101,10 +98,7 @@ fn reports_a_missing_file() {
 /// Two files that reference each other end, and both land in the map.
 #[test]
 fn a_reference_cycle_ends() {
-    let dir = tempdir_with_files(&[
-        ("a.json", r#"{"$ref": "b.json"}"#),
-        ("b.json", r#"{"$ref": "a.json"}"#),
-    ]);
+    let dir = reference_cycle_dir();
     let schema = json!({"$ref": "a.json"});
     assert_eq!(load_refs(&schema, dir.path()).expect("both read").len(), 2);
 }

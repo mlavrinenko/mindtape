@@ -12,7 +12,8 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 
-use super::parse::{SCALAR_READS, atom, carry, normalize, pointer, refuse_inapplicable, walk};
+use super::parse::{SCALAR_READS, atom, carry, normalize, pointer, walk};
+use super::refusals::refuse_inapplicable;
 use super::{Constraints, Shape, UnionKind};
 use crate::problem::Problem;
 
