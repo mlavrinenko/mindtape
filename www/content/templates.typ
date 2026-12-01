@@ -297,6 +297,14 @@ pick up #link(u("/derived-tags/"))[derived tags]. `mt` removed `--into` and
 `--dedup` decides: `fail`, `skip` (doesn't write a file and exits 0) or `add-suffix`
 (write `<name>-2.typ`).
 
+`[tasks.naming] stem` sets the pattern the file name comes from, such as
+`stem = "{kind}-{slug}"`. A pattern resolves `{slug}`, `{date}`, `{date:FMT}`,
+`{yy}`, `{mm}`, `{dd}`, `{n}` and `{n:0N}`. It also resolves any field your
+config declares: `{kind}` reads the `kind` value, and `{x-team}` reads
+`x-team`. A name the config doesn't declare draws a refusal that lists every
+name a pattern may use. #link(u("/config/#task-file-names"))[Task file names]
+holds the full table.
+
 A project's #link(u("/hooks/#add-hooks"))[`[[on.add]]`] hooks may fill fields
 and choose the destination. An explicit `=` value (a `--set`, a positional
 title or an edit in `--edit`) wins over a hook `set`, `--dir` wins over a hook

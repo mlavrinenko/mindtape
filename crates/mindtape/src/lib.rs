@@ -145,7 +145,9 @@ pub use rules::{CheckSpec, RuleSpec};
 pub use sort::{default_order, default_order_with, difficulty_value, sort_by_specs};
 pub use suggest::{Unknown, nearest};
 pub use task_source::{TaskPath, TaskPathKind, TaskSource};
-pub use template::add_slots::{RequiredSlot, inherit_field_choices, required_core_slots};
+pub use template::add_slots::{
+    RequiredSlot, inherit_field_choices, required_core_slots, template_fields,
+};
 pub use template::check::{
     TemplateHome, TemplateSources, code_span_examples, template_breaches, template_failure,
     unfillable_slots,

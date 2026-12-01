@@ -466,7 +466,14 @@ new task file, such as `stem = "{slug}.task-{yy}{mm}{dd}"`. If it's unset,
   [`{yy}`, `{mm}`, `{dd}`], [Two-digit year, month and day.],
   [`{n}`, `{n:0N}`],
   [The occurrence number, bare or zero-padded to `N` digits.],
+
+  [`{<field>}`],
+  [The value `mt add` reads for a field your config declares, such as `{kind}` or `{x-team}`.],
 )
+
+A name the config doesn't declare draws a refusal that lists every name a
+template may use. A list field and a record field take more than one value, and
+a template can't use either.
 
 A `{date:FMT}` format reads these tokens, longest first:
 

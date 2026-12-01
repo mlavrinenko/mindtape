@@ -6,7 +6,7 @@
 //! candidate.
 
 use crate::config::Config;
-use crate::model::naming::{MintContext, NamingError, mint_stem};
+use crate::model::naming::{MintContext, NamingError, TemplateFields, mint_stem};
 
 /// Slugify `title` into a filename-stem-safe token. Lowercase Unicode
 /// alphanumerics survive (Cyrillic, wide scripts, accented Latin all kept).
@@ -40,6 +40,9 @@ pub fn slug_from_title(title: &str) -> String {
 /// slug unchanged when the config leaves `stem` unset. Never disambiguates
 /// against an existing file. That is the CLI's job (see the module doc).
 ///
+/// `mt import` doesn't collect a field value. A template that specifies a
+/// declared field draws [`NamingError::UnsetField`] rather than resolving.
+///
 /// # Errors
 /// Returns [`NamingError`] when the configured `[tasks.naming] stem` template
 /// is invalid.
@@ -52,10 +55,12 @@ pub fn stem_for_title(
     let Some(template) = config.tasks.naming.stem.as_deref() else {
         return Ok(slug);
     };
+    let fields = TemplateFields::declared_by(config);
     let ctx = MintContext {
         slug: &slug,
         date,
         occurrence: 0,
+        fields: &fields,
     };
     mint_stem(template, &ctx)
 }

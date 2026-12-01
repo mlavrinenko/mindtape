@@ -9,11 +9,20 @@
 //! this module touching disk itself. `mint_stem` renders a template into a
 //! candidate stem, and `disambiguate` decides, against the real (or faked)
 //! destination directory, whether that candidate is safe to use.
+//!
+//! A template resolves the built-in macros and any field the config declares.
+//! [`TemplateFields`] carries the value the caller collected for each field,
+//! and the names the config declares, so a name outside both draws a refusal
+//! that lists what a template may use.
+
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use thiserror::Error;
 
+use crate::config::Config;
 use crate::config::serialize_labels;
+use crate::config::value_type::Shape;
 use crate::date::format_iso;
 
 /// The bare-slug template, which is the behaviour when `[tasks.naming] stem`
@@ -26,7 +35,8 @@ pub const DEFAULT_STEM_TEMPLATE: &str = "{slug}";
 #[serde(default, rename_all = "kebab-case", deny_unknown_fields)]
 pub struct NamingConfig {
     /// Filename stem template. Macros: `{slug}`, `{date}`, `{date:FMT}`,
-    /// `{yy}`, `{mm}`, `{dd}`, `{n}` and `{n:0N}`. Unset means `{slug}`.
+    /// `{yy}`, `{mm}`, `{dd}`, `{n}` and `{n:0N}`, plus any field the config
+    /// declares. Unset means `{slug}`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stem: Option<String>,
     /// What `mt add` does when the stem already exists. `--dedup` overrides it
@@ -106,7 +116,8 @@ serialize_labels!(DedupMode {
 /// Inputs to [`mint_stem`], supplied entirely by the caller: the expander
 /// itself never reads a clock or a counter. `mt add` passes today's date and
 /// occurrence `0`, and `mt recur` spawn passes the occurrence's anchor date
-/// and its index.
+/// and its index. `fields` holds the field values the caller collected, and
+/// every field the config declares.
 #[derive(Debug, Clone, Copy)]
 pub struct MintContext<'a> {
     /// The task's slug (from its title): the `{slug}` macro.
@@ -116,6 +127,61 @@ pub struct MintContext<'a> {
     pub date: (i32, u8, u8),
     /// Occurrence index: `{n}`, `{n:0N}`.
     pub occurrence: u32,
+    /// The field values a template resolves, and the names it may use.
+    pub fields: &'a TemplateFields,
+}
+
+/// The field values a stem template resolves, and the names it may use.
+///
+/// A name outside [`Self::values`] and [`Self::declared`] draws a refusal that
+/// lists every name a template may use. A reader reads the vocabulary from the
+/// refusal rather than from the docs.
+#[derive(Debug, Clone, Default)]
+pub struct TemplateFields {
+    /// The value the caller collected for each field, keyed by field name.
+    pub values: BTreeMap<String, String>,
+    /// Every field name the config declares that takes one text value, in the
+    /// order a refusal lists them.
+    pub declared: BTreeSet<String>,
+}
+
+impl TemplateFields {
+    /// The fields `config` declares that take one text value, with no value
+    /// collected for any of them. A list and a record take no single text
+    /// value, and neither is a name a template may use.
+    #[must_use]
+    pub fn declared_by(config: &Config) -> Self {
+        Self {
+            values: BTreeMap::new(),
+            declared: config
+                .tasks
+                .fields
+                .iter()
+                .filter(|(_, field)| takes_one_value(field.ty.ty()))
+                .map(|(name, _)| name.clone())
+                .collect(),
+        }
+    }
+
+    /// Every name a template may use, as one list: the built-in macros, then
+    /// the fields the config declares.
+    fn names(&self) -> String {
+        let mut names: Vec<String> = BUILTIN_MACROS
+            .iter()
+            .map(|name| format!("{{{name}}}"))
+            .collect();
+        names.extend(self.declared.iter().map(|name| format!("{{{name}}}")));
+        names.join(", ")
+    }
+}
+
+/// The macros every stem template resolves, whatever the config declares.
+const BUILTIN_MACROS: [&str; 6] = ["slug", "date", "yy", "mm", "dd", "n"];
+
+/// Whether a field's declared type takes one text value: a scalar, or a union
+/// with a scalar branch.
+fn takes_one_value(ty: &Shape) -> bool {
+    !ty.is_list() && ty.entry_type().is_some()
 }
 
 /// A malformed `[tasks.naming] stem` template.
@@ -124,9 +190,14 @@ pub enum NamingError {
     /// A `{` was never closed with a matching `}`.
     #[error("unterminated macro (missing '}}') in stem template")]
     UnterminatedMacro,
-    /// `{name}` is not a macro this expander knows.
-    #[error("unknown stem template macro {{{0}}}")]
-    UnknownMacro(String),
+    /// `{name}` is not a macro this expander knows, and `names` lists the ones
+    /// it does.
+    #[error("unknown stem template macro {{{0}}}; a template may use {1}")]
+    UnknownMacro(String, String),
+    /// `{0}` is a field the config declares, and the caller didn't collect a
+    /// value for it.
+    #[error("stem template macro {{{0}}} has no value")]
+    UnsetField(String),
     /// `{n:ARG}`'s `ARG` is not a valid zero-pad width.
     #[error("invalid zero-pad width {0:?} in {{n:...}}")]
     InvalidWidth(String),
@@ -140,15 +211,14 @@ pub enum NamingError {
 ///
 /// Supported macros: `{slug}`, `{date}` (ISO `YYYY-MM-DD`), `{date:FMT}`
 /// (formatted via [`format_iso`]'s token grammar), `{yy}` / `{mm}` / `{dd}`,
-/// `{n}` (bare occurrence index) and `{n:0N}` (zero-padded to width `N`).
-/// `{kind}` stays reserved for a future convergence extension (speconaut's
-/// artifact-kind classifier). The expander recognises it but cannot yet
-/// resolve it from [`MintContext`], so it passes through literally rather than
-/// erroring or silently vanishing.
+/// `{n}` (bare occurrence index) and `{n:0N}` (zero-padded to width `N`). Any
+/// other name resolves a field the config declares, from the value `ctx`
+/// carries for it.
 ///
 /// # Errors
-/// Returns [`NamingError`] for an unterminated `{`, an unknown macro name, or
-/// a non-numeric `{n:...}` width.
+/// Returns [`NamingError`] for an unterminated `{`, a name that is neither a
+/// built-in macro nor a declared field, a declared field with no value, or a
+/// non-numeric `{n:...}` width.
 pub fn mint_stem(template: &str, ctx: &MintContext<'_>) -> Result<String, NamingError> {
     let mut out = String::with_capacity(template.len());
     let mut chars = template.chars();
@@ -192,12 +262,22 @@ fn expand_macro(inner: &str, ctx: &MintContext<'_>) -> Result<String, NamingErro
         "mm" => Ok(format_iso(&iso, "MM")),
         "dd" => Ok(format_iso(&iso, "DD")),
         "n" => expand_occurrence(ctx.occurrence, arg),
-        // Reserved convergence hook: recognised, not yet resolvable from
-        // `MintContext` — pass through literally so an authored `{kind}` is
-        // visibly unresolved rather than silently dropped.
-        "kind" => Ok(format!("{{{inner}}}")),
-        other => Err(NamingError::UnknownMacro(other.to_owned())),
+        other => field(other, ctx),
     }
+}
+
+/// The value `name` holds, or the refusal that says why it has none.
+fn field(name: &str, ctx: &MintContext<'_>) -> Result<String, NamingError> {
+    if let Some(value) = ctx.fields.values.get(name) {
+        return Ok(value.clone());
+    }
+    if ctx.fields.declared.contains(name) {
+        return Err(NamingError::UnsetField(name.to_owned()));
+    }
+    Err(NamingError::UnknownMacro(
+        name.to_owned(),
+        ctx.fields.names(),
+    ))
 }
 
 fn expand_occurrence(occurrence: u32, arg: Option<&str>) -> Result<String, NamingError> {

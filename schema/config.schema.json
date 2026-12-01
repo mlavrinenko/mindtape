@@ -1812,7 +1812,7 @@
           "description": "What `mt add` does when the stem already exists. `--dedup` overrides it\nfor one run. Unset means `add-suffix` when `stem` has a value, else\n`fail`."
         },
         "stem": {
-          "description": "Filename stem template. Macros: `{slug}`, `{date}`, `{date:FMT}`,\n`{yy}`, `{mm}`, `{dd}`, `{n}` and `{n:0N}`. Unset means `{slug}`.",
+          "description": "Filename stem template. Macros: `{slug}`, `{date}`, `{date:FMT}`,\n`{yy}`, `{mm}`, `{dd}`, `{n}` and `{n:0N}`, plus any field the config\ndeclares. Unset means `{slug}`.",
           "type": [
             "string",
             "null"

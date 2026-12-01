@@ -10,6 +10,8 @@
 //! ([`inherit_field_choices`]). Consumer-blind: pure over [`Config`] and the
 //! template source, no I/O.
 
+use std::collections::BTreeMap;
+
 use typst_edit::{Call, Edit, EditError, apply, find_calls, find_method_calls};
 
 use crate::config::value_type::{Atom, Shape};
@@ -18,7 +20,30 @@ use crate::emit::format::typ_array;
 use crate::framework::{Framework, Input, InputKind};
 use crate::model::field_descriptor::{self as field_descriptor, Descriptor};
 use crate::model::fields;
+use crate::model::naming::TemplateFields;
 use crate::model::numeric::{NumericField, ScaleKind, format_num};
+use crate::model::writable_render::scalar_text;
+use crate::template::RawValue;
+
+/// The field values a stem template resolves, from the values `mt add`
+/// collected. A declared field takes one text value. A list and a record take
+/// none, and neither is a name a template may use.
+#[must_use]
+pub fn template_fields(config: &Config, values: &BTreeMap<String, RawValue>) -> TemplateFields {
+    let declared = TemplateFields::declared_by(config);
+    let collected = declared
+        .declared
+        .iter()
+        .filter_map(|name| {
+            let text = scalar_text(name, values.get(name)?).ok()?;
+            Some((name.clone(), text))
+        })
+        .collect();
+    TemplateFields {
+        values: collected,
+        declared: declared.declared,
+    }
+}
 
 /// A core field the config requires, expressed as the source to set as a
 /// `task.with(…)` argument when the chosen template omits that field.
@@ -392,3 +417,7 @@ mod tests_fields;
 #[cfg(test)]
 #[path = "add_slots_tests_inherit.rs"]
 mod tests_inherit;
+
+#[cfg(test)]
+#[path = "add_slots_tests_naming.rs"]
+mod tests_naming;

@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A filename template resolves a field the config declares.** `[tasks.naming]
+  stem` resolved a date and a slug, and passed every other name through as
+  literal text. `stem = "{kind}-{slug}"` filed `{kind}-fix-the-thing.typ`, and
+  `{x-team}` drew an unknown-macro refusal. A template reads any field
+  `[tasks.fields]` declares, from the value the run collected for it. `{kind}`
+  files `fix-the-thing.typ` and `{x-team}` files `alpha-the-thing.typ`. A name
+  the config doesn't declare draws a refusal that lists every name a template
+  may use. A declared field the run left without a value says so instead. A
+  project declares `kind` and the template reads it like any other field.
+
 - **A field's `type` may be a union of shapes.** A leaf that is `neutral` bare
   or a record with a reason had no declaration, because `oneOf` and `anyOf`
   drew a refusal at every position. Both keywords now join the subset, and each

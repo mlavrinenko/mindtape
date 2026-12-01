@@ -1,8 +1,17 @@
 #![allow(clippy::unwrap_used)]
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use super::{
     DEFAULT_STEM_TEMPLATE, DedupMode, MAX_DISAMBIGUATE_ATTEMPTS, MintContext, NamingConfig,
-    disambiguate, mint_stem,
+    TemplateFields, disambiguate, mint_stem,
+};
+use crate::config::parse_config;
+
+/// The fields a template resolves when a test declares none.
+static NO_FIELDS: TemplateFields = TemplateFields {
+    values: BTreeMap::new(),
+    declared: BTreeSet::new(),
 };
 
 fn ctx<'a>(slug: &'a str, date: (i32, u8, u8), occurrence: u32) -> MintContext<'a> {
@@ -10,6 +19,28 @@ fn ctx<'a>(slug: &'a str, date: (i32, u8, u8), occurrence: u32) -> MintContext<'
         slug,
         date,
         occurrence,
+        fields: &NO_FIELDS,
+    }
+}
+
+/// A context whose template resolves `fields`, dated 2026-07-10.
+fn ctx_fields<'a>(slug: &'a str, fields: &'a TemplateFields) -> MintContext<'a> {
+    MintContext {
+        slug,
+        date: (2026, 7, 10),
+        occurrence: 0,
+        fields,
+    }
+}
+
+/// The fields `declared` names, each holding the value `values` gives it.
+fn fields(declared: &[&str], values: &[(&str, &str)]) -> TemplateFields {
+    TemplateFields {
+        values: values
+            .iter()
+            .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
+            .collect(),
+        declared: declared.iter().map(|name| (*name).to_owned()).collect(),
     }
 }
 
@@ -146,16 +177,61 @@ fn zero_padded_occurrence_wider_than_value() {
     assert_eq!(out, "123");
 }
 
+/// A declared field resolves from the value the caller collected.
 #[test]
-fn kind_macro_is_a_reserved_passthrough() {
-    let out = mint_stem("{slug}-{kind}", &ctx("foo", (2026, 7, 10), 0)).unwrap();
-    assert_eq!(out, "foo-{kind}");
+fn a_declared_field_resolves() {
+    let fields = fields(&["kind"], &[("kind", "fix")]);
+    let out = mint_stem("{kind}-{slug}", &ctx_fields("the-thing", &fields)).unwrap();
+    assert_eq!(out, "fix-the-thing");
+}
+
+/// A name the config doesn't declare draws a refusal that spells out the names
+/// a template may use.
+#[test]
+fn an_undeclared_name_lists_the_names_a_template_may_use() {
+    let fields = fields(&["kind"], &[("kind", "fix")]);
+    let err = mint_stem("{x-team}-{slug}", &ctx_fields("the-thing", &fields)).unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "unknown stem template macro {x-team}; a template may use {slug}, {date}, {yy}, {mm}, \
+         {dd}, {n}, {kind}"
+    );
+}
+
+/// A declared field the caller didn't collect says so, rather than reading as
+/// an unknown name.
+#[test]
+fn a_declared_field_with_no_value_errors() {
+    let fields = fields(&["x-team"], &[]);
+    let err = mint_stem("{x-team}", &ctx_fields("the-thing", &fields)).unwrap_err();
+    assert_eq!(err.to_string(), "stem template macro {x-team} has no value");
+}
+
+/// `declared_by` reads the config's fields that take one text value, and leaves
+/// out a list and a record.
+#[test]
+fn declared_by_reads_the_fields_that_take_one_text_value() {
+    let toml = "[tasks.fields.kind]\ntype = \"string\"\n\n[tasks.fields.x-team]\ntype = \"string\"\n\n\
+                [tasks.fields.x-tags]\ntype = { type = \"array\", items = \"string\" }\n\n\
+                [tasks.fields.x-box]\ntype = { type = \"object\", properties = { a = \"string\" } }\n";
+    let fields = TemplateFields::declared_by(&parse_config(toml).unwrap());
+    assert_eq!(
+        fields.declared.iter().collect::<Vec<_>>(),
+        ["kind", "x-team"],
+        "a list and a record take no single text value"
+    );
+    assert!(fields.values.is_empty());
 }
 
 #[test]
 fn unknown_macro_errors() {
     let err = mint_stem("{nope}", &ctx("foo", (2026, 7, 10), 0)).unwrap_err();
-    assert_eq!(err.to_string(), "unknown stem template macro {nope}");
+    let text = err.to_string();
+    assert!(
+        text.starts_with("unknown stem template macro {nope};"),
+        "{text}"
+    );
+    assert!(text.contains("{slug}"), "{text}");
 }
 
 #[test]

@@ -35,6 +35,9 @@ use super::{draft, field_values, hooks, inject_header, interactive, markup_safe,
 /// touched.
 pub(super) struct Ready {
     pub(super) filled: String,
+    /// Every value the run collected, keyed by field name: each slot's value,
+    /// and each field a `--set` or a hook wrote. A stem template reads the
+    /// fields the config declares from it.
     pub(super) values: BTreeMap<String, RawValue>,
     pub(super) dir: Option<String>,
     pub(super) explicit: BTreeSet<String>,
@@ -315,7 +318,8 @@ fn ensure_title_value(values: &mut BTreeMap<String, RawValue>, aliases: &BTreeMa
 pub(super) struct Rendered {
     /// The rendered task source.
     pub(super) source: String,
-    /// The final slot values, including a value a hook set, for the stem.
+    /// Every value the run collected, keyed by field name: each slot's value,
+    /// and each field a `--set` or a hook wrote.
     pub(super) values: BTreeMap<String, RawValue>,
     /// The last hook's `dir`, project-root-relative.
     pub(super) dir: Option<String>,
@@ -438,7 +442,6 @@ fn finish(
     let mut final_values = input.values.clone();
     for name in touched {
         if let Some(field) = writable::get_in(name, config)
-            && specs.iter().any(|spec| spec.name == *name)
             && let Some(raw) = writable::current_raw_in(&field, &task.task, config)
         {
             final_values.insert(name.clone(), raw);

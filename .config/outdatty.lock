@@ -45,16 +45,16 @@ groups:
       www/content/wait-on-upstream.typ: 7ca6183faaa31d78c2885276ac4c27ad15dba8336a59e4d74c122cd41e6f0d8e
   cli-add-docs:
     source:
-      crates/mindtape-cli/src/cmd/add/mod.rs: 975045a92a62caed9871dfe3896c33227ef828586624c05a3e4905988b478c99
+      crates/mindtape-cli/src/cmd/add/mod.rs: 203256cedf5da0fa0428da770b87cefab37e716ce5534ef3cb6d8619a0d89280
     dependents:
-      docs/src/skill.typ: 347160fcc879aafed018049e3de3d6e1e2eb4c667c5afad93ff42c585558534a
+      docs/src/skill.typ: 81ca28b447aac81c7bb2dc4e9332b8a458db8d25644e329290c731eabdbd1a94
       skills/mindtape/evals/README.md: 1d42d470984ba44ffce0420bffcfb4f843e6625882bd0085b440d43d8f60eb47
       skills/mindtape/evals/evals.json: a6fe5a4f3fea2a582733ae17d0e7feda6cf3184da368d3491487b645f1c30c5c
       skills/mindtape/references/add-slots.md: 72a8714d43d05ce736755fae0ae35921a84aaa82b43bb1f6f89831a3d8a0fd10
       www/content/agents.typ: cffdfb91aa063873ec7b19caa7b70515944a4a9b2a4afdc0372310e079314b3f
-      www/content/config.typ: ca08ec9411434b8e710bcd1d73e294b88db09b6336dd711aa4fddbe926ea6c47
+      www/content/config.typ: 9ff7314e1fa9889859ae6dce014201a6a36428d269d2a997144aabe2033ee227
       www/content/quickstart.typ: 42bbadd7446c9cd2d27f16b44dadf1d9bd57d92cefa0b07cc31d1ca9af1789cb
-      www/content/templates.typ: ee151b163322f2145eefc63a1d4282dc39c99148ade2fb7f148f322e17d4eb75
+      www/content/templates.typ: a7a0734a2920691c7ef7be76a69f13dabdb174a91cc73c2a275c503e2bb56bcf
       www/utils/cli-notes.typ: 3c55f8332f34ed6cbb32403fb31db759220f5179befa497ac16ba87fc3d40b27
   cli-allow-docs:
     source:

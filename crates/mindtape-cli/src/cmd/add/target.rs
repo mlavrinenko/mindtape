@@ -97,10 +97,12 @@ pub(crate) fn minted_stem(values: &BTreeMap<String, RawValue>, config: &Config) 
     let Some(template) = config.tasks.naming.stem.as_deref() else {
         return Ok(slug_value);
     };
+    let fields = mindtape::template_fields(config, values);
     let ctx = naming::MintContext {
         slug: &slug_value,
         date: today_ymd(),
         occurrence: 0,
+        fields: &fields,
     };
     naming::mint_stem(template, &ctx).map_err(|err| {
         Diag::failed("can't mint the file stem")

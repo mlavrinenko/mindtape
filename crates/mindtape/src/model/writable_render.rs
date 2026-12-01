@@ -295,7 +295,7 @@ fn item_text(value: &HVal) -> Option<String> {
 }
 
 /// One field's scalar value as text, refusing an array.
-pub(super) fn scalar_text(field: &str, value: &RawValue) -> Result<String, WritableError> {
+pub(crate) fn scalar_text(field: &str, value: &RawValue) -> Result<String, WritableError> {
     match value {
         RawValue::Str(text) => Ok(text.clone()),
         RawValue::Int(number) => Ok(number.to_string()),

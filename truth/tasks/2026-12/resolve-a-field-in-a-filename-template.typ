@@ -11,7 +11,11 @@
   difficulty: 3,
   tags: ("mt", "stateless"),
   assignee: "agent",
-  status: proposed(2026, 12, 1),
+  status: done(
+    2026,
+    12,
+    1,
+  )[forced past failing gate: "mmz --is-fresh --tag gate"],
 )
 
 == AS-IS

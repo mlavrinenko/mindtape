@@ -467,4 +467,6 @@ fn kept(err: Diag, file: &Path) -> Diag {
 #[cfg(test)]
 mod support_tests;
 #[cfg(test)]
+mod target_tests;
+#[cfg(test)]
 mod tests;

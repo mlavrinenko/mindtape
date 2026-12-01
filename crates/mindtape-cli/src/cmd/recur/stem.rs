@@ -81,10 +81,12 @@ pub(super) fn mint_stem(
         .as_deref()
         .unwrap_or(RECUR_FALLBACK_STEM_TEMPLATE);
     let slug_value = slug(&task.title);
+    let fields = mindtape::model::naming::TemplateFields::declared_by(&project.config);
     let ctx = mindtape::model::naming::MintContext {
         slug: &slug_value,
         date: recur_dates::date_to_ymd(anchor),
         occurrence,
+        fields: &fields,
     };
     let stem = mindtape::model::naming::mint_stem(template, &ctx)
         .map_err(|err| Diag::failed("can't mint a stem").cause(&err))?;
