@@ -231,10 +231,11 @@ fn scale_kind_str(kind: ScaleKind) -> &'static str {
 
 /// The slot kind a field's declared type fills as. A `number` takes `float`,
 /// because a slot's `int` refuses a fractional caller value, and `int` for the
-/// whole-number atom.
+/// whole-number atom. A union takes its scalar branch's kind.
 fn slot_kind(ty: &Shape) -> &'static str {
     match ty.resolved() {
         Shape::List(..) => "list",
+        Shape::Union(..) => ty.entry_type().map_or("string", slot_kind),
         Shape::Atom(atoms, _) => match atoms.single() {
             Some(Atom::Int) => "int",
             Some(Atom::Number) => "float",

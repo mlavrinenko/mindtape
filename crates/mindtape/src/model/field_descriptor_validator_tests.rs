@@ -109,6 +109,45 @@ fn a_config_without_a_compiled_validator_checks_the_shape_alone() {
     assert!(breaches(&machine(&config(field)), &HVal::Int(0)).is_empty());
 }
 
+/// A union's record branch names the leaf it rejects. The `oneOf` keyword
+/// reports at the value, and the branch error it carries names the leaf.
+#[test]
+fn a_union_names_the_leaf_its_record_branch_rejects() {
+    let schema = json!({
+        "oneOf": [
+            {"const": "neutral"},
+            {"type": "object", "properties": {"reason": {"type": "string", "enum": ["a", "b"]}}},
+        ],
+    });
+    let problem = one_breach(&schema, &dict(&[("reason", text("c"))]))
+        .expect("`c` is outside the leaf's enum");
+    assert_eq!(
+        (problem.problem.text.as_str(), problem.leaf.as_deref()),
+        ("`c` is not an allowed value", Some("reason"))
+    );
+}
+
+/// A record closes by default, so a value that is a record and carries a key
+/// the record does not declare names that key rather than the value.
+#[test]
+fn a_record_names_the_key_it_does_not_declare() {
+    let schema = json!({"type": "object", "properties": {"effect": "string"}});
+    let problem = one_breach(
+        &schema,
+        &dict(&[("effect", text("helps")), ("extra", text("x"))]),
+    )
+    .expect("the record does not declare `extra`");
+    assert_eq!(problem.problem.text, "a record does not declare this key");
+    assert_eq!(problem.leaf.as_deref(), Some("extra"));
+    assert_eq!(
+        problem.problem.hint.as_deref(),
+        Some(
+            "[tasks.fields.x-machine] declares `type = { type = \"object\", properties = { \
+             effect = \"string\" } }`"
+        )
+    );
+}
+
 /// A record's `enum` refuses a value outside it. A record has no text to quote,
 /// and the refusal then quotes the schema the way every other constraint does.
 #[test]

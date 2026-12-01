@@ -574,6 +574,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   instead of pointing at a record's leaves, and a record where a literal
   belongs draws a sentence rather than a serde variant name.
 
+- **A union field is writable, and its refusal names the leaf.** `mt set` read a
+  union as a record, so `mt set a x-goals=neutral` said the field was a hand
+  edit, and `mt add` gave a union of an `integer` and a record a `string` slot.
+  `shape_of` now answers a union from its first branch that has a shape, and
+  `slot_kind` follows the scalar branch. A `oneOf` or `anyOf` failure reports at
+  the value, so a leaf `enum` miss lost its path; the validator now answers with
+  the deepest branch error, and the refusal names the leaf.
 - **A choice slot keeps each value's own type.** `SlotSpec.choices` held
   strings, so `render_choice` quoted every value: a `number` field's `enum`
   filed `"3"`, and the type check then refused it. A choice now carries the

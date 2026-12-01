@@ -13,7 +13,7 @@ use crate::config::field_literal::FieldLiteral;
 use crate::config::schema_validator::Refusal;
 use crate::config::value_type::Shape;
 use crate::model::Task;
-use crate::model::field_descriptor::{Cardinality, Descriptor, canonical_text, rendered};
+use crate::model::field_descriptor::{Breach, Cardinality, Descriptor, canonical_text, rendered};
 use crate::problem::Problem;
 use crate::suggest::Unknown;
 
@@ -37,7 +37,7 @@ impl Descriptor<'_> {
                 || self.constraint_problem(value, &refusal.pointer),
                 |(shape, text)| self.refusal(task, &text, &leaf_options(shape, &refusal.options)),
             ),
-            "type" => self.type_refusal(value),
+            "type" => self.type_refusal(value).problem,
             _ => self.constraint_problem(value, &refusal.pointer),
         }
     }
@@ -101,13 +101,44 @@ impl Descriptor<'_> {
 
     /// The refusal of a value the field's type does not accept, with where the
     /// type comes from. `assignee` and `tags` have no `type` key to name.
-    pub(super) fn type_refusal(&self, value: &HVal) -> Problem {
+    ///
+    /// A record closes by default, so a value that is a record and carries a
+    /// key the record does not declare names that key rather than the value.
+    pub(super) fn type_refusal(&self, value: &HVal) -> Breach {
+        if let Some(key) = self.undeclared_key(value) {
+            return Breach {
+                problem: Problem::new("a record does not declare this key").hint(self.type_hint()),
+                leaf: Some(key),
+            };
+        }
         let problem = Problem::new(format!("takes {}, got {}", self.wanted(), value.to_typst()));
-        if self.path.starts_with("[tasks.fields.") {
+        let problem = if self.path.starts_with("[tasks.fields.") {
             problem.hint(self.type_hint())
         } else {
             problem
+        };
+        problem.into()
+    }
+
+    /// The first key `value` carries that the field's closed record does not
+    /// declare, when the record holds the value without it. A value the record
+    /// refuses for another reason keeps the type refusal.
+    fn undeclared_key(&self, value: &HVal) -> Option<String> {
+        let HVal::Dict(entries) = value else {
+            return None;
+        };
+        let Shape::Record(record, _) = self.ty.resolved() else {
+            return None;
+        };
+        if record.additional().is_some() {
+            return None;
         }
+        let key = entries
+            .keys()
+            .find(|name| !record.properties().contains_key(*name))?;
+        let mut rest = entries.clone();
+        rest.retain(|name, _| record.properties().contains_key(name));
+        self.ty.accepts(&HVal::Dict(rest)).then_some(key.clone())
     }
 
     /// Where the type comes from: the key the project wrote, or the default it

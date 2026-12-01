@@ -230,7 +230,8 @@ impl ExtraField {
 
 /// The literal shape `ty` renders to. `None` for a record, whose leaves a
 /// dict-key span edit writes, and for a list of anything but a scalar, which no
-/// single literal spells.
+/// single literal spells. A union renders the first branch that has a shape,
+/// the branch [`ValueShape::entry_type`] follows.
 fn shape_of(ty: &ValueShape) -> Option<Shape> {
     match ty.resolved() {
         ValueShape::Atom(..) => match ty.atoms().and_then(Atoms::single) {
@@ -243,6 +244,7 @@ fn shape_of(ty: &ValueShape) -> Option<Shape> {
         ValueShape::List(inner, _) => {
             scalar_atom(inner).map(|atom| Shape::List(ListSource::Extra(atom)))
         }
+        ValueShape::Union(branches, ..) => branches.iter().find_map(shape_of),
         _ => None,
     }
 }

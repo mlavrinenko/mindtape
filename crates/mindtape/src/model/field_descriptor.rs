@@ -334,7 +334,7 @@ impl Descriptor<'_> {
             return Vec::new();
         }
         if !self.ty.accepts(value) {
-            return vec![self.type_refusal(value).into()];
+            return vec![self.type_refusal(value)];
         }
         let mut out = self.allowed_breaches(task, value);
         if out.is_empty()

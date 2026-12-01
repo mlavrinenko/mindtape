@@ -157,6 +157,45 @@ fn a_hand_built_path_the_type_lacks_earns_the_record_refusal() {
     ));
 }
 
+/// The shape `mt set` renders for a field whose `type` is `ty`.
+fn shape_of_field(ty: ValueShape) -> Option<Shape> {
+    let mut config = Config::default();
+    config.tasks.fields.insert(
+        "x-goals".to_owned(),
+        crate::config::FieldConfig {
+            ty: ty.into(),
+            ..crate::config::FieldConfig::default()
+        },
+    );
+    get_in("x-goals", &config).unwrap().shape(&config)
+}
+
+/// A union renders the first branch that has a shape, so `mt set` writes the
+/// scalar branch rather than calling the field a record. A union of a record
+/// alone has no shape, and a write still refuses it.
+#[test]
+fn a_union_renders_the_first_branch_that_has_a_shape() {
+    use crate::config::value_type::UnionKind;
+    let record = || {
+        ValueShape::record(std::collections::BTreeMap::from([(
+            "reason".to_owned(),
+            ValueShape::atom(Atom::String),
+        )]))
+    };
+    let scalar_first = ValueShape::union(
+        vec![ValueShape::atom(Atom::String), record()],
+        UnionKind::OneOf,
+    );
+    assert!(matches!(shape_of_field(scalar_first), Some(Shape::Text)));
+    let record_first = ValueShape::union(
+        vec![record(), ValueShape::atom(Atom::Int)],
+        UnionKind::AnyOf,
+    );
+    assert!(matches!(shape_of_field(record_first), Some(Shape::Num)));
+    let record_only = ValueShape::union(vec![record()], UnionKind::OneOf);
+    assert!(shape_of_field(record_only).is_none());
+}
+
 /// A scalar type is its own atom, and a list or a record has none, so a list
 /// of either spells no single item.
 #[test]

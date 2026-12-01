@@ -171,6 +171,21 @@ fn a_scalar_field_takes_a_slot_of_its_own_kind() {
     }
 }
 
+/// A union takes its scalar branch's kind, so a union of an `integer` and a
+/// record gets an `int` slot rather than a `string` one.
+#[test]
+fn a_union_takes_its_scalar_branch_s_kind() {
+    let slot = slot_for(
+        "[tasks.fields.x-goals]\ntype = { oneOf = [{ type = \"integer\" }, \
+         { type = \"object\", properties = { reason = \"string\" } }] }\nrequired = true\n",
+        "x-goals",
+    );
+    assert_eq!(
+        slot.call,
+        "slot(\"x-goals\", kind: \"int\", prompt: \"x-goals\")"
+    );
+}
+
 #[test]
 fn an_assignee_slot_keeps_its_choices_and_environment() {
     let slot = slot_for(

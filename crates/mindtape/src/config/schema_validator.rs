@@ -42,14 +42,32 @@ pub struct SchemaValidator(Validator);
 impl SchemaValidator {
     /// The first way `value` misses the schema, skipping every refusal `skip`
     /// answers for, or `None` when it meets the rest.
+    ///
+    /// A `oneOf` or `anyOf` failure reports at the value and carries each
+    /// branch's own errors, so the deepest of them answers: the branch error
+    /// specifies the leaf the union lost.
     #[must_use]
     pub fn refusal(&self, value: &Value, skip: impl Fn(&Refusal) -> bool) -> Option<Refusal> {
         self.0
             .iter_errors(value)
-            .map(|error| Refusal {
-                keyword: error.kind().keyword().to_owned(),
-                pointer: error.instance_path().to_string(),
-                options: options(error.kind()),
+            .map(|error| {
+                let mut kind = error.kind();
+                let mut pointer = error.instance_path().to_string();
+                while let ValidationErrorKind::OneOfNotValid { context }
+                | ValidationErrorKind::AnyOf { context } = kind
+                    && let Some(deepest) = context
+                        .iter()
+                        .flatten()
+                        .max_by_key(|nested| nested.instance_path().as_str().len())
+                {
+                    kind = deepest.kind();
+                    pointer = deepest.instance_path().to_string();
+                }
+                Refusal {
+                    keyword: kind.keyword().to_owned(),
+                    pointer,
+                    options: options(kind),
+                }
             })
             .find(|refusal| !skip(refusal))
     }
@@ -349,6 +367,29 @@ mod tests {
                 .refusal(&json!(["a", "b"]), |refusal| refusal.keyword == "enum")
                 .is_none()
         );
+    }
+
+    /// A `oneOf` or `anyOf` failure reports at the value, and the branch error
+    /// it carries specifies the leaf the union lost.
+    #[test]
+    fn a_union_refusal_names_the_leaf_its_branch_refused() {
+        let branches = json!([
+            {"const": "neutral"},
+            {"type": "object", "properties": {"reason": {"type": "string", "enum": ["a", "b"]}}},
+        ]);
+        for keyword in ["oneOf", "anyOf"] {
+            let schema = Value::Object(serde_json::Map::from_iter([(
+                keyword.to_owned(),
+                branches.clone(),
+            )]));
+            let validator = compile(&schema, nowhere()).expect("the schema compiles");
+            let refusal = validator
+                .refusal(&json!({"reason": "c"}), |_| false)
+                .expect("`c` is outside the leaf's enum");
+            assert_eq!(refusal.keyword, "enum", "{keyword}");
+            assert_eq!(refusal.pointer, "/reason", "{keyword}");
+            assert_eq!(refusal.options, [json!("a"), json!("b")], "{keyword}");
+        }
     }
 
     /// A keyword other than `enum` carries no options, and a `const` arrives
