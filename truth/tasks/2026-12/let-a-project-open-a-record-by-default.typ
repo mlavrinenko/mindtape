@@ -38,7 +38,7 @@ The schema is `{ type = "object", properties = { a = "string" } }`. JSON Schema 
 
 == TO-BE
 
-- 🟢 A project writes `[tasks.extension-fields] additional-properties = true`, and a record type that doesn't write `additionalProperties` accepts a key it doesn't declare.
+- 🟢 A project writes `[tasks.schema] additional-properties = true`, and a record type that doesn't write `additionalProperties` accepts a key it doesn't declare.
 - 🟢 A field's `type` that writes `additionalProperties` wins over the project default.
 - 🟢 `additionalProperties = true` reads as open in either mode.
 - 🟢 `to_schema()` writes what the field and the project wrote.
@@ -51,7 +51,7 @@ ok: 1 task
 
 == Changes
 
-- `crates/mindtape/src/config/tasks.rs`: the `extension-fields` section, its `additional-properties` key and its `false` default.
+- `crates/mindtape/src/config/tasks.rs`: the `schema` section, its `additional-properties` key and its `false` default.
 - `crates/mindtape/src/config/value_type/parse.rs`: an absent `additionalProperties` reads from the project default, and `true` reads as open.
 - `crates/mindtape/src/config/value_type/record.rs`: `accepts` follows the shape the schema wrote.
 - `crates/mindtape/src/model/field_descriptor.rs`: drop the sentence that admits the invented rule.
