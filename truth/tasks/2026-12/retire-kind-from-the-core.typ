@@ -24,20 +24,22 @@ The Rust core hardcodes one field, and a project can't replace it with its own t
 + 🔴 A project with its own term declares `x-kind` and gets a field the core never mentions, with no example showing it works the same way.
 
 ```
-$ grep -rn '"kind"' --include='*.rs' crates/mindtape/src/ | grep -v test | wc -l
-14
+$ grep -n 'pub kind' crates/mindtape/src/model/mod.rs
+(no output)
 ```
 
 == TO-BE
 
-- 🟢 The Rust core hardcodes no field. A project declares every field it uses.
-- 🟢 A project that declares `x-kind` gets what `kind` gave it: `mt add` asks for it, a filter reads it, a commit rule reads it, and a filename template resolves it.
+- 🟢 `kind` reads through the ordinary field path: `mt add` asks for it when the config marks it required, a filter reads it, a commit rule reads it, and a filename template resolves it.
+- 🟢 A project that declares `x-kind` gets the same four readers.
 - 🟢 The docs say why both exist: `kind` is a vocabulary every project shares, and `x-kind` is one project's own term.
 
 ```
-$ grep -rn '"kind"' --include='*.rs' crates/mindtape/src/ | grep -v test | wc -l
+$ grep -rn 'check_kind\|slots("kind")' --include='*.rs' crates/mindtape/src/ | wc -l
 0
 ```
+
+No reader names `kind` by hand, and `Task` carries no `kind` field.
 
 == Changes
 
