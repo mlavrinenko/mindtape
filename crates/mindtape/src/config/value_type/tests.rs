@@ -71,6 +71,22 @@ fn a_date_that_names_no_day_does_not_parse() {
     assert_eq!(scalar(Atom::Date).parse_text("soon"), None);
 }
 
+/// JSON Schema `integer` matches any number with a zero fractional part, and
+/// `3.0` is one. A fractional float, a `nan` and an infinity are not, and
+/// `number` keeps taking every float.
+#[test]
+fn an_integer_atom_accepts_a_whole_float() {
+    let ty = scalar(Atom::Int);
+    assert!(ty.accepts(&HVal::Int(3)));
+    assert!(ty.accepts(&HVal::Float(3.0)));
+    assert!(ty.accepts(&HVal::Float(-2.0)));
+    assert!(!ty.accepts(&HVal::Float(3.5)));
+    assert!(!ty.accepts(&HVal::Float(f64::NAN)));
+    assert!(!ty.accepts(&HVal::Float(f64::INFINITY)));
+    assert!(!ty.accepts(&HVal::Str("3".to_owned())));
+    assert!(scalar(Atom::Number).accepts(&HVal::Float(3.5)));
+}
+
 #[test]
 fn a_list_and_a_record_take_no_text_entry() {
     assert_eq!(of(Atom::String).parse_text("alpha"), None);

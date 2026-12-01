@@ -264,7 +264,8 @@ fn accepts_matrix_checks_every_atom() {
     assert!(atom(Bool).accepts(&HVal::Bool(true)));
     assert!(!atom(Bool).accepts(&HVal::Int(1)));
     assert!(atom(Int).accepts(&HVal::Int(1)));
-    assert!(!atom(Int).accepts(&HVal::Float(1.0)));
+    assert!(atom(Int).accepts(&HVal::Float(1.0)));
+    assert!(!atom(Int).accepts(&HVal::Float(1.5)));
     assert!(atom(Number).accepts(&HVal::Int(1)));
     assert!(atom(Number).accepts(&HVal::Float(1.5)));
     assert!(atom(String).accepts(&HVal::Str("x".to_owned())));

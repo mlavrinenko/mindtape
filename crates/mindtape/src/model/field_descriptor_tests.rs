@@ -5,13 +5,27 @@ use std::collections::BTreeMap;
 use serde_json::json;
 use typst_harvest::HVal;
 
-use super::{canonical_text, descriptors, literal_of};
+use super::{canonical_text, descriptors};
 use crate::config::field_literal::FieldLiteral;
+use crate::config::schema_validator::FieldValidators;
 use crate::config::tasks::FieldConfig;
 use crate::config::value_type::{Atom, Shape};
 use crate::config::{Config, parse_config};
 use crate::model::Task;
-use crate::test_support::{defaulted_field, typed_field, union_of, valued_field};
+use crate::test_support::{dict, typed_field, union_of, valued_field};
+
+/// A directory the tests never write to, for a schema with no `$ref`.
+pub(super) fn nowhere() -> std::path::PathBuf {
+    std::path::PathBuf::from("/nonexistent-config-dir")
+}
+
+/// `config` with the compiled validator behind each field's `type`, as a config
+/// load builds it.
+pub(super) fn checked(mut config: Config) -> Config {
+    config.field_validators = FieldValidators::build(&config.tasks.fields, |_| nowhere())
+        .expect("the test's schema compiles");
+    config
+}
 
 /// `ty` with an `enum` of `values`, on the shape that holds one entry.
 fn enum_type(mut ty: Shape, values: &[FieldLiteral]) -> crate::config::DeclaredType {
@@ -20,11 +34,11 @@ fn enum_type(mut ty: Shape, values: &[FieldLiteral]) -> crate::config::DeclaredT
     ty.into()
 }
 
-fn atom(atom: Atom) -> Shape {
+pub(super) fn atom(atom: Atom) -> Shape {
     Shape::atom(atom)
 }
 
-fn list(atom: Atom) -> Shape {
+pub(super) fn list(atom: Atom) -> Shape {
     Shape::list(Shape::atom(atom))
 }
 
@@ -48,69 +62,6 @@ pub(super) fn breaches(field: &super::Descriptor<'_>, value: &HVal) -> Vec<super
     let mut task = Task::default();
     task.extras.insert("x-machine".to_owned(), value.clone());
     field.breaches(&task, value)
-}
-
-/// A `default` renders as the Typst source its type spells, and text the type
-/// cannot read stays quoted so a message still shows what the project wrote.
-#[test]
-fn a_default_renders_by_the_declared_type() {
-    let cases: [(Shape, &str, &str); 7] = [
-        (atom(Atom::String), "alpha", "\"alpha\""),
-        (atom(Atom::Number), "3", "3"),
-        (atom(Atom::Bool), "true", "true"),
-        (atom(Atom::Date), "2026-1-1", "on(2026, 1, 1)"),
-        (list(Atom::String), "alpha", "\"alpha\""),
-        (atom(Atom::Number), "three", "\"three\""),
-        (Shape::record(BTreeMap::new()), "x", "\"x\""),
-    ];
-    for (ty, text, want) in cases {
-        let field = defaulted_field(ty.clone(), text);
-        let shown = machine(&config(field))
-            .default
-            .map(|value| literal_of(&ty, &value));
-        assert_eq!(shown.as_deref(), Some(want), "{text}");
-    }
-}
-
-/// A literal the config writes as a number or a bool is already the value it
-/// denotes, so it renders as its own source.
-#[test]
-fn a_typed_default_renders_as_its_own_source() {
-    let cases: [(Shape, FieldLiteral, &str); 3] = [
-        (atom(Atom::Number), FieldLiteral::Int(3), "3"),
-        (atom(Atom::Number), FieldLiteral::Float(1.5), "1.5"),
-        (atom(Atom::Bool), FieldLiteral::Bool(true), "true"),
-    ];
-    for (ty, literal, want) in cases {
-        let field = FieldConfig {
-            ty: ty.clone().into(),
-            default: Some(literal.clone()),
-            ..FieldConfig::default()
-        };
-        let shown = machine(&config(field))
-            .default
-            .map(|value| literal_of(&ty, &value));
-        assert_eq!(shown.as_deref(), Some(want), "{literal:?}");
-    }
-}
-
-#[test]
-fn an_example_renders_by_the_declared_type() {
-    let one = FieldConfig {
-        ty: atom(Atom::Number).into(),
-        examples: vec![FieldLiteral::Str("3".to_owned())],
-        ..FieldConfig::default()
-    };
-    assert_eq!(machine(&config(one)).example.as_deref(), Some("3"));
-    let many = FieldConfig {
-        ty: list(Atom::Number).into(),
-        examples: vec![
-            FieldLiteral::Str("1".to_owned()),
-            FieldLiteral::Str("2".to_owned()),
-        ],
-        ..FieldConfig::default()
-    };
-    assert_eq!(machine(&config(many)).example.as_deref(), Some("(1,)"));
 }
 
 /// Every wrong-typed atom, as `(type, value, message, hint)`.
@@ -195,6 +146,21 @@ fn a_record_field_names_a_record() {
     }
 }
 
+/// A record of the right kind with a leaf of the wrong type reports that leaf,
+/// which is the leaf the validator names.
+#[test]
+fn a_record_leaf_of_the_wrong_type_reports_the_leaf() {
+    let schema = json!({"type": "object", "properties": {"a": "string"}});
+    let field = typed_field(Shape::from_schema(&schema).unwrap());
+    let drawn = breaches(
+        &machine(&checked(config(field))),
+        &dict(&[("a", HVal::Int(1))]),
+    );
+    assert_eq!(drawn.len(), 1);
+    assert_eq!(drawn.first().unwrap().problem.text, "takes a string, got 1");
+    assert_eq!(drawn.first().unwrap().leaf.as_deref(), Some("a"));
+}
+
 /// `assignee` and `tags` have no `type` key. Their refusal specifies the type
 /// alone.
 #[test]
@@ -211,13 +177,6 @@ fn a_core_field_refusal_carries_no_type_hint() {
     let drawn = assignee.breaches(&task, &HVal::Int(3));
     assert_eq!(drawn.first().unwrap().problem.text, "takes a string, got 3");
     assert_eq!(drawn.first().unwrap().problem.hint, None);
-}
-
-/// A date the type cannot read never reaches [`super::date_literal`] through
-/// [`super::literal`]. This test holds its fallback.
-#[test]
-fn a_date_that_names_no_day_stays_quoted() {
-    assert_eq!(super::date_literal("soon"), "\"soon\"");
 }
 
 /// A refusal uses the noun the field declares, so `x-machine` and `kind`

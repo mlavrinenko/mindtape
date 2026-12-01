@@ -325,16 +325,17 @@ impl Descriptor<'_> {
     }
 
     /// The breaches for one held value. The type check comes first and states
-    /// the type the field declares. The allowed values come next, compared
-    /// canonically so a number, a bool and a date meet their own literals. In a
-    /// list they cover an empty list, a repeated entry and an entry outside it.
+    /// the type the field declares, or the leaf of the value that broke it. The
+    /// allowed values come next, compared canonically so a number, a bool and a
+    /// date meet their own literals. In a list they cover an empty list, a
+    /// repeated entry and an entry outside it.
     #[must_use]
     pub fn breaches(&self, task: &Task, value: &HVal) -> Vec<Breach> {
         if value.is_null() {
             return Vec::new();
         }
         if !self.ty.accepts(value) {
-            return vec![self.type_refusal(value)];
+            return vec![self.shape_refusal(value)];
         }
         let mut out = self.allowed_breaches(task, value);
         if out.is_empty()
@@ -440,6 +441,10 @@ impl Descriptor<'_> {
 #[cfg(test)]
 #[path = "field_descriptor_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "field_descriptor_literal_tests.rs"]
+mod literal_tests;
 
 #[cfg(test)]
 #[path = "field_descriptor_corpus_tests.rs"]

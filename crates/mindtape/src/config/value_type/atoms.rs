@@ -9,7 +9,8 @@ use typst_harvest::HVal;
 pub enum Atom {
     /// `true` or `false`, spelled `"boolean"`.
     Bool,
-    /// A whole number, spelled `"integer"`.
+    /// A whole number, spelled `"integer"`. A float with a zero fractional part
+    /// is one, the way JSON Schema reads the type.
     Int,
     /// A whole or fractional number, spelled `"number"`.
     Number,
@@ -68,6 +69,10 @@ impl Atom {
             | (Self::Number, HVal::Int(_) | HVal::Float(_))
             | (Self::String | Self::Path, HVal::Str(_))
             | (Self::Date, HVal::Date(_)) => true,
+            // JSON Schema `integer` matches any number with a zero fractional
+            // part, and `3.0` is one. A `nan` and an infinity have no zero
+            // fractional part, and no JSON spelling either.
+            (Self::Int, HVal::Float(num)) => num.is_finite() && num.fract() == 0.0,
             (Self::Date, HVal::Str(text)) => crate::date::parse_ymd(text).is_some(),
             _ => false,
         }

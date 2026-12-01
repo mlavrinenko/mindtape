@@ -16,9 +16,8 @@ use typst_harvest::HVal;
 
 use super::Breach;
 use super::corpus_tests::{Verdict, corpus};
-use super::tests::{breaches, config, machine};
-use crate::config::Config;
-use crate::config::schema_validator::{FieldValidators, compile};
+use super::tests::{breaches, checked, config, machine, nowhere};
+use crate::config::schema_validator::compile;
 use crate::config::tasks::FieldConfig;
 use crate::config::value_type::Shape;
 use crate::test_support::{dict, list, text};
@@ -31,19 +30,6 @@ fn typed(schema: &serde_json::Value) -> FieldConfig {
             .into(),
         ..FieldConfig::default()
     }
-}
-
-/// A directory the tests never write to, for a schema with no `$ref`.
-fn nowhere() -> std::path::PathBuf {
-    std::path::PathBuf::from("/nonexistent-config-dir")
-}
-
-/// `config` with the compiled validator behind each field's `type`, as a config
-/// load builds it.
-fn checked(mut config: Config) -> Config {
-    config.field_validators = FieldValidators::build(&config.tasks.fields, |_| nowhere())
-        .expect("the test's schema compiles");
-    config
 }
 
 /// The one breach `value` draws at `x-machine`, or `None` when it draws none.

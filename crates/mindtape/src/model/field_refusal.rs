@@ -111,13 +111,53 @@ impl Descriptor<'_> {
                 leaf: Some(key),
             };
         }
-        let problem = Problem::new(format!("takes {}, got {}", self.wanted(), value.to_typst()));
-        let problem = if self.path.starts_with("[tasks.fields.") {
+        self.type_problem(self.ty.as_ref(), value).into()
+    }
+
+    /// The refusal of a value the shape rejects. A value of the right kind with
+    /// a leaf of the wrong type reports that leaf, which is the leaf the
+    /// validator names. Every other value reports the type the field declares.
+    ///
+    /// The shape check stays first: JSON Schema leaves a record open, and this
+    /// project closes it, so the validator alone would let an undeclared key
+    /// through. The validator answers only for the leaf, and a config built in
+    /// memory carries none.
+    pub(super) fn shape_refusal(&self, value: &HVal) -> Breach {
+        self.leaf_type_refusal(value)
+            .unwrap_or_else(|| self.type_refusal(value))
+    }
+
+    /// The refusal of the leaf the validator names inside a value the shape
+    /// rejects, or `None` when the validator names no leaf.
+    ///
+    /// A `type` refusal at the value itself names no leaf, and the value then
+    /// reads as the type the field declares. A `required` or an
+    /// `additionalProperties` refusal sits at the value too, and the record
+    /// around it is what the reader needs to see.
+    fn leaf_type_refusal(&self, value: &HVal) -> Option<Breach> {
+        let validator = self.validator?;
+        let json = serde_json::to_value(value).ok()?;
+        let refusal = validator.refusal(&json, |refusal| {
+            refusal.keyword != "type" || refusal.pointer.is_empty()
+        })?;
+        let (node, shape, path) = self.leaf(value, &refusal.pointer)?;
+        if path.is_empty() {
+            return None;
+        }
+        Some(Breach {
+            problem: self.type_problem(shape, node),
+            leaf: Some(path),
+        })
+    }
+
+    /// The refusal of `value` as `shape` names it: `takes a string, got 1`.
+    fn type_problem(&self, shape: &Shape, value: &HVal) -> Problem {
+        let problem = Problem::new(format!("takes {}, got {}", shape.named(), value.to_typst()));
+        if self.path.starts_with("[tasks.fields.") {
             problem.hint(self.type_hint())
         } else {
             problem
-        };
-        problem.into()
+        }
     }
 
     /// The first key `value` carries that the field's closed record does not
@@ -153,12 +193,6 @@ impl Descriptor<'_> {
                 self.ty.describe()
             )
         }
-    }
-
-    /// The type as a message names it: `a number`, `an int`, `a list of
-    /// strings`.
-    fn wanted(&self) -> String {
-        self.ty.named()
     }
 
     /// The allowed values a refusal offers as the nearest entry: the field's

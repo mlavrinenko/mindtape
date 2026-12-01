@@ -572,6 +572,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A whole float reads as an `integer`, and a record refusal points at the
+  leaf.** JSON Schema `integer` matches any number with a zero fractional part.
+  The shape check matched `HVal::Int` alone, and `type = "integer"` refused
+  `3.0` while the compiled validator accepted it. `Atom::Int` takes a finite
+  float with a zero fractional part, and `Atom::Number` keeps every float. A
+  value of the right kind with a leaf of the wrong type reported the whole
+  value, because the shape check answered before the validator ran. The refusal
+  descends to the leaf the validator names: `x-meta.a: takes a string, got 1`
+  rather than `x-meta: takes a record, got ("a": 1)`. A list entry reads
+  `x-tags[1]`, and a leaf two records deep reads `x-plan.product.effect`.
+
 - **A `$ref` to a list reads as a list.** `example_source`, `cardinality` and
   `allowed_answers` matched the `Shape` variant directly, so a `Ref` fell to
   the scalar arm. `mt check` then refused a value the same schema written

@@ -285,6 +285,7 @@ fn atom_value(value: &HVal, atom: Option<Atom>) -> FieldValue {
         // An authored integer is far below 2^52, so the conversion is exact.
         #[allow(clippy::cast_precision_loss)]
         (Atom::Int | Atom::Number, HVal::Int(num)) => FieldValue::Num(*num as f64),
+        (Atom::Int, HVal::Float(num)) if num.fract() == 0.0 => FieldValue::Num(*num),
         (Atom::Number, HVal::Float(num)) => FieldValue::Num(*num),
         (Atom::String | Atom::Path, HVal::Str(text)) | (Atom::Date, HVal::Date(text)) => {
             FieldValue::Str(text.clone())
