@@ -3,7 +3,7 @@
 use super::validate_field_names;
 use crate::config::field_literal::FieldLiteral;
 use crate::config::tasks::{FieldConfig, TasksConfig};
-use crate::config::value_type::{Atom, Shape};
+use crate::config::value_type::{Atom, Shape, UnionKind};
 use crate::test_support::{defaulted_field, exampled_field, typed_field, valued_field};
 
 /// A `TasksConfig` holding one `[tasks.fields.<name>]` entry.
@@ -225,14 +225,14 @@ fn a_literal_the_type_reads_passes() {
 }
 
 /// A record's values belong to its leaves. The three literal keys draw their
-/// refusal on a record before it reads any entry. The message points at the
-/// leaves rather than reporting that an entry is not a record.
+/// refusal on a record before it reads any entry. The message points at
+/// `type.properties` rather than reporting that an entry is not a record.
 #[test]
 fn a_literal_on_a_record_names_the_leaves() {
     let want = |key: &str| {
         format!(
             "tasks.fields.x-goals.{key}: a record's values belong to its leaves; \
-             declare [tasks.fields.x-goals.fields.<leaf>] for each leaf"
+             declare each leaf under `type.properties`"
         )
     };
     let cases: [(&str, FieldConfig); 3] = [
@@ -252,4 +252,18 @@ fn a_literal_on_a_record_names_the_leaves() {
 #[test]
 fn a_record_with_no_literal_key_passes() {
     assert!(texts(&tasks("x-goals", typed_field(record()))).is_empty());
+}
+
+/// A union with no scalar branch has no entry type, and a literal on it says
+/// `mt` doesn't support it yet rather than pointing at a record's leaves.
+#[test]
+fn a_literal_on_a_union_with_no_scalar_branch_is_not_supported_yet() {
+    let union = Shape::union(
+        vec![record(), Shape::list(Shape::atom(Atom::String))],
+        UnionKind::OneOf,
+    );
+    assert_eq!(
+        texts(&tasks("x-goals", defaulted_field(union, "a"))),
+        ["tasks.fields.x-goals.default: a union with no scalar branch is not supported yet"]
+    );
 }

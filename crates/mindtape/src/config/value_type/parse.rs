@@ -93,6 +93,9 @@ impl Shape {
             Self::Record(record, constraints) => {
                 out.insert("type".to_owned(), Value::String("object".to_owned()));
                 record.write_map(&mut out);
+                if record.additional().is_none() {
+                    out.insert("additionalProperties".to_owned(), Value::Bool(false));
+                }
                 constraints.write_map(&mut out);
             }
             Self::Ref(_, reference) => {

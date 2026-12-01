@@ -25,7 +25,7 @@ use crate::model::numeric::format_num;
 /// [`crate::model::field_descriptor::canonical_text`] is the one place the two
 /// become the same value.
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
-#[serde(untagged)]
+#[serde(untagged, try_from = "toml::Value")]
 pub enum FieldLiteral {
     /// Text, which a `string`, `path` or `date` field holds as written and any
     /// other type reads.
@@ -36,6 +36,31 @@ pub enum FieldLiteral {
     Float(f64),
     /// `true` or `false`.
     Bool(bool),
+}
+
+/// A literal is a string, a number or a boolean. Every other value a config
+/// writes is a mistake, and the refusal says so in a sentence rather than
+/// naming a serde variant.
+impl TryFrom<toml::Value> for FieldLiteral {
+    type Error = &'static str;
+
+    fn try_from(value: toml::Value) -> Result<Self, Self::Error> {
+        match value {
+            toml::Value::String(text) => Ok(Self::Str(text)),
+            toml::Value::Integer(num) => Ok(Self::Int(num)),
+            toml::Value::Float(num) => Ok(Self::Float(num)),
+            toml::Value::Boolean(flag) => Ok(Self::Bool(flag)),
+            toml::Value::Datetime(date) => Ok(Self::Str(date.to_string())),
+            toml::Value::Array(_) => Err(
+                "a list is not a literal; `enum`, `default` and `examples` hold a string, \
+                 a number or a boolean",
+            ),
+            toml::Value::Table(_) => Err(
+                "a record is not a literal; `enum`, `default` and `examples` hold a string, \
+                 a number or a boolean",
+            ),
+        }
+    }
 }
 
 impl FieldLiteral {

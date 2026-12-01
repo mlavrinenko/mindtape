@@ -564,6 +564,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   branch's never reached the reader and `mt check` accepted a value the schema
   refuses. `listed` reads the union's own set first.
 
+- **A record's schema closes the record, and its literal refusals name
+  `type.properties`.** `to_schema()` wrote no `additionalProperties` for a
+  closed record, so the compiled validator left the record open while the shape
+  check closed it. It now writes `additionalProperties = false`. A record
+  field's `default` pointed at `[tasks.fields.<name>.fields.<leaf>]`, a table
+  `mt` refuses with `unknown field 'fields'`; it now names `type.properties`. A
+  literal on a union with no scalar branch says `mt` doesn't support it yet
+  instead of pointing at a record's leaves, and a record where a literal
+  belongs draws a sentence rather than a serde variant name.
+
 - **A choice slot keeps each value's own type.** `SlotSpec.choices` held
   strings, so `render_choice` quoted every value: a `number` field's `enum`
   filed `"3"`, and the type check then refused it. A choice now carries the

@@ -122,13 +122,21 @@ fn is_path(ty: &Shape) -> bool {
 }
 
 /// An `enum`, `default` or `examples` entry the field's type cannot read. A
-/// record has no entry type, and its values belong to its leaves. The three keys
-/// draw their refusal before it reads any entry, or a record's `enum` would
-/// report "not a record" instead of pointing at the leaves.
+/// record has no entry type, and its values belong to its leaves, which
+/// `type.properties` declares. A union with no scalar branch has no entry type
+/// either, and `mt` has no literal to read one as. The three keys draw their
+/// refusal before it reads any entry, or a record's `enum` would report "not a
+/// record" instead of pointing at the leaves.
 fn literal_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
     let ty = field.ty.ty();
     let Some(entry) = ty.entry_type() else {
-        return record_problems(name, field);
+        let reason = match ty.resolved() {
+            Shape::Record(..) => {
+                "a record's values belong to its leaves; declare each leaf under `type.properties`"
+            }
+            _ => "a union with no scalar branch is not supported yet",
+        };
+        return literal_refusals(name, field, reason);
     };
     literals(field)
         .into_iter()
@@ -142,11 +150,16 @@ fn literal_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
         .collect()
 }
 
-/// The refusal of `enum`, `default` or `examples` on a record, one per key the
-/// entry writes. A record's values belong to its leaves, which a nested
-/// `[tasks.fields.<name>.fields.<leaf>]` table declares. The next step sits in
-/// the message, beside the key it is about.
-fn record_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
+/// One refusal per literal key the field writes, led by the key and followed by
+/// `reason`.
+fn literal_refusals(name: &str, field: &FieldConfig, reason: &str) -> Vec<Problem> {
+    written_literals(field)
+        .map(|key| Problem::new(format!("tasks.fields.{name}.{key}: {reason}")))
+        .collect()
+}
+
+/// The literal keys the field writes, in the order a refusal lists them.
+fn written_literals(field: &FieldConfig) -> impl Iterator<Item = &'static str> {
     [
         (
             "enum",
@@ -157,13 +170,7 @@ fn record_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
     ]
     .into_iter()
     .filter(|(_, written)| *written)
-    .map(|(key, _)| {
-        Problem::new(format!(
-            "tasks.fields.{name}.{key}: a record's values belong to its leaves; \
-             declare [tasks.fields.{name}.fields.<leaf>] for each leaf"
-        ))
-    })
-    .collect()
+    .map(|(key, _)| key)
 }
 
 /// The config key that holds a field's `enum`: inside `items` for a list, and

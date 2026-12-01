@@ -2,6 +2,7 @@
 #![allow(clippy::unwrap_used)]
 
 use std::collections::BTreeMap;
+use std::path::Path;
 
 use serde_json::json;
 
@@ -40,12 +41,35 @@ fn a_record_reports_its_required_names_and_its_open_shape() {
         json!({
             "type": "object",
             "properties": {"x": {"type": "number"}},
-            "required": ["x"]
+            "required": ["x"],
+            "additionalProperties": false
         })
     );
     assert_eq!(
         Shape::record(BTreeMap::new()).to_schema(),
-        json!({"type": "object"})
+        json!({"type": "object", "additionalProperties": false})
+    );
+}
+
+/// A closed record's schema says what the shape check does: the compiled
+/// validator refuses a key the record doesn't declare.
+#[test]
+fn a_closed_record_compiles_closed() {
+    let shape = read(&json!({
+        "type": "object",
+        "properties": {"effect": "string"}
+    }));
+    let validator = crate::config::schema_validator::compile(&shape.to_schema(), Path::new(""))
+        .expect("the schema compiles");
+    assert!(
+        validator
+            .refusal(&json!({"effect": "helps", "extra": "x"}), |_| false)
+            .is_some()
+    );
+    assert!(
+        validator
+            .refusal(&json!({"effect": "helps"}), |_| false)
+            .is_none()
     );
 }
 

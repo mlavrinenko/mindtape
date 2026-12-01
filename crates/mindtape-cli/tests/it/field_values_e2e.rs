@@ -158,7 +158,7 @@ fn an_enum_list_on_a_record_names_the_leaves() {
     assert!(
         text.contains(
             "tasks.fields.x-goals.enum: a record's values belong to its leaves; \
-             declare [tasks.fields.x-goals.fields.<leaf>] for each leaf"
+             declare each leaf under `type.properties`"
         ),
         "{text}"
     );

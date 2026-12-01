@@ -83,7 +83,11 @@ fn any_of_reads_as_one_of_does() {
         json!({
             "anyOf": [
                 {"type": "string", "enum": ["neutral"]},
-                {"type": "object", "properties": {"reason": {"type": "string"}}}
+                {
+                    "type": "object",
+                    "properties": {"reason": {"type": "string"}},
+                    "additionalProperties": false
+                }
             ]
         })
     );
@@ -98,7 +102,8 @@ fn a_union_round_trips_through_to_schema() {
             {
                 "type": "object",
                 "properties": {"reason": {"type": "string"}},
-                "required": ["reason"]
+                "required": ["reason"],
+                "additionalProperties": false
             }
         ]
     });
