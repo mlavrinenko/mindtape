@@ -16,33 +16,32 @@
 
 == AS-IS
 
-A filename template resolves a date and a slug, and passes every other name through as literal text.
+A filename template resolves a date and a slug, and refuses every other name.
 
 + 🔴 `crates/mindtape/src/model/naming.rs:198` recognises `{kind}` and returns it unchanged. A stem then reads `{kind}-fix`.
 + 🔴 The same match refuses `{x-team}` outright with `NamingError::UnknownMacro`.
 + 🔴 The comment calls `{kind}` a reserved convergence hook, so the intent is there and the reader is not.
 
 ```
-$ mt add --name "{kind}-{slug}" ...
-$ ls truth/tasks/2026-12/
-{kind}-fix-the-thing.typ
+$ mt add --name "{x-team}-{slug}" ...
+error: unknown macro `x-team`
 ```
 
 == Environment
 
-- `mt` built from `main` at `81fd9e76`, on Linux.
-- `[tasks.naming]` with a template naming `{kind}`.
+- `mt` built from `main` at `d3fdb9ba`, on Linux.
+- `[tasks.naming]` with a template naming `{x-team}`.
 
 == TO-BE
 
 - 🟢 A template resolves any field the config declares, from the value `mt add` collected.
 - 🟢 A name the config doesn't declare draws a refusal that spells out the names a template may use.
-- 🟢 `{kind}` resolves once `move-kind-out-of-the-rust-core` lands, and doesn't need a second change here.
+- 🟢 The reserved `{kind}` hook goes, since a project declares its own field and the template reads it like any other.
 
 ```
-$ mt add --name "{kind}-{slug}" ...
+$ mt add --name "{x-team}-{slug}" ...
 $ ls truth/tasks/2026-12/
-fix-the-thing.typ
+platform-the-thing.typ
 ```
 
 == Changes
@@ -57,7 +56,7 @@ fix-the-thing.typ
 
 == Dogfood
 
-A project that files one folder per kind cannot say so in the stem. The template language already promises a name, and the reader returns the braces.
+A project that files one folder per team cannot say so in the stem. The template language already promises a name, and the reader returns the braces.
 
 == Goals
 
