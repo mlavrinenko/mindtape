@@ -11,7 +11,7 @@
   difficulty: 2,
   tags: ("stateless",),
   assignee: "agent",
-  status: proposed(2026, 11, 30),
+  status: done(2026, 12, 1),
 )
 
 == AS-IS
@@ -24,12 +24,12 @@ A field's example value sits under a singular key, and JSON Schema spells it plu
 
 ```
 $ mt check
-error: .mindtape/config.toml:21:1: can't parse config: unknown field `examples`, expected one of `type`, `values`, `noun`, `default`, `required`, `values-when`, `multiple`, `example`
+error: .mindtape/config.toml:5:1: can't parse config: unknown field `examples`, expected one of `type`, `noun`, `default`, `required`, `values-when`, `multiple`, `values`, `example`
 ```
 
 == Environment
 
-- `mt` built from `main` at `1a2446ad`, on Linux.
+- `mt` built from `main` at `5460c871`, on Linux.
 - A scratch project declaring `[tasks.fields.x-machine] examples = ["alpa"]`.
 
 == TO-BE
@@ -40,20 +40,24 @@ error: .mindtape/config.toml:21:1: can't parse config: unknown field `examples`,
 
 ```
 $ mt check
-error: .mindtape/config.toml:12: tasks.fields.x-machine: `example` is not a key
-hint: write `examples = ["alpa"]`
+error: .mindtape/config.toml:5: tasks.fields.x-machine.example: `example` is gone
+hint: write `examples`, a list of example values
 ```
 
 == Changes
 
 - `crates/mindtape/src/config/tasks.rs`: `example` becomes `examples`, a `Vec<FieldLiteral>`, and `FieldExample` goes.
 - `crates/mindtape/src/config/tasks.rs`: a serde-only `example` field carries the refusal, as `multiple` does.
-- `crates/mindtape/src/config/field_names.rs`: `literals()` reads `examples`.
+- `crates/mindtape/src/config/field_names.rs`: `literals()` reads `examples`, `example_problem` goes, and `retired_problems` carries the three retired keys.
 - `crates/mindtape/src/model/field_descriptor.rs`: `example` reads the first entry.
-- `crates/mindtape/src/config/schema.rs` and `schema/config.schema.json`: the key moves.
+- `schema/config.schema.json` and `schema/output/config-show/4.schema.json`: the key moves.
 - `crates/mindtape-cli/src/cmd/schema/registry.rs`: `config-show` to v4, since `read-a-fields-allowed-values-from-enum` took v3.
 - `crates/mindtape/src/packs/tasks.toml`: the `kind` field's `example`.
-- `www/content/config.typ`: the `example` text.
+- `examples/typed-choice/.mindtape/config.toml`: the `x-points` field's `example`.
+- `crates/mindtape/src/template/check.rs`: the unfillable-slot refusal names `examples`.
+- `www/content/config.typ` and `www/content/templates.typ`: the `example` text.
+- `CHANGELOG.md`: one `[Unreleased] / Changed` entry.
+- `.config/crap-baseline.json`, `.config/jscpd-baseline.json`, `.config/jscpd-baseline-reasons.json` and `.config/jscpd-repeats-baseline.json`: re-minted.
 
 == Out of scope
 
@@ -62,7 +66,7 @@ hint: write `examples = ["alpa"]`
 
 == Dogfood
 
-The pack `mindtape:tasks` carries `[tasks.fields.kind] example`, so `mt check` proves the rename on the config this repo extends.
+The pack `mindtape:tasks` carries `[tasks.fields.kind] examples`, so `mt check` proves the rename on the config this repo extends.
 
 == Goals
 

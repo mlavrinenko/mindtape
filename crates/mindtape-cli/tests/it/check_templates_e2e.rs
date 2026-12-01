@@ -166,7 +166,7 @@ fn a_slot_added_for_a_required_field_fills_from_config() {
          [tasks.priority]\nframework = \"ice\"\nallow-manual = false\nrequired = true\n\
          [tasks.estimate]\nunits = [\"src-files\"]\nrequired = true\nexample = {{ src-files = 2 }}\n\
          [tasks.assignee]\nallowed = [\"max\", \"agent\"]\nrequired = \"!terminal\"\nexample = \"max\"\n\
-         [tasks.fields.x-team]\nrequired = true\nexample = \"core\"\n\
+         [tasks.fields.x-team]\nrequired = true\nexamples = [\"core\"]\n\
          [[actors]]\nname = \"max\"\nkind = \"human\"\n\
          [[actors]]\nname = \"agent\"\nkind = \"llm\"\n"
     );
@@ -186,7 +186,7 @@ fn ticket(example: &str) -> String {
 
 #[test]
 fn a_configured_example_fills_a_spliced_slot() {
-    let config = ticket("example = \"ABC-1\"\n");
+    let config = ticket("examples = [\"ABC-1\"]\n");
     let dir = scaffold_with(&config, &template("\"fix\""));
     let (ok, text) = check(dir.path());
     assert!(ok, "{text}");
@@ -198,7 +198,7 @@ fn a_spliced_slot_without_an_example_names_its_config_path() {
     let dir = scaffold_with(&config, &template("\"fix\""));
     support::assert_check_fails(
         dir.path(),
-        "slot `x-ticket` has no example; set `example` in [tasks.fields.x-ticket]",
+        "slot `x-ticket` has no example; set `examples` in [tasks.fields.x-ticket]",
     );
 }
 

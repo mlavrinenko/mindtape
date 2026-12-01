@@ -1,9 +1,7 @@
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 use std::collections::BTreeMap;
 
-use super::{
-    FieldConfig, FieldExample, TagsConfig, TasksConfig, expand_dict_refs, validate_emit_imports,
-};
+use super::{FieldConfig, TagsConfig, TasksConfig, expand_dict_refs, validate_emit_imports};
 use crate::config::dicts::{DictSpec, Dicts, compile_dicts_rootless};
 use crate::config::field_literal::FieldLiteral;
 use crate::config::value_type::{Atom, Shape};
@@ -205,27 +203,21 @@ fn a_values_entry_parses_as_the_literal_it_is_written_as() {
     );
 }
 
-/// `default` and `example` take the same literals. A `number` field's example
-/// parses as a number, and a list field's example as a list of them.
+/// `default` and `examples` take the same literals. A `number` field's example
+/// parses as a number, and a list field's examples as a list of them.
 #[test]
 fn a_default_and_an_example_parse_as_literals() {
     let config = crate::config::parse_config(
-        "[tasks.fields.x-points]\ntype = \"number\"\ndefault = 3\nexample = 1.5\n\n\
-         [tasks.fields.x-scores]\ntype = { type = \"array\", items = \"number\" }\nexample = [1, 2]\n",
+        "[tasks.fields.x-points]\ntype = \"number\"\ndefault = 3\nexamples = [1.5]\n\n\
+         [tasks.fields.x-scores]\ntype = { type = \"array\", items = \"number\" }\nexamples = [1, 2]\n",
     )
     .unwrap();
     let points = &config.tasks.fields["x-points"];
     assert_eq!(points.default, Some(FieldLiteral::Int(3)));
+    assert_eq!(points.examples, [FieldLiteral::Float(1.5)]);
     assert_eq!(
-        points.example,
-        Some(FieldExample::One(FieldLiteral::Float(1.5)))
-    );
-    assert_eq!(
-        config.tasks.fields["x-scores"].example,
-        Some(FieldExample::Many(vec![
-            FieldLiteral::Int(1),
-            FieldLiteral::Int(2)
-        ]))
+        config.tasks.fields["x-scores"].examples,
+        [FieldLiteral::Int(1), FieldLiteral::Int(2)]
     );
 }
 

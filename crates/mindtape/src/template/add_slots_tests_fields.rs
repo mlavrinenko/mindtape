@@ -51,12 +51,12 @@ fn a_spliced_slot_shows_its_configured_example_and_invents_none() {
         ),
     ];
     let examples = [
-        ("kind", "\"fix\""),
-        ("x-team", "\"core\""),
-        ("assignee", "\"ada\""),
-        ("priority", "4"),
-        ("difficulty", "1.5"),
-        ("estimate", "{ src-files = 2 }"),
+        ("kind", "examples = [\"fix\"]"),
+        ("x-team", "examples = [\"core\"]"),
+        ("assignee", "example = \"ada\""),
+        ("priority", "example = 4"),
+        ("difficulty", "example = 1.5"),
+        ("estimate", "example = { src-files = 2 }"),
     ];
     for ((field, toml, shown), (_, configured)) in cases.into_iter().zip(examples) {
         let bare = slot_for(toml, field);
@@ -64,7 +64,7 @@ fn a_spliced_slot_shows_its_configured_example_and_invents_none() {
         let table = bare.config_path.trim_matches(['[', ']']).to_owned();
         let with = toml.replace(
             &format!("[{table}]\n"),
-            &format!("[{table}]\nexample = {configured}\n"),
+            &format!("[{table}]\n{configured}\n"),
         );
         let given = slot_for(&with, field);
         assert_eq!(example_of(&given).as_deref(), Some(shown), "{}", given.call);
@@ -75,7 +75,7 @@ fn a_spliced_slot_shows_its_configured_example_and_invents_none() {
 fn a_list_field_s_example_is_a_list() {
     let slot = slot_for(
         "[tasks.fields.x-machine]\ntype = { type = \"array\", items = { type = \"string\", enum = [\"alpha\", \"beta\"] } }\n\
-         required = true\nexample = [\"alpha\"]\n",
+         required = true\nexamples = [\"alpha\"]\n",
         "x-machine",
     );
     assert!(slot.call.contains("kind: \"multichoice\""), "{}", slot.call);
@@ -88,7 +88,7 @@ fn a_list_field_s_example_is_a_list() {
 fn a_number_field_takes_a_choice_over_its_values() {
     let slot = slot_for(
         "[tasks.fields.x-points]\ntype = { type = \"number\", enum = [\"1\", \"2\"] }\n\
-         required = true\nexample = \"1\"\n",
+         required = true\nexamples = [\"1\"]\n",
         "x-points",
     );
     assert!(
@@ -158,7 +158,7 @@ fn a_scalar_field_takes_a_slot_of_its_own_kind() {
     for (name, ty, kind, example, shown) in cases {
         let slot = slot_for(
             &format!(
-                "[tasks.fields.{name}]\ntype = \"{ty}\"\nrequired = true\nexample = \"{example}\"\n"
+                "[tasks.fields.{name}]\ntype = \"{ty}\"\nrequired = true\nexamples = [\"{example}\"]\n"
             ),
             name,
         );

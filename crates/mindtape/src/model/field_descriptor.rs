@@ -10,7 +10,6 @@ use typst_harvest::HVal;
 
 use crate::config::field_literal::FieldLiteral;
 use crate::config::schema_validator::{Refusal, SchemaValidator};
-use crate::config::tasks::FieldExample;
 use crate::config::value_type::{Atom, Atoms, Shape};
 use crate::config::{Config, Requirement, RequirementRule};
 use crate::emit::format::typ_array;
@@ -80,7 +79,7 @@ pub struct Descriptor<'a> {
     pub hint: bool,
     /// The variable a slot for the field reads first.
     pub env: Option<&'static str>,
-    /// The configured example, as the Typst source a slot shows.
+    /// The first configured example, as the Typst source a slot shows.
     pub example: Option<String>,
 }
 
@@ -120,7 +119,7 @@ pub(crate) fn literal_of(ty: &Shape, entry: &FieldLiteral) -> String {
     }
 }
 
-/// The one normalization of an `enum`, `default` or `example` entry: the text
+/// The one normalization of an `enum`, `default` or `examples` entry: the text
 /// the field's own type renders it as, or `None` when the type cannot hold it.
 ///
 /// A list descends to its element type, and a list field's entries meet the
@@ -157,16 +156,14 @@ fn date_literal(text: &str) -> String {
     )
 }
 
-/// A `[tasks.fields.<name>] example` as the Typst source a slot shows.
-fn example_source(ty: &Shape, example: &FieldExample) -> String {
-    match example {
-        FieldExample::One(literal) => literal_of(ty, literal),
-        FieldExample::Many(items) => typ_array(
-            &items
-                .iter()
-                .map(|item| literal_of(ty, item))
-                .collect::<Vec<_>>(),
-        ),
+/// One `[tasks.fields.<name>] examples` entry as the Typst source a slot shows.
+/// A list field's value is a list, and the entry becomes a one-element list.
+fn example_source(ty: &Shape, example: &FieldLiteral) -> String {
+    let source = literal_of(ty, example);
+    if matches!(ty, Shape::List(..)) {
+        typ_array(&[source])
+    } else {
+        source
     }
 }
 
@@ -262,8 +259,8 @@ fn field_descriptor<'a>(
         hint: !listed.is_empty(),
         env: None,
         example: field
-            .example
-            .as_ref()
+            .examples
+            .first()
             .map(|example| example_source(ty, example)),
     }
 }

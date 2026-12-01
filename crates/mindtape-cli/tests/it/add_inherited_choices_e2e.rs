@@ -98,7 +98,7 @@ fn the_template_check_files_the_slots_own_example() {
 /// A list-valued field: `x-machine` takes any of the listed machines.
 const MACHINE_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
      [tasks.fields.x-machine]\ntype = { type = \"array\", items = { type = \"string\", enum = [\"alpha\", \"beta\"] } }\n\
-     required = true\nexample = [\"alpha\"]\n";
+     required = true\nexamples = [\"alpha\"]\n";
 
 /// A template that declares its own `x-machine` slot, with no `choices`.
 const OWN_MACHINE_TEMPLATE: &str = mindtape::typst_task!(

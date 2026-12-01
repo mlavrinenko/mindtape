@@ -96,7 +96,7 @@ pub fn unfillable_slots(
                 );
             let message = match injected.iter().find(|slot| slot.field == spec.name) {
                 Some(slot) => format!(
-                    "slot `{}` has no example; set `example` in {} so `mt check` can fill it",
+                    "slot `{}` has no example; set `examples` in {} so `mt check` can fill it",
                     spec.name, slot.config_path
                 ),
                 None => format!(

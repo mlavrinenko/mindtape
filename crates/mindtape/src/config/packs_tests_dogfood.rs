@@ -9,7 +9,6 @@ use crate::config::Config;
 use crate::config::comments::CommentsPolicy;
 use crate::config::field_literal::FieldLiteral;
 use crate::config::pack_registry::EMBEDDED_PACKS;
-use crate::config::tasks::FieldExample;
 
 fn header_names(config: &Config) -> Vec<Option<&str>> {
     let rules = &config.tasks.body.headers.rules;
@@ -70,10 +69,7 @@ fn the_tasks_pack_declares_the_kind_its_rules_read() {
             "milestone"
         ]
     );
-    assert_eq!(
-        kind.example,
-        Some(FieldExample::One(FieldLiteral::Str("test".to_owned())))
-    );
+    assert_eq!(kind.examples, [FieldLiteral::Str("test".to_owned())]);
     assert_eq!(config.tasks.comments.policy, CommentsPolicy::Forbid);
 }
 

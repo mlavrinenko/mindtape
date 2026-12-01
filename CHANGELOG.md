@@ -347,6 +347,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A field's example is `examples`, a list.** `[tasks.fields.<name>] example`
+  held one value, or a list for a list field, and JSON Schema spells the
+  annotation `examples`, an array. The key is now `examples = ["alpa"]`, and
+  `mt add` shows the first entry in a required field's slot. `mt` refuses
+  `example` with a hint that points at `examples`. `[tasks.assignee]`,
+  `[tasks.estimate]`, `[tasks.priority]` and `[tasks.difficulty]` keep
+  `example`, because each fills one value.
+
 - **A refused keyword says `mt` doesn't support it yet.** Each refusal named a
   spelling to write instead, and that spelling was `mt`'s own: `oneOf` pointed
   at `type = ["string","object"]` with a `[[tasks.rules]]` check, which says

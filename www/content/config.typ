@@ -482,12 +482,12 @@ when it's set. `mt add --dedup` overrides it for one run.
 do for `kind`. A `values-when` filter limits the check to the
 tasks it matches, such as `"!terminal"` to leave closed tasks alone. `noun` is
 the word a refusal uses for one of the `enum` values. Set `noun = "machine"`
-and a bad value reads "`alpa` is not an allowed machine". `example` is the value `mt add`
-shows in a required field's slot. `default` is the value that slot fills in
-when the template and the caller both leave the field empty. A declared
-field takes one string unless its `type` says otherwise. `type` is a JSON
-Schema, the same one a collector's `returns` spells: `"number"`,
-`{ type = "array", items = "string" }` for a list, or
+and a bad value reads "`alpa` is not an allowed machine". `examples` lists the
+values `mt add` shows in a required field's slot, and the first one fills it.
+`default` is the value that slot fills in when the template and the caller both
+leave the field empty. A declared field takes one string unless its `type` says
+otherwise. `type` is a JSON Schema, the same one a collector's `returns` spells:
+`"number"`, `{ type = "array", items = "string" }` for a list, or
 `{ type = "object", properties = { effect = "string" }, required = ["effect"] }`
 for a record. `mt check` refuses a value of the wrong type, and a value that
 misses a constraint the schema spells, such as `minimum`, `enum` or `pattern`.

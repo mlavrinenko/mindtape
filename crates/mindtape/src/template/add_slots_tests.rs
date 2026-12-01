@@ -179,7 +179,7 @@ fn required_kind_yields_choice_slot_with_values() {
 #[test]
 fn required_extra_yields_choice_slot_named_after_it() {
     let config = parse_config(
-        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\", \"desk\"] }\nrequired = true\ndefault = \"alpha\"\nexample = \"desk\"\n",
+        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\", \"desk\"] }\nrequired = true\ndefault = \"alpha\"\nexamples = [\"desk\"]\n",
     )
     .unwrap();
     let slot = single(&config);

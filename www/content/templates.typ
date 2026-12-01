@@ -152,13 +152,14 @@ A slot with neither an `example` nor a `default` leaves the field empty.
 `mt check` then reports the slot and doesn't check anything else in that
 template. When
 `mt add` adds a slot for a required field, the slot's example comes from
-config: the `example` key of `[tasks.fields.<name>]`, `[tasks.assignee]`,
-`[tasks.estimate]`, `[tasks.priority]` or `[tasks.difficulty]`, else the
-field's `default`. If a required field has neither, nothing can fill the slot,
-and `mt check` names the table that should have the key. A field whose `type`
-is a list takes a list, and an estimate takes a table such as `{ days = 1 }`. A
-framework input keeps the example its range gives. `mt check` reports a
-template that doesn't evaluate once, with the Typst error.
+config: the `examples` key of `[tasks.fields.<name>]`, the `example` key of
+`[tasks.assignee]`, `[tasks.estimate]`, `[tasks.priority]` or
+`[tasks.difficulty]`, else the field's `default`. If a required field has
+neither, nothing can fill the slot, and `mt check` names the table that should
+have the key. A field whose `type` is a list takes a list, and an estimate
+takes a table such as `{ days = 1 }`. A framework input keeps the example its
+range gives. `mt check` reports a template that doesn't evaluate once, with the
+Typst error.
 
 A `text` slot's example can't show a code span. `mt add` escapes the
 backticks, so anyone who copies the example's style files literal backslashes.

@@ -1,4 +1,4 @@
-//! `[tasks.fields.<name>] type.enum`, `default` and `example` take the literal the
+//! `[tasks.fields.<name>] type.enum`, `default` and `examples` take the literal the
 //! field's `type` spells, and `mt check` compares a held value canonically on
 //! every type.
 //!

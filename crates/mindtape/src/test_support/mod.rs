@@ -134,11 +134,11 @@ pub fn defaulted_field(ty: Shape, text: &str) -> FieldConfig {
     }
 }
 
-/// [`typed_field`] with an `example` of `text`.
+/// [`typed_field`] with an `examples` entry of `text`.
 #[must_use]
 pub fn exampled_field(ty: Shape, text: &str) -> FieldConfig {
     FieldConfig {
-        example: Some(FieldExample::One(FieldLiteral::Str(text.to_owned()))),
+        examples: vec![FieldLiteral::Str(text.to_owned())],
         ..typed_field(ty)
     }
 }
@@ -206,7 +206,7 @@ macro_rules! typst_task {
 }
 use crate::config::Config;
 use crate::config::field_literal::FieldLiteral;
-use crate::config::tasks::{FieldConfig, FieldExample};
+use crate::config::tasks::FieldConfig;
 use crate::config::value_type::{Atom, Atoms, Constraints, Shape};
 use crate::link::Link;
 use crate::model::numeric::{InputValue, NumValue};

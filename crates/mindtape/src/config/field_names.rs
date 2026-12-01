@@ -1,5 +1,5 @@
 //! Load-time checks of every `[tasks.fields.<name>]` key: the name itself, the
-//! `type` it declares, the literal each `values`, `default` and `example` entry
+//! `type` it declares, the literal each `enum`, `default` and `examples` entry
 //! writes, and the keys a project cannot write.
 //!
 //! Validation reads only `kind` and `x-<ns>` names, and refuses any other key
@@ -7,7 +7,7 @@
 //! `kind` holds one string, and a list is `type = { type = "array", items = "string" }`.
 
 use crate::config::field_literal::FieldLiteral;
-use crate::config::tasks::{FieldConfig, FieldExample, TasksConfig};
+use crate::config::tasks::{FieldConfig, TasksConfig};
 use crate::config::value_type::{Atom, Shape};
 use crate::model::field_descriptor::{canonical_text, named};
 use crate::problem::Problem;
@@ -27,9 +27,9 @@ const OWN_TABLE_FIELDS: [&str; 9] = [
 ];
 
 /// Every problem with the `[tasks.fields]` table. A name nothing reads, a
-/// `type` the field cannot hold, an `example` whose shape disagrees with the
-/// type, a literal the type cannot read, and the retired `multiple` key. Each
-/// problem leads with the dotted key it is about.
+/// `type` the field cannot hold, a literal the type cannot read, and the
+/// retired `multiple`, `values` and `example` keys. Each problem leads with the
+/// dotted key it is about.
 #[must_use]
 pub(crate) fn validate_field_names(tasks: &TasksConfig) -> Vec<Problem> {
     let mut out: Vec<Problem> = tasks
@@ -64,21 +64,37 @@ fn field_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
     if let Some(problem) = type_problem(name, field) {
         out.push(problem);
     }
-    if let Some(problem) = example_problem(name, field) {
-        out.push(problem);
-    }
-    if field.multiple.is_some() {
-        out.push(Problem::new(format!(
-            "tasks.fields.{name}.multiple: `multiple` is gone; write `type = {{ type = \"array\", items = \"string\" }}` for a list"
-        )));
-    }
-    if field.values.is_some() {
-        out.push(Problem::new(format!(
-            "tasks.fields.{name}.values: `values` is gone; write `enum` inside `type`, as in `type = {{ type = \"string\", enum = [\"alpha\", \"beta\"] }}`"
-        )));
-    }
+    out.extend(retired_problems(name, field));
     out.extend(literal_problems(name, field));
     out
+}
+
+/// The refusal of each key a project wrote before its replacement landed, one
+/// per key the entry writes. The hint carries the replacement.
+fn retired_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
+    [
+        (
+            "multiple",
+            field.multiple.is_some(),
+            "write `type = { type = \"array\", items = \"string\" }` for a list",
+        ),
+        (
+            "values",
+            field.values.is_some(),
+            "write `enum` inside `type`, as in `type = { type = \"string\", enum = [\"alpha\", \"beta\"] }`",
+        ),
+        (
+            "example",
+            field.example.is_some(),
+            "write `examples`, a list of example values",
+        ),
+    ]
+    .into_iter()
+    .filter(|(_, written, _)| *written)
+    .map(|(key, _, next)| {
+        Problem::new(format!("tasks.fields.{name}.{key}: `{key}` is gone")).hint(next)
+    })
+    .collect()
 }
 
 /// A `type` the field cannot hold: `path` has no field reader, and `kind` is
@@ -104,23 +120,9 @@ fn is_path(ty: &Shape) -> bool {
     ty.entry_type().unwrap_or(ty).is_atom(Atom::Path)
 }
 
-/// An `example` whose shape disagrees with the declared type: one value for a
-/// list, or a list for a scalar.
-fn example_problem(name: &str, field: &FieldConfig) -> Option<Problem> {
-    let list = field.ty.ty().is_list();
-    let want = match field.example {
-        Some(FieldExample::Many(_)) if !list => "one value",
-        Some(FieldExample::One(_)) if list => "a list",
-        _ => return None,
-    };
-    Some(Problem::new(format!(
-        "tasks.fields.{name}.example: must be {want}"
-    )))
-}
-
-/// A `values`, `default` or `example` entry the field's type cannot read. A
+/// An `enum`, `default` or `examples` entry the field's type cannot read. A
 /// record has no entry type, and its values belong to its leaves. The three keys
-/// draw their refusal before it reads any entry, or a record's `values` would
+/// draw their refusal before it reads any entry, or a record's `enum` would
 /// report "not a record" instead of pointing at the leaves.
 fn literal_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
     let ty = field.ty.ty();
@@ -139,12 +141,10 @@ fn literal_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
         .collect()
 }
 
-/// The refusal of `values`, `default` or `example` on a record, one per key the
+/// The refusal of `enum`, `default` or `examples` on a record, one per key the
 /// entry writes. A record's values belong to its leaves, which a nested
 /// `[tasks.fields.<name>.fields.<leaf>]` table declares. The next step sits in
-/// the message rather than in a hint. `Config::validate` joins its problems,
-/// and `ConfigError::invalid` keeps only the first one's hint, so a hint here
-/// would reach no reader.
+/// the message, beside the key it is about.
 fn record_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
     [
         (
@@ -152,7 +152,7 @@ fn record_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
             !field.ty.ty().constraints().enum_literals().is_empty(),
         ),
         ("default", field.default.is_some()),
-        ("example", field.example.is_some()),
+        ("examples", !field.examples.is_empty()),
     ]
     .into_iter()
     .filter(|(_, written)| *written)
@@ -188,13 +188,12 @@ fn literals(field: &FieldConfig) -> Vec<(&'static str, FieldLiteral)> {
         .map(|value| (enum_key(ty), value))
         .collect();
     out.extend(field.default.iter().map(|value| ("default", value.clone())));
-    match &field.example {
-        Some(FieldExample::One(value)) => out.push(("example", value.clone())),
-        Some(FieldExample::Many(values)) => {
-            out.extend(values.iter().map(|value| ("example", value.clone())));
-        }
-        None => {}
-    }
+    out.extend(
+        field
+            .examples
+            .iter()
+            .map(|value| ("examples", value.clone())),
+    );
     out
 }
 

@@ -73,13 +73,13 @@ examples = false
 # `required = "!terminal"`: an open task names its kind, a closed one is
 # exempt, so history predating the field is not backfilled.
 #
-# The `example` is `test` because `mt check` files each template with it, and a
-# `feat`, `fix`, `docs` or `dev` needs a section of its own that a generic
+# The `examples` entry is `test` because `mt check` files each template with it,
+# and a `feat`, `fix`, `docs` or `dev` needs a section of its own that a generic
 # template does not carry.
 [tasks.fields.kind]
 type = { type = "string", enum = ["feat", "fix", "refactor", "docs", "test", "dev", "decision", "milestone"] }
 required = "!terminal"
-example = "test"
+examples = ["test"]
 
 # A review comment left in a task file is a conversation, not content: a human
 # annotates, an agent reframes the task and removes the note. Forbidding it

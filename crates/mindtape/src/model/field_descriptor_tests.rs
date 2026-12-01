@@ -7,7 +7,7 @@ use typst_harvest::HVal;
 
 use super::{canonical_text, descriptors, literal_of, named};
 use crate::config::field_literal::FieldLiteral;
-use crate::config::tasks::{FieldConfig, FieldExample};
+use crate::config::tasks::FieldConfig;
 use crate::config::value_type::{Atom, Shape};
 use crate::config::{Config, parse_config};
 use crate::model::Task;
@@ -101,19 +101,19 @@ fn a_typed_default_renders_as_its_own_source() {
 fn an_example_renders_by_the_declared_type() {
     let one = FieldConfig {
         ty: atom(Atom::Number).into(),
-        example: Some(FieldExample::One(FieldLiteral::Str("3".to_owned()))),
+        examples: vec![FieldLiteral::Str("3".to_owned())],
         ..FieldConfig::default()
     };
     assert_eq!(machine(&config(one)).example.as_deref(), Some("3"));
     let many = FieldConfig {
         ty: list(Atom::Number).into(),
-        example: Some(FieldExample::Many(vec![
+        examples: vec![
             FieldLiteral::Str("1".to_owned()),
             FieldLiteral::Str("2".to_owned()),
-        ])),
+        ],
         ..FieldConfig::default()
     };
-    assert_eq!(machine(&config(many)).example.as_deref(), Some("(1, 2)"));
+    assert_eq!(machine(&config(many)).example.as_deref(), Some("(1,)"));
 }
 
 /// Every wrong-typed atom, as `(type, value, message, hint)`.

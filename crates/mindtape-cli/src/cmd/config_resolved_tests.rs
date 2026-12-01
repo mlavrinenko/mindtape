@@ -80,7 +80,7 @@ color = "red"
 type = { type = "string", enum = ["bug"] }
 default = "bug"
 required = true
-example = "bug"
+examples = ["bug"]
 
 [tasks.assignee]
 allowed = ["agent"]

@@ -9,7 +9,7 @@ use crate::support;
 /// A `number` field whose `enum` holds numbers, required of every open task.
 const POINTS_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
      [tasks.fields.x-points]\ntype = { type = \"number\", enum = [1, 2, 3] }\n\
-     required = true\nexample = 1\n";
+     required = true\nexamples = [1]\n";
 
 /// A template that never mentions the field, so `mt add` splices its slot.
 const PLAIN_TEMPLATE: &str =
@@ -104,7 +104,7 @@ fn a_value_outside_the_numbers_refuses_naming_them() {
 fn a_bool_field_files_a_bool() {
     const FLAG_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
          [tasks.fields.x-flag]\ntype = { type = \"boolean\", enum = [true, false] }\n\
-         required = true\nexample = true\n";
+         required = true\nexamples = [true]\n";
     let dir = support::project_with_template_and_config(FLAG_CONFIG, PLAIN_TEMPLATE);
     let written =
         support::add_and_read(dir.path(), "x", &["--set", "title=x", "--", "x-flag=false"]);

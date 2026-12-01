@@ -48,4 +48,4 @@ terminal = true
 [tasks.fields.x-points]
 type = { "$ref" = "schemas/x-points.json" }
 required = "!terminal"
-example = 3
+examples = [3]

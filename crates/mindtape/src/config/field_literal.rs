@@ -1,4 +1,4 @@
-//! One `enum`, `default` or `example` entry: the literal a field's `type`
+//! One `enum`, `default` or `examples` entry: the literal a field's `type`
 //! spells, before the type reads it.
 //!
 //! A `[tasks.fields.<name>]` entry writes the value its field holds, so a
@@ -16,7 +16,7 @@ use typst_harvest::HVal;
 use crate::config::schema::hand_written_schema;
 use crate::model::numeric::format_num;
 
-/// One literal a `[tasks.fields.<name>]` `enum`, `default` or `example`
+/// One literal a `[tasks.fields.<name>]` `enum`, `default` or `examples`
 /// writes: a string, an integer, a float or a boolean.
 ///
 /// The config's own spelling, not the field's type: a `number` field's

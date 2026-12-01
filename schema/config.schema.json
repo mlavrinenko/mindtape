@@ -1078,16 +1078,12 @@
           ],
           "description": "Value `mt add` fills in when the field is mandatory and neither the\ntemplate nor the caller sets it. `mt check` never applies it."
         },
-        "example": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/FieldExample"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The value `mt check` files a spliced slot for this field with, rendered\nby `type`. A required field with no `example` and no `default` leaves\nthat slot unfillable, so `mt check` names this table."
+        "examples": {
+          "description": "The values `mt check` files a spliced slot for this field with, rendered\nby `type`. The first one fills the slot. A required field with no\n`examples` and no `default` leaves that slot unfillable, so `mt check`\nnames this table.",
+          "items": {
+            "$ref": "#/$defs/FieldLiteral"
+          },
+          "type": "array"
         },
         "noun": {
           "default": "value",
@@ -1115,22 +1111,6 @@
         }
       },
       "type": "object"
-    },
-    "FieldExample": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/FieldLiteral",
-          "description": "The example of a single-valued field."
-        },
-        {
-          "description": "The example of a list field.",
-          "items": {
-            "$ref": "#/$defs/FieldLiteral"
-          },
-          "type": "array"
-        }
-      ],
-      "description": "A `[tasks.fields.<name>] example`: one value, or a list for a list type."
     },
     "FieldLiteral": {
       "description": "One value a field's `type` spells: a string, a number or a boolean. A `string`, `path` or `date` field takes text, which the type reads; any other type takes its own literal.",

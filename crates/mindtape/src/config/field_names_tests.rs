@@ -2,7 +2,7 @@
 
 use super::validate_field_names;
 use crate::config::field_literal::FieldLiteral;
-use crate::config::tasks::{FieldConfig, FieldExample, TasksConfig};
+use crate::config::tasks::{FieldConfig, TasksConfig};
 use crate::config::value_type::{Atom, Shape};
 use crate::test_support::{defaulted_field, exampled_field, typed_field, valued_field};
 
@@ -19,14 +19,6 @@ fn texts(tasks: &TasksConfig) -> Vec<String> {
         .into_iter()
         .map(|problem| problem.text)
         .collect()
-}
-
-/// A field whose only setting is its example.
-fn shown(example: FieldExample) -> FieldConfig {
-    FieldConfig {
-        example: Some(example),
-        ..FieldConfig::default()
-    }
 }
 
 /// `ty` carrying `values` as its `enum`.
@@ -50,7 +42,7 @@ fn a_declared_extension_field_passes() {
 
 /// Every refusal, as `(name, field, expected problem)`.
 #[test]
-fn each_refused_key_names_itself_and_the_fix() {
+fn each_refused_key_names_itself() {
     let cases: [(&str, FieldConfig, &str); 8] = [
         (
             "priority",
@@ -83,15 +75,7 @@ fn each_refused_key_names_itself_and_the_fix() {
                 multiple: Some(true),
                 ..FieldConfig::default()
             },
-            "tasks.fields.x-machine.multiple: `multiple` is gone; write `type = { type = \"array\", items = \"string\" }` \
-             for a list",
-        ),
-        (
-            "x-machine",
-            shown(FieldExample::Many(vec![FieldLiteral::Str(
-                "alpha".to_owned(),
-            )])),
-            "tasks.fields.x-machine.example: must be one value",
+            "tasks.fields.x-machine.multiple: `multiple` is gone",
         ),
         (
             "x-machine",
@@ -99,8 +83,15 @@ fn each_refused_key_names_itself_and_the_fix() {
                 values: Some(vec![FieldLiteral::Str("alpha".to_owned())]),
                 ..FieldConfig::default()
             },
-            "tasks.fields.x-machine.values: `values` is gone; write `enum` inside `type`, as in \
-             `type = { type = \"string\", enum = [\"alpha\", \"beta\"] }`",
+            "tasks.fields.x-machine.values: `values` is gone",
+        ),
+        (
+            "x-machine",
+            FieldConfig {
+                example: Some(toml::Value::String("alpha".to_owned())),
+                ..FieldConfig::default()
+            },
+            "tasks.fields.x-machine.example: `example` is gone",
         ),
     ];
     for (name, field, want) in cases {
@@ -113,26 +104,34 @@ fn a_string_type_passes_on_kind() {
     assert!(texts(&tasks("kind", typed_field(Shape::atom(Atom::String)))).is_empty());
 }
 
+/// Each retired key draws a refusal whose hint carries its replacement.
 #[test]
-fn a_scalar_example_on_a_list_field_is_refused() {
+fn the_retired_keys_name_their_replacement() {
     let field = FieldConfig {
-        ty: strings().into(),
-        example: Some(FieldExample::One(FieldLiteral::Str("alpha".to_owned()))),
+        multiple: Some(true),
+        values: Some(vec![FieldLiteral::Str("alpha".to_owned())]),
+        example: Some(toml::Value::String("alpha".to_owned())),
         ..FieldConfig::default()
     };
+    let hints: Vec<String> = validate_field_names(&tasks("x-machine", field))
+        .into_iter()
+        .filter_map(|problem| problem.hint)
+        .collect();
     assert_eq!(
-        texts(&tasks("x-machine", field)),
-        ["tasks.fields.x-machine.example: must be a list"]
+        hints,
+        [
+            "write `type = { type = \"array\", items = \"string\" }` for a list",
+            "write `enum` inside `type`, as in `type = { type = \"string\", enum = [\"alpha\", \"beta\"] }`",
+            "write `examples`, a list of example values",
+        ]
     );
 }
 
 #[test]
-fn a_list_example_on_a_list_field_passes() {
+fn a_list_field_s_examples_pass() {
     let field = FieldConfig {
         ty: strings().into(),
-        example: Some(FieldExample::Many(vec![FieldLiteral::Str(
-            "alpha".to_owned(),
-        )])),
+        examples: vec![FieldLiteral::Str("alpha".to_owned())],
         ..FieldConfig::default()
     };
     assert!(texts(&tasks("x-machine", field)).is_empty());
@@ -164,7 +163,7 @@ fn a_literal_the_type_cannot_read_is_refused() {
         (
             "x-count",
             exampled_field(Shape::atom(Atom::Int), "three"),
-            "tasks.fields.x-count.example: `three` is not an integer",
+            "tasks.fields.x-count.examples: `three` is not an integer",
         ),
         ("x-owners", valued_field(strings(), &["alpha", "beta"]), ""),
     ];
@@ -239,7 +238,7 @@ fn a_literal_on_a_record_names_the_leaves() {
     let cases: [(&str, FieldConfig); 3] = [
         ("enum", valued_field(record(), &["a"])),
         ("default", defaulted_field(record(), "a")),
-        ("example", exampled_field(record(), "a")),
+        ("examples", exampled_field(record(), "a")),
     ];
     for (key, field) in cases {
         let drawn = validate_field_names(&tasks("x-goals", field));

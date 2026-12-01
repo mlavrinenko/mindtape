@@ -9,7 +9,7 @@
 //! (`config/assignee.rs`), estimate (`config/estimate.rs`), naming
 //! (`crate::model::naming`), links (`crate::link`), recur (`crate::recur`),
 //! rules (`rules/mod.rs`), comments (`config/comments.rs`), and the literal a
-//! field's `enum`, `default` and `example` write (`config/field_literal.rs`).
+//! field's `enum`, `default` and `examples` write (`config/field_literal.rs`).
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Component, Path};
@@ -220,11 +220,18 @@ pub struct FieldConfig {
     #[serde(default, skip_serializing)]
     #[schemars(skip)]
     pub values: Option<Vec<FieldLiteral>>,
-    /// The value `mt check` files a spliced slot for this field with, rendered
-    /// by `type`. A required field with no `example` and no `default` leaves
-    /// that slot unfillable, so `mt check` names this table.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub example: Option<FieldExample>,
+    /// The values `mt check` files a spliced slot for this field with, rendered
+    /// by `type`. The first one fills the slot. A required field with no
+    /// `examples` and no `default` leaves that slot unfillable, so `mt check`
+    /// names this table.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub examples: Vec<FieldLiteral>,
+    /// The key that held the example before `examples` did. Read only so
+    /// `validate_field_names` can refuse it with a hint, never serialized and
+    /// never in the schema.
+    #[serde(default, skip_serializing)]
+    #[schemars(skip)]
+    pub example: Option<toml::Value>,
 }
 
 impl Default for FieldConfig {
@@ -237,19 +244,10 @@ impl Default for FieldConfig {
             values_when: None,
             multiple: None,
             values: None,
+            examples: Vec::new(),
             example: None,
         }
     }
-}
-
-/// A `[tasks.fields.<name>] example`: one value, or a list for a list type.
-#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, schemars::JsonSchema)]
-#[serde(untagged)]
-pub enum FieldExample {
-    /// The example of a single-valued field.
-    One(FieldLiteral),
-    /// The example of a list field.
-    Many(Vec<FieldLiteral>),
 }
 
 /// Optional tag allow-list.
