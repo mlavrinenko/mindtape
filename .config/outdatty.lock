@@ -3,7 +3,7 @@ algorithm: blake3
 groups:
   api-service-recipes:
     source:
-      crates/mindtape/src/packs/budget.toml: 3ea8d09c9595a9f0572ebf105623ebfb1232296de8f56adf4750c427933dcf5f
+      crates/mindtape/src/packs/budget.toml: 4429467af0202a402a464442b1b2638c6fd99dcf0475fcf2d0966a98164a4cbb
       crates/mindtape/src/packs/commits.toml: 45b2a10729e70f2ede390fe796a6e784a3d8b7c5b7ac37b784adc96bfb090e04
       crates/mindtape/src/packs/dogfood.toml: 9eb6274aec4572f93f4020bf2b5b6bc376042e24a117c8d3102311e84563c2d1
       crates/mindtape/src/packs/flow.toml: 96c1d26471d5181de48eedbfb1f8c5769e539fd73198555471905114ded6d76e

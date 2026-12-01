@@ -2,9 +2,10 @@
 #
 # The task's own Changes section is the plan: every bullet starts with one
 # backticked path, and a `changes` collector reads the first path on each
-# bullet, so `derived.changes` is a `["path"]` list. A glob counts once; the
-# collector never expands it. The plan counts non-test SOURCE FILES — not the
-# docs, tests and changelog every task touches by process. The pack keeps
+# bullet, so `derived.changes` is a `{ type = "array", items = "path" }`
+# list. A glob counts once; the collector never expands it. The plan counts
+# non-test SOURCE FILES — not the docs, tests and changelog every task
+# touches by process. The pack keeps
 # `[tasks.estimate] units = ["src-files"]`, so a task filed before the
 # collector, with an `estimate.src-files`, stays valid. `[dicts.source]` is
 # `**`; narrow it in your own `[dicts.source]` with `!` globs (docs, generated
