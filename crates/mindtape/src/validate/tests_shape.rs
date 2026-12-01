@@ -15,7 +15,7 @@ use crate::config::{Config, FieldConfig, Requirement};
 use crate::model::marker::ShapeError;
 use crate::model::numeric::NumValue;
 use crate::model::{Status, Task};
-use crate::test_support::{bare_task, valued_field};
+use crate::test_support::{bare_task, set_kind, valued_field};
 
 /// Every core field a shape error can empty, so a mask covering only some of
 /// them fails loudly rather than passing on the one case a test happened to pick.
@@ -61,7 +61,7 @@ fn complete_task() -> Task {
     t.difficulty = Some(NumValue::Num(3.0));
     t.estimate = BTreeMap::from([("hours".to_owned(), 8.0)]);
     t.assignee = Some("ada".to_owned());
-    t.kind = Some("bug".to_owned());
+    set_kind(&mut t, Some("bug"));
     t
 }
 
@@ -75,7 +75,7 @@ fn emptied(name: &str) -> Task {
         "difficulty" => t.difficulty = None,
         "estimate" => t.estimate = BTreeMap::new(),
         "assignee" => t.assignee = None,
-        _ => t.kind = None,
+        _ => set_kind(&mut t, None),
     }
     t
 }

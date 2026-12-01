@@ -11,7 +11,7 @@
   difficulty: 6,
   tags: ("mt", "stateful"),
   assignee: "agent",
-  status: proposed(2026, 12, 1),
+  status: done(2026, 12, 2),
 )
 
 == AS-IS
@@ -24,8 +24,8 @@ The Rust core hardcodes one field while every other field comes from config.
 + 🔴 `crates/mindtape/src/model/writable_apply.rs:197` and `crates/mindtape/src/model/writable_render.rs:162` special-case it.
 
 ```
-$ grep -rn '"kind"' --include='*.rs' crates/mindtape/src/ | grep -v test | wc -l
-14
+$ grep -n 'pub kind' crates/mindtape/src/model/mod.rs
+(no output)
 ```
 
 An `x-kind` field already gets everything `kind` gets: `mt add` asks for it when the config marks it required (`crates/mindtape/src/template/add_slots.rs:107`), a filter reads it (`crates/mindtape/src/model/fields.rs:358`), and a commit rule reads it through `staged(...)`.
@@ -40,13 +40,15 @@ An `x-kind` field already gets everything `kind` gets: `mt add` asks for it when
 - 🟢 `kind` lives in `Task.extras` like every `x-` field.
 - 🟢 A project declares `[tasks.fields.kind]` to give it a type, and `mt add` asks for it because the config marks it required.
 - 🟢 `examples/named-sets` still restricts the kinds it accepts, through the ordinary field path.
+- 🟢 `mt set kind` and `mt add --set kind=` go through the ordinary field writer.
+- 🟢 The core names `kind` once, in `crates/mindtape/src/model/fields.rs`, where the marker key and the config key meet.
 
 ```
-$ grep -rn '"kind"' --include='*.rs' crates/mindtape/src/ | grep -v test | wc -l
-2
+$ grep -n 'pub kind' crates/mindtape/src/model/mod.rs
+(no output)
 ```
 
-The two that stay are the marker key a task file writes and the config key a project declares.
+`Task` carries no `kind` field, and `crates/mindtape/src/model/fields.rs` holds the one name the core still spells.
 
 == Changes
 

@@ -14,9 +14,11 @@ use std::path::Path;
 use crate::support;
 
 /// A bounded priority scale, which makes the project refuse an out-of-range
-/// value rather than `set` itself, and an allow-list of tags.
+/// value rather than `set` itself, an allow-list of tags, and a declared
+/// `kind`. The hazardous-value arm writes that declared field.
 const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
 [tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\n\n\
+[tasks.fields.kind]\ntype = \"string\"\n\n\
 [[tasks.status]]\nvalue = \"wip\"\n\n\
 [[tasks.status]]\nvalue = \"done\"\nterminal = true\n\n\
 [[tasks.waits]]\nname = \"ci\"\nrun = [\"true\"]\n";

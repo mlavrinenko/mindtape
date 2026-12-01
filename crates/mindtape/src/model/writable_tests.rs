@@ -19,7 +19,6 @@ fn the_table_is_the_emitters_field_order() {
             "title",
             "priority",
             "difficulty",
-            "kind",
             "assignee",
             "waits-on",
             "tags",

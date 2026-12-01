@@ -25,10 +25,13 @@ fn project(template: Option<&str>) -> (tempfile::TempDir, PathBuf) {
     (dir, root)
 }
 
+/// The `kind` field declaration a write to `kind` needs.
+const KIND_FIELD: &str = "[tasks.fields.kind]\ntype = \"string\"\n";
+
 /// The config from `on_add`, validated against a root holding `template`.
 fn validate(on_add: &str, template: Option<&str>) -> Result<(), String> {
     let (_dir, root) = project(template);
-    let config = parse_config(on_add).unwrap();
+    let config = parse_config(&format!("{KIND_FIELD}{on_add}")).unwrap();
     validate_add_hooks(&config, &root)
 }
 
@@ -199,7 +202,7 @@ fn a_view_named_template_is_no_template_test() {
                 [[on.add]]\nwhen = '@template'\n\
                 actions = [{ set = { kind = \"fix\" } }]\n";
     let (_dir, root) = project(None);
-    let config = parse_config(text).unwrap();
+    let config = parse_config(&format!("{KIND_FIELD}{text}")).unwrap();
     if let Err(err) = validate_add_hooks(&config, &root) {
         panic!("expected @template to load as a view reference: {err}");
     }
@@ -281,7 +284,7 @@ fn a_derive_needs_a_writable_field_and_a_loadable_function() {
     let root = dir.path().to_path_buf();
     write_file(&root, "add.typ", "#let classify(draft) = \"bug\"\n");
     let derive = |body: &str| {
-        let config = parse_config(&hook("", body)).unwrap();
+        let config = parse_config(&format!("{KIND_FIELD}{}", hook("", body))).unwrap();
         validate_add_hooks(&config, &root)
     };
 

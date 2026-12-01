@@ -8,7 +8,7 @@ use crate::config::Config;
 use crate::model::numeric::{InputValue, NumValue};
 use crate::model::{Status, Task};
 use crate::parse_config;
-use crate::test_support::noted_edge;
+use crate::test_support::{noted_edge, set_kind};
 
 fn sample() -> Task {
     Task {
@@ -22,7 +22,6 @@ fn sample() -> Task {
         }),
         priority: Some(NumValue::Num(8.0)),
         difficulty: Some(NumValue::Num(6.0)),
-        kind: Some("feature".to_owned()),
         assignee: None,
         estimate: BTreeMap::from([("hours".to_owned(), 8.0)]),
         estimate_counts: BTreeMap::new(),
@@ -40,7 +39,10 @@ fn sample() -> Task {
         start: None,
         reviewed: None,
         recur: None,
-        extras: BTreeMap::new(),
+        extras: BTreeMap::from([(
+            crate::model::fields::KIND.to_owned(),
+            typst_harvest::HVal::Str("feature".to_owned()),
+        )]),
         derived: BTreeMap::new(),
         collector_problems: Vec::new(),
         shape_errors: Vec::new(),
@@ -363,7 +365,7 @@ fn now_in_comparison() {
 #[test]
 fn missing_field_is_unequal_to_every_literal() {
     let mut task = sample();
-    task.kind = None;
+    set_kind(&mut task, None);
     assert!(hit("kind != \"umbrella\"", &task), "`!=` holds when absent");
     assert!(!hit("kind == \"umbrella\"", &task));
     assert!(!hit("kind < \"umbrella\"", &task));

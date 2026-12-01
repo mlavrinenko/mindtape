@@ -72,7 +72,15 @@ pub fn map_canonical(canonical: &CanonicalTask, config: &Config, opts: &MapOptio
     enum_fields::check_kind(canonical.kind.as_deref(), config, &mut entries);
     let tags = enum_fields::map_tags(canonical.tags.clone(), config, opts, &mut entries);
     let body = body::map_body(canonical, config, &mut entries);
-    let (extras, carried_extras) = extras::map_extras(&canonical.extras, &mut entries);
+    let (mut extras, carried_extras) = extras::map_extras(&canonical.extras, &mut entries);
+    // `kind` is a configured field, so it lands in the extras map the emitter
+    // writes it back from.
+    if let Some(kind) = &canonical.kind {
+        extras.insert(
+            crate::model::fields::KIND.to_owned(),
+            typst_harvest::HVal::Str(kind.clone()),
+        );
+    }
     let links = canonical.links.iter().map(map_link).collect();
     let mut estimate_counts = std::collections::BTreeMap::new();
     for (unit, count) in &canonical.estimate_counts {
@@ -86,7 +94,6 @@ pub fn map_canonical(canonical: &CanonicalTask, config: &Config, opts: &MapOptio
         status,
         priority,
         difficulty,
-        kind: canonical.kind.clone(),
         assignee: canonical.assignee.clone(),
         estimate: canonical.estimate.clone(),
         estimate_counts,

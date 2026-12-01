@@ -110,7 +110,7 @@ fn upsert_skips_a_field_the_task_does_not_hold() {
     assert_eq!(
         upsert(
             source,
-            &[Writable::Core(writable::get("kind").unwrap())],
+            &[Writable::Core(writable::get("assignee").unwrap())],
             &[],
             &task,
             &Config::default()

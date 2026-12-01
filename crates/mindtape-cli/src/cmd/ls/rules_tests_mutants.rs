@@ -258,24 +258,6 @@ fn resolve_columns_says_a_list_of_records_has_no_column() {
     }
 }
 
-/// `[tasks.fields.kind]` configures a core field, and the `x-` cell renderer
-/// reads `task.extras`, which never holds one. The name is no column. The
-/// refusal offers the column vocabulary rather than a next step that would
-/// print a blank column.
-#[test]
-fn resolve_columns_refuses_a_declared_core_field() {
-    assert_eq!(
-        column_refusal(
-            "slug#,kind",
-            "[tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\"] }\n"
-        ),
-        format!(
-            "error: unknown column: 'kind'\nhint: columns are {}\n",
-            mindtape::LS_COLUMNS.join(", ")
-        )
-    );
-}
-
 // --- the escape hatch the CLI docs promise
 // (`truth/tasks/2026-09/ls-rules-lose-their-sort-and-columns-facets-under-an-explicit-filter.typ`) --
 

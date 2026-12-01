@@ -2,15 +2,16 @@
 //! `type` it declares, the literal each `enum`, `default` and `examples` entry
 //! writes, and the keys a project cannot write.
 //!
-//! Validation reads only `kind` and `x-<ns>` names, and refuses any other key
+//! Validation reads the names a project may declare and refuses any other key,
 //! instead of loading it as an inert declaration. A field's `path` type is not
-//! supported yet, `kind` holds one string, and a list is
+//! supported yet, and a list is
 //! `type = { type = "array", items = "string" }`.
 
 use crate::config::field_literal::FieldLiteral;
 use crate::config::tasks::{FieldConfig, TasksConfig};
 use crate::config::value_type::{Atom, Shape};
 use crate::model::field_descriptor::canonical_text;
+use crate::model::fields;
 use crate::problem::Problem;
 
 /// Core fields that carry their own `[tasks.<name>]` table, which a
@@ -36,7 +37,7 @@ pub(crate) fn validate_field_names(tasks: &TasksConfig) -> Vec<Problem> {
     let mut out: Vec<Problem> = tasks
         .fields
         .keys()
-        .filter(|name| *name != "kind" && !name.starts_with("x-"))
+        .filter(|name| !fields::reads_extras(name))
         .map(|name| {
             if OWN_TABLE_FIELDS.contains(&name.as_str()) {
                 Problem::new(format!(
@@ -98,18 +99,11 @@ fn retired_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
     .collect()
 }
 
-/// A `type` the field cannot hold: `path` has no field reader, and `kind` is
-/// one string.
+/// A `type` the field cannot hold: `path` has no field reader.
 fn type_problem(name: &str, field: &FieldConfig) -> Option<Problem> {
     if is_path(field.ty.ty()) {
         return Some(Problem::new(format!(
             "tasks.fields.{name}.type: `path` is not supported yet"
-        )));
-    }
-    if name == "kind" && !field.ty.ty().is_atom(Atom::String) {
-        return Some(Problem::new(format!(
-            "tasks.fields.{name}.type: `kind` holds one string, not {}",
-            field.ty.ty().describe()
         )));
     }
     None

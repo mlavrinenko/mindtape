@@ -54,7 +54,6 @@ fn bare_task_fields_are_missing() {
         "status",
         "priority",
         "difficulty",
-        "kind",
         "due",
         "start",
         "reviewed",

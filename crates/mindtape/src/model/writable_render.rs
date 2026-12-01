@@ -159,7 +159,6 @@ enum Held<'a> {
 fn held<'a>(field: &WritableField, task: &'a Task) -> Option<Held<'a>> {
     match field.name {
         "title" => Some(Held::Text(&task.title)),
-        "kind" => task.kind.as_deref().map(Held::Text),
         "assignee" => task.assignee.as_deref().map(Held::Text),
         "priority" => task.priority.as_ref().map(Held::Num),
         "difficulty" => task.difficulty.as_ref().map(Held::Num),

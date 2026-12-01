@@ -306,6 +306,9 @@ name = "sandbox"
 [tasks.derive-tags]
 enabled = true
 collect = ["segments"]
+
+[tasks.fields.kind]
+type = "string"
 "#;
     let extra = format!(
         "{config}

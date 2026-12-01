@@ -10,7 +10,7 @@ use super::{LoadOutcome, load_project};
 use crate::model::Task;
 use crate::model::numeric::NumValue;
 use crate::recur::{PeriodUnit, Rule};
-use crate::test_support::write_file;
+use crate::test_support::{task_kind, write_file};
 use typst_harvest::{HarvestError, HarvestWorld, harvest};
 use typst_layout::PagedDocument;
 
@@ -169,7 +169,7 @@ fn real_prelude_carries_every_core_field_to_the_marker() {
     assert_eq!(status.note.as_deref(), Some("note"));
     assert_eq!(task.priority, Some(NumValue::Num(8.0)));
     assert_eq!(task.difficulty, Some(NumValue::Num(3.0)));
-    assert_eq!(task.kind.as_deref(), Some("bug"));
+    assert_eq!(task_kind(task), Some("bug"));
     assert_eq!(task.estimate.get("days"), Some(&2.0));
     assert_eq!(
         task.link_targets("depends-on").collect::<Vec<_>>(),

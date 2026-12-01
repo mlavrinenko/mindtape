@@ -42,7 +42,7 @@ fn config_with_pack(pack: &str, project: &str) -> Config {
     write_file(
         &root,
         ".mindtape/config.toml",
-        format!("extends = [\"../team.toml\"]\n{project}"),
+        format!("extends = [\"../team.toml\"]\n{project}[tasks.fields.kind]\ntype = \"string\"\n"),
     );
     load_config_layered_from(&root, Some(&home), None)
         .expect("config loads")

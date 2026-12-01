@@ -134,10 +134,6 @@ pub const FIELDS: &[FieldDef] = &[
         get: |task, _config| num_field(task.difficulty.as_ref(), None),
     },
     FieldDef {
-        name: "kind",
-        get: |task, _config| opt_str(task.kind.clone()),
-    },
-    FieldDef {
         name: "title",
         get: |task, _config| FieldValue::Str(task.title.clone()),
     },
@@ -247,12 +243,20 @@ pub fn contains_field_names() -> Vec<&'static str> {
     names
 }
 
-/// Whether `name` names an `x-<ns>` extension slot. Every such name reads,
-/// whether `[tasks.fields]` declares it or not: a declaration adds validation,
-/// not readability.
+/// The one name a project may declare in `[tasks.fields]` besides an `x-<ns>`
+/// one: `kind`, which reads from [`Task::extras`] and keeps a canonical key.
+pub const KIND: &str = "kind";
+
+/// Whether `name` names an `x-<ns>` extension slot.
 #[must_use]
 pub fn is_extra(name: &str) -> bool {
     name.starts_with("x-")
+}
+
+/// Whether `name` reads from [`Task::extras`]: an `x-<ns>` slot, or [`KIND`].
+#[must_use]
+pub fn reads_extras(name: &str) -> bool {
+    is_extra(name) || name == KIND
 }
 
 /// One `x-<ns>` value as a [`FieldValue`], read by the type `[tasks.fields]`
@@ -447,15 +451,13 @@ fn from_hval(value: &HVal) -> FieldValue {
 
 /// A task's value for one of the fields a
 /// [`crate::model::field_descriptor::Descriptor`] describes, as the marker held
-/// it. `kind` and `assignee` read as text, `tags` (authored and derived) as an
-/// array of text, `estimate` as a dict of its units, and an `x-<ns>` slot as
-/// authored, walking a dotted name's record path. `None` for an unset `kind`,
-/// `assignee` or slot, a record key that misses, and any other name.
+/// it. `assignee` reads as text, `tags` (authored and derived) as an array of
+/// text, `estimate` as a dict of its units, and a declared field as authored,
+/// walking a dotted name's record path. `None` for an unset `assignee` or field.
 #[must_use]
 pub fn held(task: &Task, name: &str) -> Option<HVal> {
     let text = |value: &Option<String>| value.clone().map(HVal::Str);
     match name {
-        "kind" => text(&task.kind),
         "assignee" => text(&task.assignee),
         "tags" => Some(HVal::Array(
             task.all_tags().into_iter().map(HVal::Str).collect(),
@@ -466,7 +468,7 @@ pub fn held(task: &Task, name: &str) -> Option<HVal> {
                 .map(|(unit, quantity)| (unit.clone(), HVal::Float(*quantity)))
                 .collect(),
         )),
-        slot if is_extra(slot) => walk(task, slot).cloned(),
+        slot if reads_extras(slot) => walk(task, slot).cloned(),
         _ => None,
     }
 }

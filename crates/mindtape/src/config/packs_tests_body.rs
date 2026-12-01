@@ -13,7 +13,7 @@ use crate::body::{BodyRules, check_body_rules};
 use crate::config::Config;
 use crate::config::layers::load_config_layered_from;
 use crate::model::Task;
-use crate::test_support::{bare_task, home_and_project};
+use crate::test_support::{bare_task, home_and_project, set_kind};
 use crate::validate::Violation;
 
 /// Build the typed [`Config`] that a project would load when its only
@@ -44,7 +44,7 @@ fn config_with(statefulness: bool, examples: bool) -> (tempfile::TempDir, Config
 /// A task of `kind` carrying `tags`, for the rules that read either.
 fn task(kind: &str, tags: &[&str]) -> Task {
     let mut task = bare_task("ship-it");
-    task.kind = Some(kind.to_owned());
+    set_kind(&mut task, Some(kind));
     task.tags = tags.iter().map(|tag| (*tag).to_owned()).collect();
     task
 }

@@ -64,19 +64,17 @@ shows only when you name it, so a bare `mt ls` keeps its built-in look. A
 #link(u("/config/#layers"))[config layer] replaces a `when` whole, so
 `when = 'false'` hides a column.
 
-A column name is one of the built-ins, or an `x-<ns>` field your config
-declares in `[tasks.fields]`. `--columns x-machine` accepts a declared field,
+A column name is one of the built-ins, or a field your config declares in
+`[tasks.fields]`. `--columns x-machine` accepts a declared field,
 and so does a view's `columns` and an `[[ls.rules]]` `columns` override. A
 dotted path reads a leaf of a declared record, as in
-`--columns x-goals.product.effect`. A column needs a declaration, always. An
-`x-` name your config doesn't declare draws the nearest declared one as a
+`--columns x-goals.product.effect`. A column needs a declaration, always. A
+name your config doesn't declare draws the nearest declared one as a
 hint, and a dotted path whose root it doesn't declare names the table to
 declare. A declared record root draws a leaf to name instead, because
 `--columns x-goals` would print an empty column. A list of records has no
 column at all: a dotted path doesn't descend into a list, and its refusal
-points at a filter or a sort. A `[tasks.fields.kind]` entry narrows the field,
-not a column, because `kind` is a core field and only your own `x-` fields
-reach the renderer.
+points at a filter or a sort.
 
 An `x-` column's header is the shortest suffix of its key that no other column
 in the table shares, with the `x-` prefix dropped. `x-machine` reads `MACHINE`,

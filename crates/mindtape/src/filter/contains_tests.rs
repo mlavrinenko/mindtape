@@ -9,7 +9,7 @@ use crate::config::Config;
 use crate::filter::{Filter, FilterError};
 use crate::model::Task;
 use crate::parse_config;
-use crate::test_support::noted_edge;
+use crate::test_support::{noted_edge, set_kind};
 
 fn err(expr: &str, task: &Task) -> FilterError {
     Filter::parse(expr)
@@ -77,14 +77,18 @@ fn default_haystack_is_title_id_and_body_only() {
     body_only.body = "the tombstone note".to_owned();
     assert!(hit("contains(\"tombstone\")", &body_only));
 
-    // `kind` is a FIELDS member and explicitly searchable, but not part of
-    // the default sweep.
+    // `kind` is a configured field, so `contains()` reads it the way it reads
+    // every declared field: not at all. A comparison reaches it.
     let mut kind_only = sample();
     kind_only.title = "Nothing".to_owned();
     kind_only.id = "t1".to_owned();
-    kind_only.kind = Some("umbrella-thing".to_owned());
+    set_kind(&mut kind_only, Some("umbrella-thing"));
     assert!(!hit("contains(\"umbrella\")", &kind_only));
-    assert!(hit("contains(\"umbrella\", kind)", &kind_only));
+    assert!(hit("kind == \"umbrella-thing\"", &kind_only));
+    assert!(matches!(
+        err("contains(\"umbrella\", kind)", &kind_only),
+        FilterError::UnknownField(name) if name == "kind"
+    ));
 }
 
 #[test]

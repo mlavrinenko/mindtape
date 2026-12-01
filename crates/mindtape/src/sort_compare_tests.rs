@@ -13,7 +13,7 @@ use super::tests::{config, task};
 use crate::config::{Config, parse_config};
 use crate::model::Task;
 use crate::model::numeric::NumValue;
-use crate::test_support::{bare_task, dep_edge};
+use crate::test_support::{bare_task, dep_edge, set_kind};
 
 /// Ids after sorting `tasks` by a single `field` spec (no readiness signal).
 fn ids_by(mut tasks: Vec<Task>, field: &str, cfg: &Config) -> Vec<String> {
@@ -251,9 +251,9 @@ fn sort_by_specs_orders_by_title() {
 fn sort_by_specs_orders_by_kind() {
     let cfg = config();
     let mut chore = bare_task("k-task");
-    chore.kind = Some("task".to_owned());
+    set_kind(&mut chore, Some("task"));
     let mut bug = bare_task("k-bug");
-    bug.kind = Some("bug".to_owned());
+    set_kind(&mut bug, Some("bug"));
     assert_eq!(
         ids_by(vec![chore, bug], "kind", &cfg),
         vec!["k-bug", "k-task"]
@@ -346,7 +346,7 @@ fn sort_by_specs_sorts_missing_generic_field_last_ascending() {
     // `priority`/`difficulty`) lead it descending.
     let cfg = config();
     let mut has_kind = bare_task("k-has");
-    has_kind.kind = Some("bug".to_owned());
+    set_kind(&mut has_kind, Some("bug"));
     let no_kind = bare_task("k-none");
     assert_eq!(
         ids_by(vec![no_kind.clone(), has_kind.clone()], "kind", &cfg),

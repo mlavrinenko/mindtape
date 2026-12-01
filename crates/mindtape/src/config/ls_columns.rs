@@ -227,7 +227,7 @@ pub fn column_names(fields: &BTreeMap<String, FieldConfig>) -> Vec<&str> {
     names.extend(
         fields
             .keys()
-            .filter(|name| fields::is_extra(name) && is_column(name, fields))
+            .filter(|name| fields::reads_extras(name) && is_column(name, fields))
             .map(String::as_str),
     );
     names
@@ -257,11 +257,11 @@ pub(crate) fn entry_record(ty: &Shape) -> Option<&BTreeMap<String, Shape>> {
 /// names the table to declare. A declared record root names a leaf that is a
 /// column, because `--columns x-goals` would print an empty column, and a list
 /// of records says it has no column at all. A path the declared type does not
-/// carry names the type. A declared core field is no column either. Its name
-/// gets the enumeration like any other name the vocabulary lacks. So does a
-/// dotted path on any other root. `[tasks.fields]` takes `kind` and `x-<ns>`
-/// names alone, so naming a table for one would be a fix that fails. Shared by
-/// every `[ls]` column-name validation site
+/// carry names the type. A core field is no column either. Its name gets the
+/// enumeration like any other name the vocabulary lacks. So does a dotted path
+/// on any other root. `[tasks.fields]` takes `kind` and `x-<ns>` names alone,
+/// so naming a table for one would be a fix that fails. Shared by every `[ls]`
+/// column-name validation site
 /// (`[[ls.rules]]` entries, `[ls.columns]`, `[ls] columns-order`, `[views]
 /// columns`) and by `mt ls --columns`, so the wording and the suggestion
 /// wiring live once
@@ -272,12 +272,12 @@ pub(crate) fn entry_record(ty: &Shape) -> Option<&BTreeMap<String, Shape>> {
 pub fn unknown_column(name: &str, fields: &BTreeMap<String, FieldConfig>) -> Problem {
     let problem = Problem::new(format!("unknown column: {}", crate::config::quote(name)));
     let root = fields::root_of(name);
-    if fields::is_extra(root)
+    if fields::reads_extras(root)
         && let Some(field) = fields.get(root)
     {
         return problem.hint(declared_hint(name, root, field.ty.ty(), fields));
     }
-    if root != name && fields::is_extra(root) {
+    if root != name && fields::reads_extras(root) {
         return problem.hint(format!("declare [tasks.fields.{root}] first"));
     }
     problem.with(Unknown::among(name, column_names(fields)))

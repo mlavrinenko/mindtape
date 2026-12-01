@@ -155,7 +155,8 @@ fn csv_omits_fields_without_ls_column() {
     // `--format json` exposes every field. This pins the documented
     // limitation from `render_csv`'s doc comment as a regression guard.
     let mut task = sample();
-    task.kind = Some("bug-report".to_owned());
+    task.extras
+        .insert("kind".to_owned(), HVal::Str("bug-report".to_owned()));
     let out = render(&[task], OutputFormat::Csv, TestCtx::default().ctx(), None).unwrap();
     assert_eq!(out.lines().next().unwrap(), "id,status,priority,due,title");
     assert!(

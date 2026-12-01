@@ -87,8 +87,6 @@ pub struct Task {
     /// Difficulty as a numeric-field value (a point on the scale or an anchor
     /// label).
     pub difficulty: Option<NumValue>,
-    /// Kind enum value.
-    pub kind: Option<String>,
     /// The actor currently working the task. Orthogonal to status, and not
     /// ownership. Plain free text until a project constrains it through
     /// `[tasks.assignee]` (allowed list) or the actors registry.
@@ -231,7 +229,7 @@ impl Task {
     #[must_use]
     pub fn from_marker(stem: String, file: PathBuf, marker: &HVal) -> Self {
         let fields = marker.get("fields");
-        let extras = marker
+        let mut extras = marker
             .get("extras")
             .and_then(HVal::as_dict)
             .cloned()
@@ -245,6 +243,11 @@ impl Task {
             crate::estimate_queries::parse_estimate(field(fields, "estimate"), &mut errors);
         let links = crate::link::parse_links(field(fields, "links"), &mut errors);
         let recur = crate::recur::parse_recur(field(fields, "recur"), &mut errors);
+        // `kind` is a configured field, and the prelude still passes it as a
+        // core argument. It joins the extras map every declared field lives in.
+        if let Some(kind) = field_str(fields, crate::model::fields::KIND, &mut errors) {
+            extras.insert(crate::model::fields::KIND.to_owned(), HVal::Str(kind));
+        }
         Self {
             id,
             file,
@@ -252,7 +255,6 @@ impl Task {
             status: parse_status(field(fields, "status"), &mut errors),
             priority: parse_num_value(field(fields, "priority"), "priority", &mut errors),
             difficulty: parse_num_value(field(fields, "difficulty"), "difficulty", &mut errors),
-            kind: field_str(fields, "kind", &mut errors),
             assignee: field_str(fields, "assignee", &mut errors).filter(|s| !s.is_empty()),
             estimate,
             estimate_counts,

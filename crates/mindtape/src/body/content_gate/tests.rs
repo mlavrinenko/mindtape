@@ -7,7 +7,7 @@
 use crate::body::content::ContentConfig;
 use crate::body::content_gate::{GateError, check_content, compile_content_rules};
 use crate::config::parse_config;
-use crate::test_support::bare_task;
+use crate::test_support::{bare_task, set_kind};
 
 /// One `[[tasks.body.content.rules]]` entry in TOML, compiled and run against
 /// `body`, returning the violation messages (heading line, field, message).
@@ -312,7 +312,7 @@ fn when_filter_skips_nonmatching_task() {
     let body = "== Summary\n";
     assert!(check_content(&task, body, &rules, &config).is_empty());
 
-    task.kind = Some("bug".to_owned());
+    set_kind(&mut task, Some("bug"));
     assert_eq!(check_content(&task, body, &rules, &config).len(), 1);
 }
 

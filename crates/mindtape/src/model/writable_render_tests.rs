@@ -206,13 +206,11 @@ fn a_declared_field_refuses_a_value_its_type_cannot_spell() {
 #[test]
 fn current_raw_and_current_literal_read_what_the_task_holds() {
     let mut task = bare_task("subject");
-    task.kind = Some("feat".to_owned());
     task.due = Some("2026-03-04".to_owned());
     task.priority = Some(NumValue::Label("high".to_owned()));
     task.tags = vec!["a".to_owned(), "b".to_owned()];
 
     for (name, expected) in [
-        ("kind", Some(RawValue::Str("feat".to_owned()))),
         ("due", Some(RawValue::Str("2026-03-04".to_owned()))),
         ("priority", Some(RawValue::Str("high".to_owned()))),
         (
@@ -225,7 +223,6 @@ fn current_raw_and_current_literal_read_what_the_task_holds() {
     }
 
     for (name, expected) in [
-        ("kind", Some("\"feat\"")),
         ("due", Some("on(2026, 3, 4)")),
         ("priority", Some("\"high\"")),
         ("tags", Some("(\"a\", \"b\")")),

@@ -299,7 +299,6 @@ fn stub_task() -> Task {
         status: None,
         priority: None,
         difficulty: None,
-        kind: None,
         assignee: None,
         estimate: Default::default(),
         estimate_counts: Default::default(),

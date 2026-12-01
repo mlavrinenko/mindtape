@@ -48,7 +48,10 @@ fn dogfood_config_rejects_an_unknown_kind() {
     let mut item = outcome.tasks.first().unwrap().clone();
 
     for known in KINDS {
-        item.kind = Some(known.to_owned());
+        item.extras.insert(
+            "kind".to_owned(),
+            typst_harvest::HVal::Str(known.to_owned()),
+        );
         let violations = mindtape::validate(std::slice::from_ref(&item), &config);
         assert!(
             !violations.iter().any(|v| v.field == "kind"),
@@ -59,7 +62,10 @@ fn dogfood_config_rejects_an_unknown_kind() {
     // `task` says nothing a task file does not already say; `chore` and
     // `umbrella` are the retired spellings of `dev` and `milestone`.
     for unknown in ["epic", "task", "chore", "umbrella"] {
-        item.kind = Some(unknown.to_owned());
+        item.extras.insert(
+            "kind".to_owned(),
+            typst_harvest::HVal::Str(unknown.to_owned()),
+        );
         let violations = mindtape::validate(std::slice::from_ref(&item), &config);
         assert!(
             violations.iter().any(|v| v.field == "kind"),
@@ -96,7 +102,7 @@ fn dogfood_config_requires_kind_on_open_tasks_only() {
     let base = outcome.tasks.first().unwrap().clone();
     let kind_flagged = |status: &str| {
         let mut item = base.clone();
-        item.kind = None;
+        item.extras.remove("kind");
         item.status = Some(mindtape::Status {
             name: status.to_owned(),
             date: base.status.as_ref().and_then(|stamp| stamp.date.clone()),

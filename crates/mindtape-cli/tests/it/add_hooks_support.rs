@@ -31,6 +31,9 @@ terminal = true
 [templates]
 dirs = [".mindtape/templates"]
 default = "task"
+
+[tasks.fields.kind]
+type = "string"
 "#;
 
 /// The Typst helpers the derive tests call, written at the project root.

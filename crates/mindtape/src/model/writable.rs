@@ -26,7 +26,7 @@
 use crate::config::Config;
 use crate::config::value_type::{Atom, Atoms, Shape as ValueShape};
 use crate::model::Task;
-use crate::model::fields::is_extra;
+use crate::model::fields::reads_extras;
 use crate::template::RawValue;
 
 pub use super::writable_apply::{apply_op, apply_op_in};
@@ -91,7 +91,7 @@ pub struct WritableField {
 /// field the project declares.
 #[derive(Debug, Clone)]
 pub enum Writable {
-    /// A core field, one of the nine the task emitter writes.
+    /// A core field, one of the eight the task emitter writes.
     Core(&'static WritableField),
     /// A declared `x-` field.
     Extra(ExtraField),
@@ -275,10 +275,6 @@ pub const WRITABLE: &[WritableField] = &[
         shape: Shape::Num,
     },
     WritableField {
-        name: "kind",
-        shape: Shape::Text,
-    },
-    WritableField {
         name: "assignee",
         shape: Shape::Text,
     },
@@ -454,7 +450,7 @@ pub fn get_in(name: &str, config: &Config) -> Option<Writable> {
         return Some(Writable::Core(field));
     }
     let root = name.split_once('.').map_or(name, |(root, _)| root);
-    if !is_extra(root) {
+    if !reads_extras(root) {
         return None;
     }
     let declared = config.tasks.fields.get(root)?;
@@ -476,7 +472,7 @@ pub fn names_in(config: &Config) -> impl Iterator<Item = &str> + '_ {
             .tasks
             .fields
             .iter()
-            .filter(|(name, field)| is_extra(name) && shape_of(field.ty.ty()).is_some())
+            .filter(|(name, field)| reads_extras(name) && shape_of(field.ty.ty()).is_some())
             .map(|(name, _)| name.as_str()),
     )
 }

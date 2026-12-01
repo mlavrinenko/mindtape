@@ -194,7 +194,6 @@ fn set_scalar(
     let text = scalar_text(field.name, value)?;
     match field.name {
         "title" => task.title = text,
-        "kind" => task.kind = Some(text),
         "assignee" => task.assignee = Some(text),
         "priority" => task.priority = Some(num_value(field.name, &text)?),
         "difficulty" => task.difficulty = Some(num_value(field.name, &text)?),

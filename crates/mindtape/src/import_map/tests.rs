@@ -10,6 +10,7 @@ use crate::config::{Config, parse_config};
 use crate::model::canonical::{CanonicalLink, CanonicalNum, CanonicalPriority, CanonicalTask};
 use crate::model::numeric::{InputValue, NumValue};
 use crate::recur::{CanonicalRecur, CanonicalRule};
+use crate::test_support::task_kind;
 
 pub(super) fn canonical(title: &str) -> CanonicalTask {
     CanonicalTask {
@@ -194,7 +195,7 @@ fn kind_out_of_enum_is_reported_but_kept() {
     let mut c = canonical("x");
     c.kind = Some("chore".to_owned());
     let mapped = map_canonical(&c, &config(), &MapOptions::default());
-    assert_eq!(mapped.task.kind.as_deref(), Some("chore"));
+    assert_eq!(task_kind(&mapped.task), Some("chore"));
     assert_violated(&mapped, "kind");
 }
 

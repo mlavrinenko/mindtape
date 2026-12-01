@@ -118,21 +118,3 @@ fn a_list_of_records_is_refused_as_a_column() {
         );
     }
 }
-
-/// `[tasks.fields.kind]` narrows a core field, and the `x-` cell renderer reads
-/// `task.extras`, which never holds one. The name is no column. The refusal
-/// offers the column vocabulary instead of printing a blank column.
-#[test]
-fn a_declared_core_field_is_refused_as_a_column() {
-    let dir = support::scaffold_project(
-        "[tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\", \"fix\"] }\n",
-    );
-    support::assert_stderr(
-        dir.path(),
-        &["ls", "--columns", "slug#,kind"],
-        2,
-        "error: unknown column: 'kind'\n\
-         hint: columns are slug#, status, ready, priority, due, assignee, title, why, \
-         children, progress, file\n",
-    );
-}

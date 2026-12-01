@@ -395,18 +395,18 @@ groups:
       crates/mindtape/src/filter/eval.rs: 6139381649bf42385e177800f0dd3688ebbca911285f4352f80f05ebfa0208f7
       crates/mindtape/src/filter/links.rs: c038f3656e2df37f03ed14c9752bb68c5ffbfafb9ffc9395f5e65bbf20a37c39
       crates/mindtape/src/filter/mod.rs: defb9794112c1580405383b950a0c1a6c5bcf89659b6c3a16f42f6c3632ca453
-      crates/mindtape/src/filter/predicates.rs: 496445ef2c4d5d4f5fc9ccfd56945ab303c14b56ac463c47aadfc689851d8e31
+      crates/mindtape/src/filter/predicates.rs: 609d0368ce8f058e40288d0cdc7675009fff20bef17e31a1a6b28ba589319a30
       crates/mindtape/src/filter/strings.rs: 1a98654b8a6738b38efa68c211608a483c624aef97007cf7c7b35ba0ec44036b
       crates/mindtape/src/filter/views.rs: 0ea8fb660b977206e584c56bd0ef810d4ad5068f12e3831a3b727d011e22aab6
     dependents:
-      skills/mindtape/references/filters.md: c0ddc6e435ad288a92a6748c30167f1a5b4c895048286b726c8b271f00acf605
+      skills/mindtape/references/filters.md: 1f984255eea038130c93b5d15e4dee5154155542de51bd3039ebeb2a15bdaa0b
       www/content/filters.typ: f66f4854e8df17fdbb638571877a7ff99a4c377af4c1f4a8cb2e0b28ea5b12d2
   filter-fields-docs:
     source:
-      crates/mindtape/src/model/fields.rs: a4d523f205d6f6d26e4d2b5ac6db18a05d87488f292c48aa57ff5c860e7e2791
+      crates/mindtape/src/model/fields.rs: ea864b75c486ed38d2ba754581823e5ab20cf3b343a1a12ace8a479c0798f479
     dependents:
       skills/mindtape/references/filters.md: 1f984255eea038130c93b5d15e4dee5154155542de51bd3039ebeb2a15bdaa0b
-      www/content/cli/ls.typ: 68510913ef4d84200d78afa919f218299c070035f03c9a6426842f9e184ea896
+      www/content/cli/ls.typ: e3ae4f96aa1017ead6d582421edc7f180c4c56b9f72704fcaec6dd2372084424
       www/utils/filter-field-notes.typ: d43926971752ff2d22eeded008a9e114b0b66c5dc1a2fb94e724a548a497e944
   flow-preset-docs:
     source:

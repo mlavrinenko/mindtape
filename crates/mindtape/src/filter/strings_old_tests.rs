@@ -4,6 +4,7 @@
 use crate::filter::Filter;
 use crate::model::Task;
 use crate::parse_config;
+use crate::test_support::set_kind;
 
 fn titled(title: &str) -> Task {
     Task {
@@ -17,9 +18,9 @@ fn titled(title: &str) -> Task {
 fn old_reads_the_draft_before_the_hooks() {
     let config = parse_config("").unwrap();
     let mut current = titled("Fix the login");
-    current.kind = Some("bug".to_owned());
+    set_kind(&mut current, Some("bug"));
     let mut before = current.clone();
-    before.kind = Some("feat".to_owned());
+    set_kind(&mut before, Some("feat"));
     let filter = Filter::parse(r#"old("kind") == "feat""#).unwrap();
     assert!(
         filter

@@ -302,21 +302,14 @@ fn a_record_root_with_no_column_leaf_names_the_type() {
     );
 }
 
-/// `[tasks.fields.kind]` configures a core field, and the `x-` cell renderer
-/// reads `task.extras`, which never holds one. The name is no column. The
-/// refusal offers the column vocabulary rather than a next step that would
-/// print a blank column.
+/// `[tasks.fields.kind]` configures a field the config declares, and the cell
+/// renderer reads `task.extras`, which holds it. The name is a column.
 #[test]
-fn a_declared_core_field_gets_the_column_vocabulary() {
-    let problem = column_refusal(
-        "kind",
-        "[tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\"] }\n",
-    );
-    assert!(problem.text.contains("unknown column: 'kind'"), "{problem}");
-    assert_eq!(problem.hint, None);
-    let unknown = problem.unknown.as_ref().unwrap();
-    assert_eq!(unknown.nearest, None);
-    assert_eq!(unknown.names, crate::config::ls::LS_COLUMNS);
+fn a_declared_kind_is_a_column() {
+    let fields = fields("[tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\"] }\n");
+    assert!(crate::config::ls::is_column("kind", &fields));
+    let ls = ls_with_when("kind", "nonempty()");
+    assert!(validate_ls_columns(&ls, &fields).is_empty());
 }
 
 #[test]
@@ -345,13 +338,14 @@ fn column_names_lists_the_builtins_then_the_accepted_fields() {
     assert_eq!(declared, ["x-machine"]);
 }
 
-/// `[tasks.fields.kind]` configures a core field, not an `x-` slot. The
-/// vocabulary refuses it as a column, and the enumeration never offers it.
+/// The enumeration offers a declared `kind` beside the `x-<ns>` fields.
 #[test]
-fn column_names_skips_a_declared_core_field() {
+fn column_names_lists_a_declared_kind() {
     let fields = fields("[tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\"] }\n");
-    assert!(!crate::config::ls::is_column("kind", &fields));
-    assert_eq!(column_names(&fields), crate::config::ls::LS_COLUMNS);
+    let names = column_names(&fields);
+    let (builtins, declared) = names.split_at(crate::config::ls::LS_COLUMNS.len());
+    assert_eq!(builtins, crate::config::ls::LS_COLUMNS);
+    assert_eq!(declared, ["kind"]);
 }
 
 // --- a label sets an `x-` column's header

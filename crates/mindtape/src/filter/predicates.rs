@@ -25,7 +25,7 @@ pub(crate) fn present(task: &Task, name: &str, config: &Config) -> Result<bool, 
     match name {
         "tags" => Ok(!task.tags.is_empty() || !task.derived_tags.is_empty()),
         "estimate" => Ok(!task.estimate.is_empty()),
-        slot if fields::is_extra(slot) => Ok(fields::walk(task, slot).is_some()),
+        slot if fields::reads_extras(slot) => Ok(fields::walk(task, slot).is_some()),
         other => Ok(!matches!(
             field_value(task, other, config)?,
             FieldValue::Missing

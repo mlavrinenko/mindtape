@@ -18,7 +18,7 @@ use crate::link::Link;
 use crate::loader::{LoadOutcome, load_project};
 use crate::model::numeric::{InputValue, NumValue};
 use crate::model::{Status, Task};
-use crate::test_support::bare_task;
+use crate::test_support::{bare_task, set_kind};
 use crate::validate::validate;
 
 use super::{emit_task, emit_task_with};
@@ -299,7 +299,7 @@ fn emits_nothing_after_marker_when_body_empty() {
 #[test]
 fn round_trips_kind_and_assignee() {
     let mut task = wip_task("kind-and-assignee");
-    task.kind = Some("bug".to_owned());
+    set_kind(&mut task, Some("bug"));
     task.assignee = Some("ada".to_owned());
     assert_round_trips(&task, CONFIG, &[]);
 }

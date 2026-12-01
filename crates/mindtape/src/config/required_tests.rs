@@ -6,7 +6,7 @@ use super::{Requirement, RequirementRule};
 use crate::config::{Config, parse_config};
 use crate::model::numeric::NumValue;
 use crate::model::{Status, Task};
-use crate::test_support::bare_task;
+use crate::test_support::{bare_task, set_kind};
 use crate::validate::validate;
 
 /// A config whose `[tasks.priority] required` is the given TOML value text
@@ -131,9 +131,9 @@ fn a_set_field_is_never_flagged_missing() {
 fn an_expression_can_require_a_field_for_one_kind_only() {
     let config = priority_config("\"kind == \\\"bug\\\"\"");
     let mut bug = task("a", "wip");
-    bug.kind = Some("bug".to_owned());
+    set_kind(&mut bug, Some("bug"));
     let mut chore = task("b", "wip");
-    chore.kind = Some("chore".to_owned());
+    set_kind(&mut chore, Some("chore"));
     assert_eq!(priority_violations(&config, bug), 1);
     assert_eq!(priority_violations(&config, chore), 0);
 }

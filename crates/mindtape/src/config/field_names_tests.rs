@@ -43,7 +43,7 @@ fn a_declared_extension_field_passes() {
 /// Every refusal, as `(name, field, expected problem)`.
 #[test]
 fn each_refused_key_names_itself() {
-    let cases: [(&str, FieldConfig, &str); 8] = [
+    let cases: [(&str, FieldConfig, &str); 7] = [
         (
             "priority",
             FieldConfig::default(),
@@ -63,11 +63,6 @@ fn each_refused_key_names_itself() {
             "x-machine",
             typed_field(Shape::list(Shape::atom(Atom::Path))),
             "tasks.fields.x-machine.type: `path` is not supported yet",
-        ),
-        (
-            "kind",
-            typed_field(Shape::atom(Atom::Number)),
-            "tasks.fields.kind.type: `kind` holds one string, not \"number\"",
         ),
         (
             "x-machine",
@@ -99,9 +94,11 @@ fn each_refused_key_names_itself() {
     }
 }
 
+/// `kind` is a configured field, so every type the subset reads passes on it.
 #[test]
-fn a_string_type_passes_on_kind() {
+fn any_type_passes_on_kind() {
     assert!(texts(&tasks("kind", typed_field(Shape::atom(Atom::String)))).is_empty());
+    assert!(texts(&tasks("kind", typed_field(Shape::atom(Atom::Number)))).is_empty());
 }
 
 /// Each retired key draws a refusal whose hint carries its replacement.

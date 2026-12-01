@@ -3,20 +3,34 @@
 
 use crate::support;
 
-/// One flag, its value, the literal the filed task must carry, and a stem.
-const CASES: &[(&str, &str, &str, &str)] = &[
-    ("--due", "2026-12-01", "due: on(2026, 12, 1)", "dated"),
-    ("--start", "2026-11-01", "start: on(2026, 11, 1)", "started"),
-    ("--assignee", "ada", "assignee: \"ada\"", "assigned"),
-    ("--kind", "bug", "kind: \"bug\"", "kinded"),
-    ("--priority", "6", "priority: 6", "prioritised"),
-    ("--difficulty", "3", "difficulty: 3", "difficult"),
+/// One flag, its value, the literal the filed task must carry, a stem, and the
+/// config a project needs before the flag reaches a field.
+const CASES: &[(&str, &str, &str, &str, &str)] = &[
+    ("--due", "2026-12-01", "due: on(2026, 12, 1)", "dated", ""),
+    (
+        "--start",
+        "2026-11-01",
+        "start: on(2026, 11, 1)",
+        "started",
+        "",
+    ),
+    ("--assignee", "ada", "assignee: \"ada\"", "assigned", ""),
+    (
+        "--kind",
+        "bug",
+        "kind: \"bug\"",
+        "kinded",
+        "[tasks.fields.kind]\ntype = \"string\"\n",
+    ),
+    ("--priority", "6", "priority: 6", "prioritised", ""),
+    ("--difficulty", "3", "difficulty: 3", "difficult", ""),
 ];
 
 #[test]
 fn every_scalar_flag_writes_its_field() {
-    for (flag, value, expected, name) in CASES {
-        let dir = support::scaffold();
+    for (flag, value, expected, name, declared) in CASES {
+        let dir =
+            support::scaffold_config(&format!("[tasks]\nroots = [\"tasks\"]\n\n{declared}"), &[]);
         support::add(dir.path(), &["--name", name, flag, value, "Flagged"]);
         let written =
             std::fs::read_to_string(dir.path().join("tasks").join(format!("{name}.typ"))).unwrap();
@@ -38,8 +52,9 @@ fn a_status_token_hints_the_add_flag_not_the_flip_command() {
 
 #[test]
 fn a_flag_and_set_naming_one_field_is_refused() {
-    for (flag, value, _, name) in CASES {
-        let dir = support::scaffold();
+    for (flag, value, _, name, declared) in CASES {
+        let dir =
+            support::scaffold_config(&format!("[tasks]\nroots = [\"tasks\"]\n\n{declared}"), &[]);
         let field = flag.trim_start_matches("--");
         let stderr = support::failed(
             dir.path(),

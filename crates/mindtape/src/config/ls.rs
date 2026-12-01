@@ -42,27 +42,27 @@ pub const LS_COLUMNS: [&str; 11] = [
 ];
 
 /// Whether `name` names an `mt ls` column: a built-in [`LS_COLUMNS`] entry, a
-/// bare `x-<ns>` field `[tasks.fields]` declares, or a dotted path into a
-/// declared record.
+/// bare declared field, or a dotted path into a declared record.
 ///
-/// A column needs a declaration, always. The vocabulary refuses a bare `x-`
-/// field the config does not declare. It refuses a dotted path whose root it
-/// does not declare, and one whose leaf the declared type does not carry. It
-/// refuses a declared record root too, and a list of records, because
-/// `--columns x-goals` would print an empty column. [`unknown_column`] supplies
-/// the words for every refusal.
+/// A column needs a declaration, always. The vocabulary refuses a bare field
+/// the config does not declare. It refuses a dotted path whose root it does not
+/// declare, and one whose leaf the declared type does not carry. It refuses a
+/// declared record root too, and a list of records, because `--columns x-goals`
+/// would print an empty column. [`unknown_column`] supplies the words for every
+/// refusal.
 ///
-/// A declared core field is no column either. `[tasks.fields.kind]` narrows a
-/// field the task model owns, and the `x-` cell renderer reads `task.extras`,
-/// which never holds a core field: `--columns kind` would print a blank column
-/// under a header. Only an `x-<ns>` name reaches the renderer, so only one is a
+/// A core field is no column either. `[tasks.fields.title]` would narrow a
+/// field the task model owns, and the cell renderer reads `task.extras`, which
+/// never holds a core field: `--columns title` would print a blank column under
+/// a header. Only a declared field reaches the renderer, so only one is a
 /// column.
 #[must_use]
 pub fn is_column(name: &str, fields: &BTreeMap<String, FieldConfig>) -> bool {
     if LS_COLUMNS.contains(&name) {
         return true;
     }
-    fields::is_extra(name) && column_type(name, fields).is_some_and(|ty| entry_record(ty).is_none())
+    fields::reads_extras(name)
+        && column_type(name, fields).is_some_and(|ty| entry_record(ty).is_none())
 }
 
 /// The type `name` resolves to under the field `[tasks.fields]` declares for

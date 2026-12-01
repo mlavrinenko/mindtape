@@ -228,3 +228,20 @@ fn an_ast_grep_query_serializes_with_the_hyphenated_tag_and_round_trips() {
     assert_eq!(back.manual, count.manual);
     assert_eq!(back.queries, count.queries);
 }
+
+/// `kind` is an ordinary extra field, so a project may declare it as anything.
+/// A value that isn't a string reads as no kind, in the canonical output and in
+/// the test helper that reads the same key.
+#[test]
+fn a_kind_that_is_not_a_string_reads_as_no_kind() {
+    let config = Config::default();
+    let mut task = bare_task("t1");
+    task.extras.insert(
+        crate::model::fields::KIND.to_owned(),
+        typst_harvest::HVal::Int(3),
+    );
+    let ct = CanonicalTask::from_task(&task, &config);
+    let value = serde_json::to_value(&ct).unwrap();
+    assert!(value["kind"].is_null(), "{value}");
+    assert_eq!(crate::test_support::task_kind(&task), None);
+}

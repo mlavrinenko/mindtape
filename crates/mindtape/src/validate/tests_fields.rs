@@ -13,7 +13,7 @@ use crate::config::{Config, FieldConfig, Requirement, parse_config};
 use crate::model::Task;
 use crate::model::marker::ShapeError;
 use crate::model::numeric::NumValue;
-use crate::test_support::{ice_priority, valued_field};
+use crate::test_support::{ice_priority, set_kind, valued_field};
 
 /// Validates one task of `status`, built by `task()` then edited by `edit`,
 /// against `config()`.
@@ -253,28 +253,28 @@ fn kind_config() -> Config {
 #[test]
 fn kind_missing_required_flags_on_non_terminal() {
     let mut t = task("a", "wip");
-    t.kind = None;
+    set_kind(&mut t, None);
     assert!(on_field(&validate(&[t], &kind_config()), "kind"));
 }
 
 #[test]
 fn kind_missing_required_skips_on_terminal() {
     let mut t = task("a", "done");
-    t.kind = None;
+    set_kind(&mut t, None);
     assert!(!on_field(&validate(&[t], &kind_config()), "kind"));
 }
 
 #[test]
 fn kind_allowed_value_passes() {
     let mut t = task("a", "wip");
-    t.kind = Some("feature".into());
+    set_kind(&mut t, Some("feature"));
     assert!(!on_field(&validate(&[t], &kind_config()), "kind"));
 }
 
 #[test]
 fn kind_disallowed_value_flags() {
     let mut t = task("a", "wip");
-    t.kind = Some("chore".into());
+    set_kind(&mut t, Some("chore"));
     assert!(on_field(&validate(&[t], &kind_config()), "kind"));
 }
 

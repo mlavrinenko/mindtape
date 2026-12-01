@@ -44,8 +44,8 @@ fn a_derive_without_a_field_is_refused_and_an_explicit_set_wins() {
     for (field, explicit, refused) in [
         (None, BTreeSet::new(), true),
         (
-            Some("kind".to_owned()),
-            BTreeSet::from(["kind".to_owned()]),
+            Some("assignee".to_owned()),
+            BTreeSet::from(["assignee".to_owned()]),
             false,
         ),
     ] {
@@ -66,7 +66,7 @@ fn a_derive_without_a_field_is_refused_and_an_explicit_set_wins() {
             result.unwrap();
         }
         assert!(outcome.touched.is_empty());
-        assert_eq!(task.kind, None);
+        assert!(task.extras.is_empty());
     }
 }
 
@@ -85,7 +85,7 @@ fn a_derived_value_must_fit_its_field() {
     assert!(matches!(list.shape(&config), Some(Shape::List(..))));
     assert_eq!(field_value(&list, &HVal::Int(1), &config), None);
 
-    let kind = core("kind");
+    let assignee = core("assignee");
     for (value, expected) in [
         (
             HVal::Str("bug".to_owned()),
@@ -100,7 +100,7 @@ fn a_derived_value_must_fit_its_field() {
         (HVal::Bool(true), Some(mindtape::RawValue::Bool(true))),
         (HVal::Null, None),
     ] {
-        assert_eq!(field_value(&kind, &value, &config), expected);
+        assert_eq!(field_value(&assignee, &value, &config), expected);
     }
 }
 
@@ -114,16 +114,18 @@ fn dir_macros_read_the_template_and_scalars() {
     )
     .unwrap();
     let task = Task {
-        kind: Some("bug".to_owned()),
         tags: vec!["backend".to_owned()],
-        extras: [("x-machine".to_owned(), HVal::Str("alpha".to_owned()))]
-            .into_iter()
-            .collect(),
+        extras: [
+            ("kind".to_owned(), HVal::Str("bug".to_owned())),
+            ("x-machine".to_owned(), HVal::Str("alpha".to_owned())),
+        ]
+        .into_iter()
+        .collect(),
         ..Task::default()
     };
     for (name, want) in [
         ("template", Some("task")),
-        ("kind", Some("bug")),
+        ("kind", None),
         ("x-machine", Some("alpha")),
         ("assignee", None),
         ("tags", None),
