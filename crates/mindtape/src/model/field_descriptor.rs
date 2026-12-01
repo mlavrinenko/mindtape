@@ -192,7 +192,7 @@ fn date_literal(text: &str) -> String {
 /// A list field's value is a list, and the entry becomes a one-element list.
 fn example_source(ty: &Shape, example: &FieldLiteral) -> String {
     let source = literal_of(ty, example);
-    if matches!(ty, Shape::List(..)) {
+    if ty.is_list() {
         typ_array(&[source])
     } else {
         source
@@ -257,6 +257,17 @@ pub fn descriptors(config: &Config) -> Vec<Descriptor<'_>> {
     out
 }
 
+/// Read the allowed values from a union's own `enum` when it carries one, else
+/// from the entry type's, which is where `items.enum` sits.
+fn listed(ty: &Shape) -> Vec<FieldLiteral> {
+    let own = ty.constraints().enum_literals();
+    if matches!(ty.resolved(), Shape::Union(..)) && !own.is_empty() {
+        own
+    } else {
+        ty.entry_type().unwrap_or(ty).constraints().enum_literals()
+    }
+}
+
 /// One `[tasks.fields.<name>]` entry as a [`Descriptor`].
 fn field_descriptor<'a>(
     name: &'a str,
@@ -265,7 +276,7 @@ fn field_descriptor<'a>(
     validator: Option<&'a SchemaValidator>,
 ) -> Descriptor<'a> {
     let ty = field.ty.ty();
-    let listed = ty.entry_type().unwrap_or(ty).constraints().enum_literals();
+    let listed = listed(ty);
     Descriptor {
         name: Cow::Borrowed(name),
         path: format!("[tasks.fields.{name}]"),
@@ -282,7 +293,7 @@ fn field_descriptor<'a>(
         required: &field.required,
         default: field.default.clone(),
         when: when(field.values_when.as_deref()),
-        cardinality: if matches!(ty, Shape::List(..)) {
+        cardinality: if ty.is_list() {
             Cardinality::Multiple
         } else {
             Cardinality::One
@@ -380,12 +391,13 @@ impl Descriptor<'_> {
     /// Whether the allowed set answers for the value `refusal` names. A scalar
     /// answers for the value itself, and a list for one entry, which is where
     /// `items.enum` sits. An `enum` beside `items` constrains the whole array,
-    /// and the validator alone reads it.
+    /// and the validator alone reads it. A union's own `enum` answers for the
+    /// value, and the validator reads its branch's `enum`.
     fn allowed_answers(&self, refusal: &Refusal) -> bool {
         if self.allowed.is_empty() || refusal.keyword != "enum" {
             return false;
         }
-        match self.ty.as_ref() {
+        match self.ty.resolved() {
             Shape::List(..) => !refusal.pointer.is_empty(),
             _ => refusal.pointer.is_empty(),
         }

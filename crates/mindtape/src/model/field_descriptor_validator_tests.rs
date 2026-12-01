@@ -284,6 +284,46 @@ fn a_list_outside_its_own_enum_quotes_the_schema() {
     );
 }
 
+/// A union's own `enum` is narrower than its scalar branch's, and the union's
+/// own set decides. Reading the branch alone would accept `alpa`.
+#[test]
+fn a_union_outside_its_own_enum_is_refused() {
+    let schema = json!({
+        "oneOf": [
+            {"type": "string", "enum": ["alpha", "alpa"]},
+            {"type": "object", "properties": {"reason": {"type": "string"}}},
+        ],
+        "enum": ["alpha"],
+    });
+    let problem =
+        one_breach(&schema, &text("alpa")).expect("`alpa` is outside the union's own enum");
+    assert_eq!(problem.problem.text, "`alpa` is not an allowed value");
+    assert_eq!(
+        problem.problem.unknown.unwrap().nearest.as_deref(),
+        Some("alpha")
+    );
+}
+
+/// A `$ref` to a list reads as a list, so its entry `enum` accepts the value
+/// the same schema written inline accepts.
+#[test]
+fn a_ref_to_a_list_reads_as_a_list() {
+    let inner = Shape::from_schema(&json!({
+        "type": "array",
+        "items": {"type": "string", "format": "date", "enum": ["2026-1-1"]},
+    }))
+    .expect("the schema is in the subset");
+    let field = FieldConfig {
+        ty: Shape::Ref(Box::new(inner), "schemas/list.json".to_owned()).into(),
+        ..FieldConfig::default()
+    };
+    let drawn = breaches(
+        &machine(&checked(config(field))),
+        &list(&[text("2026-01-01")]),
+    );
+    assert!(drawn.is_empty(), "{drawn:?}");
+}
+
 /// `value` as the JSON the validator reads.
 fn as_json(value: &HVal) -> Value {
     serde_json::to_value(value).expect("the value has a JSON spelling")

@@ -546,6 +546,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A `$ref` to a list reads as a list.** `example_source`, `cardinality` and
+  `allowed_answers` matched the `Shape` variant directly, so a `Ref` fell to
+  the scalar arm. `mt check` then refused a value the same schema written
+  inline accepts, and told the reader ``did you mean 2026-01-01?`` about the
+  value `2026-01-01`. Each read now goes through `resolved()`.
+
+- **A union's own `enum` decides.** `allowed` read the entry type, which for a
+  union is its scalar branch, so a union-level `enum` narrower than the
+  branch's never reached the reader and `mt check` accepted a value the schema
+  refuses. `listed` reads the union's own set first.
+
 - **A choice slot keeps each value's own type.** `SlotSpec.choices` held
   strings, so `render_choice` quoted every value: a `number` field's `enum`
   filed `"3"`, and the type check then refused it. A choice now carries the
