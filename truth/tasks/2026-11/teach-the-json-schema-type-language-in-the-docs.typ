@@ -23,7 +23,6 @@ The docs call a one-element array a list.
 + 🔴 `parse.rs` refuses `["path"]`: a shorthand cannot sit in a `type` array.
 + 🔴 It lists the atoms `bool` and `int`. `parse.rs` refuses both, and its hint says `boolean` and `integer`.
 + 🔴 It writes a record as `{ count = "number", files = ["path"] }`. `parse.rs` refuses that too.
-+ 🔴 It says "`enum` covers every element of a list". JSON Schema reads `enum` beside `items` as a constraint on the entire list.
 + Line 490 already spells a list as `{ type = "array", items = "string" }`. The page disagrees with itself.
 
 ```
@@ -45,7 +44,6 @@ error: .mindtape/config.toml:20:8: can't parse config: #/type: 'bool' is not a t
 - 🟢 Every page spells a list as `{ type = "array", items = "path" }`.
 - 🟢 Every page spells a record as `{ type = "object", properties = … }`.
 - 🟢 The atom list reads `boolean` and `integer`, the two names `parse.rs` takes.
-- 🟢 The `enum` sentence says a list's entries take `items = { enum = [...] }`.
 - 🟢 `just docs check` and the `outdatty` group pass.
 
 ```
