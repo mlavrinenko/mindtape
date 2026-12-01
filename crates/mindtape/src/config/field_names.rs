@@ -3,8 +3,9 @@
 //! writes, and the keys a project cannot write.
 //!
 //! Validation reads only `kind` and `x-<ns>` names, and refuses any other key
-//! instead of loading it as an inert declaration. A field has no path reader,
-//! `kind` holds one string, and a list is `type = { type = "array", items = "string" }`.
+//! instead of loading it as an inert declaration. A field's `path` type is not
+//! supported yet, `kind` holds one string, and a list is
+//! `type = { type = "array", items = "string" }`.
 
 use crate::config::field_literal::FieldLiteral;
 use crate::config::tasks::{FieldConfig, TasksConfig};
@@ -102,7 +103,7 @@ fn retired_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
 fn type_problem(name: &str, field: &FieldConfig) -> Option<Problem> {
     if is_path(field.ty.ty()) {
         return Some(Problem::new(format!(
-            "tasks.fields.{name}.type: a field has no path reader; use `string`"
+            "tasks.fields.{name}.type: `path` is not supported yet"
         )));
     }
     if name == "kind" && !field.ty.ty().is_atom(Atom::String) {

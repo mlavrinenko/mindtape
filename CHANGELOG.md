@@ -357,6 +357,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A legal schema shape `mt` refuses says only that it is not supported yet.**
+  A `format` other than `path` or `date`, a boolean schema, an open record, a
+  `$schema` naming another draft, `const` beside `enum` and `properties` on an
+  array each drew a hint naming a spelling to write instead, and some called a
+  legal JSON Schema shape illegal. Each now names the shape and stops. A field
+  whose `type` is `path` says the same.
+
 - **A field's example is `examples`, a list.** `[tasks.fields.<name>] example`
   held one value, or a list for a list field, and JSON Schema spells the
   annotation `examples`, an array. The key is now `examples = ["alpa"]`, and

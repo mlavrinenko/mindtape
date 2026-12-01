@@ -217,16 +217,16 @@ fn a_union_of_a_scalar_and_a_record_loads() {
 }
 
 /// A keyword that specifies a shape beside the union keyword is a conjunction
-/// the subset cannot express, and the refusal says it does not apply.
+/// the subset cannot express, and the refusal says it is not supported yet.
 #[test]
 fn a_shape_keyword_beside_a_union_is_refused() {
     assert_eq!(
         refused(&json!({"type": "string", "oneOf": [{"type": "string"}]})),
-        "#/type: `type` does not apply to a union"
+        "#/type: `type` on a union is not supported yet"
     );
     assert_eq!(
         refused(&json!({"oneOf": [{"type": "string"}], "properties": {"a": "string"}})),
-        "#/properties: `properties` does not apply to a union"
+        "#/properties: `properties` on a union is not supported yet"
     );
 }
 

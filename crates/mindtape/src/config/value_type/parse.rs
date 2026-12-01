@@ -115,8 +115,9 @@ pub(super) fn normalize(schema: &Value, at: &str) -> Result<Map<String, Value>, 
     match schema {
         Value::String(_) | Value::Array(_) => Ok(type_shorthand(schema)),
         Value::Object(entries) => Ok(entries.clone()),
-        Value::Bool(_) => Err(Problem::new(format!("{at}: a boolean is not a schema"))
-            .hint("write `type` and `properties` instead")),
+        Value::Bool(_) => Err(Problem::new(format!(
+            "{at}: a boolean schema is not supported yet"
+        ))),
         Value::Null | Value::Number(_) => Err(Problem::new(format!(
             "{at}: a schema is a type name or a table"
         ))),
@@ -188,7 +189,7 @@ pub(super) fn refuse_inapplicable(
     for keyword in ALLOWED {
         if structural(keyword) && !reads.contains(&keyword) && entries.contains_key(keyword) {
             return Err(Problem::new(format!(
-                "{at}/{keyword}: `{keyword}` does not apply to {kind}"
+                "{at}/{keyword}: `{keyword}` on {kind} is not supported yet"
             )));
         }
     }
@@ -292,11 +293,7 @@ fn atom_kind(name: &str, format: Option<&str>, at: &str) -> Result<Atom, Problem
 
 /// The refusal of a `format` `Mindtape` has no atom for.
 fn unknown_format(format: &str, at: &str) -> Problem {
-    Problem::new(format!(
-        "{at}/format: {} is not a format",
-        crate::config::quote(format)
-    ))
-    .hint("use `path` or `date`")
+    Problem::new(format!("{at}/format: `{format}` is not supported yet"))
 }
 
 /// A list of the shape `items` names.
@@ -389,9 +386,8 @@ fn additional(
     match entries.get("additionalProperties") {
         None | Some(Value::Bool(false)) => Ok(None),
         Some(Value::Bool(true)) => Err(Problem::new(format!(
-            "{at}/additionalProperties: an open record takes a shape"
-        ))
-        .hint("write `additionalProperties = \"string\"`")),
+            "{at}/additionalProperties: an open record is not supported yet"
+        ))),
         Some(schema) => {
             let child = pointer(at, "additionalProperties");
             Ok(Some(walk(&normalize(schema, &child)?, &child, base, seen)?))
@@ -439,10 +435,11 @@ fn refuse_schema(entries: &Map<String, Value>, at: &str) -> Result<(), Problem> 
             | "http://json-schema.org/draft-06/schema" => "draft-06".to_owned(),
             "http://json-schema.org/draft-04/schema#"
             | "http://json-schema.org/draft-04/schema" => "draft-04".to_owned(),
-            other => format!("{} is not a schema `mt` reads", crate::config::quote(other)),
+            other => crate::config::quote(other),
         };
-    Err(Problem::new(format!("{key}: `$schema` names {named}"))
-        .hint(format!("write `$schema = \"{DRAFT}\"`, or drop the key")))
+    Err(Problem::new(format!(
+        "{key}: `$schema` names {named}, which is not supported yet"
+    )))
 }
 
 /// Every constraint and annotation `entries` writes, into `constraints`.
@@ -465,7 +462,7 @@ pub(super) fn carry(
     if let Some(value) = entries.get("const") {
         if entries.contains_key("enum") {
             return Err(Problem::new(format!(
-                "{at}/const: `const` and `enum` cannot both be written"
+                "{at}/const: `const` beside `enum` is not supported yet"
             )));
         }
         carry_one(constraints, "enum", &Value::Array(vec![value.clone()]), at)?;

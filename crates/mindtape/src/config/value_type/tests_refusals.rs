@@ -35,7 +35,10 @@ fn refused_at(schema: &serde_json::Value, dir: &Path) -> String {
 /// A bare value that is no schema at all.
 #[test]
 fn a_bare_value_that_is_no_schema_is_refused() {
-    assert_eq!(refused(&json!(true)), "#: a boolean is not a schema");
+    assert_eq!(
+        refused(&json!(true)),
+        "#: a boolean schema is not supported yet"
+    );
     assert_eq!(
         refused(&json!(null)),
         "#: a schema is a type name or a table"
@@ -95,12 +98,12 @@ fn a_properties_or_required_of_the_wrong_kind_is_refused() {
     );
 }
 
-/// An open record takes a shape, and `true` is not one.
+/// An open record is not supported yet, and a shape opens one.
 #[test]
-fn an_open_record_takes_a_shape() {
+fn an_open_record_is_not_supported_yet() {
     assert_eq!(
         refused(&json!({"type": "object", "additionalProperties": true})),
-        "#/additionalProperties: an open record takes a shape"
+        "#/additionalProperties: an open record is not supported yet"
     );
     let open = read(&json!({"type": "object", "additionalProperties": "string"}));
     assert_eq!(
@@ -115,7 +118,7 @@ fn an_open_record_takes_a_shape() {
 fn a_const_and_an_enum_cannot_both_be_written() {
     assert_eq!(
         refused(&json!({"type": "string", "enum": ["a"], "const": "a"})),
-        "#/const: `const` and `enum` cannot both be written"
+        "#/const: `const` beside `enum` is not supported yet"
     );
     assert_eq!(
         read(&json!({"type": "string", "const": "a"})).to_schema(),
@@ -231,7 +234,7 @@ fn a_union_of_shapes_is_refused() {
 fn a_format_is_refused_by_name() {
     assert_eq!(
         refused(&json!({"type": "string", "format": "email"})),
-        "#/format: 'email' is not a format"
+        "#/format: `email` is not supported yet"
     );
     assert_eq!(
         refused(&json!({"type": ["path"]})),
@@ -240,7 +243,8 @@ fn a_format_is_refused_by_name() {
 }
 
 /// A structural keyword that does not apply to the shape's `type` earns a
-/// refusal, rather than dropping out of `describe` and `to_schema`.
+/// refusal saying it is not supported yet, rather than dropping out of
+/// `describe` and `to_schema`.
 #[test]
 fn an_inapplicable_structural_keyword_is_refused() {
     assert_eq!(
@@ -249,15 +253,15 @@ fn an_inapplicable_structural_keyword_is_refused() {
             "items": "string",
             "properties": {"a": "string"}
         })),
-        "#/properties: `properties` does not apply to an array"
+        "#/properties: `properties` on an array is not supported yet"
     );
     assert_eq!(
         refused(&json!({"type": "object", "items": "string"})),
-        "#/items: `items` does not apply to an object"
+        "#/items: `items` on an object is not supported yet"
     );
     assert_eq!(
         refused(&json!({"type": "string", "required": ["a"]})),
-        "#/required: `required` does not apply to a scalar"
+        "#/required: `required` on a scalar is not supported yet"
     );
 }
 
@@ -266,20 +270,19 @@ fn refused_schema(uri: &str) -> Problem {
     Shape::from_schema(&json!({"$schema": uri, "type": "string"})).unwrap_err()
 }
 
-/// The hint every `$schema` refusal carries: the one URI the subset follows.
-const DRAFT_HINT: &str =
-    "write `$schema = \"https://json-schema.org/draft/2020-12/schema\"`, or drop the key";
-
-/// A `$schema` naming another dialect draws a refusal at its pointer, and the
-/// hint points at the URI the subset follows.
+/// A `$schema` naming another dialect draws a refusal at its pointer, and no
+/// hint.
 #[test]
 fn a_schema_naming_another_draft_draws_a_refusal() {
     let problem = refused_schema("http://json-schema.org/draft-07/schema#");
-    assert_eq!(problem.text, "#/$schema: `$schema` names draft-07");
-    assert_eq!(problem.hint.as_deref(), Some(DRAFT_HINT));
+    assert_eq!(
+        problem.text,
+        "#/$schema: `$schema` names draft-07, which is not supported yet"
+    );
+    assert_eq!(problem.hint, None);
     assert_eq!(
         refused_schema("https://json-schema.org/draft/2019-09/schema").text,
-        "#/$schema: `$schema` names draft 2019-09"
+        "#/$schema: `$schema` names draft 2019-09, which is not supported yet"
     );
 }
 
@@ -290,9 +293,9 @@ fn a_schema_naming_an_unknown_url_draws_a_refusal() {
     let problem = refused_schema("https://example.com/nope");
     assert_eq!(
         problem.text,
-        "#/$schema: `$schema` names 'https://example.com/nope' is not a schema `mt` reads"
+        "#/$schema: `$schema` names 'https://example.com/nope', which is not supported yet"
     );
-    assert_eq!(problem.hint.as_deref(), Some(DRAFT_HINT));
+    assert_eq!(problem.hint, None);
 }
 
 /// The one dialect the subset follows rides along as an annotation, and a
@@ -322,14 +325,14 @@ fn a_nested_schema_naming_another_draft_draws_a_refusal() {
                 "type": "string"
             }}
         })),
-        "#/properties/a/$schema: `$schema` names draft-07"
+        "#/properties/a/$schema: `$schema` names draft-07, which is not supported yet"
     );
     assert_eq!(
         refused(&json!({
             "type": "array",
             "items": {"$schema": "https://example.com/nope", "type": "string"}
         })),
-        "#/items/$schema: `$schema` names 'https://example.com/nope' is not a schema `mt` reads"
+        "#/items/$schema: `$schema` names 'https://example.com/nope', which is not supported yet"
     );
 }
 

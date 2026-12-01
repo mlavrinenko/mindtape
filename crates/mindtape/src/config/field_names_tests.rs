@@ -57,12 +57,12 @@ fn each_refused_key_names_itself() {
         (
             "x-machine",
             typed_field(Shape::atom(Atom::Path)),
-            "tasks.fields.x-machine.type: a field has no path reader; use `string`",
+            "tasks.fields.x-machine.type: `path` is not supported yet",
         ),
         (
             "x-machine",
             typed_field(Shape::list(Shape::atom(Atom::Path))),
-            "tasks.fields.x-machine.type: a field has no path reader; use `string`",
+            "tasks.fields.x-machine.type: `path` is not supported yet",
         ),
         (
             "kind",
