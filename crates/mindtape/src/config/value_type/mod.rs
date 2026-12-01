@@ -11,6 +11,11 @@
 //! `$ref` wrote until [`resolve_field_types`] passes it that directory. A load
 //! that skips the step reports the miss under the field's key.
 //!
+//! A record whose schema doesn't write `additionalProperties` takes the project's
+//! `[tasks.schema] additional-properties`, which a deserializer never sees
+//! either. [`resolve_field_types`] applies it to every record a field's `type`
+//! holds, a record a `$ref` file holds included.
+//!
 //! Files: `atoms.rs` holds the scalar vocabulary a `type` spells. `shape.rs`
 //! holds the enum, the reads and `describe`. `record.rs` holds the record shape.
 //! `parse.rs` reads a schema into it and writes it back, and `refusals.rs` draws
@@ -26,7 +31,7 @@ mod shape;
 mod union;
 
 pub use atoms::{Atom, Atoms};
-pub use record::Record;
+pub use record::{Additional, Record};
 pub use shape::{Constraints, Shape, UnionKind};
 
 use std::collections::BTreeMap;
@@ -163,23 +168,29 @@ impl DeclaredType {
     }
 
     /// Resolve the `$ref` this `type` wrote against `base`, the directory of the
-    /// config file that declared it. A `type` with no `$ref` is already
-    /// resolved.
+    /// config file that declared it, and apply the project's `[tasks.schema]
+    /// additional-properties` to every record it holds. A `type` with no `$ref`
+    /// is already resolved.
     ///
     /// # Errors
     /// A `$ref` file that is missing, that doesn't hold JSON, or that reaches
     /// itself.
-    pub(crate) fn resolve(&mut self, base: &Path) -> Result<(), Problem> {
-        let Some(schema) = self.deferred.take() else {
-            return Ok(());
-        };
-        self.ty = Shape::from_schema_at(&schema, base)?;
+    pub(crate) fn resolve(
+        &mut self,
+        base: &Path,
+        additional_properties: bool,
+    ) -> Result<(), Problem> {
+        if let Some(schema) = self.deferred.take() {
+            self.ty = Shape::from_schema_at(&schema, base)?;
+        }
+        self.ty.apply_default(additional_properties);
         Ok(())
     }
 }
 
 /// Resolve the `$ref` each field's `type` wrote, against the directory `base`
-/// answers for the field's name.
+/// answers for the field's name, and apply the project's `[tasks.schema]
+/// additional-properties` to every record a field's `type` holds.
 ///
 /// # Errors
 /// Returns the first [`Problem`], led by the config key of the field it belongs
@@ -187,11 +198,12 @@ impl DeclaredType {
 pub(crate) fn resolve_field_types(
     fields: &mut BTreeMap<String, FieldConfig>,
     base: impl Fn(&str) -> PathBuf,
+    additional_properties: bool,
 ) -> Result<(), Problem> {
     for (name, field) in fields {
         field
             .ty
-            .resolve(&base(name))
+            .resolve(&base(name), additional_properties)
             .map_err(|problem| problem.under(&format!("tasks.fields.{name}.type")))?;
     }
     Ok(())

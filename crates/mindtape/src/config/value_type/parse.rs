@@ -18,7 +18,7 @@ use super::refusals::{
     names_refusal, no_type, only_null, refuse_inapplicable, refuse_schema, refuse_unknown,
     shorthand_only, union_of_shapes, unknown_format, unknown_type,
 };
-use super::{Atom, Atoms, Constraints, Record, Shape, union};
+use super::{Additional, Atom, Atoms, Constraints, Record, Shape, union};
 use crate::config::schema_subset::ALLOWED;
 use crate::problem::Problem;
 
@@ -93,9 +93,6 @@ impl Shape {
             Self::Record(record, constraints) => {
                 out.insert("type".to_owned(), Value::String("object".to_owned()));
                 record.write_map(&mut out);
-                if record.additional().is_none() {
-                    out.insert("additionalProperties".to_owned(), Value::Bool(false));
-                }
                 constraints.write_map(&mut out);
             }
             Self::Ref(_, reference) => {
@@ -312,21 +309,22 @@ fn required(entries: &Map<String, Value>, at: &str) -> Result<BTreeSet<String>, 
         .collect()
 }
 
-/// The shape an undeclared name takes, or `None` for a closed record.
+/// The `additionalProperties` keyword the schema wrote, or `None` when it wrote
+/// none and the project's `[tasks.schema] additional-properties` decides.
 fn additional(
     entries: &Map<String, Value>,
     at: &str,
     base: &Path,
     seen: &mut BTreeSet<PathBuf>,
-) -> Result<Option<Shape>, Problem> {
+) -> Result<Option<Additional>, Problem> {
     match entries.get("additionalProperties") {
-        None | Some(Value::Bool(false)) => Ok(None),
-        Some(Value::Bool(true)) => Err(Problem::new(format!(
-            "{at}/additionalProperties: an open record is not supported yet"
-        ))),
+        None => Ok(None),
+        Some(Value::Bool(false)) => Ok(Some(Additional::Closed)),
+        Some(Value::Bool(true)) => Ok(Some(Additional::Open)),
         Some(schema) => {
             let child = pointer(at, "additionalProperties");
-            Ok(Some(walk(&normalize(schema, &child)?, &child, base, seen)?))
+            let shape = walk(&normalize(schema, &child)?, &child, base, seen)?;
+            Ok(Some(Additional::Shape(Box::new(shape))))
         }
     }
 }

@@ -18,13 +18,24 @@ fn read(schema: &serde_json::Value) -> Shape {
     Shape::from_schema(schema).unwrap()
 }
 
+/// `name` declared as a `$ref` to `file`, resolved against `dir` under the
+/// project's `additional_properties`, and the field it leaves.
+fn resolve_ref(dir: &Path, name: &str, file: &str, additional_properties: bool) -> FieldConfig {
+    let field =
+        toml::from_str::<FieldConfig>(&format!("type = {{ \"$ref\" = \"{file}\" }}")).unwrap();
+    let mut fields = BTreeMap::from([(name.to_owned(), field)]);
+    resolve_field_types(&mut fields, |_| dir.to_path_buf(), additional_properties)
+        .expect("the file reads");
+    fields.remove(name).expect("the field is declared")
+}
+
 /// A `$ref` a load cannot resolve reports under the field's key. The config
 /// states the table to fix.
 #[test]
 fn a_reference_that_does_not_resolve_names_the_field() {
     let field = toml::from_str::<FieldConfig>("type = { \"$ref\" = \"gone.json\" }").unwrap();
     let mut fields = BTreeMap::from([("x-points".to_owned(), field)]);
-    let problem = resolve_field_types(&mut fields, |_| PathBuf::from("nowhere"))
+    let problem = resolve_field_types(&mut fields, |_| PathBuf::from("nowhere"), false)
         .expect_err("the file is missing");
     let path = Path::new("nowhere").join("gone.json");
     assert_eq!(
@@ -45,15 +56,28 @@ fn a_resolved_reference_sets_the_field_shape() {
         "schemas/x-points.json",
         r#"{"type": "integer", "minimum": 1}"#,
     )]);
-    let field =
-        toml::from_str::<FieldConfig>("type = { \"$ref\" = \"schemas/x-points.json\" }").unwrap();
-    let mut fields = BTreeMap::from([("x-points".to_owned(), field)]);
-    resolve_field_types(&mut fields, |_| dir.path().to_path_buf()).expect("the file reads");
-    let field = fields.get("x-points").expect("the field is declared");
+    let field = resolve_ref(dir.path(), "x-points", "schemas/x-points.json", false);
     assert!(field.ty.ty().is_atom(Atom::Int));
     assert_eq!(
         field.ty.ty().describe(),
         "{ \"$ref\" = \"schemas/x-points.json\" }"
+    );
+}
+
+/// The project's `[tasks.schema] additional-properties` reaches a record a
+/// `$ref` file holds. The same record then reads the same inline or in a file.
+#[test]
+fn the_project_default_reaches_a_referenced_record() {
+    let dir = tempdir_with_files(&[(
+        "schemas/x-goals.json",
+        r#"{"type": "object", "properties": {"a": "string"}}"#,
+    )]);
+    let field = resolve_ref(dir.path(), "x-goals", "schemas/x-goals.json", true);
+    assert!(
+        field
+            .ty
+            .ty()
+            .accepts(&dict(&[("a", text("x")), ("b", text("y"))]))
     );
 }
 

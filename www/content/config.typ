@@ -253,6 +253,7 @@ leaves out.
   ("tasks.naming", "[tasks.naming]"),
   ("tasks.id", "[tasks.id]"),
   ("tasks.fields", "[tasks.fields.<name>]"),
+  ("tasks.schema", "[tasks.schema]"),
   ("tasks.assignee", "[tasks.assignee]"),
   ("tasks.body.headers", "[tasks.body.headers]"),
   ("tasks.body.content", "[tasks.body.content]"),
@@ -535,12 +536,15 @@ required one as a #link(u("/templates/"))[slot]. A
 #link(u("/filters/"))[filter] can read the value whether you declared the
 field or not.
 
-A record's leaf takes its rule from a schema keyword. `mt` closes a record
-unless `additionalProperties` opens it with a shape, which covers every key the
-record doesn't declare. A `properties` entry overrides that shape for one key. A
-refusal about a leaf spells out that leaf's path, such as
-`x-goals.product.effect`, and an `enum` miss offers the nearest allowed value. A
-refusal about the whole value stops at the field name.
+A record's leaf takes its rule from a schema keyword. `additionalProperties`
+decides what a record does with a key it doesn't declare. Three levels answer in
+turn: the field's `type` when it writes the keyword, else
+`[tasks.schema] additional-properties`, else `false`. `true` opens the record to
+any key, `false` closes it, and a shape gives every undeclared key that shape. A
+`properties` entry overrides the shape for one key. A refusal about a leaf spells
+out that leaf's path, such as `x-goals.product.effect`, and an `enum` miss offers
+the nearest allowed value. A refusal about the whole value stops at the field
+name.
 
 A declared field is also a column name: `--columns x-machine` accepts it, and
 so does a view's `columns` and an `[[ls.rules]]` `columns` override. A dotted

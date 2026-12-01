@@ -61,6 +61,8 @@ pub struct TasksConfig {
     /// `x-<ns>` extension field, keyed by field name. Any other key fails
     /// config load.
     pub fields: BTreeMap<String, FieldConfig>,
+    /// How `mt` reads a record type that doesn't write `additionalProperties`.
+    pub schema: crate::config::tasks_schema::SchemaConfig,
     /// Which actors `assignee:` may name, and whether a task must carry one.
     pub assignee: crate::config::assignee::AssigneeConfig,
     /// Allowed estimate units, and whether a task must carry an estimate.
@@ -109,6 +111,7 @@ impl Default for TasksConfig {
             priority: PriorityConfig::default(),
             difficulty: NumericField::default(),
             fields: BTreeMap::new(),
+            schema: crate::config::tasks_schema::SchemaConfig::default(),
             assignee: crate::config::assignee::AssigneeConfig::default(),
             estimate: EstimateConfig::default(),
             tags: TagsConfig::default(),

@@ -358,6 +358,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A project decides whether a record type is closed.** A record whose `type`
+  wrote no `additionalProperties` read as closed, and a project could not change
+  that. `[tasks.schema] additional-properties` now answers for those records, and
+  `false` keeps them closed. A field's `type` that writes the keyword still
+  decides for itself, so `additionalProperties = true` opens a record and
+  `false` closes one. `to_schema()` writes the keyword only when the schema
+  wrote it, so `mt config show --resolved` prints the schema its author wrote.
+  The project setting reaches a record a `$ref` file holds, so the same record
+  reads the same inline or in a file.
+
 - **Five refusals of a legal schema shape say only that `mt` doesn't support
   the shape.** An empty schema, an `enum` on a record, a `format` on a
   non-string and a `null` inside an `enum` each named a spelling to write

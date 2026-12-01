@@ -1,4 +1,5 @@
-//! The [`Record`] and [`Constraints`] accessors a caller reads.
+//! The [`Record`] and [`Constraints`] accessors a caller reads, and the
+//! project's `[tasks.schema] additional-properties` over a record.
 #![allow(clippy::unwrap_used)]
 
 use std::collections::BTreeMap;
@@ -7,10 +8,21 @@ use std::path::Path;
 use serde_json::json;
 
 use super::{Atom, Shape};
+use crate::test_support::{dict, text};
 
 /// `schema` read as a shape.
 fn read(schema: &serde_json::Value) -> Shape {
     Shape::from_schema(schema).unwrap()
+}
+
+/// The schema a record with one `a` leaf writes, carrying `additional` as its
+/// `additionalProperties` value.
+fn one_leaf(additional: &serde_json::Value) -> serde_json::Value {
+    json!({
+        "type": "object",
+        "properties": {"a": {"type": "string"}},
+        "additionalProperties": additional
+    })
 }
 
 /// A record reports the names it requires and the shape it opens, and an open
@@ -26,11 +38,13 @@ fn a_record_reports_its_required_names_and_its_open_shape() {
         panic!("a record");
     };
     assert_eq!(record.additional(), None);
+    assert!(!record.allows_undeclared());
     let open = read(&json!({"type": "object", "additionalProperties": "string"}));
     let Shape::Record(record, _) = &open else {
         panic!("a record");
     };
     assert_eq!(record.additional(), Some(&Shape::atom(Atom::String)));
+    assert!(record.allows_undeclared());
     assert_eq!(
         open.describe(),
         "{ type = \"object\", additionalProperties = \"string\" }"
@@ -40,14 +54,78 @@ fn a_record_reports_its_required_names_and_its_open_shape() {
         json!({
             "type": "object",
             "properties": {"x": {"type": "number"}},
-            "required": ["x"],
-            "additionalProperties": false
+            "required": ["x"]
         })
     );
     assert_eq!(
         Shape::record(BTreeMap::new()).to_schema(),
-        json!({"type": "object", "additionalProperties": false})
+        json!({"type": "object"})
     );
+}
+
+/// A record whose schema doesn't write `additionalProperties` takes the project's
+/// `[tasks.schema] additional-properties`, and an open project accepts a key
+/// the record doesn't declare. `to_schema` still writes only what the schema
+/// wrote.
+#[test]
+fn a_record_reads_open_under_an_open_project() {
+    let mut shape = read(&json!({"type": "object", "properties": {"a": "string"}}));
+    assert!(!shape.accepts(&dict(&[("a", text("x")), ("b", text("y"))])));
+    shape.apply_default(true);
+    assert!(shape.accepts(&dict(&[("a", text("x")), ("b", text("y"))])));
+    assert_eq!(
+        shape.to_schema(),
+        json!({"type": "object", "properties": {"a": {"type": "string"}}})
+    );
+}
+
+/// A record whose schema writes `additionalProperties = false` stays closed
+/// under an open project, and `to_schema` writes the keyword back.
+#[test]
+fn a_record_that_writes_false_stays_closed_under_an_open_project() {
+    let mut shape = read(&json!({
+        "type": "object",
+        "properties": {"a": "string"},
+        "additionalProperties": false
+    }));
+    shape.apply_default(true);
+    assert!(!shape.accepts(&dict(&[("a", text("x")), ("b", text("y"))])));
+    assert_eq!(shape.to_schema(), one_leaf(&json!(false)));
+}
+
+/// `additionalProperties = true` reads as open under either project setting,
+/// and `to_schema` writes the keyword back.
+#[test]
+fn a_record_that_writes_true_reads_open() {
+    for open in [false, true] {
+        let mut shape = read(&json!({
+            "type": "object",
+            "properties": {"a": "string"},
+            "additionalProperties": true
+        }));
+        shape.apply_default(open);
+        assert!(shape.accepts(&dict(&[("a", text("x")), ("b", text("y"))])));
+        assert_eq!(shape.to_schema(), one_leaf(&json!(true)));
+    }
+}
+
+/// A record that writes `additionalProperties` prints the keyword back, as the
+/// config spells it.
+#[test]
+fn a_record_that_writes_the_keyword_prints_it_back() {
+    for (written, spelled) in [(json!(false), "false"), (json!(true), "true")] {
+        let shape = read(&json!({
+            "type": "object",
+            "properties": {"a": "string"},
+            "additionalProperties": written
+        }));
+        assert_eq!(
+            shape.describe(),
+            format!(
+                "{{ type = \"object\", properties = {{ a = \"string\" }}, additionalProperties = {spelled} }}"
+            )
+        );
+    }
 }
 
 /// A closed record's schema says what the shape check does: the compiled
@@ -56,7 +134,8 @@ fn a_record_reports_its_required_names_and_its_open_shape() {
 fn a_closed_record_compiles_closed() {
     let shape = read(&json!({
         "type": "object",
-        "properties": {"effect": "string"}
+        "properties": {"effect": "string"},
+        "additionalProperties": false
     }));
     let validator = crate::config::schema_validator::compile(&shape.to_schema(), Path::new(""))
         .expect("the schema compiles");

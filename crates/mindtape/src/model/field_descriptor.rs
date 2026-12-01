@@ -365,11 +365,9 @@ impl Descriptor<'_> {
     /// The refusal of a value the shape accepts and the schema's constraints do
     /// not, or `None` when the value meets them.
     ///
-    /// The shape check runs first and stays: JSON Schema leaves a record open,
-    /// and this project closes it, so the validator alone would let an
-    /// undeclared key through. A config built in memory carries no compiled
-    /// validator, and the allowed values then answer alone. A float with no
-    /// JSON spelling, such as `nan`, has no constraints to meet either.
+    /// A config built in memory carries no compiled validator, and the allowed
+    /// values then answer alone. A float with no JSON spelling, such as `nan`,
+    /// has no constraints to meet either.
     ///
     /// The allowed set owns `enum` wherever it answers, and the validator skips
     /// that refusal: it compares the JSON spelling, and would refuse a value the

@@ -315,6 +315,23 @@ impl Shape {
         }
     }
 
+    /// Apply the project's `[tasks.schema] additional-properties` to every
+    /// record this shape holds, for the records whose schema wrote no
+    /// `additionalProperties`.
+    pub(super) fn apply_default(&mut self, open: bool) {
+        match self {
+            Self::Atom(..) => {}
+            Self::List(items, _) => items.apply_default(open),
+            Self::Record(record, _) => record.apply_default(open),
+            Self::Ref(inner, _) => inner.apply_default(open),
+            Self::Union(branches, ..) => {
+                for branch in branches {
+                    branch.apply_default(open);
+                }
+            }
+        }
+    }
+
     /// The type as a message names it: `a number`, `an int`, `a list of strings`,
     /// `a record`, `one of a string or a record`. One phrasing for the type refusal
     /// and for an `enum` entry the type cannot read.

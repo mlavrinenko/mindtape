@@ -2470,6 +2470,18 @@
         }
       ]
     },
+    "SchemaConfig": {
+      "additionalProperties": false,
+      "description": "How `mt` reads a record type that doesn't write `additionalProperties`.",
+      "properties": {
+        "additional-properties": {
+          "default": false,
+          "description": "Whether a record type that doesn't write `additionalProperties` accepts\na key it doesn't declare. `false` unless the project opens it.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
     "SectionSpec": {
       "anyOf": [
         {
@@ -2777,6 +2789,13 @@
             "$ref": "#/$defs/RuleSpec"
           },
           "type": "array"
+        },
+        "schema": {
+          "$ref": "#/$defs/SchemaConfig",
+          "default": {
+            "additional-properties": false
+          },
+          "description": "How `mt` reads a record type that doesn't write `additionalProperties`."
         },
         "status": {
           "$ref": "#/$defs/Legend",
@@ -3175,6 +3194,9 @@
           "tasks"
         ],
         "rules": [],
+        "schema": {
+          "additional-properties": false
+        },
         "status": [],
         "tags": {
           "allowed": []

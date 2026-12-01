@@ -7,12 +7,13 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde_json::json;
+use typst_harvest::HVal;
 
 use super::{Atom, Shape};
 use crate::config::field_names::validate_field_names;
 use crate::config::tasks::{FieldConfig, TasksConfig};
 use crate::problem::Problem;
-use crate::test_support::{defaulted_field, exampled_field, valued_field};
+use crate::test_support::{defaulted_field, dict, exampled_field, valued_field};
 
 /// `schema` read as a shape.
 fn read(schema: &serde_json::Value) -> Shape {
@@ -93,16 +94,15 @@ fn a_properties_or_required_of_the_wrong_kind_is_refused() {
     );
 }
 
-/// An open record is not supported yet, and a shape opens one.
+/// `additionalProperties = true` opens a record to any name, and a shape opens
+/// one to that shape.
 #[test]
-fn an_open_record_is_not_supported_yet() {
+fn an_open_record_answers_every_name() {
+    let open = read(&json!({"type": "object", "additionalProperties": true}));
+    assert!(open.accepts(&dict(&[("anything", HVal::Int(1))])));
+    let shaped = read(&json!({"type": "object", "additionalProperties": "string"}));
     assert_eq!(
-        refused(&json!({"type": "object", "additionalProperties": true})),
-        "#/additionalProperties: an open record is not supported yet"
-    );
-    let open = read(&json!({"type": "object", "additionalProperties": "string"}));
-    assert_eq!(
-        open.field("anything"),
+        shaped.field("anything"),
         Some(&Shape::atom(super::Atom::String))
     );
 }

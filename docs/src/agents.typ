@@ -37,24 +37,20 @@
 #doc-title[#mindtape: AI Agent Context]
 
 \@CONTRIBUTING.md says how work happens here. This file says what #mindtape is
-and where to find each part. Fork parallel work with #just.fork(), land with
-#just.land().
+and where each part lives. Fork with #just.fork(), land with #just.land().
 
 = Overview
 
 #mindtape is a file-based task tracker. Each task is one Typst file
-(`#show: task.with(...)`), named by its stem. Every `mt` command
-evaluates the task files under its roots through the Typst compiler crates,
-with no daemon or database. A content-hash cache in `.mindtape/cache/` skips
-unchanged files.
+(`#show: task.with(...)`), named by its stem. Every `mt` command evaluates the
+task files under its roots through the Typst compiler crates, with no daemon or
+database. A content-hash cache in `.mindtape/cache/` skips unchanged files.
 
 = Naming
 
-A user-facing name is a design decision, not a detail. Every key, flag, command,
-status, tag and field is a word a person reads and types. Bring a new one to the
-product owner with the alternatives and a recommendation before you write it. A
-name that reads narrower or wider than the behaviour it selects costs a
-migration to correct.
+A user-facing name is a design decision. Bring a new key, flag, command, status,
+tag or field to the product owner with the alternatives and a recommendation
+before you write it.
 
 = Goals
 
@@ -78,27 +74,25 @@ migration to correct.
   README.md, AGENTS.md, CONTRIBUTING.md, SKILL.md and the deep dives.
 - `skills/mindtape/`: the agent skill for driving `mt`, with references and
   evals.
-- `examples/`: fixtures backing one docs page each. `api-service` is a
-  sample backend backlog, `minimal` the smallest config, `dsl` the task quoted
-  on the DSL page, and `nix-adopter` a flake that takes `mt` into its dev
-  shell.
+- `examples/`: one fixture per docs page. `api-service` is a sample backlog,
+  `minimal` the smallest config, `dsl` the task quoted on the DSL page,
+  `nix-adopter` a flake taking `mt` into its dev shell.
 
 Before writing about a feature, read its `www/content/` page:
 #page-src("dsl") for task fields, edge kinds and `recur`,
-#page-src("templates") for `mt add` and slots, #page-src("hooks") for hooks,
-#page-src("derived-tags"),
-#page-src("priority"), #page-src("filters") and #page-src("config").
+#page-src("templates") for `mt add` and slots, #page-src("hooks"),
+#page-src("derived-tags"), #page-src("priority"), #page-src("filters") and
+#page-src("config").
 
 = Workspace
 
 #let workspace-roles = (
   "mindtape": [the domain library: config, task model, filter language,
-    validation and project loader, which speconaut and other tools depend
-    on.],
-  "mindtape-cli": [the thin `mt` binary, built on clap.],
+    validation and project loader, which speconaut depends on.],
+  "mindtape-cli": [the thin `mt` binary, on clap.],
 )
 
-The cargo workspace has a virtual root manifest and
+The workspace has a virtual root manifest and
 #num-word(crate-map.at("workspace").len()) crates:
 
 #for c in crate-map.at("workspace") [
@@ -112,14 +106,14 @@ The cargo workspace has a virtual root manifest and
   "typst-cst": [reads a file's heading tree by parsing, without evaluating.],
   "typst-edit": [rewrites a file in place at known spans.],
   "typst-cleanup": [retires a tracked file with a dirty-tree guard, a
-    tombstone, and link rewriting.],
+    tombstone and link rewriting.],
   "swhid-mint": [mints the SWHID a tombstone records.],
   "artifact-gate": [the rule engine behind `mt check`'s body header rules.],
 )
 
 The Typst plumbing comes from #num-word(crate-map.at("substrate").len()) crates.io
-dependencies at the versions `Cargo.lock` pins. `HVal`, the value every task
-field passes through, is `typst_world::value::HVal`.
+dependencies at the versions `Cargo.lock` pins. Every task field passes through
+`HVal`, from `typst_world::value`.
 
 #for c in crate-map.at("substrate") [
   - #raw(c.name): #substrate-roles.at(c.name)
@@ -135,16 +129,15 @@ field passes through, is `typst_world::value::HVal`.
   #dep("serde_json") and #dep("csv") for output, and a hand-rolled table
   renderer in `crates/mindtape-cli/src/render/`.
 
-`schema/output/` holds the committed schema of every `--json` output,
-generated from the Rust types. When an output's structure changes, bump its
-version and run `mt schema --write`. `mt schema --check` runs in the gates.
+`schema/output/` holds the committed schema of every `--json` output, generated
+from the Rust types. When an output's structure changes, bump its version and
+run `mt schema --write`. The gates run `mt schema --check`.
 
 = Task definition language (lib/prelude.typ)
 
-`mt add` writes a task file. `mt` commands change it, as
-`skills/mindtape/SKILL.md` says. `mt config show --resolved` prints this repo's
-shape, `mt templates` the templates. An open task imports
-`truth/prelude/2/lib.typ`, rates every goal under `== Goals` after `Dogfood`
-with `#Helps`, `#Hinders` or `#Neutral`, and opens `AS-IS` on one plain line
-carrying the essence, then the steps. Edit only the body, a framework priority
-or `estimate` by hand, then run `mt check`.
+`mt add` writes a task file. `mt` commands change it. `mt config show --resolved`
+prints this repo's shape. An open task imports `truth/prelude/2/lib.typ`, rates
+every goal under `== Goals` after `Dogfood` with `#Helps`, `#Hinders` or
+`#Neutral`, and opens `AS-IS` on one plain line carrying the essence, then the
+steps. Edit only the body, a framework priority or `estimate`, then run
+`mt check`.

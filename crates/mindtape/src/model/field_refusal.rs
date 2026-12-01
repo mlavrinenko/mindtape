@@ -102,8 +102,8 @@ impl Descriptor<'_> {
     /// The refusal of a value the field's type does not accept, with where the
     /// type comes from. `assignee` and `tags` have no `type` key to name.
     ///
-    /// A record closes by default, so a value that is a record and carries a
-    /// key the record does not declare names that key rather than the value.
+    /// A record the project closes reports the key it doesn't declare rather
+    /// than the value.
     pub(super) fn type_refusal(&self, value: &HVal) -> Breach {
         if let Some(key) = self.undeclared_key(value) {
             return Breach {
@@ -118,10 +118,8 @@ impl Descriptor<'_> {
     /// a leaf of the wrong type reports that leaf, which is the leaf the
     /// validator names. Every other value reports the type the field declares.
     ///
-    /// The shape check stays first: JSON Schema leaves a record open, and this
-    /// project closes it, so the validator alone would let an undeclared key
-    /// through. The validator answers only for the leaf, and a config built in
-    /// memory carries none.
+    /// The validator answers only for the leaf, and a config built in memory
+    /// carries none.
     pub(super) fn shape_refusal(&self, value: &HVal) -> Breach {
         self.leaf_type_refusal(value)
             .unwrap_or_else(|| self.type_refusal(value))
@@ -170,7 +168,7 @@ impl Descriptor<'_> {
         let Shape::Record(record, _) = self.ty.resolved() else {
             return None;
         };
-        if record.additional().is_some() {
+        if record.allows_undeclared() {
             return None;
         }
         let key = entries

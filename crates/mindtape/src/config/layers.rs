@@ -252,11 +252,16 @@ fn build_typed(
     // Root-aware, because a `$ref` in a field's `type` resolves against the
     // directory of the file that declared the field, and a deserializer never
     // sees one. Runs before `expand_dict_refs`, so an `@<dict>` entry the
-    // referenced file writes expands like one the config writes.
+    // referenced file writes expands like one the config writes. The project's
+    // `[tasks.schema] additional-properties` applies here too, because a
+    // deserializer never sees that either.
     let provenance = config.provenance.clone();
-    crate::config::value_type::resolve_field_types(&mut config.tasks.fields, |name| {
-        field_base(&provenance, root, name)
-    })
+    let additional_properties = config.tasks.schema.additional_properties;
+    crate::config::value_type::resolve_field_types(
+        &mut config.tasks.fields,
+        |name| field_base(&provenance, root, name),
+        additional_properties,
+    )
     .map_err(ConfigError::invalid)?;
     crate::config::pack_files::stamp_check_roots(&mut config.tasks.rules, &rule_origins);
     crate::config::pack_files::stamp_collector_roots(

@@ -105,6 +105,7 @@ pub(crate) mod schema_validator;
 mod semantic;
 pub(crate) mod status;
 pub(crate) mod tasks;
+pub(crate) mod tasks_schema;
 pub(crate) mod templates;
 pub(crate) mod typst;
 pub(crate) mod value_type;
@@ -154,6 +155,7 @@ pub use crate::config::status::{Legend, LegendEntry};
 pub use crate::config::tasks::{
     FieldConfig, IdConfig, IdFormat, TagsConfig, TaskBodyConfig, TasksConfig,
 };
+pub use crate::config::tasks_schema::SchemaConfig;
 pub use crate::config::templates::{FallbackSeverity, TemplatesConfig};
 pub use crate::config::typst::{LocalPackage, TypstConfig};
 pub use crate::config::views::{ViewSpec, validate_view_statuses, validate_views};
@@ -437,7 +439,9 @@ impl Config {
 ///
 /// A `$ref` in a field's `type` resolves against the current directory, since
 /// this function reads text rather than a file. A config load passes the
-/// directory of the file that declared the field instead.
+/// directory of the file that declared the field instead. The project's
+/// `[tasks.schema] additional-properties` applies here too, so a config parsed
+/// from a string reads a record the way a load does.
 ///
 /// # Errors
 /// Returns [`ConfigError::Parse`] if the TOML is invalid (the user's text, or,
@@ -449,8 +453,13 @@ pub fn parse_config(text: &str) -> Result<Config, ConfigError> {
     deep_merge_tables(&mut doc, overlay);
     merge_builtin_frameworks(&mut doc);
     let mut config: Config = toml::Value::Table(doc).try_into()?;
-    crate::config::value_type::resolve_field_types(&mut config.tasks.fields, |_| PathBuf::new())
-        .map_err(ConfigError::invalid)?;
+    let additional_properties = config.tasks.schema.additional_properties;
+    crate::config::value_type::resolve_field_types(
+        &mut config.tasks.fields,
+        |_| PathBuf::new(),
+        additional_properties,
+    )
+    .map_err(ConfigError::invalid)?;
     config.dict_cache = crate::config::dicts::compile_dicts_rootless(&config.dicts)
         .map(DictCache::from)
         .unwrap_or_default();

@@ -85,8 +85,7 @@ fn any_of_reads_as_one_of_does() {
                 {"type": "string", "enum": ["neutral"]},
                 {
                     "type": "object",
-                    "properties": {"reason": {"type": "string"}},
-                    "additionalProperties": false
+                    "properties": {"reason": {"type": "string"}}
                 }
             ]
         })
