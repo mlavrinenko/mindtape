@@ -44,10 +44,7 @@ pub(super) fn machine(config: &Config) -> super::Descriptor<'_> {
 }
 
 /// The breaches `value` draws at `x-machine` on a task holding it.
-pub(super) fn breaches(
-    field: &super::Descriptor<'_>,
-    value: &HVal,
-) -> Vec<crate::problem::Problem> {
+pub(super) fn breaches(field: &super::Descriptor<'_>, value: &HVal) -> Vec<super::Breach> {
     let mut task = Task::default();
     task.extras.insert("x-machine".to_owned(), value.clone());
     field.breaches(&task, value)
@@ -140,9 +137,9 @@ fn a_wrong_typed_atom_names_the_type_and_its_source() {
         };
         let drawn = breaches(&machine(&config(field)), &value);
         assert_eq!(drawn.len(), 1, "{value:?}");
-        assert_eq!(drawn.first().unwrap().text, message, "{value:?}");
+        assert_eq!(drawn.first().unwrap().problem.text, message, "{value:?}");
         assert_eq!(
-            drawn.first().unwrap().hint.as_deref(),
+            drawn.first().unwrap().problem.hint.as_deref(),
             Some(hint),
             "{value:?}"
         );
@@ -155,7 +152,7 @@ fn a_wrong_typed_atom_names_the_type_and_its_source() {
 fn a_field_with_no_type_key_says_the_default_applies() {
     let drawn = breaches(&machine(&config(FieldConfig::default())), &HVal::Int(3));
     assert_eq!(drawn.len(), 1);
-    let problem = drawn.first().unwrap();
+    let problem = &drawn.first().unwrap().problem;
     assert_eq!(problem.text, "takes a string, got 3");
     assert_eq!(
         problem.hint.as_deref(),
@@ -168,11 +165,11 @@ fn a_list_field_names_a_list_of_its_element() {
     let field = typed_field(list(Atom::Number));
     let drawn = breaches(&machine(&config(field)), &HVal::Str("3".into()));
     assert_eq!(
-        drawn.first().unwrap().text,
+        drawn.first().unwrap().problem.text,
         "takes a list of numbers, got \"3\""
     );
     assert_eq!(
-        drawn.first().unwrap().hint.as_deref(),
+        drawn.first().unwrap().problem.hint.as_deref(),
         Some("[tasks.fields.x-machine] declares `type = { type = \"array\", items = \"number\" }`")
     );
 }
@@ -193,7 +190,7 @@ fn a_record_field_names_a_record() {
         ));
         assert_eq!(
             breaches(&machine(&config(field)), &HVal::Str("x".into())),
-            [want]
+            [super::Breach::new(want)]
         );
     }
 }
@@ -212,8 +209,8 @@ fn a_core_field_refusal_carries_no_type_hint() {
         ..Task::default()
     };
     let drawn = assignee.breaches(&task, &HVal::Int(3));
-    assert_eq!(drawn.first().unwrap().text, "takes a string, got 3");
-    assert_eq!(drawn.first().unwrap().hint, None);
+    assert_eq!(drawn.first().unwrap().problem.text, "takes a string, got 3");
+    assert_eq!(drawn.first().unwrap().problem.hint, None);
 }
 
 /// A date the type cannot read never reaches [`super::date_literal`] through
@@ -232,7 +229,7 @@ fn a_refusal_uses_the_noun_the_field_declares() {
             .unwrap();
     let drawn = breaches(&machine(&config), &HVal::Str("beta".into()));
     assert_eq!(
-        drawn.first().unwrap().text,
+        drawn.first().unwrap().problem.text,
         "`beta` is not an allowed machine"
     );
 }
@@ -243,7 +240,7 @@ fn a_refusal_points_at_the_nearest() {
     let field = valued_field(atom(Atom::String), &["alpha", "beta"]);
     let drawn = breaches(&machine(&config(field)), &HVal::Str("alpa".into()));
     assert_eq!(drawn.len(), 1);
-    let unknown = drawn.first().unwrap().unknown.clone().unwrap();
+    let unknown = drawn.first().unwrap().problem.unknown.clone().unwrap();
     assert_eq!(unknown.nearest.as_deref(), Some("alpha"));
     assert_eq!(unknown.names, ["alpha", "beta"]);
 }
@@ -256,7 +253,7 @@ fn a_far_miss_lists_the_values_without_a_nearest() {
     )
     .unwrap();
     let drawn = breaches(&machine(&config), &HVal::Str("zzz".into()));
-    let unknown = drawn.first().unwrap().unknown.clone().unwrap();
+    let unknown = drawn.first().unwrap().problem.unknown.clone().unwrap();
     assert_eq!(unknown.nearest, None);
     assert_eq!(unknown.names, ["alpha", "beta"]);
 }
@@ -390,7 +387,7 @@ fn values_are_enforced_on_every_scalar_type() {
         );
         let drawn = breaches(&described, &refused);
         assert_eq!(drawn.len(), 1, "{ty:?} must refuse {refused:?}");
-        assert_eq!(drawn.first().unwrap().text, want, "{ty:?}");
+        assert_eq!(drawn.first().unwrap().problem.text, want, "{ty:?}");
     }
 }
 
@@ -437,10 +434,13 @@ fn a_number_list_compares_canonically() {
         &HVal::Array(vec![HVal::Int(3), HVal::Float(3.0)]),
     );
     assert_eq!(twice.len(), 1);
-    assert_eq!(twice.first().unwrap().text, "`3` is listed twice");
+    assert_eq!(twice.first().unwrap().problem.text, "`3` is listed twice");
     let outside = breaches(&described, &HVal::Array(vec![HVal::Int(3), HVal::Int(5)]));
     assert_eq!(outside.len(), 1);
-    assert_eq!(outside.first().unwrap().text, "`5` is not an allowed value");
+    assert_eq!(
+        outside.first().unwrap().problem.text,
+        "`5` is not an allowed value"
+    );
 }
 
 /// A `["number"]` list holding text draws the type refusal, which states the
@@ -457,7 +457,7 @@ fn a_number_list_refuses_text_by_its_own_type() {
     );
     assert_eq!(drawn.len(), 1);
     assert_eq!(
-        drawn.first().unwrap().text,
+        drawn.first().unwrap().problem.text,
         "takes a list of numbers, got (\"3\",)"
     );
 }

@@ -4,6 +4,7 @@
 //!
 //! - `canonical.rs`: the canonical task-JSON schema shared by `mt ls --json` and `mt import`.
 //! - `field_descriptor.rs`: one descriptor per described field and its allowed values.
+//! - `field_refusal.rs`: the refusal a field's rules give, in `mt`'s voice.
 //! - `fields.rs`: the registry of fields comparable in a filter or a `--sort` spec.
 //! - `handle.rs`: stem hashes, the short code an agent types to address a task.
 //! - `marker.rs`: the typed reads over a harvested `mindtape.task` marker.
@@ -17,6 +18,7 @@
 
 pub mod canonical;
 pub(crate) mod field_descriptor;
+pub(crate) mod field_refusal;
 pub(crate) mod fields;
 pub mod handle;
 pub mod marker;

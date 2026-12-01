@@ -365,6 +365,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `[tasks.estimate]`, `[tasks.priority]` and `[tasks.difficulty]` keep
   `example`, because each fills one value.
 
+- **A schema refusal names the leaf it rejects.** A record's leaf carries its
+  own `enum`, `const` or `pattern`, and a refusal spelled out the whole record
+  and the whole schema. `mt check` reports the path to the leaf, as in
+  `x-goals.product.readable-tasks.effect`, and offers the nearest value the
+  validator allows. A refusal about the whole value keeps its own message.
+
 - **A refused keyword says `mt` doesn't support it yet.** Each refusal named a
   spelling to write instead, and that spelling was `mt`'s own: `oneOf` pointed
   at `type = ["string","object"]` with a `[[tasks.rules]]` check, which says

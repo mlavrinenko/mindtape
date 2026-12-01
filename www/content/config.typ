@@ -526,6 +526,11 @@ required one as a #link(u("/templates/"))[slot]. A
 #link(u("/filters/"))[filter] can read the value whether you declared the
 field or not.
 
+A record's leaf takes its rule from a schema keyword. `additionalProperties`
+gives every key of a record the same shape, and a `properties` entry overrides
+it for one key. A refusal spells out the path to the leaf, such as
+`x-goals.product.effect`, and offers the nearest allowed value.
+
 A declared field is also a column name: `--columns x-machine` accepts it, and
 so does a view's `columns` and an `[[ls.rules]]` `columns` override. A dotted
 path into a record needs its key quoted in `[ls.columns]`, because an

@@ -289,12 +289,24 @@ fn check_field(task: &Task, config: &Config, field: &Descriptor, out: &mut Vec<V
         return;
     };
     if field.holds(task, config) {
-        for problem in field.breaches(task, &value) {
-            let mut breach = violation(task, name, problem.text);
-            breach.unknown = problem.unknown;
-            breach.hint = problem.hint;
-            out.push(breach);
+        for breach in field.breaches(task, &value) {
+            let at = at_leaf(name, breach.leaf.as_deref());
+            let mut drawn = violation(task, &at, breach.problem.text);
+            drawn.unknown = breach.problem.unknown;
+            drawn.hint = breach.problem.hint;
+            out.push(drawn);
         }
+    }
+}
+
+/// `name` with the leaf a problem names appended: `x-goals.product.effect`,
+/// or `x-tags[1]` for a list entry. `name` alone when the problem is about the
+/// whole value.
+fn at_leaf(name: &str, leaf: Option<&str>) -> String {
+    match leaf {
+        Some(leaf) if leaf.starts_with('[') => format!("{name}{leaf}"),
+        Some(leaf) => format!("{name}.{leaf}"),
+        None => name.to_owned(),
     }
 }
 

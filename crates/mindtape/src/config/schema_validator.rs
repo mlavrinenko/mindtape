@@ -22,6 +22,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
+use jsonschema::error::ValidationErrorKind;
 use jsonschema::{Registry, Validator};
 use serde_json::Value;
 
@@ -48,23 +49,38 @@ impl SchemaValidator {
             .map(|error| Refusal {
                 keyword: error.kind().keyword().to_owned(),
                 pointer: error.instance_path().to_string(),
+                options: options(error.kind()),
             })
             .find(|refusal| !skip(refusal))
     }
 }
 
-/// The keyword that refused a value, and where in the value it sits.
+/// The values an `enum` allows, as the schema spells them, and nothing for
+/// every other keyword.
+fn options(kind: &ValidationErrorKind) -> Vec<Value> {
+    match kind {
+        ValidationErrorKind::Enum { options } => options.as_array().cloned().unwrap_or_default(),
+        _ => Vec::new(),
+    }
+}
+
+/// The keyword that refused a value, where in the value it sits, and the
+/// values it allows.
 ///
 /// The error type the validator gives borrows the value it read, and cannot
 /// leave [`SchemaValidator`]. This is the part a message needs. `enum` quotes
 /// the allowed values, and `type` states the shape. The pointer says which
 /// entry of a list or which name of a record the keyword refused.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Refusal {
     /// The keyword that refused the value: `enum`, `type`, `minimum`.
     pub keyword: String,
     /// The JSON pointer into the value, empty for the value itself.
     pub pointer: String,
+    /// The values an `enum` allows, as the schema spells them. Empty for
+    /// every other keyword. A `const` arrives here as the one-element `enum`
+    /// it means.
+    pub options: Vec<Value>,
 }
 
 /// The compiled validator behind each `[tasks.fields.<name>] type`, keyed by
@@ -314,10 +330,11 @@ mod tests {
         assert!(validators.get("x-absent").is_none());
     }
 
-    /// A refusal quotes the keyword and the pointer into the value. A message
-    /// can then say which entry of a list the keyword refused.
+    /// A refusal quotes the keyword, the pointer into the value and the values
+    /// an `enum` allows. A message can then say which entry of a list the
+    /// keyword refused, and offer the nearest allowed value.
     #[test]
-    fn a_refusal_names_the_keyword_and_the_pointer() {
+    fn a_refusal_names_the_keyword_the_pointer_and_the_options() {
         let schema = json!({"type": "array", "items": {"type": "string", "enum": ["a"]}});
         let validator = compile(&schema, nowhere()).expect("the schema compiles");
         let refusal = validator
@@ -325,12 +342,36 @@ mod tests {
             .expect("`b` is outside the enum");
         assert_eq!(refusal.keyword, "enum");
         assert_eq!(refusal.pointer, "/1");
+        assert_eq!(refusal.options, [json!("a")]);
         assert!(validator.refusal(&json!(["a"]), |_| false).is_none());
         assert!(
             validator
                 .refusal(&json!(["a", "b"]), |refusal| refusal.keyword == "enum")
                 .is_none()
         );
+    }
+
+    /// A keyword other than `enum` carries no options, and a `const` arrives
+    /// as the one-element `enum` it means, since a field compiles the shape its
+    /// `type` read.
+    #[test]
+    fn a_refusal_carries_options_only_for_an_enum() {
+        let below = json!({"type": "integer", "minimum": 1});
+        let validator = compile(&below, nowhere()).expect("the schema compiles");
+        let refusal = validator
+            .refusal(&json!(0), |_| false)
+            .expect("0 is below the minimum");
+        assert_eq!(refusal.keyword, "minimum");
+        assert!(refusal.options.is_empty(), "{:?}", refusal.options);
+        let pinned = Shape::from_schema(&json!({"type": "string", "const": "bug"}))
+            .expect("the schema is in the subset")
+            .to_schema();
+        let validator = compile(&pinned, nowhere()).expect("the schema compiles");
+        let refusal = validator
+            .refusal(&json!("feat"), |_| false)
+            .expect("`feat` is not `bug`");
+        assert_eq!(refusal.keyword, "enum");
+        assert_eq!(refusal.options, [json!("bug")]);
     }
 
     /// A reference compiles the shape its file resolved to, so a keyword the

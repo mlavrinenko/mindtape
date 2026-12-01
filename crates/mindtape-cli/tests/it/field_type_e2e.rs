@@ -4,21 +4,46 @@
 //! The shape check runs first and the compiled validator second. A value of the
 //! wrong shape still reads as the type refusal it always did. A value a
 //! constraint rejects draws a refusal quoting the schema and the key declaring
-//! it.
+//! it. A refusal that points at a leaf spells out the path to the leaf, and an
+//! `enum` offers the nearest value the validator allows.
 #![allow(clippy::unwrap_used, clippy::disallowed_methods)]
 
 use crate::support;
 
 /// A project declaring one constrained field of each kind.
-const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
-     [tasks.fields.x-points]\ntype = { type = \"integer\", minimum = 1 }\n\n\
-     [tasks.fields.x-grade]\ntype = { type = \"string\", enum = [\"a\", \"b\"] }\n\n\
-     [tasks.fields.x-metrics]\n\
-     type = { type = \"object\", properties = { effect = \"string\" }, required = [\"effect\"] }\n\n\
-     [tasks.fields.x-goals]\n\
-     type = { type = \"object\", properties = { k = \"string\" }, enum = [{ k = \"v\" }] }\n\n\
-     [tasks.fields.x-machines]\n\
-     type = { type = \"array\", items = { type = \"string\", enum = [\"web-1\", \"db-1\"] } }\n";
+fn config() -> String {
+    let fields = [
+        ("x-points", "{ type = \"integer\", minimum = 1 }"),
+        ("x-grade", "{ type = \"string\", enum = [\"a\", \"b\"] }"),
+        (
+            "x-metrics",
+            "{ type = \"object\", properties = { effect = \"string\" }, required = [\"effect\"] }",
+        ),
+        (
+            "x-goals",
+            "{ type = \"object\", properties = { k = \"string\" }, enum = [{ k = \"v\" }] }",
+        ),
+        (
+            "x-machines",
+            "{ type = \"array\", items = { type = \"string\", enum = [\"web-1\", \"db-1\"] } }",
+        ),
+        (
+            "x-plan",
+            "{ type = \"object\", additionalProperties = { type = \"object\", properties = { \
+             effect = { type = \"string\", enum = [\"helps\", \"hinders\", \"neutral\"] }, \
+             reason = \"string\" } } }",
+        ),
+        (
+            "x-scores",
+            "{ type = \"object\", additionalProperties = { type = \"integer\", minimum = 1 } }",
+        ),
+    ];
+    let mut out = String::from("[tasks]\nroots = [\"tasks\"]\n\n");
+    for (name, schema) in fields {
+        out.push_str(&format!("[tasks.fields.{name}]\ntype = {schema}\n\n"));
+    }
+    out
+}
 
 /// A task holding `extras` as its `x-` fields.
 fn task(extras: &str) -> String {
@@ -31,7 +56,7 @@ fn task(extras: &str) -> String {
 /// `mt check` on a project whose one task holds `extras`: whether it passed and
 /// what it printed.
 fn check(extras: &str) -> (bool, String) {
-    let dir = support::scaffold_config(CONFIG, &[("subject.typ", &task(extras))]);
+    let dir = support::scaffold_config(&config(), &[("subject.typ", &task(extras))]);
     let out = support::run(dir.path(), &["check"]);
     support::text_of(&out)
 }
@@ -101,13 +126,36 @@ fn a_list_entry_outside_the_enum_inside_items_names_the_entry() {
     assert!(text.contains("use one of:"), "{text}");
 }
 
+/// A leaf two records deep outside its `enum` spells out the path to the leaf.
+/// The nearest value comes from the list the validator gives, not from the
+/// field's own set, which is empty.
+#[test]
+fn a_leaf_outside_its_enum_names_the_path_and_the_nearest_value() {
+    let text = refused(
+        "x-plan: (product: (effect: \"hlps\", reason: \"typo\"))",
+        "x-plan.product.effect: `hlps` is not an allowed value",
+    );
+    assert!(text.contains("did you mean helps?"), "{text}");
+}
+
+/// A leaf outside a constraint spells out the path to the leaf, and quotes the
+/// leaf's own schema rather than the record around it.
+#[test]
+fn a_leaf_outside_a_constraint_names_the_path() {
+    refused(
+        "x-scores: (product: 0)",
+        "x-scores.product: 0 is outside `type = { type = \"integer\", minimum = 1 }`",
+    );
+}
+
 /// A value inside every constraint passes, so the check is not a blanket
 /// refusal.
 #[test]
 fn a_value_inside_every_constraint_passes() {
     let (ok, text) = check(
         "x-points: 1, x-grade: \"a\", x-metrics: (effect: \"helps\"), x-goals: (k: \"v\"), \
-         x-machines: (\"web-1\", \"db-1\")",
+         x-machines: (\"web-1\", \"db-1\"), x-plan: (product: (effect: \"helps\", reason: \"r\")), \
+         x-scores: (product: 3)",
     );
     assert!(ok, "{text}");
 }

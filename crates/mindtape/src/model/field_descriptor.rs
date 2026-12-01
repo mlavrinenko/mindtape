@@ -2,7 +2,8 @@
 //! `[tasks.assignee]` and `[tasks.tags]` each declare allowed values, a
 //! requirement and a `values-when` exemption, and validation, the `mt add`
 //! slot splice and choice inheritance all read the [`Descriptor`] built here.
-//! A task's value comes through [`crate::model::fields::held`].
+//! A task's value comes through [`crate::model::fields::held`], and the
+//! sentence a breach draws lives in [`crate::model::field_refusal`].
 
 use std::borrow::Cow;
 
@@ -18,7 +19,6 @@ use crate::model::Task;
 use crate::model::fields::{FieldValue, from_extra};
 use crate::model::numeric::format_num;
 use crate::problem::Problem;
-use crate::suggest::Unknown;
 
 /// How many values a described field takes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,6 +36,38 @@ impl Cardinality {
     #[must_use]
     pub fn is_list(self) -> bool {
         self != Self::One
+    }
+}
+
+/// A field's refusal, with the leaf of the value it is about.
+///
+/// A record's leaf and a list's entry carry their own rules, and a refusal
+/// about one entry points at it. [`Descriptor::breaches`] returns these, and
+/// [`mod@crate::validate`] joins the leaf onto the field's name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Breach {
+    /// What the field's rules refuse.
+    pub problem: Problem,
+    /// The leaf of the value the problem is about, when the problem points at
+    /// one entry: `product.effect`, or `tags[1]`. `None` when the problem is
+    /// about the value itself.
+    pub leaf: Option<String>,
+}
+
+impl Breach {
+    /// A breach about the whole value.
+    #[must_use]
+    pub fn new(problem: Problem) -> Self {
+        Self {
+            problem,
+            leaf: None,
+        }
+    }
+}
+
+impl From<Problem> for Breach {
+    fn from(problem: Problem) -> Self {
+        Self::new(problem)
     }
 }
 
@@ -79,7 +111,7 @@ pub struct Descriptor<'a> {
     pub hint: bool,
     /// The variable a slot for the field reads first.
     pub env: Option<&'static str>,
-    /// The first configured example, as the Typst source a slot shows.
+    /// The configured example, as the Typst source a slot shows.
     pub example: Option<String>,
 }
 
@@ -119,7 +151,7 @@ pub(crate) fn literal_of(ty: &Shape, entry: &FieldLiteral) -> String {
     }
 }
 
-/// The one normalization of an `enum`, `default` or `examples` entry: the text
+/// The one normalization of an `enum`, `default` or `example` entry: the text
 /// the field's own type renders it as, or `None` when the type cannot hold it.
 ///
 /// A list descends to its element type, and a list field's entries meet the
@@ -140,7 +172,7 @@ pub fn canonical_text(ty: &Shape, literal: &FieldLiteral) -> Option<String> {
 /// not hold it. The render [`canonical_text`] shares, so a config entry and a
 /// task's value can never disagree on what a value reads as. A list descends to
 /// its element type, so one entry of a list field reads like a scalar.
-fn rendered(ty: &Shape, value: &HVal) -> Option<String> {
+pub(super) fn rendered(ty: &Shape, value: &HVal) -> Option<String> {
     match from_extra(value, ty.entry_type()) {
         Some(FieldValue::Str(text)) => Some(text),
         Some(FieldValue::Num(num)) => Some(format_num(num)),
@@ -281,40 +313,41 @@ impl Descriptor<'_> {
         self.allowed.is_empty() || self.allowed.iter().any(|allowed| allowed == value)
     }
 
-    /// The messages for one held value. The type check comes first and states
+    /// The breaches for one held value. The type check comes first and states
     /// the type the field declares. The allowed values come next, compared
     /// canonically so a number, a bool and a date meet their own literals. In a
     /// list they cover an empty list, a repeated entry and an entry outside it.
     #[must_use]
-    pub fn breaches(&self, task: &Task, value: &HVal) -> Vec<Problem> {
+    pub fn breaches(&self, task: &Task, value: &HVal) -> Vec<Breach> {
         if value.is_null() {
             return Vec::new();
         }
         if !self.ty.accepts(value) {
-            return vec![self.type_refusal(value)];
+            return vec![self.type_refusal(value).into()];
         }
         let mut out = self.allowed_breaches(task, value);
         if out.is_empty()
-            && let Some(problem) = self.constraint_refusal(task, value)
+            && let Some(breach) = self.constraint_refusal(task, value)
         {
-            out.push(problem);
+            out.push(breach);
         }
         out
     }
 
-    /// The messages the allowed values alone decide: an entry outside the set,
+    /// The breaches the allowed values alone decide: an entry outside the set,
     /// an empty list, a repeated entry. Empty when the field declares none.
     ///
     /// It compares canonically, so `"2026-1-1"` and `"2026-01-01"` are one
     /// date, and `3` and `3.0` are one number.
-    fn allowed_breaches(&self, task: &Task, value: &HVal) -> Vec<Problem> {
+    fn allowed_breaches(&self, task: &Task, value: &HVal) -> Vec<Breach> {
         if self.allowed.is_empty() {
             return Vec::new();
         }
-        match value {
+        let problems = match value {
             HVal::Array(items) => self.list_breaches(items, task),
             scalar => self.scalar_breaches(task, scalar),
-        }
+        };
+        problems.into_iter().map(Breach::from).collect()
     }
 
     /// The refusal of a value the shape accepts and the schema's constraints do
@@ -330,11 +363,18 @@ impl Descriptor<'_> {
     /// that refusal: it compares the JSON spelling, and would refuse a value the
     /// canonical comparison accepts. A `const` arrives as the one-element `enum`
     /// it means, and one keyword covers both.
-    fn constraint_refusal(&self, task: &Task, value: &HVal) -> Option<Problem> {
+    fn constraint_refusal(&self, task: &Task, value: &HVal) -> Option<Breach> {
         let validator = self.validator?;
         let json = serde_json::to_value(value).ok()?;
         let refusal = validator.refusal(&json, |refusal| self.allowed_answers(refusal))?;
-        Some(self.render_refusal(task, value, &refusal))
+        let problem = self.render_refusal(task, value, &refusal);
+        Some(match self.leaf_path(value, &refusal.pointer) {
+            Some(leaf) => Breach {
+                problem,
+                leaf: Some(leaf),
+            },
+            None => Breach::new(problem),
+        })
     }
 
     /// Whether the allowed set answers for the value `refusal` names. A scalar
@@ -351,100 +391,12 @@ impl Descriptor<'_> {
         }
     }
 
-    /// The refusal the validator gives, in `mt`'s voice. An `enum` miss quotes
-    /// the value, a `type` miss states the type the field declares, and every
-    /// other keyword quotes the schema.
-    fn render_refusal(&self, task: &Task, value: &HVal, refusal: &Refusal) -> Problem {
-        match refusal.keyword.as_str() {
-            "enum" => self.offending(value, &refusal.pointer).map_or_else(
-                || self.constraint_problem(value),
-                |text| self.refusal(task, &text),
-            ),
-            "type" => self.type_refusal(value),
-            _ => self.constraint_problem(value),
-        }
-    }
-
-    /// The text of the value at `pointer`, rendered by the shape that holds it,
-    /// or `None` when the shape has no text for it, as a record's own `enum`.
-    fn offending(&self, value: &HVal, pointer: &str) -> Option<String> {
-        let mut shape = self.ty.as_ref();
-        let mut node = value;
-        for segment in pointer.split('/').filter(|segment| !segment.is_empty()) {
-            node = node
-                .get(segment)
-                .or_else(|| node.as_array()?.get(segment.parse::<usize>().ok()?))?;
-            shape = shape.field(segment).or_else(|| shape.entry_type())?;
-        }
-        rendered(shape, node)
-    }
-
-    /// The refusal of a value outside the constraints its `type` spells, with
-    /// the key that declares them. Only a `[tasks.fields]` descriptor has one.
-    fn constraint_problem(&self, value: &HVal) -> Problem {
-        Problem::new(format!(
-            "{} is outside `type = {}`",
-            value.to_typst(),
-            self.ty.describe()
-        ))
-        .hint(format!("{} declares it", self.path))
-    }
-
     /// The refusal of one scalar outside the allowed values, if it is outside
     /// them. The type check already passed, and the value renders.
     fn scalar_breaches(&self, task: &Task, value: &HVal) -> Vec<Problem> {
         match rendered(&self.ty, value) {
-            Some(text) if !self.allows(&text) => vec![self.refusal(task, &text)],
+            Some(text) if !self.allows(&text) => vec![self.refusal(task, &text, self.hinted())],
             _ => Vec::new(),
-        }
-    }
-
-    /// The refusal of a value the field's type does not accept, with where the
-    /// type comes from. `assignee` and `tags` have no `type` key to name.
-    fn type_refusal(&self, value: &HVal) -> Problem {
-        let problem = Problem::new(format!("takes {}, got {}", self.wanted(), value.to_typst()));
-        if self.path.starts_with("[tasks.fields.") {
-            problem.hint(self.type_hint())
-        } else {
-            problem
-        }
-    }
-
-    /// Where the type comes from: the key the project wrote, or the default it
-    /// left in place.
-    fn type_hint(&self) -> String {
-        if self.ty_declared {
-            format!("{} declares `type = {}`", self.path, self.ty.describe())
-        } else {
-            format!(
-                "{} declares no `type`, so it defaults to {}",
-                self.path,
-                self.ty.describe()
-            )
-        }
-    }
-
-    /// The type as a message names it: `a number`, `an int`, `a list of
-    /// strings`.
-    fn wanted(&self) -> String {
-        self.ty.named()
-    }
-
-    fn refusal(&self, task: &Task, text: &str) -> Problem {
-        let derived =
-            if self.cardinality == Cardinality::Many && !task.tags.iter().any(|tag| tag == text) {
-                " derived from folder"
-            } else {
-                ""
-            };
-        let problem = Problem::new(format!("`{text}`{derived} is not an allowed {}", self.noun));
-        if self.hint {
-            problem.with(Unknown::among(
-                text,
-                self.allowed.iter().map(String::as_str),
-            ))
-        } else {
-            problem
         }
     }
 
@@ -462,7 +414,7 @@ impl Descriptor<'_> {
         let mut seen: Vec<String> = Vec::new();
         for text in items.iter().filter_map(|item| rendered(&self.ty, item)) {
             if !self.allows(&text) {
-                out.push(self.refusal(task, &text));
+                out.push(self.refusal(task, &text, self.hinted()));
             } else if self.cardinality != Cardinality::Many && seen.contains(&text) {
                 out.push(format!("`{text}` is listed twice").into());
             } else {

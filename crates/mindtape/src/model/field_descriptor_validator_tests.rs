@@ -14,13 +14,13 @@
 use serde_json::{Value, json};
 use typst_harvest::HVal;
 
+use super::Breach;
 use super::corpus_tests::{Verdict, corpus};
 use super::tests::{breaches, config, machine};
 use crate::config::Config;
 use crate::config::schema_validator::{FieldValidators, compile};
 use crate::config::tasks::FieldConfig;
 use crate::config::value_type::Shape;
-use crate::problem::Problem;
 use crate::test_support::{dict, list, text};
 
 /// The `x-machine` field whose `type` is `schema`, as a config reads it.
@@ -46,8 +46,8 @@ fn checked(mut config: Config) -> Config {
     config
 }
 
-/// The one message `value` draws at `x-machine`, or `None` when it draws none.
-fn one_breach(schema: &Value, value: &HVal) -> Option<Problem> {
+/// The one breach `value` draws at `x-machine`, or `None` when it draws none.
+fn one_breach(schema: &Value, value: &HVal) -> Option<Breach> {
     let field = typed(schema);
     let mut drawn = breaches(&machine(&checked(config(field))), value);
     assert!(drawn.len() <= 1, "{schema} {value:?} drew {drawn:?}");
@@ -61,11 +61,11 @@ fn a_value_below_the_minimum_is_refused() {
     let problem = one_breach(&json!({"type": "integer", "minimum": 1}), &HVal::Int(0))
         .expect("0 is below the minimum");
     assert_eq!(
-        problem.text,
+        problem.problem.text,
         "0 is outside `type = { type = \"integer\", minimum = 1 }`"
     );
     assert_eq!(
-        problem.hint.as_deref(),
+        problem.problem.hint.as_deref(),
         Some("[tasks.fields.x-machine] declares it")
     );
 }
@@ -84,7 +84,7 @@ fn a_value_inside_the_constraints_passes() {
 fn a_value_outside_the_enum_is_refused() {
     let problem = one_breach(&json!({"type": "string", "enum": ["a", "b"]}), &text("c"))
         .expect("`c` is outside the enum");
-    assert_eq!(problem.text, "`c` is not an allowed value");
+    assert_eq!(problem.problem.text, "`c` is not an allowed value");
 }
 
 /// A record's `required` name refuses a dict that omits it, and the shape check
@@ -98,7 +98,7 @@ fn a_record_missing_a_required_name_is_refused() {
     });
     let problem =
         one_breach(&schema, &dict(&[("impact", HVal::Int(3))])).expect("the record omits `effect`");
-    assert_eq!(problem.text, "takes a record, got (\"impact\": 3)");
+    assert_eq!(problem.problem.text, "takes a record, got (\"impact\": 3)");
 }
 
 /// A config built in memory carries no compiled validator, and the shape check
@@ -121,7 +121,7 @@ fn a_record_outside_its_enum_is_refused() {
     let problem = one_breach(&schema, &dict(&[("k", text("not-v"))]))
         .expect("the record is outside the enum");
     assert_eq!(
-        problem.text,
+        problem.problem.text,
         "(\"k\": \"not-v\") is outside `type = { type = \"object\", properties = { k = \
          \"string\" }, enum = [{ k = \"v\" }] }`"
     );
@@ -137,7 +137,103 @@ fn a_record_property_outside_its_enum_names_the_value() {
     });
     let problem = one_breach(&schema, &dict(&[("k", text("w"))]))
         .expect("`w` is outside the property's enum");
-    assert_eq!(problem.text, "`w` is not an allowed value");
+    assert_eq!(problem.problem.text, "`w` is not an allowed value");
+    assert_eq!(problem.leaf.as_deref(), Some("k"));
+}
+
+/// A leaf two records deep outside its `enum` spells out the path to the leaf.
+/// The nearest value comes from the list the validator gives, not from the
+/// field's own set, which is empty.
+#[test]
+fn a_leaf_outside_its_enum_names_the_path_and_the_nearest_value() {
+    let schema = json!({
+        "type": "object",
+        "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+                "type": "object",
+                "properties": {
+                    "effect": {"type": "string", "enum": ["helps", "hinders", "neutral"]},
+                    "reason": "string",
+                },
+            },
+        },
+    });
+    let value = dict(&[(
+        "product",
+        dict(&[(
+            "readable-tasks",
+            dict(&[("effect", text("hlps")), ("reason", text("typo"))]),
+        )]),
+    )]);
+    let problem = one_breach(&schema, &value).expect("`hlps` is outside the leaf's enum");
+    assert_eq!(problem.problem.text, "`hlps` is not an allowed value");
+    assert_eq!(
+        problem.leaf.as_deref(),
+        Some("product.readable-tasks.effect")
+    );
+    assert_eq!(
+        problem.problem.unknown.unwrap().nearest.as_deref(),
+        Some("helps")
+    );
+}
+
+/// A record's own `enum` at a leaf has no text to quote. The refusal then
+/// quotes the leaf's schema, and the path still points at the leaf.
+#[test]
+fn a_leaf_record_outside_its_enum_quotes_the_leaf() {
+    let schema = json!({
+        "type": "object",
+        "additionalProperties": {
+            "type": "object",
+            "properties": {"k": "string"},
+            "enum": [{"k": "v"}],
+        },
+    });
+    let problem = one_breach(&schema, &dict(&[("a", dict(&[("k", text("w"))]))]))
+        .expect("the leaf record is outside its enum");
+    assert_eq!(
+        problem.problem.text,
+        "(\"k\": \"w\") is outside `type = { type = \"object\", properties = { k = \
+         \"string\" }, enum = [{ k = \"v\" }] }`"
+    );
+    assert_eq!(problem.leaf.as_deref(), Some("a"));
+}
+
+/// A leaf outside a constraint quotes the leaf's own value and schema. The
+/// message stays about the leaf rather than the record around it.
+#[test]
+fn a_leaf_outside_a_constraint_quotes_the_leaf() {
+    let schema = json!({
+        "type": "object",
+        "additionalProperties": {"type": "integer", "minimum": 1},
+    });
+    let problem =
+        one_breach(&schema, &dict(&[("a", HVal::Int(0))])).expect("0 is below the leaf's minimum");
+    assert_eq!(
+        problem.problem.text,
+        "0 is outside `type = { type = \"integer\", minimum = 1 }`"
+    );
+    assert_eq!(problem.leaf.as_deref(), Some("a"));
+}
+
+/// A list entry outside a constraint carries its index. A message then points
+/// at the entry rather than the list.
+#[test]
+fn a_list_entry_outside_a_constraint_names_its_index() {
+    let schema = json!({"type": "array", "items": {"type": "integer", "minimum": 1}});
+    let problem = one_breach(&schema, &list(&[HVal::Int(3), HVal::Int(0)]))
+        .expect("0 is below the entry's minimum");
+    assert_eq!(problem.leaf.as_deref(), Some("[1]"));
+}
+
+/// A refusal about the whole value carries no leaf. The message then states
+/// the field's own type.
+#[test]
+fn a_refusal_about_the_whole_value_names_no_leaf() {
+    let problem = one_breach(&json!({"type": "integer", "minimum": 1}), &HVal::Int(0))
+        .expect("0 is below the minimum");
+    assert!(problem.leaf.is_none(), "{:?}", problem.leaf);
 }
 
 /// A list entry outside the `enum` inside `items` quotes that entry. The
@@ -150,8 +246,11 @@ fn a_list_entry_outside_the_enum_inside_items_names_the_entry() {
     });
     let problem = one_breach(&schema, &list(&[text("web-1"), text("web-2")]))
         .expect("`web-2` is outside the entry enum");
-    assert_eq!(problem.text, "`web-2` is not an allowed value");
-    assert_eq!(problem.unknown.unwrap().nearest.as_deref(), Some("web-1"));
+    assert_eq!(problem.problem.text, "`web-2` is not an allowed value");
+    assert_eq!(
+        problem.problem.unknown.unwrap().nearest.as_deref(),
+        Some("web-1")
+    );
 }
 
 /// A list inside a record quotes the entry the validator refused. The walk
@@ -164,7 +263,7 @@ fn a_list_inside_a_record_names_the_entry() {
     });
     let problem = one_breach(&schema, &dict(&[("k", list(&[text("b")]))]))
         .expect("`b` is outside the entry enum");
-    assert_eq!(problem.text, "`b` is not an allowed value");
+    assert_eq!(problem.problem.text, "`b` is not an allowed value");
 }
 
 /// `enum` beside `items` constrains the whole array, and no array equals a
@@ -179,7 +278,7 @@ fn a_list_outside_its_own_enum_quotes_the_schema() {
     let problem = one_breach(&schema, &list(&[text("web-1"), text("web-2")]))
         .expect("no array equals a string");
     assert_eq!(
-        problem.text,
+        problem.problem.text,
         "(\"web-1\", \"web-2\") is outside `type = { type = \"array\", items = \"string\", enum = \
          [\"web-1\", \"web-2\"] }`"
     );
