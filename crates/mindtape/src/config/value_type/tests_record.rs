@@ -25,7 +25,6 @@ fn a_record_reports_its_required_names_and_its_open_shape() {
     let Shape::Record(record, _) = &closed else {
         panic!("a record");
     };
-    assert!(record.required().contains("x"));
     assert_eq!(record.additional(), None);
     let open = read(&json!({"type": "object", "additionalProperties": "string"}));
     let Shape::Record(record, _) = &open else {

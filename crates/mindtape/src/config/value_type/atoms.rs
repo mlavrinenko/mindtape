@@ -112,12 +112,6 @@ impl Atoms {
         }
     }
 
-    /// The atoms the union allows, in listing order.
-    #[must_use]
-    pub fn kinds(&self) -> &[Atom] {
-        &self.kinds
-    }
-
     /// Whether `null` is one of them.
     #[must_use]
     pub const fn is_nullable(&self) -> bool {

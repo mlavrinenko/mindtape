@@ -61,9 +61,8 @@ fn reads_every_file_a_reference_reaches() {
         "type": "object",
         "properties": {
             "a": {"$ref": "schemas/x.json"},
-            "b": {"$ref": "#/$defs/x"},
+            "b": {"$ref": "#/properties/a"},
         },
-        "$defs": {"b": {"$ref": "schemas/x.json"}},
         "additionalProperties": {"$ref": "schemas/x.json"},
         "items": {"$ref": "schemas/x.json"},
         "propertyNames": {"$ref": "schemas/x.json"},

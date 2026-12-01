@@ -64,12 +64,6 @@ impl Record {
         &self.properties
     }
 
-    /// The names a value must carry.
-    #[must_use]
-    pub const fn required(&self) -> &BTreeSet<String> {
-        &self.required
-    }
-
     /// The shape an undeclared name takes, or `None` for a closed record.
     #[must_use]
     pub fn additional(&self) -> Option<&Shape> {

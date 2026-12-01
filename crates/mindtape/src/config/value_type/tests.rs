@@ -394,7 +394,7 @@ fn a_built_record_requires_what_the_parsed_one_does() {
 #[test]
 fn a_union_lists_each_atom_once() {
     let union = Atoms::new(vec![Atom::String, Atom::Bool, Atom::String], false);
-    assert_eq!(union.kinds(), [Atom::String, Atom::Bool]);
+    assert_eq!(union.type_schema(), json!(["string", "boolean"]));
     assert_eq!(union.single(), None);
     assert_eq!(union.format(), None);
     assert_eq!(union.bare(), None);

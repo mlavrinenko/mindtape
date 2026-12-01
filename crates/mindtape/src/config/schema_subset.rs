@@ -128,14 +128,12 @@ fn collect(
 /// holds a value. The walk never reads an `enum` entry as a schema.
 fn subschemas(map: &Map<String, Value>) -> Vec<&Value> {
     let mut out = Vec::new();
-    for keyword in ["properties", "$defs"] {
-        out.extend(
-            map.get(keyword)
-                .and_then(Value::as_object)
-                .into_iter()
-                .flat_map(Map::values),
-        );
-    }
+    out.extend(
+        map.get("properties")
+            .and_then(Value::as_object)
+            .into_iter()
+            .flat_map(Map::values),
+    );
     for keyword in ["additionalProperties", "items", "propertyNames"] {
         out.extend(map.get(keyword));
     }
