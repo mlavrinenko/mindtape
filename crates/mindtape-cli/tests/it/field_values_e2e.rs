@@ -148,18 +148,15 @@ fn an_enum_entry_the_type_cannot_read_fails_load() {
 }
 
 /// A record's values belong to its leaves. `enum` on a record fails load with
-/// a message that points at the table declaring one.
+/// a message that says `mt` doesn't support it yet.
 #[test]
-fn an_enum_list_on_a_record_names_the_leaves() {
+fn an_enum_list_on_a_record_is_not_supported_yet() {
     let text = refused_config(
         "[tasks]\nroots = [\"tasks\"]\n\n\
          [tasks.fields.x-goals]\ntype = { type = \"object\", properties = { impact = \"number\" }, enum = [\"a\"] }\n",
     );
     assert!(
-        text.contains(
-            "tasks.fields.x-goals.enum: a record's values belong to its leaves; \
-             declare each leaf under `type.properties`"
-        ),
+        text.contains("tasks.fields.x-goals.enum: not supported yet"),
         "{text}"
     );
 }

@@ -126,14 +126,12 @@ fn is_path(ty: &Shape) -> bool {
 /// `type.properties` declares. A union with no scalar branch has no entry type
 /// either, and `mt` has no literal to read one as. The three keys draw their
 /// refusal before it reads any entry, or a record's `enum` would report "not a
-/// record" instead of pointing at the leaves.
+/// record" instead.
 fn literal_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
     let ty = field.ty.ty();
     let Some(entry) = ty.entry_type() else {
         let reason = match ty.resolved() {
-            Shape::Record(..) => {
-                "a record's values belong to its leaves; declare each leaf under `type.properties`"
-            }
+            Shape::Record(..) => "not supported yet",
             _ => "a union with no scalar branch is not supported yet",
         };
         return literal_refusals(name, field, reason);

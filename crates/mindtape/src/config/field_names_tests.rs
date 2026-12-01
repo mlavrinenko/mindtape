@@ -225,16 +225,11 @@ fn a_literal_the_type_reads_passes() {
 }
 
 /// A record's values belong to its leaves. The three literal keys draw their
-/// refusal on a record before it reads any entry. The message points at
-/// `type.properties` rather than reporting that an entry is not a record.
+/// refusal on a record before it reads any entry. The message says `mt`
+/// doesn't support the key yet, and names no other spelling.
 #[test]
-fn a_literal_on_a_record_names_the_leaves() {
-    let want = |key: &str| {
-        format!(
-            "tasks.fields.x-goals.{key}: a record's values belong to its leaves; \
-             declare each leaf under `type.properties`"
-        )
-    };
+fn a_literal_on_a_record_is_not_supported_yet() {
+    let want = |key: &str| format!("tasks.fields.x-goals.{key}: not supported yet");
     let cases: [(&str, FieldConfig); 3] = [
         ("enum", valued_field(record(), &["a"])),
         ("default", defaulted_field(record(), "a")),

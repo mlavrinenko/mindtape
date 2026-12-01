@@ -357,6 +357,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Five refusals of a legal schema shape say only that `mt` doesn't support
+  the shape.** An empty schema, an `enum` on a record, a `format` on a
+  non-string and a `null` inside an `enum` each named a spelling to write
+  instead or a reason from `mt`'s own config format. A schema the validator
+  will not compile appended the `jsonschema` crate's own message. Each refusal
+  says `mt` doesn't support the shape, and the library text stays out of the
+  message.
+
 - **The config page states the `$ref`, the union and the closed record.** The
   page listed `path` and `date` as atoms beside `string`, said `parse_text`
   follows a union's string branch, and claimed every refusal spells out the

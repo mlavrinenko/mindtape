@@ -226,7 +226,8 @@ fn unresolvable(base: &Path, error: &jsonschema::ReferencingError) -> Problem {
 }
 
 /// The refusal of a schema the validator will not compile, led by the JSON
-/// pointer into it.
+/// pointer into it. The message is `mt`'s own, so the library's text never
+/// reaches the reader.
 fn refused(error: &jsonschema::ValidationError<'_>) -> Problem {
     let pointer = error.instance_path().to_string();
     let key = if pointer.is_empty() {
@@ -234,9 +235,7 @@ fn refused(error: &jsonschema::ValidationError<'_>) -> Problem {
     } else {
         format!("#{pointer}")
     };
-    Problem::new(format!(
-        "{key}: not a schema the validator accepts: {error}"
-    ))
+    Problem::new(format!("{key}: not a schema the validator accepts"))
 }
 
 #[cfg(test)]
@@ -440,17 +439,9 @@ mod tests {
         )]);
         let problem = FieldValidators::build(&fields, |_| nowhere().to_path_buf())
             .expect_err("the pattern is not a regex");
-        assert!(
-            problem.text.starts_with(
-                "tasks.fields.x-machine.type: #: not a schema the validator accepts: "
-            ),
-            "{}",
-            problem.text
-        );
-        assert!(
-            problem.text.contains("is not a \"regex\""),
-            "{}",
-            problem.text
+        assert_eq!(
+            problem.text,
+            "tasks.fields.x-machine.type: #: not a schema the validator accepts"
         );
     }
 }

@@ -96,15 +96,16 @@ fn nested_union(at: &str, keyword: &str, index: usize) -> Problem {
 
 /// The shape a schema that writes no `type` implies: the atoms its `const` or
 /// `enum` values belong to, with the values as the `enum` the validator
-/// enforces. A schema with neither has no shape to read.
+/// enforces. A schema with neither is empty, and `mt` doesn't support one yet.
 pub(super) fn implied(
     entries: &Map<String, Value>,
     constraints: Constraints,
     at: &str,
 ) -> Result<Shape, Problem> {
     let Some(value) = entries.get("const").or_else(|| entries.get("enum")) else {
-        return Err(Problem::new(format!("{at}: `type` is missing"))
-            .hint("write `type = \"string\"` or another shape"));
+        return Err(Problem::new(format!(
+            "{at}: an empty schema is not supported yet"
+        )));
     };
     let values = match value {
         Value::Array(items) => items.as_slice(),

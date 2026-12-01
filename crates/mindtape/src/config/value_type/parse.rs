@@ -288,7 +288,7 @@ fn atom_kind(name: &str, format: Option<&str>, at: &str) -> Result<Atom, Problem
         ("string", Some(other)) => Err(unknown_format(other, at)),
         ("array" | "object", _) => Err(union_of_shapes(at)),
         (_, Some(_)) => Err(Problem::new(format!(
-            "{at}/format: `format` applies to a string, not `{name}`"
+            "{at}/format: `format` on `{name}` is not supported yet"
         ))),
         (other, None) => Err(unknown_type(other, at)),
     }
@@ -482,7 +482,7 @@ pub(super) fn carry(
     Ok(())
 }
 
-/// One keyword into `constraints`, refusing a `null` a config cannot spell.
+/// One keyword into `constraints`, refusing a `null` the subset doesn't carry.
 fn carry_one(
     constraints: &mut Constraints,
     keyword: &str,
@@ -491,7 +491,7 @@ fn carry_one(
 ) -> Result<(), Problem> {
     if contains_null(value) {
         return Err(Problem::new(format!(
-            "{at}/{keyword}: `null` has no spelling in a config"
+            "{at}/{keyword}: `null` is not supported yet"
         )));
     }
     constraints.insert(keyword, value.clone());

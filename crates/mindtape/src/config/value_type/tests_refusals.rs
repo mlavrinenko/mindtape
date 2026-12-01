@@ -1,14 +1,21 @@
 //! Every schema [`Shape::from_schema`] refuses, and the pointer it names, plus
-//! the `$ref` a `type` may write and the file it reads.
+//! the `$ref` a `type` may write and the file it reads. Two tests hold the
+//! refusals a field's `type` draws after the read: a literal on a record, and a
+//! schema the validator will not compile.
 #![allow(clippy::unwrap_used)]
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde_json::json;
 
 use super::{Atom, Shape};
+use crate::config::field_names::validate_field_names;
+use crate::config::tasks::{FieldConfig, TasksConfig};
 use crate::problem::Problem;
-use crate::test_support::{tempdir, tempdir_with_files};
+use crate::test_support::{
+    defaulted_field, exampled_field, tempdir, tempdir_with_files, valued_field,
+};
 
 /// `schema` read as a shape.
 fn read(schema: &serde_json::Value) -> Shape {
@@ -59,25 +66,28 @@ fn a_type_that_is_no_name_is_refused() {
     );
 }
 
-/// `mt` has no shape for `null` alone, and a missing `type` is no schema.
+/// `mt` has no shape for `null` alone, and a schema with no shape is empty.
 #[test]
 fn a_type_that_names_no_shape_is_refused() {
     assert_eq!(
         refused(&json!("null")),
         "#/type: `null` alone is not supported yet"
     );
+    let empty = Shape::from_schema(&json!({})).unwrap_err();
+    assert_eq!(empty.text, "#: an empty schema is not supported yet");
+    assert_eq!(empty.hint, None);
     assert_eq!(
         refused(&json!({"description": "x"})),
-        "#: `type` is missing"
+        "#: an empty schema is not supported yet"
     );
 }
 
-/// `format` applies to a string alone.
+/// `format` on a non-string is a shape the subset doesn't carry.
 #[test]
 fn a_format_on_a_non_string_is_refused() {
     assert_eq!(
-        refused(&json!({"type": "integer", "format": "path"})),
-        "#/format: `format` applies to a string, not `integer`"
+        refused(&json!({"type": "integer", "format": "date"})),
+        "#/format: `format` on `integer` is not supported yet"
     );
 }
 
@@ -126,17 +136,55 @@ fn a_const_and_an_enum_cannot_both_be_written() {
     );
 }
 
-/// A `null` inside a constraint has no spelling in a config.
+/// A `null` inside a constraint is a shape the subset doesn't carry.
 #[test]
-fn a_null_in_a_constraint_has_no_spelling() {
+fn a_null_in_a_constraint_is_not_supported_yet() {
     assert_eq!(
-        refused(&json!({"type": "string", "enum": [null]})),
-        "#/enum: `null` has no spelling in a config"
+        refused(&json!({"type": "string", "enum": ["a", null]})),
+        "#/enum: `null` is not supported yet"
     );
     assert_eq!(
         refused(&json!({"type": "string", "default": {"a": null}})),
-        "#/default: `null` has no spelling in a config"
+        "#/default: `null` is not supported yet"
     );
+}
+
+/// A literal on a record says `mt` doesn't support it yet, and names no other
+/// spelling.
+#[test]
+fn a_literal_on_a_record_is_not_supported_yet() {
+    let record = Shape::record(BTreeMap::from([(
+        "impact".to_owned(),
+        Shape::atom(Atom::Number),
+    )]));
+    let cases: [(&str, FieldConfig); 3] = [
+        ("enum", valued_field(record.clone(), &["a"])),
+        ("default", defaulted_field(record.clone(), "a")),
+        ("examples", exampled_field(record, "a")),
+    ];
+    for (key, field) in cases {
+        let mut tasks = TasksConfig::default();
+        tasks.fields.insert("x-goals".to_owned(), field);
+        let drawn = validate_field_names(&tasks);
+        assert_eq!(drawn.len(), 1, "{key}");
+        assert_eq!(
+            drawn.first().unwrap().text,
+            format!("tasks.fields.x-goals.{key}: not supported yet"),
+            "{key}"
+        );
+    }
+}
+
+/// A schema the validator will not compile says so in `mt`'s own words, and
+/// the library's message stays out.
+#[test]
+fn a_schema_the_validator_refuses_quotes_no_library_text() {
+    let problem = crate::config::schema_validator::compile(
+        &json!({"type": "string", "pattern": "("}),
+        Path::new("/nonexistent-config-dir"),
+    )
+    .unwrap_err();
+    assert_eq!(problem.text, "#: not a schema the validator accepts");
 }
 
 /// A nested shape written as a bare name takes the same path as the table that
