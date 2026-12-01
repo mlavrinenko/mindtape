@@ -71,6 +71,19 @@ fn reads_every_file_a_reference_reaches() {
     assert_eq!(files.len(), 1);
 }
 
+/// A `$ref` inside a referenced file resolves against that file's directory. A
+/// chain that crosses a subdirectory reads every file it names.
+#[test]
+fn a_reference_inside_a_file_resolves_against_that_file() {
+    let dir = tempdir_with_files(&[
+        ("schemas/a.json", r#"{"$ref": "b.json"}"#),
+        ("schemas/b.json", r#"{"type": "string"}"#),
+    ]);
+    let files = load_refs(&json!({"$ref": "schemas/a.json"}), dir.path()).expect("both read");
+    assert_eq!(files.len(), 2);
+    assert!(files.contains_key(&dir.path().join("schemas").join("b.json")));
+}
+
 /// A missing `$ref` file draws a refusal with the path it resolved to.
 #[test]
 fn reports_a_missing_file() {

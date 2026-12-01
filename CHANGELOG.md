@@ -24,12 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   refused at every position. `type = { "$ref" = "schemas/x-points.json" }` now
   reads that file, and the schema it holds sets the field's shape and its
   constraints. The path resolves against the directory of the config file that
-  declared the field, and a file the chain reaches resolves against that same
-  directory. A chain that reaches a file it already read fails the load, as
-  does a missing file or one that does not hold JSON, and each names the field
-  it belongs to. `mt config show --resolved` prints the `$ref` the author
-  wrote. A keyword beside `$ref` stays refused, because draft 2020-12 applies
-  both and a shape that holds two schemas is the union `20m` lands.
+  declared the field, and a `$ref` inside a referenced file resolves against
+  that file's own directory. A chain that reaches a file it already read fails
+  the load, as does a missing file or one that does not hold JSON, and each
+  names the field it belongs to. `mt config show --resolved` prints the `$ref`
+  the author wrote. A keyword beside `$ref` stays refused, because draft
+  2020-12 applies both and a shape that holds two schemas is the union `20m`
+  lands.
 - **`mt set` writes one leaf of a record field.** A record field was the one
   thing `mt set` could not reach, so a project that rated its goals in
   `x-goals` kept that field a hand edit. `mt set 7tw

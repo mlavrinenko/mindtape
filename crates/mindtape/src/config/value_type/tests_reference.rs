@@ -55,6 +55,40 @@ fn a_resolved_reference_sets_the_field_shape() {
     );
 }
 
+/// A `$ref` inside a referenced file resolves against that file's directory.
+/// `schemas/a.json` names `b.json`, which sits beside it rather than beside the
+/// config.
+#[test]
+fn a_reference_inside_a_file_resolves_against_that_file() {
+    let dir = tempdir_with_files(&[
+        ("schemas/a.json", r#"{"$ref": "b.json"}"#),
+        ("schemas/b.json", r#"{"type": "integer", "minimum": 1}"#),
+    ]);
+    let shape = Shape::from_schema_at(&json!({"$ref": "schemas/a.json"}), dir.path())
+        .expect("both files read");
+    assert!(shape.is_atom(Atom::Int));
+    assert_eq!(shape.describe(), "{ \"$ref\" = \"schemas/a.json\" }");
+}
+
+/// A chain that reaches a file it already read fails the load, and the refusal
+/// says the shape is outside the subset.
+#[test]
+fn a_reference_cycle_is_not_supported_yet() {
+    let dir = tempdir_with_files(&[
+        ("a.json", r#"{"$ref": "b.json"}"#),
+        ("b.json", r#"{"$ref": "a.json"}"#),
+    ]);
+    let problem = Shape::from_schema_at(&json!({"$ref": "a.json"}), dir.path())
+        .expect_err("the chain reaches itself");
+    assert_eq!(
+        problem.text,
+        format!(
+            "{}: a `$ref` cycle is not supported yet",
+            crate::display_path(dir.path().join("a.json"))
+        )
+    );
+}
+
 /// A reference returns what its file resolved to, on every read, and
 /// `describe` prints the `$ref` form.
 #[test]

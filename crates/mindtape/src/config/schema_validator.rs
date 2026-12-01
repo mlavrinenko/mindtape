@@ -125,14 +125,8 @@ impl FieldValidators {
     ) -> Result<Self, Problem> {
         let mut out = BTreeMap::new();
         for (name, field) in fields {
-            // A reference compiles the shape its file resolved to, so a keyword
-            // the load expanded, such as an `@<dict>` entry of `enum`, reaches
-            // the validator.
-            let schema = match field.ty.ty() {
-                Shape::Ref(inner, _) => inner.to_schema(),
-                shape => shape.to_schema(),
-            };
-            let validator = compile(&schema, &base(name))
+            let (schema, dir) = target(field.ty.ty(), &base(name));
+            let validator = compile(&schema, &dir)
                 .map_err(|problem| problem.under(&format!("tasks.fields.{name}.type")))?;
             out.insert(name.clone(), validator);
         }
@@ -144,6 +138,23 @@ impl FieldValidators {
     pub(crate) fn get(&self, name: &str) -> Option<&SchemaValidator> {
         self.0.get(name)
     }
+}
+
+/// The schema to compile for `shape`, and the directory its `$ref`s resolve
+/// against.
+///
+/// A reference compiles the shape its file resolved to, which carries every
+/// keyword the load expanded, such as an `@<dict>` entry of `enum`. That
+/// shape's own `$ref`s resolve against the directory of the file the reference
+/// named, the rule the load follows.
+fn target(shape: &Shape, base: &Path) -> (Value, PathBuf) {
+    let Shape::Ref(inner, text) = shape else {
+        return (shape.to_schema(), base.to_path_buf());
+    };
+    let dir = schema_subset::external(base, text)
+        .and_then(|path| path.parent().map(Path::to_path_buf))
+        .unwrap_or_else(|| base.to_path_buf());
+    (inner.to_schema(), dir)
 }
 
 impl PartialEq for FieldValidators {
@@ -429,6 +440,33 @@ mod tests {
             .refusal(&json!(0), |_| false)
             .expect("0 is below the minimum");
         assert_eq!(refusal.keyword, "minimum");
+    }
+
+    /// A reference compiles the shape its file resolved to against that file's
+    /// directory. A chain that crosses a subdirectory compiles.
+    #[test]
+    fn compiles_a_reference_chain_that_crosses_a_subdirectory() {
+        let dir = tempdir();
+        write_file(dir.path(), "schemas/a.json", r#"{"$ref": "b.json"}"#);
+        write_file(
+            dir.path(),
+            "schemas/b.json",
+            r#"{"type": "integer", "minimum": 1}"#,
+        );
+        let ty = Shape::from_schema_at(&json!({"$ref": "schemas/a.json"}), dir.path())
+            .expect("both files read");
+        let fields = BTreeMap::from([(
+            "x-points".to_owned(),
+            FieldConfig {
+                ty: ty.into(),
+                ..FieldConfig::default()
+            },
+        )]);
+        let validators =
+            FieldValidators::build(&fields, |_| dir.path().to_path_buf()).expect("it compiles");
+        let points = validators.get("x-points").expect("the field is declared");
+        assert!(points.refusal(&json!(2), |_| false).is_none());
+        assert!(points.refusal(&json!(0), |_| false).is_some());
     }
 
     #[test]

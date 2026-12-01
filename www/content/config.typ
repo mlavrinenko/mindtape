@@ -524,7 +524,8 @@ specifies the second branch.
 A `type` may also point at another schema file. `{ "$ref" = "schemas/x-points.json" }`
 reads that file, and the schema it holds sets the field's shape and its
 constraints. The path resolves against the directory of the config file that
-declared the field, which puts `schemas/x-points.json` beside that config.
+declared the field, which puts `schemas/x-points.json` beside that config. A
+`$ref` inside a referenced file resolves against that file's own directory.
 
 `enum` lists the values a field takes. For a list, write it inside `items`, as
 in `items = { type = "string", enum = ["web-1", "web-2"] }`, and each element

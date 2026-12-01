@@ -445,8 +445,8 @@ fn a_reference_reads_the_file_it_names() {
     assert_eq!(shape.to_schema(), json!({"$ref": "schemas/x-points.json"}));
 }
 
-/// A reference resolves transitively, and every file in the chain resolves
-/// against the directory the config file sits in.
+/// A reference resolves transitively: `a.json` names `b.json`, and the walk
+/// reads both.
 #[test]
 fn a_reference_resolves_transitively() {
     let dir = tempdir_with_files(&[
@@ -465,7 +465,10 @@ fn a_reference_cycle_is_refused() {
     let path = dir.path().join("self.json");
     assert_eq!(
         refused_at(&json!({"$ref": "self.json"}), dir.path()),
-        format!("{}: a `$ref` cycle", crate::display_path(&path))
+        format!(
+            "{}: a `$ref` cycle is not supported yet",
+            crate::display_path(&path)
+        )
     );
 }
 

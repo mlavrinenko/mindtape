@@ -87,7 +87,8 @@ pub(crate) const REFUSED: [&str; 22] = [
 ];
 
 /// Every file `schema` reaches through `$ref`, read once and parsed, keyed by
-/// the path it resolved to. `base` is the directory a `$ref` resolves against.
+/// the path it resolved to. `base` is the directory of the file that wrote
+/// `schema`, which the first hop resolves against.
 ///
 /// # Errors
 /// Returns a [`Problem`] naming the path of a `$ref` file that is missing, or
@@ -100,7 +101,9 @@ pub(crate) fn load_refs(schema: &Value, base: &Path) -> Result<BTreeMap<PathBuf,
 }
 
 /// [`load_refs`] over one node: the file its `$ref` names, then every nested
-/// schema. `seen` ends a cycle of two files that reference each other.
+/// schema. `base` is the directory of the file that wrote `node`, and a `$ref`
+/// inside the file just read resolves against that file's own directory. `seen`
+/// ends a cycle of two files that reference each other.
 fn collect(
     node: &Value,
     base: &Path,
@@ -115,7 +118,7 @@ fn collect(
         && seen.insert(path.clone())
     {
         let value = read(&path)?;
-        collect(&value, base, files, seen)?;
+        collect(&value, path.parent().unwrap_or(base), files, seen)?;
         files.insert(path, value);
     }
     for sub in subschemas(map) {

@@ -1,9 +1,10 @@
 //! The `$ref` a field's `type` writes: the file it names, read and walked until
 //! the chain ends.
 //!
-//! A reference resolves against the directory of the config file that declared
-//! the field. Every file the chain reaches resolves against that same
-//! directory. A file that reaches itself fails the load rather than looping.
+//! A `$ref` resolves against the directory of the file that wrote it. The first
+//! hop resolves against the directory of the config file that declared the
+//! field. Each hop after it resolves against the directory of the file the hop
+//! before read. A file that reaches itself fails the load rather than looping.
 //! The walk refuses a keyword beside `$ref`, because draft 2020-12 applies both
 //! and the subset reads one schema per shape.
 
@@ -20,9 +21,10 @@ use crate::problem::Problem;
 /// The shape a `$ref` names: the file it points at, read and walked, with the
 /// `$ref` text kept for `describe` and `to_schema`.
 ///
-/// `seen` holds the files the chain already read, and a file that reaches
-/// itself fails the load. A file two branches both name is no cycle. The walk
-/// drops it again on the way out.
+/// `base` is the directory of the file that wrote the `$ref`. `seen` holds the
+/// files the chain already read, and a file that reaches itself fails the load.
+/// Two branches that name the same file don't make a cycle. The walk drops it
+/// again on the way out.
 pub(super) fn shape(
     entries: &Map<String, Value>,
     value: &Value,
@@ -44,7 +46,12 @@ pub(super) fn shape(
     }
     let schema = read(&path)?;
     let child = format!("{at}/$ref");
-    let inner = walk(&normalize(&schema, &child)?, &child, base, seen)?;
+    let inner = walk(
+        &normalize(&schema, &child)?,
+        &child,
+        path.parent().unwrap_or(base),
+        seen,
+    )?;
     seen.remove(&path);
     Ok(Shape::Ref(Box::new(inner), text.to_owned()))
 }
@@ -62,7 +69,10 @@ fn refuse_sibling(entries: &Map<String, Value>, at: &str) -> Result<(), Problem>
 /// The refusal of a `$ref` chain that reaches a file it already read. The text
 /// states the file, and the caller's key states the field.
 fn cycle(path: &Path) -> Problem {
-    Problem::new(format!("{}: a `$ref` cycle", crate::display_path(path)))
+    Problem::new(format!(
+        "{}: a `$ref` cycle is not supported yet",
+        crate::display_path(path)
+    ))
 }
 
 /// Whether `schema` writes a `$ref` anywhere, which only a load can resolve.
