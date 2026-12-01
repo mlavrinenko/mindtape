@@ -8,6 +8,10 @@
 
 Mindtape is a file-based task tracker. Each task is one Typst file (`#show: task.with(...)`), named by its stem. Every `mt` command evaluates the task files under its roots through the Typst compiler crates, with no daemon or database. A content-hash cache in `.mindtape/cache/` skips unchanged files.
 
+## Naming
+
+A user-facing name is a design decision, not a detail. Every key, flag, command, status, tag and field is a word a person reads and types. Bring a new one to the product owner with the alternatives and a recommendation before you write it. A name that reads narrower or wider than the behaviour it selects costs a migration to correct.
+
 ## Goals
 
 - Tasks read at a glance: Anyone opening an open task file can say within 30 seconds what is broken, why it matters, and how it should work instead.
