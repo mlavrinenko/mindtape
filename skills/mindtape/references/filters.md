@@ -124,7 +124,8 @@ A count is a number, so it goes in a comparison.
 - `count(expr)` counts the loaded tasks that match `expr`, whatever the rest
   of the filter selects: `count(status == "wip") <= 1`.
 - `count_paths(f, "@set", "!glob", …)` counts distinct, normalized paths a
-  `["path"]` derived field holds inside the path sets.
+  `{ type = "array", items = "path" }` derived field holds inside the path
+  sets.
 - `changed("states", "glob", "!glob", …)` counts the paths git reports
   changed. The states are `staged`, `worktree` or `staged+worktree`. Globs are
   relative to the repository root, and a `!` glob excludes:
