@@ -173,7 +173,7 @@ Changes section names instead of a separate estimate:
 name = "changes"
 when = "!terminal"
 query = { section = "Changes", pattern = "(?m)^\\s*-\\s+`([^`]+)`" }
-returns = ["path"]
+returns = { type = "array", items = "path" }
 
 [[tasks.rules]]
 name = "cap-judgment-work-at-max-source-files"

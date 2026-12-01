@@ -328,7 +328,7 @@ read as `derived.<name>` everywhere a filter, a `--sort`, `mt eval --json` and
 name = "changes"
 when = "!terminal"
 query = { section = "Changes", pattern = "(?m)^\\s*-\\s+`([^`]+)`" }
-returns = ["path"]
+returns = { type = "array", items = "path" }
 ```
 
 `query` names what to read. A regex query takes `section`, one heading name or
@@ -345,7 +345,7 @@ A Typst query calls a function from a project module instead:
 [[tasks.collectors]]
 name = "summary"
 query = { typst = "lib.typ", function = "summarize", field = "body" }
-returns = { count = "number", files = ["path"] }
+returns = { type = "object", properties = { count = "number", files = { type = "array", items = "path" } } }
 ```
 
 The function receives the task object that `mt eval --json` prints, or the
@@ -382,13 +382,14 @@ path list. Paths are relative
 to the repository root, as `changed()` reads them, and the walk needs a git
 working tree. Outside one, `mt check` reports the collector problem and names
 `git init` as the fix. A bad pattern fails as a config error. So does an
-unknown language, a bad glob, or a `returns` other than `["path"]`.
+unknown language, a bad glob, or a `returns` other than
+`{ type = "array", items = "path" }`.
 
-`returns` is a type expression. The atoms are `bool`, `int`, `number`,
-`string`, `path` and `date`. Wrap one in a one-element array for a list, as in
-`["path"]`, or write a record such as `{ count = "number", files = ["path"] }`.
-A regex query returns `["string"]` or `["path"]`, and an ast-grep query returns
-`["path"]`. A task the `when` excludes has no field at all.
+`returns` is a type expression. The atoms are `boolean`, `integer`, `number`,
+`string`, `path` and `date`. A list spells `{ type = "array", items = "path" }`,
+and a record spells `{ type = "object", properties = … }`. A regex query
+returns a list of `string` or of `path`, and an ast-grep query returns a list of
+`path`. A task the `when` excludes has no field at all.
 
 Collectors merge by name across layers and packs, exactly as rules do, and
 `disable` drops one by name. Two collectors with the same name in one source

@@ -361,6 +361,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   something the standard doesn't. The refusal now names the keyword and stops.
   A misspelling still draws the nearest allowed name.
 
+- **The docs spell a field's `type` the way `mt` reads it.** The config page
+  called a one-element array a list, listed `bool` and `int` as atoms, and
+  wrote a record as `{ count = "number", files = ["path"] }`. `mt` refuses all
+  three: a shorthand cannot sit in a `type` array, the atoms are `boolean` and
+  `integer`, and a record spells `type = "object"` with `properties`. The
+  config, rules and filters pages spell a list as
+  `{ type = "array", items = "path" }`, and the config page spells a record as
+  `{ type = "object", properties = … }`.
+
 - **A field's allowed values live in `type`'s `enum`.** `[tasks.fields.<name>]
   values` sat beside `type`, and `type` is a JSON Schema, which already spells
   an allowed set as `enum`. The key moves inside: `type = { type = "string",

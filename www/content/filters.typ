@@ -157,8 +157,9 @@ same date, which `MINDTAPE_NOW` pins (see
   [How many items a list field contains. A missing field counts zero.],
 
   [`count_paths(field, ...sets)`],
-  [How many distinct, normalized paths a `["path"]` field has inside the
-    path sets, which are globs or `@name` sets as in `changed()`.],
+  [How many distinct, normalized paths a `{ type = "array", items = "path" }`
+    field has inside the path sets, which are globs or `@name` sets as in
+    `changed()`.],
 
   [`changed("states", ...globs)`],
   [How many distinct paths git reports changed in those states, inside the

@@ -11,7 +11,7 @@
   difficulty: 2,
   tags: ("docs", "www", "stateless"),
   assignee: "agent",
-  status: proposed(2026, 11, 30),
+  status: done(2026, 12, 1),
 )
 
 == AS-IS
@@ -47,8 +47,10 @@ error: .mindtape/config.toml:20:8: can't parse config: #/type: 'bool' is not a t
 - 🟢 `just docs check` and the `outdatty` group pass.
 
 ```
-$ grep -n 'returns = \[' www/content/*.typ
+$ grep -n 'returns = ' www/content/*.typ
 www/content/config.typ:331:returns = { type = "array", items = "path" }
+www/content/config.typ:348:returns = { type = "object", properties = { count = "number", files = { type = "array", items = "path" } } }
+www/content/rules.typ:176:returns = { type = "array", items = "path" }
 ```
 
 == Changes
