@@ -33,8 +33,8 @@ project.
 in `[templates] dirs`. It uses `task.typ` unless you pick another with
 `--template <name>`. To change that default name, set `[templates] default`.
 If the project has no such file, `mt add` uses a built-in template whose only
-slot is `title`. `mt templates` lists the templates it finds, with the
-`kind` each sets and its slot count. A
+slot is `title`. `mt templates` lists the templates it finds, with its slot
+count. A
 #link(u("/packs/#a-pack-in-a-directory"))[directory pack] can include templates too. They
 come after your own directories, so a template of yours with the same name
 wins.
@@ -242,7 +242,7 @@ spelling. A positional title fills an aliased title slot the same way, and the
 file stem still comes from the title.
 
 The scalar fields also have direct flags: `--due`, `--start`, `--assignee`,
-`--kind`, `--priority` and `--difficulty`. Each is an alias for
+`--priority` and `--difficulty`. Each is an alias for
 `--set <field>=<value>`, so it appears in `mt add --help`. `mt add` refuses a
 field named with both a flag and a `--set` token.
 

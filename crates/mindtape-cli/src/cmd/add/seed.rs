@@ -76,7 +76,6 @@ fn flag_ops(args: &super::AddArgs) -> Vec<(String, FieldOp)> {
     [
         ("priority", &args.priority),
         ("difficulty", &args.difficulty),
-        ("kind", &args.kind),
         ("assignee", &args.assignee),
         ("due", &args.due),
         ("start", &args.start),
@@ -92,7 +91,7 @@ fn flag_ops(args: &super::AddArgs) -> Vec<(String, FieldOp)> {
 
 /// Refuse a scalar flag and a `--set`/after-`--` token naming the same field:
 /// two spellings of one value is a caller mistake, not a precedence rule. A
-/// slot name and its core field (`type` and `kind`) are one field here.
+/// slot name and the core field it fills are one field here.
 fn refuse_flag_and_set(
     args: &super::AddArgs,
     flags: &[(String, FieldOp)],
@@ -119,9 +118,9 @@ fn canonical_field<'a>(name: &'a str, aliases: &'a BTreeMap<String, String>) -> 
     aliases.get(name).map_or(name, String::as_str)
 }
 
-/// Rewrite a core field name to the slot that fills it. `--kind feat` against
-/// `kind: slot("type")` becomes a write of `type`. The slot then keeps its
-/// value, and the field writer does not replace the whole argument.
+/// Rewrite a core field name to the slot that fills it. `--assignee ada`
+/// against `assignee: slot("owner")` becomes a write of `owner`. The slot then
+/// keeps its value, and the field writer does not replace the whole argument.
 pub(super) fn route_ops(ops: &mut [(String, FieldOp)], aliases: &BTreeMap<String, String>) {
     let by_field: BTreeMap<&str, &str> = aliases
         .iter()

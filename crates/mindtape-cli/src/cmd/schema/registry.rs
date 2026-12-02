@@ -61,7 +61,7 @@ pub const PRESET_LS: SchemaId = SchemaId {
 /// `mt templates --json`.
 pub const TEMPLATES: SchemaId = SchemaId {
     name: "templates",
-    version: 1,
+    version: 2,
 };
 
 /// `mt eval --json`.
@@ -161,7 +161,7 @@ const GRAPH_DESCRIPTION: &str = "The object `mt graph --json` prints: its task n
 const PRESET_LS_TITLE: &str = "Mindtape presets";
 const PRESET_LS_DESCRIPTION: &str = "The object `mt preset ls --json` prints: every built-in and user preset, with the shadowing between them.";
 const TEMPLATES_TITLE: &str = "Mindtape templates";
-const TEMPLATES_DESCRIPTION: &str = "The object `mt templates --json` prints: every template `mt add` accepts, with the kind it sets, its slot count and whether it is the default.";
+const TEMPLATES_DESCRIPTION: &str = "The object `mt templates --json` prints: every template `mt add` accepts, with its slot count and whether it is the default.";
 const EVAL_TITLE: &str = "Mindtape eval";
 const EVAL_DESCRIPTION: &str =
     "The object `mt eval --json` prints: one task record inside its `$schema` envelope.";

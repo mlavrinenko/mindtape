@@ -73,7 +73,7 @@ For tags, pass `+word` positionals, which fill the `tags` slot
 `--set tags=backend,auth` names one tag with a comma, not two.
 
 The scalar fields also have direct flags, which mean the same as `--set`:
-`--priority`, `--difficulty`, `--kind`, `--assignee`, `--due` and `--start`.
+`--priority`, `--difficulty`, `--assignee`, `--due` and `--start`.
 Pass one field once: a flag plus a `--set` token naming it is refused.
 
 When a template fills a field through a whole-value slot under another name,

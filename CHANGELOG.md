@@ -584,6 +584,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **`mt add --kind` and the `mt templates` kind column retire.** A field the
+  project declares is the only spelling now, so `mt add --set x-kind=fix`
+  files the value and `mt templates` lists each template's name, slot count
+  and default. `schema/output/templates/2.schema.json` drops `kind`, and
+  `templates/1` stays for the shape the listing printed before.
+
 - **`[tasks.fields.<name>] multiple`.** `type = ["string"]` declares a list, in
   the vocabulary `returns` already used, and there is no alias. A config that
   still writes `multiple` fails load with a message naming the replacement,

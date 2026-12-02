@@ -17,7 +17,7 @@ destination: a relative path resolves from the project root, and `mt add` takes
 an absolute one as-is. `mt add` refuses the removed `--into` and `--to` with
 that hint.
 
-`--priority`, `--difficulty`, `--kind`, `--assignee`, `--due` and `--start`
+`--priority`, `--difficulty`, `--assignee`, `--due` and `--start`
 are direct aliases for `--set` on those scalar fields. `mt add` runs the
 project's #link(u("/hooks/#add-hooks"))[`[[on.add]]`] hooks after it collects the
 values, and a hook can fill a field or choose the destination. An

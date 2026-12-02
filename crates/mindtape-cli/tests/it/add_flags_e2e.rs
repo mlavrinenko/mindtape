@@ -15,13 +15,6 @@ const CASES: &[(&str, &str, &str, &str, &str)] = &[
         "",
     ),
     ("--assignee", "ada", "assignee: \"ada\"", "assigned", ""),
-    (
-        "--kind",
-        "bug",
-        "kind: \"bug\"",
-        "kinded",
-        "[tasks.fields.kind]\ntype = \"string\"\n",
-    ),
     ("--priority", "6", "priority: 6", "prioritised", ""),
     ("--difficulty", "3", "difficulty: 3", "difficult", ""),
 ];

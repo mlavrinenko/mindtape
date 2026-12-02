@@ -8,11 +8,10 @@ use crate::support;
 use support::{json, run_text, scaffold_project, stdout};
 
 /// `mt templates` lists every template `mt add` accepts, one line each: the
-/// name, the `kind` it sets, its slot count, and `default` on the one `mt add`
-/// picks. A template dropped into the configured directory appears without a
-/// config change.
+/// name, its slot count, and `default` on the one `mt add` picks. A template
+/// dropped into the configured directory appears without a config change.
 #[test]
-fn lists_each_template_with_its_kind_and_slots() {
+fn lists_each_template_with_its_slots() {
     let dir = scaffold_project("[tasks]\nroots = [\"tasks\"]\n");
     write_file(
         dir.path(),
@@ -20,29 +19,25 @@ fn lists_each_template_with_its_kind_and_slots() {
         "#show: task.with(title: slot(\"title\"), kind: \"dev\")\n",
     );
     let text = stdout(dir.path(), &["templates"]);
-    assert_eq!(
-        text,
-        "dev   kind: dev  1 slot\ntask  kind: any  1 slot   default\n"
-    );
+    assert_eq!(text, "dev   1 slot\ntask  1 slot   default\n");
 }
 
-/// The `kind` column reads `any` for a template whose `kind` is a slot, and
-/// the JSON wraps the same rows in `templates` under `$schema`.
+/// The JSON wraps the same rows in `templates` under `$schema`.
 #[test]
 fn json_wraps_the_rows_in_templates() {
     let dir = scaffold_project("[tasks]\nroots = [\"tasks\"]\n");
     write_file(
         dir.path(),
-        ".mindtape/templates/kind-slot.typ",
-        "#show: task.with(kind: slot(\"kind\", example: \"test\"))\n",
+        ".mindtape/templates/slots.typ",
+        "#show: task.with(title: slot(\"title\"), kind: slot(\"kind\"))\n",
     );
     let value = json(dir.path(), &["templates", "--json"]);
-    support::assert_schema(&value, "templates");
+    support::assert_schema_at(&value, "templates", 2);
     assert_eq!(
         value["templates"],
         serde_json::json!([
-            {"name": "kind-slot", "kind": "any", "slots": 1, "default": false},
-            {"name": "task", "kind": "any", "slots": 1, "default": true},
+            {"name": "slots", "slots": 2, "default": false},
+            {"name": "task", "slots": 1, "default": true},
         ])
     );
 }

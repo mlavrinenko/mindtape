@@ -50,7 +50,6 @@ pub(super) fn bare_args() -> AddArgs {
         status: None,
         priority: None,
         difficulty: None,
-        kind: None,
         assignee: None,
         due: None,
         start: None,

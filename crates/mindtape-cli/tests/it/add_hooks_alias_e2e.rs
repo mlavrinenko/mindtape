@@ -12,15 +12,15 @@ use crate::support;
 const ALIASED: &str = mindtape::typst_task!(
     r#"(
   title: slot("headline"),
-  kind: slot("type"),
+  assignee: slot("owner"),
 )
 "#
 );
 
 const CLASSIFY: &str =
-    "[[on.add]]\nname = \"classify\"\nactions = [{ set = { kind = \"feat\" } }]\n";
+    "[[on.add]]\nname = \"classify\"\nactions = [{ set = { assignee = \"hook\" } }]\n";
 
-/// A project whose default template names the title and kind slots differently.
+/// A project whose default template names the title and assignee slots differently.
 fn aliased_project(extra: &str) -> tempfile::TempDir {
     let dir = project(extra);
     std::fs::write(dir.path().join(".mindtape/templates/task.typ"), ALIASED).unwrap();
@@ -28,15 +28,18 @@ fn aliased_project(extra: &str) -> tempfile::TempDir {
 }
 
 /// The explicit value under a slot alias owns the field, so the `classify`
-/// hook setting `kind` keeps its hands off.
-fn assert_kind_owned(args: &[&str], path: &str) {
+/// hook setting `assignee` keeps its hands off.
+fn assert_assignee_owned(args: &[&str], path: &str) {
     let dir = aliased_project(CLASSIFY);
     let (_, stderr, ok) = add(dir.path(), args);
     assert!(ok, "{stderr}");
-    assert!(stderr.contains("kind keeps the explicit value"), "{stderr}");
+    assert!(
+        stderr.contains("assignee keeps the explicit value"),
+        "{stderr}"
+    );
     let written = read(dir.path(), path);
-    assert!(written.contains("kind: \"bug\""), "{written}");
-    assert!(!written.contains("kind: \"feat\""), "{written}");
+    assert!(written.contains("assignee: \"ada\""), "{written}");
+    assert!(!written.contains("assignee: \"hook\""), "{written}");
 }
 
 fn assert_refused(args: &[&str], needle: &str) {
@@ -56,16 +59,16 @@ fn assert_wrote(args: &[&str], path: &str, needle: &str) {
 
 #[test]
 fn an_explicit_value_under_an_aliased_slot_owns_the_field() {
-    assert_kind_owned(
-        &["add", "--name", "aliased", "--set", "type=bug", "Aliased"],
+    assert_assignee_owned(
+        &["add", "--name", "aliased", "--set", "owner=ada", "Aliased"],
         "tasks/aliased.typ",
     );
 }
 
 #[test]
 fn a_flag_fills_an_aliased_slot_and_owns_it_from_a_hook() {
-    assert_kind_owned(
-        &["add", "--name", "flagged", "--kind", "bug", "Flagged"],
+    assert_assignee_owned(
+        &["add", "--name", "flagged", "--assignee", "ada", "Flagged"],
         "tasks/flagged.typ",
     );
 }
@@ -77,10 +80,10 @@ fn a_flag_and_its_aliased_set_refuse_two_spellings() {
             "add",
             "--name",
             "duplicate",
-            "--kind",
-            "feat",
+            "--assignee",
+            "hook",
             "--set",
-            "type=bug",
+            "owner=ada",
             "Duplicate",
         ],
         "the same field is set twice",
@@ -90,7 +93,7 @@ fn a_flag_and_its_aliased_set_refuse_two_spellings() {
 #[test]
 fn a_positional_title_fills_an_aliased_title_slot_and_mints_the_stem() {
     assert_wrote(
-        &["add", "--set", "type=bug", "Alias", "title"],
+        &["add", "--set", "owner=ada", "Alias", "title"],
         "tasks/alias-title.typ",
         "title: \"Alias title\"",
     );
@@ -99,7 +102,7 @@ fn a_positional_title_fills_an_aliased_title_slot_and_mints_the_stem() {
 #[test]
 fn an_aliased_title_set_mints_the_stem() {
     assert_wrote(
-        &["add", "--set", "type=bug", "--set", "headline=Alias title"],
+        &["add", "--set", "owner=ada", "--set", "headline=Alias title"],
         "tasks/alias-title.typ",
         "title: \"Alias title\"",
     );
@@ -108,7 +111,7 @@ fn an_aliased_title_set_mints_the_stem() {
 #[test]
 fn a_piped_title_fills_an_aliased_slot_and_mints_the_stem() {
     let dir = aliased_project("");
-    support::ok_stdin(dir.path(), &["add", "--set", "type=bug"], "Piped title\n");
+    support::ok_stdin(dir.path(), &["add", "--set", "owner=ada"], "Piped title\n");
     let written = read(dir.path(), "tasks/piped-title.typ");
     assert!(written.contains("title: \"Piped title\""), "{written}");
 }

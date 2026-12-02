@@ -36,7 +36,7 @@ or pass `-w <path>`. `mt <cmd> --help` lists every flag.
   `mt find <words>` lists the tasks that contain every word.
 3. `mt add --describe` lists the template's slots and the `[[on.add]]` hooks
   that fill a new task or choose its folder. `mt templates` lists the
-  templates and the `kind` each sets.
+  templates and their slot counts.
 4. `mt add` files the task.
 5. `mt check` checks every task against the project's rules.
 

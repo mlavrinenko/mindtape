@@ -150,7 +150,6 @@ pub const SOURCES: &[(&str, &str, Source)] = &[
         "difficulty",
         Source::None("a value on the project's numeric scale"),
     ),
-    ("add", "kind", Source::None("a kind the project declares")),
     (
         "add",
         "assignee",

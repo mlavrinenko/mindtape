@@ -123,10 +123,6 @@ pub struct AddArgs {
     #[arg(long, value_name = "VALUE")]
     pub difficulty: Option<String>,
 
-    /// The kind of work, such as `feat` or `fix`.
-    #[arg(long, value_name = "VALUE")]
-    pub kind: Option<String>,
-
     /// Who is working on the task.
     #[arg(long, value_name = "NAME")]
     pub assignee: Option<String>,
