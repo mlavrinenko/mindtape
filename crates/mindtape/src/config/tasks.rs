@@ -365,7 +365,7 @@ impl ListEntry for FieldLiteral {
 /// entry becomes that dictionary's entries, a literal entry stays as-is, and
 /// the result keeps the first occurrence of each value.
 /// `label` names the list in an error message (`tasks.tags.allowed`,
-/// `tasks.fields.kind.type.enum`), and `ty` is the field's type, which an
+/// `tasks.fields.x-kind.type.enum`), and `ty` is the field's type, which an
 /// `enum` entry reads and a tag list ignores.
 fn expand_list<T: ListEntry>(
     list: &mut Vec<T>,

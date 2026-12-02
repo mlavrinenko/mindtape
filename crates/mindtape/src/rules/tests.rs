@@ -79,7 +79,7 @@ fn a_breach_carries_the_label_message_location_and_severity() {
 /// The one breach a rule over a task that is not a bug raises at `severity`,
 /// an empty string leaving the field out.
 fn bug_rule_breach(severity: &str) -> Violation {
-    let toml = format!("[[tasks.rules]]\nname = \"n\"\nassert = 'kind == \"bug\"'\n{severity}");
+    let toml = format!("[[tasks.rules]]\nname = \"n\"\nassert = 'x-kind == \"bug\"'\n{severity}");
     sole_breach(&[task("a", "T", "wip")], &config(&toml))
 }
 
@@ -122,14 +122,14 @@ fn when_gates_which_tasks_are_asked() {
 
 #[test]
 fn an_absent_message_names_the_assert_expression() {
-    let toml = "[[tasks.rules]]\nname = \"n\"\nassert = 'kind == \"bug\"'\n";
+    let toml = "[[tasks.rules]]\nname = \"n\"\nassert = 'x-kind == \"bug\"'\n";
     let breach = sole_breach(&[task("a", "T", "wip")], &config(toml));
-    assert_eq!(breach.message, "must satisfy `kind == \"bug\"`");
+    assert_eq!(breach.message, "must satisfy `x-kind == \"bug\"`");
 }
 
 #[test]
 fn an_unnamed_rule_is_labelled_by_its_index() {
-    let toml = "[[tasks.rules]]\nassert = 'kind == \"bug\"'\n\n[[tasks.rules]]\nassert = 'kind == \"bug\"'\n";
+    let toml = "[[tasks.rules]]\nassert = 'x-kind == \"bug\"'\n\n[[tasks.rules]]\nassert = 'x-kind == \"bug\"'\n";
     let found = breaches(&[task("a", "T", "wip")], &config(toml));
     let labels: Vec<&str> = found.iter().map(|b| b.field.as_str()).collect();
     assert_eq!(labels, ["rules[0]", "rules[1]"]);
@@ -167,8 +167,8 @@ fn label_prefers_the_name_over_the_index() {
 /// cross-file case.
 #[test]
 fn rejects_duplicate_rule_names_within_one_array() {
-    let toml = "[[tasks.rules]]\nname = \"dup\"\nassert = 'kind == \"bug\"'\n\n\
-                [[tasks.rules]]\nname = \"dup\"\nassert = 'kind == \"chore\"'\n";
+    let toml = "[[tasks.rules]]\nname = \"dup\"\nassert = 'x-kind == \"bug\"'\n\n\
+                [[tasks.rules]]\nname = \"dup\"\nassert = 'x-kind == \"chore\"'\n";
     let err = config(toml).validate().unwrap_err();
     assert!(
         err.contains("tasks.rules[1]") && err.contains("dup"),
@@ -180,8 +180,8 @@ fn rejects_duplicate_rule_names_within_one_array() {
 /// can clash, matching `duplicate_rule_names`'s own reading.
 #[test]
 fn two_unnamed_rules_never_collide() {
-    let toml = "[[tasks.rules]]\nassert = 'kind == \"bug\"'\n\n\
-                [[tasks.rules]]\nassert = 'kind == \"bug\"'\n";
+    let toml = "[[tasks.rules]]\nassert = 'x-kind == \"bug\"'\n\n\
+                [[tasks.rules]]\nassert = 'x-kind == \"bug\"'\n";
     config(toml).validate().unwrap();
 }
 
@@ -189,14 +189,14 @@ fn two_unnamed_rules_never_collide() {
 fn a_task_with_no_source_reports_at_line_one() {
     let mut subject = task("a", "T", "wip");
     subject.spans = crate::TaskCallSpans::default();
-    let toml = "[[tasks.rules]]\nname = \"n\"\nassert = 'kind == \"bug\"'\n";
+    let toml = "[[tasks.rules]]\nname = \"n\"\nassert = 'x-kind == \"bug\"'\n";
     assert_eq!(sole_breach(&[subject], &config(toml)).location.line(), 1);
 }
 
 #[test]
 fn rules_run_task_by_task_in_config_order() {
-    let toml = "[[tasks.rules]]\nname = \"one\"\nassert = 'kind == \"bug\"'\n\n\
-                [[tasks.rules]]\nname = \"two\"\nassert = 'kind == \"bug\"'\n";
+    let toml = "[[tasks.rules]]\nname = \"one\"\nassert = 'x-kind == \"bug\"'\n\n\
+                [[tasks.rules]]\nname = \"two\"\nassert = 'x-kind == \"bug\"'\n";
     let tasks = vec![task("a", "T", "wip"), task("b", "T", "wip")];
     let found = breaches(&tasks, &config(toml));
     let seen: Vec<String> = found
@@ -258,7 +258,7 @@ fn a_syntax_error_is_reported_at_load() {
 /// contract `validate_rules` enforces at load.
 #[test]
 fn a_rule_with_both_assert_and_check_is_one_load_problem() {
-    let toml = "[[tasks.rules]]\nassert = 'kind == \"bug\"'\ncheck = { typst = \"check.typ\", function = \"f\" }\n";
+    let toml = "[[tasks.rules]]\nassert = 'x-kind == \"bug\"'\ncheck = { typst = \"check.typ\", function = \"f\" }\n";
     let problems = validate_rules(&config(toml));
     assert_eq!(problems.len(), 1, "{problems:?}");
     let first = problems.first().unwrap();
@@ -291,7 +291,7 @@ fn an_unparsable_rule_raises_no_breach() {
 /// assertion running ungated over the whole backlog.
 #[test]
 fn an_unparsable_when_drops_the_whole_rule() {
-    let toml = "[[tasks.rules]]\nassert = 'kind == \"bug\"'\nwhen = '(status == \"wip\"'\n";
+    let toml = "[[tasks.rules]]\nassert = 'x-kind == \"bug\"'\nwhen = '(status == \"wip\"'\n";
     assert!(breaches(&[task("a", "T", "wip")], &config(toml)).is_empty());
 }
 
@@ -468,7 +468,7 @@ assert = 'has(title)'
 
 [[tasks.rules]]
 name = \"plain\"
-assert = 'kind != \"fix\"'
+assert = 'x-kind != \"fix\"'
 ",
     );
     let names = set_labels(&config);

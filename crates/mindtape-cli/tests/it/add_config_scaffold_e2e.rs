@@ -359,11 +359,11 @@ const ASSIGNEE_REQUIRED_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
      [[actors]]\nname = \"ada\"\nkind = \"human\"\n\
      [[actors]]\nname = \"lin\"\nkind = \"human\"\n";
 
-/// A config that requires `[tasks.fields.kind]` with a default, so `add`
+/// A config that requires `[tasks.fields.x-kind]` with a default, so `add`
 /// splices a choice slot and fills it from the config when the caller says
 /// nothing.
 const KIND_DEFAULT_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
-     [tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feature\", \"bug\"] }\nrequired = true\ndefault = \"feature\"\n";
+     [tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"feature\", \"bug\"] }\nrequired = true\ndefault = \"feature\"\n";
 
 /// Scaffold `config`, run `add --name <name> --set title=T` with `principal` in
 /// `$MINDTAPE_PRINCIPAL` plus `extra` args, and return the child's stderr.
@@ -405,21 +405,22 @@ fn notes_the_env_filled_assignee() {
     assert!(written.contains("assignee: \"ada\""), "{written}");
 }
 
-/// A default-filled kind gets the same note, naming the config path and that
-/// the value is a config default rather than something the caller typed.
+/// A default-filled `x-kind` gets the same note, naming the config path and
+/// that the value is a config default rather than something the caller typed.
 #[test]
-fn notes_the_default_filled_kind() {
+fn notes_the_default_filled_x_kind() {
     let (dir, stderr) = add_capture_stderr(KIND_DEFAULT_CONFIG, "defaulted", "ada", &[]);
     assert!(
-        stderr
-            .contains("note: filled in from config: kind = feature ([tasks.fields.kind] default)"),
+        stderr.contains(
+            "note: filled in from config: x-kind = feature ([tasks.fields.x-kind] default)"
+        ),
         "the config default must be named: {stderr}"
     );
     let written = std::fs::read_to_string(dir.path().join("tasks/defaulted.typ")).unwrap();
-    assert!(written.contains("kind: \"feature\""), "{written}");
+    assert!(written.contains("x-kind: \"feature\""), "{written}");
 }
 
-/// `add` splices a required `x-<ns>` field like `kind`: a choice over its
+/// `add` splices a required `x-<ns>` field like `x-kind`: a choice over its
 /// `@dict`-expanded values, set from the caller or filled from its default.
 #[test]
 fn splices_a_required_extension_field() {

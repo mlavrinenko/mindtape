@@ -241,7 +241,7 @@ fn lenient_mode_accepts_manual_integer() {
 fn kind_config() -> Config {
     let mut cfg = config();
     cfg.tasks.fields.insert(
-        "kind".into(),
+        "x-kind".into(),
         FieldConfig {
             required: Requirement::Expr("!terminal".to_owned()),
             ..valued_field(Shape::atom(Atom::String), &["bug", "feature"])
@@ -254,28 +254,28 @@ fn kind_config() -> Config {
 fn kind_missing_required_flags_on_non_terminal() {
     let mut t = task("a", "wip");
     set_kind(&mut t, None);
-    assert!(on_field(&validate(&[t], &kind_config()), "kind"));
+    assert!(on_field(&validate(&[t], &kind_config()), "x-kind"));
 }
 
 #[test]
 fn kind_missing_required_skips_on_terminal() {
     let mut t = task("a", "done");
     set_kind(&mut t, None);
-    assert!(!on_field(&validate(&[t], &kind_config()), "kind"));
+    assert!(!on_field(&validate(&[t], &kind_config()), "x-kind"));
 }
 
 #[test]
 fn kind_allowed_value_passes() {
     let mut t = task("a", "wip");
     set_kind(&mut t, Some("feature"));
-    assert!(!on_field(&validate(&[t], &kind_config()), "kind"));
+    assert!(!on_field(&validate(&[t], &kind_config()), "x-kind"));
 }
 
 #[test]
 fn kind_disallowed_value_flags() {
     let mut t = task("a", "wip");
     set_kind(&mut t, Some("chore"));
-    assert!(on_field(&validate(&[t], &kind_config()), "kind"));
+    assert!(on_field(&validate(&[t], &kind_config()), "x-kind"));
 }
 
 fn assignee_config() -> Config {

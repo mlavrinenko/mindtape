@@ -21,7 +21,7 @@ fn old_reads_the_draft_before_the_hooks() {
     set_kind(&mut current, Some("bug"));
     let mut before = current.clone();
     set_kind(&mut before, Some("feat"));
-    let filter = Filter::parse(r#"old("kind") == "feat""#).unwrap();
+    let filter = Filter::parse(r#"old("x-kind") == "feat""#).unwrap();
     assert!(
         filter
             .matches_add(&current, &before, &config, &crate::Readiness::empty())
@@ -38,7 +38,7 @@ fn old_reads_the_draft_before_the_hooks() {
 fn old_is_refused_outside_an_add_when() {
     let config = parse_config("").unwrap();
     let task = titled("Fix the login");
-    let err = Filter::parse(r#"old("kind") == "feat""#)
+    let err = Filter::parse(r#"old("x-kind") == "feat""#)
         .unwrap()
         .matches(&task, &config)
         .unwrap_err();

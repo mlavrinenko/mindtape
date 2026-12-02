@@ -45,7 +45,7 @@ fn first_task(config: &mindtape::Config) -> mindtape::Task {
 
 /// `kind` names the kind of work a task is. The dogfood config declares the
 /// vocabulary, so a misspelled or invented kind fails `mt check` rather than
-/// silently falling out of every `kind == "milestone"` filter (the WIP limits).
+/// silently falling out of every `x-kind == "milestone"` filter (the WIP limits).
 #[test]
 fn dogfood_config_rejects_an_unknown_kind() {
     let config = config();

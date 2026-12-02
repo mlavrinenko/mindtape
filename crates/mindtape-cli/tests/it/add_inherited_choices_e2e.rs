@@ -5,20 +5,20 @@
 
 use crate::support;
 
-/// `kind` lists its values in an order whose first value is not the
+/// `x-kind` lists its values in an order whose first value is not the
 /// template's example.
 const KIND_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
-     [tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\", \"test\", \"chore\"] }\nrequired = true\n";
+     [tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"feat\", \"test\", \"chore\"] }\nrequired = true\n";
 
-/// A config whose `kind` refuses `chore`, so a fill of it has a list to fail.
+/// A config whose `x-kind` refuses `chore`, so a fill of it has a list to fail.
 const NO_CHORE_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
-     [tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\", \"test\"] }\nrequired = true\n";
+     [tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"feat\", \"test\"] }\nrequired = true\n";
 
 /// A template that declares its own `kind` slot with an example and no
-/// `choices`.
+/// `choices`, as the value of the `x-kind` field.
 const OWN_KIND_TEMPLATE: &str = mindtape::typst_task!(
     "(\n  title: slot(\"title\", example: \"T\"),\n  \
-     kind: slot(\"kind\", example: \"test\"),\n)\n"
+     x-kind: slot(\"kind\", example: \"test\"),\n)\n"
 );
 
 #[test]
@@ -78,7 +78,7 @@ fn describe_lists_the_inherited_choices() {
 fn an_inherited_choice_files_a_listed_value() {
     let dir = support::project_with_template_and_config(KIND_CONFIG, OWN_KIND_TEMPLATE);
     let written = support::add_and_read(dir.path(), "x", &["--set", "title=x", "--", "kind=chore"]);
-    assert!(written.contains("kind: \"chore\""), "{written}");
+    assert!(written.contains("x-kind: \"chore\""), "{written}");
     assert!(!written.contains("choices"), "{written}");
     support::check_ok(dir.path());
 }
@@ -88,8 +88,8 @@ fn an_inherited_choice_files_a_listed_value() {
 #[test]
 fn the_template_check_files_the_slots_own_example() {
     const DOCS_ONLY_TEST: &str = "[tasks]\nroots = [\"tasks\"]\n\
-         [tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\", \"test\"] }\nrequired = true\n\
-         [[tasks.rules]]\nname = \"no-feat\"\nassert = \"kind != \\\"feat\\\"\"\n\
+         [tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"feat\", \"test\"] }\nrequired = true\n\
+         [[tasks.rules]]\nname = \"no-feat\"\nassert = \"x-kind != \\\"feat\\\"\"\n\
          severity = \"error\"\n";
     let dir = support::project_with_template_and_config(DOCS_ONLY_TEST, OWN_KIND_TEMPLATE);
     support::check_ok(dir.path());

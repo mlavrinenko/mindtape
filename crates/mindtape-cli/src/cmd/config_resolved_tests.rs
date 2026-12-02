@@ -76,7 +76,7 @@ label = "hard"
 glyph = "!"
 color = "red"
 
-[tasks.fields.kind]
+[tasks.fields.x-kind]
 type = { type = "string", enum = ["bug"] }
 default = "bug"
 required = true
@@ -176,7 +176,7 @@ actions = [
 name = "stamp"
 when = "template == \"task\""
 actions = [
-  { set = { kind = "bug", priority = 3 }, append = { tags = ["mt"] } },
+  { set = { x-kind = "bug", priority = 3 }, append = { tags = ["mt"] } },
   { dir = "backlog" },
 ]
 

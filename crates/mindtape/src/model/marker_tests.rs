@@ -267,9 +267,7 @@ fn reports_a_wrong_typed_status_part_and_keeps_the_status() {
 /// `id` falls back to the file stem, which looks exactly like no `id:` authored.
 #[test]
 fn reports_every_wrong_typed_scalar_string_slot() {
-    for field_name in [
-        "title", "kind", "assignee", "due", "start", "reviewed", "id",
-    ] {
+    for field_name in ["title", "assignee", "due", "start", "reviewed", "id"] {
         assert_reports_shape_error(
             field_name,
             HVal::Int(42),

@@ -16,7 +16,8 @@ use mindtape::test_support::{git_as_tester, git_stdout, tempdir_with_config, wri
 
 use crate::support;
 
-pub(super) const RULE: &str = "[[tasks.rules]]\nname = \"acme-rule\"\nassert = 'kind == \"bug\"'\n";
+pub(super) const RULE: &str =
+    "[[tasks.rules]]\nname = \"acme-rule\"\nassert = 'x-kind == \"bug\"'\n";
 
 /// The project config: `acme:commits` from `upstream/src.git` at `reference`.
 pub(super) fn config(reference: &str) -> String {

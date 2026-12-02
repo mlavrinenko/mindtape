@@ -180,8 +180,8 @@ fn zero_padded_occurrence_wider_than_value() {
 /// A declared field resolves from the value the caller collected.
 #[test]
 fn a_declared_field_resolves() {
-    let fields = fields(&["kind"], &[("kind", "fix")]);
-    let out = mint_stem("{kind}-{slug}", &ctx_fields("the-thing", &fields)).unwrap();
+    let fields = fields(&["x-kind"], &[("x-kind", "fix")]);
+    let out = mint_stem("{x-kind}-{slug}", &ctx_fields("the-thing", &fields)).unwrap();
     assert_eq!(out, "fix-the-thing");
 }
 
@@ -189,12 +189,12 @@ fn a_declared_field_resolves() {
 /// a template may use.
 #[test]
 fn an_undeclared_name_lists_the_names_a_template_may_use() {
-    let fields = fields(&["kind"], &[("kind", "fix")]);
+    let fields = fields(&["x-kind"], &[("x-kind", "fix")]);
     let err = mint_stem("{x-team}-{slug}", &ctx_fields("the-thing", &fields)).unwrap_err();
     assert_eq!(
         err.to_string(),
         "unknown stem template macro {x-team}; a template may use {slug}, {date}, {yy}, {mm}, \
-         {dd}, {n}, {kind}"
+         {dd}, {n}, {x-kind}"
     );
 }
 
@@ -211,13 +211,13 @@ fn a_declared_field_with_no_value_errors() {
 /// out a list and a record.
 #[test]
 fn declared_by_reads_the_fields_that_take_one_text_value() {
-    let toml = "[tasks.fields.kind]\ntype = \"string\"\n\n[tasks.fields.x-team]\ntype = \"string\"\n\n\
+    let toml = "[tasks.fields.x-kind]\ntype = \"string\"\n\n[tasks.fields.x-team]\ntype = \"string\"\n\n\
                 [tasks.fields.x-tags]\ntype = { type = \"array\", items = \"string\" }\n\n\
                 [tasks.fields.x-box]\ntype = { type = \"object\", properties = { a = \"string\" } }\n";
     let fields = TemplateFields::declared_by(&parse_config(toml).unwrap());
     assert_eq!(
         fields.declared.iter().collect::<Vec<_>>(),
-        ["kind", "x-team"],
+        ["x-kind", "x-team"],
         "a list and a record take no single text value"
     );
     assert!(fields.values.is_empty());

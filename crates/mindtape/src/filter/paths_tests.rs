@@ -16,7 +16,7 @@ fn reads_path_sees_a_filter_that_names_path_or_dir() {
     for expr in [
         "path == \"tasks/fixes/a.typ\"",
         "dir == \"tasks/fixes\"",
-        "kind == \"fix\" && matches(path, \"^tasks/fixes/\")",
+        "x-kind == \"fix\" && matches(path, \"^tasks/fixes/\")",
     ] {
         assert!(Filter::parse(expr).unwrap().reads_path(), "{expr}");
     }
@@ -24,7 +24,7 @@ fn reads_path_sees_a_filter_that_names_path_or_dir() {
 
 #[test]
 fn reads_path_ignores_a_filter_about_the_task_s_own_fields() {
-    for expr in ["kind == \"fix\"", "title == \"Fix\"", ""] {
+    for expr in ["x-kind == \"fix\"", "title == \"Fix\"", ""] {
         assert!(!Filter::parse(expr).unwrap().reads_path(), "{expr}");
     }
 }

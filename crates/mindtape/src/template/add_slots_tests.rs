@@ -165,9 +165,9 @@ fn framework_with_manual_priority_still_offers_int_slot() {
 }
 
 #[test]
-fn required_kind_yields_choice_slot_with_values() {
+fn required_x_kind_yields_choice_slot_with_values() {
     let config = parse_config(
-        "[tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feature\", \"bug\"] }\nrequired = true\ndefault = \"feature\"\n",
+        "[tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"feature\", \"bug\"] }\nrequired = true\ndefault = \"feature\"\n",
     )
     .unwrap();
     let call = single(&config).call;
@@ -207,18 +207,18 @@ fn required_estimate_yields_text_slot_with_unit_hint() {
 }
 
 #[test]
-fn order_is_priority_difficulty_assignee_estimate_kind() {
+fn order_is_priority_difficulty_assignee_estimate_x_kind() {
     let config = parse_config(
         "[tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
          [tasks.difficulty]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
-         [tasks.fields.kind]\ntype = { type = \"string\", enum = [\"a\"] }\nrequired = true\n\
+         [tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"a\"] }\nrequired = true\n\
          [tasks.assignee]\nrequired = true\n\
          [tasks.estimate]\nrequired = true\n",
     )
     .unwrap();
     assert_eq!(
         fields(&config),
-        vec!["priority", "difficulty", "assignee", "estimate", "kind"]
+        vec!["priority", "difficulty", "assignee", "estimate", "x-kind"]
     );
 }
 
@@ -238,7 +238,7 @@ fn required_assignee_yields_env_backed_plain_slot() {
     assert!(!slot.call.contains("kind: \"choice\""), "{}", slot.call);
 }
 
-/// The kind slot carries its config default out, so a CLI can tell a
+/// The `x-kind` slot carries its config default out, so a CLI can tell a
 /// default-filled value from a hand-supplied one. The env-backed assignee slot
 /// reports its environment, and the rest expose neither.
 #[test]
@@ -246,7 +246,7 @@ fn required_slots_carry_their_resolution() {
     let config = parse_config(
         "[tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
          [tasks.difficulty]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
-         [tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feature\"] }\nrequired = true\ndefault = \"feature\"\n\
+         [tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"feature\"] }\nrequired = true\ndefault = \"feature\"\n\
          [tasks.assignee]\nrequired = true\n\
          [tasks.estimate]\nrequired = true\n",
     )
@@ -258,8 +258,8 @@ fn required_slots_carry_their_resolution() {
             .find(|slot| slot.field == field)
             .unwrap_or_else(|| panic!("{field} is required"))
     };
-    assert_eq!(slot("kind").default.as_deref(), Some("\"feature\""));
-    assert_eq!(slot("kind").config_path, "[tasks.fields.kind]");
+    assert_eq!(slot("x-kind").default.as_deref(), Some("\"feature\""));
+    assert_eq!(slot("x-kind").config_path, "[tasks.fields.x-kind]");
     assert_eq!(slot("assignee").env, Some("MINDTAPE_PRINCIPAL"));
     for field in ["priority", "difficulty", "estimate"] {
         assert_eq!(slot(field).env, None, "{field}");
@@ -294,7 +294,7 @@ fn required_assignee_with_allowed_yields_choice_slot() {
 fn a_terminal_status_drops_what_only_open_tasks_need() {
     let config = parse_config(
         "[tasks.difficulty]\nrequired = \"!terminal\"\n\
-         [tasks.estimate]\nunits = [\"days\"]\nrequired = 'status == \"proposed\" && kind == \"bug\"'\n",
+         [tasks.estimate]\nunits = [\"days\"]\nrequired = 'status == \"proposed\" && x-kind == \"bug\"'\n",
     )
     .unwrap();
     let at = |status| {

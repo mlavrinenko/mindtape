@@ -227,7 +227,7 @@ pub fn column_names(fields: &BTreeMap<String, FieldConfig>) -> Vec<&str> {
     names.extend(
         fields
             .keys()
-            .filter(|name| fields::reads_extras(name) && is_column(name, fields))
+            .filter(|name| fields::is_extra(name) && is_column(name, fields))
             .map(String::as_str),
     );
     names
@@ -272,12 +272,12 @@ pub(crate) fn entry_record(ty: &Shape) -> Option<&BTreeMap<String, Shape>> {
 pub fn unknown_column(name: &str, fields: &BTreeMap<String, FieldConfig>) -> Problem {
     let problem = Problem::new(format!("unknown column: {}", crate::config::quote(name)));
     let root = fields::root_of(name);
-    if fields::reads_extras(root)
+    if fields::is_extra(root)
         && let Some(field) = fields.get(root)
     {
         return problem.hint(declared_hint(name, root, field.ty.ty(), fields));
     }
-    if root != name && fields::reads_extras(root) {
+    if root != name && fields::is_extra(root) {
         return problem.hint(format!("declare [tasks.fields.{root}] first"));
     }
     problem.with(Unknown::among(name, column_names(fields)))

@@ -72,10 +72,10 @@ fn output_stem_unset_naming_keeps_bare_slug() {
 /// A stem template resolves a field the config declares.
 #[test]
 fn output_stem_resolves_a_declared_field() {
-    let mut config = parse_config("[tasks.fields.kind]\ntype = \"string\"\n").unwrap();
-    config.tasks.naming.stem = Some("{kind}-{slug}".to_owned());
+    let mut config = parse_config("[tasks.fields.x-kind]\ntype = \"string\"\n").unwrap();
+    config.tasks.naming.stem = Some("{x-kind}-{slug}".to_owned());
     let mut values = ship_it_values();
-    values.insert("kind".to_owned(), RawValue::Str("fix".to_owned()));
+    values.insert("x-kind".to_owned(), RawValue::Str("fix".to_owned()));
     assert_eq!(
         output_stem(&bare_args(), &values, &config).unwrap(),
         "fix-ship-it"

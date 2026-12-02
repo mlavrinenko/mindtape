@@ -31,7 +31,7 @@ use crate::suggest::Unknown;
 /// layer. See [`crate::graph::dep_rank`].
 #[must_use]
 pub fn is_sort_field(name: &str) -> bool {
-    name == "ready" || fields::get(name).is_some() || fields::reads_extras(name)
+    name == "ready" || fields::get(name).is_some() || fields::is_extra(name)
 }
 
 /// [`is_sort_field`] over a project's config too. A scalar derived field
@@ -43,7 +43,7 @@ pub fn is_sort_field_with(name: &str, config: &Config) -> bool {
         return fields::derived_type_in(&config.tasks.collectors, name)
             .is_some_and(crate::config::Shape::is_scalar);
     }
-    if fields::reads_extras(name) {
+    if fields::is_extra(name) {
         return fields::carries_path(config, name);
     }
     is_sort_field(name)
@@ -207,7 +207,7 @@ fn registry_value(task: &Task, field: &str, config: &Config) -> FieldValue {
     if fields::is_derived(field) {
         return fields::derived(task, field, config).unwrap_or(FieldValue::Missing);
     }
-    if fields::reads_extras(field) {
+    if fields::is_extra(field) {
         let ty = fields::extra_type(config, field);
         return match fields::extra(task, field, ty) {
             FieldValue::Record => FieldValue::Missing,

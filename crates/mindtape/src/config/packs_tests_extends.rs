@@ -25,7 +25,7 @@ fn extends_error(name: &str, text: &str) -> crate::config::ConfigError {
 fn extends_source_colon_pack_resolves_to_an_embedded_pack() {
     let registry: &[(&str, &str)] = &[(
         "test",
-        "[[tasks.rules]]\nname = \"from-pack\"\nassert = 'kind == \"bug\"'\n",
+        "[[tasks.rules]]\nname = \"from-pack\"\nassert = 'x-kind == \"bug\"'\n",
     )];
     let root = tempdir();
     let layers = [layer(
@@ -159,7 +159,7 @@ fn a_path_entry_in_the_project_layer_resolves_against_the_project_root() {
     write_file(
         &shared,
         "team-pack.toml",
-        "[[tasks.rules]]\nname = \"team-rule\"\nassert = 'kind == \"bug\"'\n",
+        "[[tasks.rules]]\nname = \"team-rule\"\nassert = 'x-kind == \"bug\"'\n",
     );
 
     let layers = [layer(

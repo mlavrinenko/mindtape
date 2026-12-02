@@ -11,7 +11,7 @@
   difficulty: 3,
   tags: ("mt", "stateful"),
   assignee: "agent",
-  status: proposed(2026, 12, 1),
+  status: done(2026, 12, 2),
 )
 
 == AS-IS
@@ -34,14 +34,14 @@ crates/mindtape/src/model/mod.rs:249
 
 == Environment
 
-- `mt` built from `main` at `9d487f2d`, on Linux.
-- `examples/named-sets/.mindtape/config.toml`, which declares `[tasks.fields.kind]`.
+- `mt` built from `main` at `6dd0f4d8`, on Linux.
+- `examples/named-sets/.mindtape/config.toml`, which declares `[tasks.fields.x-kind]`.
 
 == TO-BE
 
 - 🟢 The Rust core doesn't spell a field name. `fields::KIND` leaves the tree.
-- 🟢 A project declares `[tasks.fields.kind]` to keep the field, and the ordinary `x-` path carries it.
-- 🟢 `examples/named-sets` keeps its kinds through that declaration.
+- 🟢 A project writes `x-kind:` and declares `[tasks.fields.x-kind]` to keep the field. The ordinary `x-` path carries it.
+- 🟢 `examples/named-sets` declares `x-kind` and keeps its enum.
 
 ```
 $ grep -rn 'fields::KIND' --include='*.rs' crates/mindtape/src/ | wc -l
@@ -52,9 +52,8 @@ $ grep -rn 'fields::KIND' --include='*.rs' crates/mindtape/src/ | wc -l
 
 - `crates/mindtape/src/model/fields.rs`: drop `KIND` and the special case in `reads_extras`.
 - `crates/mindtape/src/model/mod.rs`: drop the hand-written move into `extras`.
-- `crates/mindtape/src/model/canonical.rs`: drop the canonical key.
-- `crates/mindtape/src/import_map/mod.rs`: drop the canonical key.
-- `crates/mindtape/src/config/field_names.rs`: refuse a name the core doesn't know.
+- `crates/mindtape/src/model/canonical.rs`, `crates/mindtape/src/import_map/mod.rs`, `crates/mindtape-cli/src/cmd/import/input.rs` and `crates/mindtape-cli/src/cmd/schema/registry.rs`: drop the canonical key, move a v1 record's top-level `kind` under `extras.x-kind`, and bump the `ls`, `task`, `eval` and `set-ls` schemas to 2.
+- `crates/mindtape/src/config/field_names.rs` and the test fixtures: refuse a name the core doesn't know, and migrate every fixture from `kind` to `x-kind`.
 
 == Rollback
 

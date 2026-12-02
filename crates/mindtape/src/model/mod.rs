@@ -229,7 +229,7 @@ impl Task {
     #[must_use]
     pub fn from_marker(stem: String, file: PathBuf, marker: &HVal) -> Self {
         let fields = marker.get("fields");
-        let mut extras = marker
+        let extras = marker
             .get("extras")
             .and_then(HVal::as_dict)
             .cloned()
@@ -243,11 +243,6 @@ impl Task {
             crate::estimate_queries::parse_estimate(field(fields, "estimate"), &mut errors);
         let links = crate::link::parse_links(field(fields, "links"), &mut errors);
         let recur = crate::recur::parse_recur(field(fields, "recur"), &mut errors);
-        // `kind` is a configured field, and the prelude still passes it as a
-        // core argument. It joins the extras map every declared field lives in.
-        if let Some(kind) = field_str(fields, crate::model::fields::KIND, &mut errors) {
-            extras.insert(crate::model::fields::KIND.to_owned(), HVal::Str(kind));
-        }
         Self {
             id,
             file,

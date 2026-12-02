@@ -1,5 +1,5 @@
-//! `mindtape:tasks` declaring the `kind` field and the comment policy its own
-//! rules read, and `mindtape:dogfood` with its four rules. The dogfood pack's
+//! `mindtape:tasks` declaring the `x-kind` field and the comment policy its
+//! own rules read, and `mindtape:dogfood` with its four rules. The dogfood pack's
 //! `allow-only-declared-sections` replaces the tasks pack's by name, and a
 //! drift test keeps the two allowlists one `Dogfood` apart.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
@@ -45,7 +45,7 @@ fn allowlist(name: &str) -> toml::Table {
 }
 
 #[test]
-fn the_tasks_pack_declares_the_kind_its_rules_read() {
+fn the_tasks_pack_declares_the_x_kind_its_rules_read() {
     let config = load("extends = [\"mindtape:tasks\"]\n");
     let kind = &config.tasks.fields["x-kind"];
     let allowed: Vec<String> = kind

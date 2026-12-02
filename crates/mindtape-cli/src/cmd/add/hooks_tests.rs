@@ -116,7 +116,7 @@ fn dir_macros_read_the_template_and_scalars() {
     let task = Task {
         tags: vec!["backend".to_owned()],
         extras: [
-            ("kind".to_owned(), HVal::Str("bug".to_owned())),
+            ("x-kind".to_owned(), HVal::Str("bug".to_owned())),
             ("x-machine".to_owned(), HVal::Str("alpha".to_owned())),
         ]
         .into_iter()
@@ -125,7 +125,7 @@ fn dir_macros_read_the_template_and_scalars() {
     };
     for (name, want) in [
         ("template", Some("task")),
-        ("kind", None),
+        ("x-kind", None),
         ("x-machine", Some("alpha")),
         ("assignee", None),
         ("tags", None),

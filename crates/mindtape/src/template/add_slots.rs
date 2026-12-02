@@ -52,7 +52,7 @@ pub struct RequiredSlot {
     /// The `task.with` argument name (`priority`, `kind`, …).
     pub field: String,
     /// The config path the requirement comes from, named in the fill note
-    /// (`[tasks.assignee]`, `[tasks.fields.kind]`).
+    /// (`[tasks.assignee]`, `[tasks.fields.x-kind]`).
     pub config_path: String,
     /// The source to set as that argument's value: a bare `slot(...)` call, or,
     /// for a strict-framework priority, a `framework(...)` call wrapping one
@@ -70,11 +70,11 @@ pub struct RequiredSlot {
 
 /// The required field slots a config demands at task-creation time, in a
 /// stable order (`priority`, `difficulty`, `assignee`, `estimate`, then each
-/// declared field by name: `kind` and each `x-<ns>`).
+/// declared field by name: `x-kind` and each other `x-<ns>` slot).
 ///
 /// A field counts as required unless its requirement is `false`, or `status`,
 /// the status the task lands at, settles it as not required (`"!terminal"` at
-/// `done`). The code reads any other filter expression (`"kind == \"bug\""`) as
+/// `done`). The code reads any other filter expression (`"x-kind == \"bug\""`) as
 /// possibly required, since the task under scaffolding does not exist yet.
 /// Better to surface the slot and let `mt check` settle it. Priority driven by
 /// a strict framework (`framework` set, `allow-manual = false`) has no scalar
@@ -131,7 +131,7 @@ pub fn required_core_slots(config: &Config, status: Option<&str>) -> Vec<Require
     out.extend(
         described
             .iter()
-            .filter(|field| fields::reads_extras(&field.name) && may_apply(field.required))
+            .filter(|field| fields::is_extra(&field.name) && may_apply(field.required))
             .map(field_slot),
     );
     out

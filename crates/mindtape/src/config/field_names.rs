@@ -37,7 +37,7 @@ pub(crate) fn validate_field_names(tasks: &TasksConfig) -> Vec<Problem> {
     let mut out: Vec<Problem> = tasks
         .fields
         .keys()
-        .filter(|name| !fields::reads_extras(name))
+        .filter(|name| !fields::is_extra(name))
         .map(|name| {
             if OWN_TABLE_FIELDS.contains(&name.as_str()) {
                 Problem::new(format!(
@@ -45,7 +45,7 @@ pub(crate) fn validate_field_names(tasks: &TasksConfig) -> Vec<Problem> {
                 ))
             } else {
                 Problem::new(format!(
-                    "tasks.fields.{name}: unknown field: {}; use kind or an x-<ns> name",
+                    "tasks.fields.{name}: unknown field: {}; use an x-<ns> name",
                     crate::config::quote(name)
                 ))
             }

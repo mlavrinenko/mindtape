@@ -10,10 +10,10 @@ use crate::template::RawValue;
 
 use super::template_fields;
 
-/// A config declaring `kind` as a string and `x-tags` as a list of strings.
+/// A config declaring `x-kind` as a string and `x-tags` as a list of strings.
 fn config() -> crate::config::Config {
     parse_config(
-        "[tasks.fields.kind]\ntype = \"string\"\n\n\
+        "[tasks.fields.x-kind]\ntype = \"string\"\n\n\
          [tasks.fields.x-tags]\ntype = { type = \"array\", items = \"string\" }\n",
     )
     .unwrap()
@@ -22,9 +22,9 @@ fn config() -> crate::config::Config {
 /// A declared field resolves from the value `mt add` collected for it.
 #[test]
 fn a_collected_field_reaches_the_template() {
-    let values = BTreeMap::from([("kind".to_owned(), RawValue::Str("fix".to_owned()))]);
+    let values = BTreeMap::from([("x-kind".to_owned(), RawValue::Str("fix".to_owned()))]);
     let fields = template_fields(&config(), &values);
-    assert_eq!(fields.values.get("kind").map(String::as_str), Some("fix"));
+    assert_eq!(fields.values.get("x-kind").map(String::as_str), Some("fix"));
 }
 
 /// A number and a bool reach the template as the text they spell.
@@ -62,7 +62,7 @@ fn a_list_field_is_no_template_name() {
 #[test]
 fn an_uncollected_field_keeps_its_name() {
     let fields = template_fields(&config(), &BTreeMap::new());
-    assert!(fields.declared.contains("kind"));
+    assert!(fields.declared.contains("x-kind"));
     assert!(fields.values.is_empty());
 }
 

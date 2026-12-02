@@ -112,7 +112,7 @@ fn a_warn_breach_prints_and_passes() {
 #[test]
 fn severity_defaults_to_error() {
     let dir = project(
-        "[[tasks.rules]]\nassert = 'kind == \"bug\"'\n",
+        "[[tasks.rules]]\nassert = 'x-kind == \"bug\"'\n",
         "Refactor the loader",
     );
     support::assert_check_fails(dir.path(), "error: tasks/subject.typ:3: rules[0]");
@@ -134,10 +134,10 @@ fn a_rule_with_no_message_names_its_own_assert() {
 #[test]
 fn an_unnamed_rule_is_identified_by_its_index() {
     let rule = "[[tasks.rules]]\n\
-                assert = 'kind == \"bug\"'\n\
+                assert = 'x-kind == \"bug\"'\n\
                 severity = \"error\"\n";
     let dir = project(rule, "Refactor the loader");
-    support::assert_check_fails(dir.path(), "rules[0]: must satisfy `kind == \"bug\"`");
+    support::assert_check_fails(dir.path(), "rules[0]: must satisfy `x-kind == \"bug\"`");
 }
 
 #[test]

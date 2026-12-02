@@ -5,7 +5,7 @@
 //! expression that selects exactly the tasks which must carry the field. The
 //! idiom the repo uses is `required = "!terminal"`, required until the task
 //! reaches a terminal status. Anything the filter language can say is sayable
-//! here, such as `required = "kind == \"bug\""`.
+//! here, such as `required = "x-kind == \"bug\""`.
 //!
 //! Config load checks each expression once: [`validate_requirements`] (called
 //! from [`crate::config::Config::validate`]) parses each one and dry-runs it

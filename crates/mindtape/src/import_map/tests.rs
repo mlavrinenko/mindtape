@@ -20,9 +20,10 @@ pub(super) fn canonical(title: &str) -> CanonicalTask {
     }
 }
 
-/// Legend `proposed`/`done`, a `backend`-only tag allow-list, a `kind` enum
-/// of `bug`/`feature`, and a `Summary`-requiring body-header rule. This is the
-/// shared fixture for every test that does not need a priority framework.
+/// Legend `proposed`/`done`, a `backend`-only tag allow-list, an `x-kind`
+/// enum of `bug`/`feature`, and a `Summary`-requiring body-header rule. This
+/// is the shared fixture for every test that does not need a priority
+/// framework.
 pub(super) fn config() -> Config {
     parse_config(
         r#"
@@ -35,7 +36,7 @@ terminal = true
 [tasks.tags]
 allowed = ["backend"]
 
-[tasks.fields.kind]
+[tasks.fields.x-kind]
 type = { type = "string", enum = ["bug", "feature"] }
 
 [[tasks.body.headers.rules]]
@@ -188,33 +189,35 @@ fn out_of_allowlist_tag_is_dropped_with_option() {
     );
 }
 
-// kind
+// x-kind
 
-/// The mapper carries `kind` through untouched. Its enum is a declared-field
-/// constraint. The ordinary validator reports it after import.
+/// The mapper carries `x-kind` through untouched. Its enum is a
+/// declared-field constraint. The ordinary validator reports it after import.
 #[test]
-fn out_of_enum_kind_reaches_the_task_for_the_validator() {
+fn out_of_enum_x_kind_reaches_the_task_for_the_validator() {
     let mut c = canonical("x");
-    c.kind = Some("chore".to_owned());
+    c.extras
+        .insert("x-kind".to_owned(), HVal::Str("chore".to_owned()));
     let config = config();
     let mapped = map_canonical(&c, &config, &MapOptions::default());
     assert_eq!(task_kind(&mapped.task), Some("chore"));
     assert!(
-        !mapped.report.entries.iter().any(|e| e.field == "kind"),
+        !mapped.report.entries.iter().any(|e| e.field == "x-kind"),
         "the mapper does not re-check a declared field: {:?}",
         mapped.report.entries
     );
     let violations = crate::validate::validate(std::slice::from_ref(&mapped.task), &config);
     assert!(
-        violations.iter().any(|v| v.field == "kind"),
+        violations.iter().any(|v| v.field == "x-kind"),
         "the validator must flag the kind: {violations:?}"
     );
 }
 
 #[test]
-fn kind_in_enum_is_clean() {
+fn x_kind_in_enum_is_clean() {
     let mut c = canonical("x");
-    c.kind = Some("bug".to_owned());
+    c.extras
+        .insert("x-kind".to_owned(), HVal::Str("bug".to_owned()));
     let mapped = map_canonical(&c, &config(), &MapOptions::default());
     assert!(!mapped.report.has_violations());
 }

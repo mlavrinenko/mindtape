@@ -15,7 +15,7 @@ use crate::test_support::{tempdir, write_file};
 const SOURCE: &str =
     "[pack-sources.acme]\ngit = \"https://example.com/acme/packs\"\nref = \"v1\"\n";
 
-const RULE: &str = "[[tasks.rules]]\nname = \"acme-rule\"\nassert = 'kind == \"bug\"'\n";
+const RULE: &str = "[[tasks.rules]]\nname = \"acme-rule\"\nassert = 'x-kind == \"bug\"'\n";
 
 /// A project whose config declares `acme` and extends `entry`, and a cache
 /// root holding `files` as the tree the lock pins.

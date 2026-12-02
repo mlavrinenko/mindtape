@@ -17,7 +17,6 @@
 //! | `status`        | authored | `{name, date, note}`, null when unset               |
 //! | `priority`      | authored | see below                                           |
 //! | `difficulty`    | authored | number, label string, or framework-name fallback    |
-//! | `kind`          | authored | a configured field, with its own key here and left out of `extras` |
 //! | `assignee`      | authored |                                                      |
 //! | `estimate`      | authored | opaque `unit -> quantity` map, `count(...)` units resolved |
 //! | `estimate_counts` | authored | `count(...)` units as `{count, queries, problem}`, import reads `count`, `queries` |
@@ -33,7 +32,7 @@
 //! | `reviewed`      | authored |                                                      |
 //! | `body`          | authored | raw Typst source after `#show: task.with(...)`       |
 //! | `recur`         | authored | `{rule, anchor, until, count, materialize}`, null when the task does not recur |
-//! | `extras`        | authored | opaque `x-<ns>` consumer extension slots, without `kind` |
+//! | `extras`        | authored | opaque `x-<ns>` consumer extension slots, `x-kind` included |
 //! | `derived`       | computed | `[[tasks.collectors]]` results, keyed by collector name |
 //! | `collector_problems` | computed | why a collector failed to produce a field |
 //!
@@ -87,8 +86,6 @@ pub struct CanonicalTask {
     pub priority: Option<CanonicalPriority>,
     /// Difficulty: a bare number or label string.
     pub difficulty: Option<CanonicalNum>,
-    /// Kind enum value.
-    pub kind: Option<String>,
     /// The actor currently working the task.
     pub assignee: Option<String>,
     /// Opaque `unit -> quantity` estimate map.
@@ -339,13 +336,6 @@ impl CanonicalTask {
             status: task.status.as_ref().map(canonical_status),
             priority: priority_to_canonical(task.priority.as_ref(), config),
             difficulty: num_to_canonical(task.difficulty.as_ref()),
-            kind: task
-                .extras
-                .get(crate::model::fields::KIND)
-                .and_then(|value| match value {
-                    typst_harvest::HVal::Str(text) => Some(text.clone()),
-                    _ => None,
-                }),
             assignee: task.assignee.clone(),
             estimate: task.estimate.clone(),
             estimate_counts: task
@@ -365,12 +355,7 @@ impl CanonicalTask {
             reviewed: task.reviewed.clone(),
             body: task.body.clone(),
             recur: task.recur.as_ref().map(crate::recur::Recur::to_canonical),
-            extras: task
-                .extras
-                .iter()
-                .filter(|(name, _)| name.as_str() != crate::model::fields::KIND)
-                .map(|(name, value)| (name.clone(), value.clone()))
-                .collect(),
+            extras: task.extras.clone(),
             derived: task.derived.clone(),
             collector_problems: task
                 .collector_problems

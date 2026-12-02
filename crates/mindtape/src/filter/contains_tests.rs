@@ -77,17 +77,17 @@ fn default_haystack_is_title_id_and_body_only() {
     body_only.body = "the tombstone note".to_owned();
     assert!(hit("contains(\"tombstone\")", &body_only));
 
-    // `kind` is a configured field, so `contains()` reads it the way it reads
-    // every declared field: not at all. A comparison reaches it.
+    // `x-kind` is a configured field, so `contains()` reads it the way it
+    // reads every declared field: not at all. A comparison reaches it.
     let mut kind_only = sample();
     kind_only.title = "Nothing".to_owned();
     kind_only.id = "t1".to_owned();
     set_kind(&mut kind_only, Some("umbrella-thing"));
     assert!(!hit("contains(\"umbrella\")", &kind_only));
-    assert!(hit("kind == \"umbrella-thing\"", &kind_only));
+    assert!(hit("x-kind == \"umbrella-thing\"", &kind_only));
     assert!(matches!(
-        err("contains(\"umbrella\", kind)", &kind_only),
-        FilterError::UnknownField(name) if name == "kind"
+        err("contains(\"umbrella\", x-kind)", &kind_only),
+        FilterError::UnknownField(name) if name == "x-kind"
     ));
 }
 

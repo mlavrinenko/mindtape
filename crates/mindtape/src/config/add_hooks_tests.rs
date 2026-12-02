@@ -25,13 +25,13 @@ fn project(template: Option<&str>) -> (tempfile::TempDir, PathBuf) {
     (dir, root)
 }
 
-/// The `kind` field declaration a write to `kind` needs.
-const KIND_FIELD: &str = "[tasks.fields.kind]\ntype = \"string\"\n";
+/// The `x-kind` field declaration a write to `x-kind` needs.
+const X_KIND_FIELD: &str = "[tasks.fields.x-kind]\ntype = \"string\"\n";
 
 /// The config from `on_add`, validated against a root holding `template`.
 fn validate(on_add: &str, template: Option<&str>) -> Result<(), String> {
     let (_dir, root) = project(template);
-    let config = parse_config(&format!("{KIND_FIELD}{on_add}")).unwrap();
+    let config = parse_config(&format!("{X_KIND_FIELD}{on_add}")).unwrap();
     validate_add_hooks(&config, &root)
 }
 
@@ -118,7 +118,7 @@ fn both_template_forms_and_operators_are_valid() {
         "template == \"task\" && !terminal",
         "title == \"template\"",
     ] {
-        accepts(&hook(when, "{ set = { kind = \"fix\" } }"), Some("fix"));
+        accepts(&hook(when, "{ set = { x-kind = \"fix\" } }"), Some("fix"));
     }
 }
 
@@ -138,7 +138,7 @@ fn malformed_template_tests_are_refused() {
         ("from_template(\"nope\")", "unknown template: 'nope'"),
     ] {
         refuses(
-            &hook(when, "{ set = { kind = \"fix\" } }"),
+            &hook(when, "{ set = { x-kind = \"fix\" } }"),
             Some("fix"),
             needle,
         );
@@ -159,7 +159,7 @@ fn add_unsafe_fields_are_refused_in_a_when() {
         ("!blocked()", "blocked"),
     ] {
         refuses(
-            &hook(when, "{ set = { kind = \"fix\" } }"),
+            &hook(when, "{ set = { x-kind = \"fix\" } }"),
             None,
             &format!(
                 "on.add[0].when: an add when cannot read `{field}`: \
@@ -173,7 +173,7 @@ fn add_unsafe_fields_are_refused_in_a_when() {
 fn a_when_view_that_reads_an_unsafe_field_is_refused() {
     let text = "[views.fixes]\nfilter = 'dir == \"tasks/fixes\"'\n\n\
                 [[on.add]]\nwhen = '@fixes'\n\
-                actions = [{ set = { kind = \"fix\" } }]\n";
+                actions = [{ set = { x-kind = \"fix\" } }]\n";
     let (_dir, root) = project(None);
     let config = parse_config(text).unwrap();
     let err = validate_add_hooks(&config, &root).unwrap_err();
@@ -186,11 +186,11 @@ fn a_when_view_that_reads_an_unsafe_field_is_refused() {
 #[test]
 fn a_when_may_read_authored_fields_and_the_old_draft() {
     for when in [
-        r#"kind == "fix""#,
+        r#"x-kind == "fix""#,
         r#"title == "Fix""#,
-        r#"old("kind") == "fix""#,
+        r#"old("x-kind") == "fix""#,
     ] {
-        accepts(&hook(when, "{ set = { kind = \"fix\" } }"), None);
+        accepts(&hook(when, "{ set = { x-kind = \"fix\" } }"), None);
     }
 }
 
@@ -198,11 +198,11 @@ fn a_when_may_read_authored_fields_and_the_old_draft() {
 /// must not read as a bare `template` test.
 #[test]
 fn a_view_named_template_is_no_template_test() {
-    let text = "[views.template]\nfilter = 'kind == \"fix\"'\n\n\
+    let text = "[views.template]\nfilter = 'x-kind == \"fix\"'\n\n\
                 [[on.add]]\nwhen = '@template'\n\
-                actions = [{ set = { kind = \"fix\" } }]\n";
+                actions = [{ set = { x-kind = \"fix\" } }]\n";
     let (_dir, root) = project(None);
-    let config = parse_config(&format!("{KIND_FIELD}{text}")).unwrap();
+    let config = parse_config(&format!("{X_KIND_FIELD}{text}")).unwrap();
     if let Err(err) = validate_add_hooks(&config, &root) {
         panic!("expected @template to load as a view reference: {err}");
     }
@@ -258,10 +258,10 @@ fn template_names_lists_the_builtin_and_every_configured_stem() {
 
 #[test]
 fn dir_macros_expand_to_validated_components() {
-    let template = DirTemplate::parse("tasks/{kind}/{title}").unwrap();
-    assert_eq!(template.macros().collect::<Vec<_>>(), ["kind", "title"]);
+    let template = DirTemplate::parse("tasks/{x-kind}/{title}").unwrap();
+    assert_eq!(template.macros().collect::<Vec<_>>(), ["x-kind", "title"]);
     let value = |name: &str| match name {
-        "kind" => Some("bug".to_owned()),
+        "x-kind" => Some("bug".to_owned()),
         "title" => Some("login".to_owned()),
         _ => None,
     };
@@ -284,12 +284,12 @@ fn a_derive_needs_a_writable_field_and_a_loadable_function() {
     let root = dir.path().to_path_buf();
     write_file(&root, "add.typ", "#let classify(draft) = \"bug\"\n");
     let derive = |body: &str| {
-        let config = parse_config(&format!("{KIND_FIELD}{}", hook("", body))).unwrap();
+        let config = parse_config(&format!("{X_KIND_FIELD}{}", hook("", body))).unwrap();
         validate_add_hooks(&config, &root)
     };
 
     for good in [
-        "{ derive = { typst = \"add.typ\", function = \"classify\", field = \"kind\" } }",
+        "{ derive = { typst = \"add.typ\", function = \"classify\", field = \"x-kind\" } }",
         "{ dir = { derive = { typst = \"add.typ\", function = \"classify\" } } }",
     ] {
         if let Err(err) = derive(good) {
@@ -306,17 +306,17 @@ fn a_derive_needs_a_writable_field_and_a_loadable_function() {
             "derive.field: unknown writable field: nope",
         ),
         (
-            "{ derive = { typst = \"add.typ\", function = \"ghost\", field = \"kind\" } }",
+            "{ derive = { typst = \"add.typ\", function = \"ghost\", field = \"x-kind\" } }",
             "does not export `ghost`",
         ),
         (
-            "{ derive = { typst = \"ghost.typ\", function = \"classify\", field = \"kind\" } }",
+            "{ derive = { typst = \"ghost.typ\", function = \"classify\", field = \"x-kind\" } }",
             "`ghost.typ` does not exist",
         ),
         (
-            "{ derive = { typst = \"add.typ\", function = \"classify\", field = \"kind\" }, \
-             set = { kind = \"bug\" } }",
-            "on.add[0].actions[0]: kind is in both derive and set",
+            "{ derive = { typst = \"add.typ\", function = \"classify\", field = \"x-kind\" }, \
+             set = { x-kind = \"bug\" } }",
+            "on.add[0].actions[0]: x-kind is in both derive and set",
         ),
         (
             "{ dir = { derive = { typst = \"ghost.typ\", function = \"classify\" } } }",
@@ -338,7 +338,7 @@ fn a_dir_derive_parses_and_takes_no_field() {
         config.on.add[0].actions[0].dir,
         Some(DirValue::Derived { .. })
     ));
-    let with_field = "[[on.add]]\nactions = [{ dir = { derive = { typst = \"a.typ\", function = \"f\", field = \"kind\" } } }]\n";
+    let with_field = "[[on.add]]\nactions = [{ dir = { derive = { typst = \"a.typ\", function = \"f\", field = \"x-kind\" } } }]\n";
     assert!(parse_config(with_field).is_err());
 }
 
@@ -445,7 +445,7 @@ fn writer_and_filter_errors_are_validation_errors() {
         "unknown writable field",
     );
     refuses(
-        &hook("bogus == \"x\"", "{ set = { kind = \"fix\" } }"),
+        &hook("bogus == \"x\"", "{ set = { x-kind = \"fix\" } }"),
         None,
         "unknown field",
     );
@@ -469,7 +469,7 @@ fn a_malformed_when_reaches_the_validation_error() {
         ),
         ("kind ==", "the filter is incomplete"),
     ] {
-        refuses(&hook(when, "{ set = { kind = \"fix\" } }"), None, needle);
+        refuses(&hook(when, "{ set = { x-kind = \"fix\" } }"), None, needle);
     }
 }
 
@@ -492,7 +492,7 @@ fn template_comparison_scanner_stops_at_a_longer_name() {
 #[test]
 fn a_when_through_a_view_cycle_is_refused_not_looped() {
     let text = "[views.a]\nfilter = '@b'\n\n[views.b]\nfilter = '@a'\n\n\
-                [[on.add]]\nwhen = '@a'\nactions = [{ set = { kind = \"fix\" } }]\n";
+                [[on.add]]\nwhen = '@a'\nactions = [{ set = { x-kind = \"fix\" } }]\n";
     let (_dir, root) = project(None);
     let config = parse_config(text).unwrap();
     let err = validate_add_hooks(&config, &root).unwrap_err();

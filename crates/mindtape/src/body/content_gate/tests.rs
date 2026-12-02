@@ -303,7 +303,7 @@ fn when_filter_skips_nonmatching_task() {
         "[[tasks.body.content.rules]]\n\
          path = [\"Summary\"]\n\
          assert = \"non-empty\"\n\
-         when = 'kind == \"bug\"'\n",
+         when = 'x-kind == \"bug\"'\n",
     )
     .unwrap();
     let rules = compile_content_rules(&config.tasks.body.content).unwrap();

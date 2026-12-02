@@ -174,7 +174,7 @@ fn a_broken_member_exits_1_after_the_rest_print() {
         at("/$schema")
             .as_str()
             .unwrap_or_default()
-            .ends_with("/set-ls/1.schema.json"),
+            .ends_with("/set-ls/2.schema.json"),
         "{stdout}"
     );
     assert_eq!(at("/projects").as_array().unwrap().len(), 2, "{stdout}");

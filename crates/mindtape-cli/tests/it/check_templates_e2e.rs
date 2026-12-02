@@ -15,7 +15,7 @@ const TEMPLATES: &[&str] = &[
 ];
 
 const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
-     [tasks.fields.kind]\ntype = { type = \"string\", enum = [\"fix\"] }\n";
+     [tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"fix\"] }\n";
 
 /// A project whose one template is `bug.typ`, also written as `task.typ` so
 /// the built-in fallback is out of the listing.
@@ -41,11 +41,11 @@ fn check(dir: &std::path::Path) -> (bool, String) {
 fn template(kind: &str) -> String {
     format!(
         "#import \"@local/mindtape:0.5.0\": *\n#show: task.with(\n  \
-         title: slot(\"title\", example: \"Fix the crash on save\"),\n  kind: {kind},\n)\n"
+         title: slot(\"title\", example: \"Fix the crash on save\"),\n  x-kind: {kind},\n)\n"
     )
 }
 
-/// The template's `kind` is `slot` source, and a check fails naming `wanted`.
+/// The template's `x-kind` is `slot` source, and a check fails naming `wanted`.
 fn assert_kind_slot_fails(slot: &str, wanted: &str) {
     assert_kind_slot_fails_with(CONFIG, slot, wanted);
 }
@@ -61,7 +61,7 @@ fn a_stale_literal_fails_naming_the_template_line() {
     assert_kind_slot_fails(
         "\"bug\"",
         &support::shown(
-            "error: .mindtape/templates/bug.typ:4: kind: `bug` is not an allowed value",
+            "error: .mindtape/templates/bug.typ:4: x-kind: `bug` is not an allowed value",
             TEMPLATES,
         ),
     );
@@ -72,7 +72,7 @@ fn a_stale_example_fails() {
     assert_kind_slot_fails(
         "slot(\"kind\", example: \"bug\")",
         &support::shown(
-            ".mindtape/templates/bug.typ:4: kind: `bug` is not an allowed value",
+            ".mindtape/templates/bug.typ:4: x-kind: `bug` is not an allowed value",
             TEMPLATES,
         ),
     );
@@ -83,7 +83,7 @@ fn a_stale_default_fails() {
     assert_kind_slot_fails(
         "slot(\"kind\", default: \"bug\")",
         &support::shown(
-            ".mindtape/templates/bug.typ:4: kind: `bug` is not an allowed value",
+            ".mindtape/templates/bug.typ:4: x-kind: `bug` is not an allowed value",
             TEMPLATES,
         ),
     );
@@ -110,7 +110,7 @@ fn both_the_example_and_the_default_are_filed() {
 #[test]
 fn defaults_are_filed_only_under_check_defaults() {
     let body = "#import \"@local/mindtape:0.5.0\": *\n#show: task.with(\n  \
-         title: slot(\"title\", example: \"Fix the crash on save\"),\n  kind: \"fix\",\n  \
+         title: slot(\"title\", example: \"Fix the crash on save\"),\n  x-kind: \"fix\",\n  \
          x-machine: slot(\"x-machine\", kind: \"list\", default: (\"beta\",), \
          example: (\"alpha\",)),\n)\n";
     let machine = "[tasks.fields.x-machine]\ntype = { type = \"array\", items = { type = \"string\", enum = [\"alpha\", \"beta\"] } }\n[[tasks.rules]]\nname = \"names-alpha\"\n\
@@ -214,7 +214,7 @@ fn a_healthy_template_passes() {
 /// own slots are valid.
 #[test]
 fn a_root_dot_project_lists_only_the_real_task_and_passes() {
-    let config = "[tasks]\nroots = [\".\"]\n[tasks.fields.kind]\ntype = { type = \"string\", enum = [\"fix\"] }\n";
+    let config = "[tasks]\nroots = [\".\"]\n[tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"fix\"] }\n";
     let dir = scaffold_with(config, &template("slot(\"kind\", example: \"fix\")"));
     add_task(dir.path(), "dev/real-task", "Real task");
 
@@ -245,7 +245,7 @@ fn a_template_that_fails_to_evaluate_is_one_breach() {
     );
     assert!(
         text.contains(&support::shown(
-            "error: .mindtape/templates/bug.typ:4:9: unknown variable: no-such-helper",
+            "error: .mindtape/templates/bug.typ:4:11: unknown variable: no-such-helper",
             TEMPLATES
         )),
         "the load failure reads as a task file's does: {text}"
@@ -304,7 +304,7 @@ fn assert_reports(reported: &str, dropped: &str, config: &str, template: &str) {
 #[test]
 fn a_rule_breach_on_an_example_counts() {
     let dir = scaffold_with(
-        &rule("no-bare-fix", "kind != \"fix\""),
+        &rule("no-bare-fix", "x-kind != \"fix\""),
         &template("slot(\"kind\", example: \"fix\")"),
     );
     support::assert_check_fails(
@@ -320,7 +320,8 @@ fn a_rule_breach_on_an_example_counts() {
 /// rule that holds a template's tasks to that status passes the check.
 #[test]
 fn a_template_status_is_the_status_it_is_filed_at() {
-    let filed_done = template("\"fix\"").replace("  kind:", "  status: done(2026, 1, 1),\n  kind:");
+    let filed_done =
+        template("\"fix\"").replace("  x-kind:", "  status: done(2026, 1, 1),\n  x-kind:");
     let dir = scaffold_with(&rule("lands-done", "terminal"), &filed_done);
     let (ok, text) = check(dir.path());
     assert!(ok, "{text}");
@@ -372,7 +373,7 @@ fn add_task(dir: &std::path::Path, stem: &str, title: &str) {
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
     let source = format!(
         "#import \"@local/mindtape:0.5.0\": *\n#show: task.with(\n  title: \"{title}\",\n  \
-         kind: \"fix\",\n  status: proposed(2026, 1, 1),\n)\n"
+         x-kind: \"fix\",\n  status: proposed(2026, 1, 1),\n)\n"
     );
     std::fs::write(file, source).unwrap();
 }
@@ -413,7 +414,7 @@ fn a_count_cap_of_zero_is_not_a_template_breach() {
 #[test]
 fn a_rule_that_reads_no_set_still_counts_beside_a_set_rule() {
     let config = format!(
-        "{}[[tasks.rules]]\nname = \"no-fix\"\nassert = 'kind != \"fix\"'\nseverity = \"error\"\n",
+        "{}[[tasks.rules]]\nname = \"no-fix\"\nassert = 'x-kind != \"fix\"'\nseverity = \"error\"\n",
         rule("open-cap", "count(!terminal) <= 0")
     );
     assert_reports(
@@ -433,7 +434,7 @@ fn a_path_rule_is_dropped_but_a_shape_rule_still_reports() {
     let rules = "\
 [[tasks.rules]]
 name = \"fixes-live-under-fixes\"
-when = 'kind == \"fix\"'
+when = 'x-kind == \"fix\"'
 assert = 'matches(path, \"^tasks/fixes/\")'
 severity = \"error\"
 
@@ -454,7 +455,7 @@ severity = \"error\"
 /// are part of what the rule reads, and the template pass drops it too.
 #[test]
 fn a_path_rule_reached_through_a_view_is_dropped() {
-    let rules = "[views.all]\nfilter = 'kind == \"fix\"'\n\
+    let rules = "[views.all]\nfilter = 'x-kind == \"fix\"'\n\
                  [[tasks.rules]]\nname = \"live-under-fixes\"\nwhen = '@all'\n\
                  assert = 'dir == \"tasks/fixes\"'\nseverity = \"error\"\n";
     let dir = scaffold_with(
@@ -481,8 +482,8 @@ fn a_task_named_like_a_template_collides_with_nothing() {
 #[test]
 fn a_link_to_a_backlog_task_is_not_a_template_breach() {
     let linked = template("\"fix\"").replace(
-        "  kind:",
-        "  links: related(\"anchor.typ\")[same session],\n  kind:",
+        "  x-kind:",
+        "  links: related(\"anchor.typ\")[same session],\n  x-kind:",
     );
     let dir = scaffold(&linked);
     add_task(dir.path(), "anchor", "Anchor");

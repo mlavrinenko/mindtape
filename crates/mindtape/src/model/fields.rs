@@ -243,20 +243,11 @@ pub fn contains_field_names() -> Vec<&'static str> {
     names
 }
 
-/// The one name a project may declare in `[tasks.fields]` besides an `x-<ns>`
-/// one: `kind`, which reads from [`Task::extras`] and keeps a canonical key.
-pub const KIND: &str = "kind";
-
-/// Whether `name` names an `x-<ns>` extension slot.
+/// Whether `name` names an `x-<ns>` extension slot, the only field kind a
+/// project declares and [`Task::extras`] holds.
 #[must_use]
 pub fn is_extra(name: &str) -> bool {
     name.starts_with("x-")
-}
-
-/// Whether `name` reads from [`Task::extras`]: an `x-<ns>` slot, or [`KIND`].
-#[must_use]
-pub fn reads_extras(name: &str) -> bool {
-    is_extra(name) || name == KIND
 }
 
 /// One `x-<ns>` value as a [`FieldValue`], read by the type `[tasks.fields]`
@@ -468,7 +459,7 @@ pub fn held(task: &Task, name: &str) -> Option<HVal> {
                 .map(|(unit, quantity)| (unit.clone(), HVal::Float(*quantity)))
                 .collect(),
         )),
-        slot if reads_extras(slot) => walk(task, slot).cloned(),
+        slot if is_extra(slot) => walk(task, slot).cloned(),
         _ => None,
     }
 }

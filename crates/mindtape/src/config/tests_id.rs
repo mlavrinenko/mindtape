@@ -42,15 +42,15 @@ fn ls_rules_columns_resolves_known_names() {
 
 #[test]
 fn requirement_accepts_string_true_false() {
-    let config = parse_config("[tasks.fields.kind]\nrequired = \"true\"\n").unwrap();
+    let config = parse_config("[tasks.fields.x-kind]\nrequired = \"true\"\n").unwrap();
     assert_eq!(
-        config.tasks.fields.get("kind").unwrap().required,
+        config.tasks.fields.get("x-kind").unwrap().required,
         Requirement::Always
     );
 
-    let config = parse_config("[tasks.fields.kind]\nrequired = \"false\"\n").unwrap();
+    let config = parse_config("[tasks.fields.x-kind]\nrequired = \"false\"\n").unwrap();
     assert_eq!(
-        config.tasks.fields.get("kind").unwrap().required,
+        config.tasks.fields.get("x-kind").unwrap().required,
         Requirement::No
     );
 }
@@ -61,10 +61,10 @@ fn requirement_accepts_string_true_false() {
 /// task.
 #[test]
 fn requirement_rejects_an_unusable_expression_at_validation() {
-    let config = parse_config("[tasks.fields.kind]\nrequired = \"maybe\"\n").unwrap();
+    let config = parse_config("[tasks.fields.x-kind]\nrequired = \"maybe\"\n").unwrap();
     let problems = config.validate().unwrap_err();
     assert!(
-        problems.contains("tasks.fields.kind.required"),
+        problems.contains("tasks.fields.x-kind.required"),
         "the offending field must be named: {problems}"
     );
 }

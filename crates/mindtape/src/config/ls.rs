@@ -61,8 +61,7 @@ pub fn is_column(name: &str, fields: &BTreeMap<String, FieldConfig>) -> bool {
     if LS_COLUMNS.contains(&name) {
         return true;
     }
-    fields::reads_extras(name)
-        && column_type(name, fields).is_some_and(|ty| entry_record(ty).is_none())
+    fields::is_extra(name) && column_type(name, fields).is_some_and(|ty| entry_record(ty).is_none())
 }
 
 /// The type `name` resolves to under the field `[tasks.fields]` declares for

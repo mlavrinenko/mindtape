@@ -40,7 +40,7 @@ fn sample() -> Task {
         reviewed: None,
         recur: None,
         extras: BTreeMap::from([(
-            crate::model::fields::KIND.to_owned(),
+            "x-kind".to_owned(),
             typst_harvest::HVal::Str("feature".to_owned()),
         )]),
         derived: BTreeMap::new(),
@@ -360,18 +360,22 @@ fn now_in_comparison() {
 
 /// `compare` implements the missing-field comparison rule, and
 /// `[[tasks.limits]]` rests on it: an absent field is unequal to every literal
-/// and orders against none. `kind != "umbrella"` must count a task carrying no
-/// `kind`, so a `kind == "x"` / `kind != "x"` limit pair covers the whole set.
+/// and orders against none. `x-kind != "umbrella"` must count a task carrying
+/// no `x-kind`, so an `x-kind == "x"` / `x-kind != "x"` limit pair covers the
+/// whole set.
 #[test]
 fn missing_field_is_unequal_to_every_literal() {
     let mut task = sample();
     set_kind(&mut task, None);
-    assert!(hit("kind != \"umbrella\"", &task), "`!=` holds when absent");
-    assert!(!hit("kind == \"umbrella\"", &task));
-    assert!(!hit("kind < \"umbrella\"", &task));
-    assert!(!hit("kind > \"umbrella\"", &task));
-    assert!(!hit("kind <= \"umbrella\"", &task));
-    assert!(!hit("kind >= \"umbrella\"", &task));
+    assert!(
+        hit("x-kind != \"umbrella\"", &task),
+        "`!=` holds when absent"
+    );
+    assert!(!hit("x-kind == \"umbrella\"", &task));
+    assert!(!hit("x-kind < \"umbrella\"", &task));
+    assert!(!hit("x-kind > \"umbrella\"", &task));
+    assert!(!hit("x-kind <= \"umbrella\"", &task));
+    assert!(!hit("x-kind >= \"umbrella\"", &task));
     // Field-agnostic: the same holds for every optional field, string or
     // numeric (an unresolved priority is `Missing`, not zero).
     task.due = None;
@@ -461,7 +465,7 @@ fn reads_set_for_a_count_call_or_a_set_field_only() {
     }
     assert!(reads("ready()"), "the call form of a set predicate");
     assert!(reads("!blocked()"), "the negated call form");
-    assert!(!reads("kind != \"fix\" && priority > 2"));
+    assert!(!reads("x-kind != \"fix\" && priority > 2"));
     assert!(!reads(""));
 }
 

@@ -25,12 +25,12 @@ const EMPTIABLE: [&str; 6] = [
     "difficulty",
     "estimate",
     "assignee",
-    "kind",
+    "x-kind",
 ];
 
 /// A config requiring all [`EMPTIABLE`]: the shared legend and priority
-/// scale, plus `difficulty`, `estimate`, `assignee` and a `kind` enum field all
-/// made mandatory.
+/// scale, plus `difficulty`, `estimate`, `assignee` and an `x-kind` enum field
+/// all made mandatory.
 fn demanding_config() -> Config {
     let mut cfg = config();
     let always = Requirement::Always;
@@ -39,7 +39,7 @@ fn demanding_config() -> Config {
     cfg.tasks.assignee.required = always.clone();
     cfg.tasks.priority.field.required = always.clone();
     cfg.tasks.fields.insert(
-        "kind".into(),
+        "x-kind".into(),
         FieldConfig {
             required: always,
             ..valued_field(Shape::atom(Atom::String), &["bug", "feature"])

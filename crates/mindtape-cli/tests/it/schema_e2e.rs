@@ -122,9 +122,9 @@ fn schema_urls_follow_the_instance_base() {
     for (base, expected) in [
         (
             "file:///tmp/schemas/",
-            "file:///tmp/schemas/ls/1.schema.json",
+            "file:///tmp/schemas/ls/2.schema.json",
         ),
-        ("", "schema/output/ls/1.schema.json"),
+        ("", "schema/output/ls/2.schema.json"),
     ] {
         let text = schema_urls(dir.path(), base);
         assert!(text.contains(expected), "{base:?}: {text}");
@@ -149,7 +149,7 @@ fn schema_prints_one_named_schema() {
     let value: serde_json::Value = serde_json::from_str(&text).unwrap();
     assert_eq!(
         value["$id"],
-        "https://raw.githubusercontent.com/mlavrinenko/mindtape/main/schema/output/ls/1.schema.json"
+        "https://raw.githubusercontent.com/mlavrinenko/mindtape/main/schema/output/ls/2.schema.json"
     );
 }
 

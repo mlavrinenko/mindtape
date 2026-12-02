@@ -61,8 +61,8 @@ pub struct Mapped {
 /// priority/difficulty scale and framework strictness and the tag allow-list.
 /// It also covers the `x-<ns>` extras discipline and the body-header "every
 /// file passes `mt check`" guarantee. A declared field's own constraints,
-/// `kind` included, belong to [`mod@crate::validate`]. See the module doc for the
-/// overall contract.
+/// `x-kind` included, belong to [`mod@crate::validate`]. See the module doc for
+/// the overall contract.
 #[must_use]
 pub fn map_canonical(canonical: &CanonicalTask, config: &Config, opts: &MapOptions) -> Mapped {
     let mut entries = Vec::new();
@@ -72,15 +72,7 @@ pub fn map_canonical(canonical: &CanonicalTask, config: &Config, opts: &MapOptio
     let difficulty = priority::map_difficulty(canonical.difficulty.as_ref(), config, &mut entries);
     let tags = enum_fields::map_tags(canonical.tags.clone(), config, opts, &mut entries);
     let body = body::map_body(canonical, config, &mut entries);
-    let (mut extras, carried_extras) = extras::map_extras(&canonical.extras, &mut entries);
-    // `kind` is a configured field, so it lands in the extras map the emitter
-    // writes it back from.
-    if let Some(kind) = &canonical.kind {
-        extras.insert(
-            crate::model::fields::KIND.to_owned(),
-            typst_harvest::HVal::Str(kind.clone()),
-        );
-    }
+    let (extras, carried_extras) = extras::map_extras(&canonical.extras, &mut entries);
     let links = canonical.links.iter().map(map_link).collect();
     let mut estimate_counts = std::collections::BTreeMap::new();
     for (unit, count) in &canonical.estimate_counts {

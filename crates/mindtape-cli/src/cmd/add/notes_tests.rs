@@ -10,9 +10,9 @@ use super::report_injected;
 
 fn injected() -> Vec<RequiredSlot> {
     vec![RequiredSlot {
-        field: "kind".to_owned(),
-        config_path: "[tasks.fields.kind]".to_owned(),
-        call: "slot(\"kind\")".to_owned(),
+        field: "x-kind".to_owned(),
+        config_path: "[tasks.fields.x-kind]".to_owned(),
+        call: "slot(\"x-kind\")".to_owned(),
         env: None,
         default: None,
     }]

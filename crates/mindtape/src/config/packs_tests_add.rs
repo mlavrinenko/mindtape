@@ -15,7 +15,7 @@ fn hook(name: &str, kind: &str) -> String {
         "" => String::new(),
         name => format!("name = \"{name}\"\n"),
     };
-    format!("[[on.add]]\n{name}actions = [{{ set = {{ kind = \"{kind}\" }} }}]\n")
+    format!("[[on.add]]\n{name}actions = [{{ set = {{ x-kind = \"{kind}\" }} }}]\n")
 }
 
 /// `(name, kind)` for each merged add hook.
@@ -25,7 +25,7 @@ fn summary(config: &Config) -> Vec<(Option<&str>, Option<&str>)> {
         let kind = match entry
             .actions
             .first()
-            .and_then(|action| action.set.get("kind"))
+            .and_then(|action| action.set.get("x-kind"))
         {
             Some(AddValue::Text(text)) => Some(text.as_str()),
             _ => None,
@@ -42,7 +42,9 @@ fn config_with_pack(pack: &str, project: &str) -> Config {
     write_file(
         &root,
         ".mindtape/config.toml",
-        format!("extends = [\"../team.toml\"]\n{project}[tasks.fields.kind]\ntype = \"string\"\n"),
+        format!(
+            "extends = [\"../team.toml\"]\n{project}[tasks.fields.x-kind]\ntype = \"string\"\n"
+        ),
     );
     load_config_layered_from(&root, Some(&home), None)
         .expect("config loads")

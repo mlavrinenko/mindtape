@@ -129,7 +129,7 @@ fn a_set_field_is_never_flagged_missing() {
 
 #[test]
 fn an_expression_can_require_a_field_for_one_kind_only() {
-    let config = priority_config("\"kind == \\\"bug\\\"\"");
+    let config = priority_config("\"x-kind == \\\"bug\\\"\"");
     let mut bug = task("a", "wip");
     set_kind(&mut bug, Some("bug"));
     let mut chore = task("b", "wip");
@@ -178,7 +178,7 @@ value = "wip"
 value = "done"
 terminal = true
 
-[tasks.fields.kind]
+[tasks.fields.x-kind]
 type = { type = "string", enum = ["bug", "chore"] }
 required = "!terminal"
 "#,
@@ -187,12 +187,12 @@ required = "!terminal"
     assert!(
         validate(&[task("a", "wip")], &config)
             .iter()
-            .any(|violation| violation.field == "kind")
+            .any(|violation| violation.field == "x-kind")
     );
     assert!(
         !validate(&[task("b", "done")], &config)
             .iter()
-            .any(|violation| violation.field == "kind")
+            .any(|violation| violation.field == "x-kind")
     );
 }
 
@@ -243,7 +243,7 @@ required = "non-terminal"
 [tasks.estimate]
 required = "non-terminal"
 
-[tasks.fields.kind]
+[tasks.fields.x-kind]
 required = "non-terminal"
 "#,
     )
@@ -252,7 +252,7 @@ required = "non-terminal"
     for path in [
         "tasks.difficulty.required",
         "tasks.estimate.required",
-        "tasks.fields.kind.required",
+        "tasks.fields.x-kind.required",
     ] {
         assert!(problems.contains(path), "{path} must be named: {problems}");
     }

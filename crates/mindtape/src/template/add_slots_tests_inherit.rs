@@ -6,8 +6,8 @@ use crate::template::{SlotKind, discover_slots};
 
 use super::inherit_field_choices;
 
-const KIND: &str =
-    "[tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\", \"test\"] }\n";
+const X_KIND: &str =
+    "[tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"feat\", \"test\"] }\n";
 
 /// The `(kind, choices)` of the slot named `name` once `template` inherits
 /// from `toml`.
@@ -40,29 +40,32 @@ fn feat_test() -> Vec<FieldLiteral> {
 
 #[test]
 fn a_field_s_own_slot_becomes_a_choice_over_its_values() {
-    let template = r#"#show: task.with(kind: slot("kind", example: "test"))"#;
+    let template = r#"#show: task.with(x-kind: slot("x-kind", example: "test"))"#;
     assert_eq!(
-        inherited(KIND, template, "kind"),
+        inherited(X_KIND, template, "x-kind"),
         (SlotKind::Choice, Some(feat_test()))
     );
 }
 
 #[test]
 fn the_field_is_the_argument_the_slot_sits_in_not_the_slot_s_name() {
-    let template = r#"#show: task.with(kind: slot("type"), title: slot("kind"))"#;
+    let template = r#"#show: task.with(x-kind: slot("type"), title: slot("x-kind"))"#;
     assert_eq!(
-        inherited(KIND, template, "type"),
+        inherited(X_KIND, template, "type"),
         (SlotKind::Choice, Some(feat_test()))
     );
-    assert_eq!(inherited(KIND, template, "kind"), (SlotKind::String, None));
+    assert_eq!(
+        inherited(X_KIND, template, "x-kind"),
+        (SlotKind::String, None)
+    );
 }
 
 #[test]
 fn a_declared_string_or_choice_kind_inherits_too() {
     for kind in ["string", "choice"] {
-        let template = format!(r#"#show: task.with(kind: slot("kind", kind: "{kind}"))"#);
+        let template = format!(r#"#show: task.with(x-kind: slot("x-kind", kind: "{kind}"))"#);
         assert_eq!(
-            inherited(KIND, &template, "kind"),
+            inherited(X_KIND, &template, "x-kind"),
             (SlotKind::Choice, Some(feat_test()))
         );
     }
@@ -70,9 +73,10 @@ fn a_declared_string_or_choice_kind_inherits_too() {
 
 #[test]
 fn a_slot_s_own_choices_win() {
-    let template = r#"#show: task.with(kind: slot("kind", kind: "choice", choices: ("feat",)))"#;
+    let template =
+        r#"#show: task.with(x-kind: slot("x-kind", kind: "choice", choices: ("feat",)))"#;
     assert_eq!(
-        inherited(KIND, template, "kind"),
+        inherited(X_KIND, template, "x-kind"),
         (
             SlotKind::Choice,
             Some(vec![FieldLiteral::Str("feat".to_owned())])
@@ -165,10 +169,10 @@ fn a_list_of_numbers_keeps_its_own_kind() {
 
 #[test]
 fn a_field_without_values_or_a_source_without_task_with_is_unchanged() {
-    let config = parse_config(KIND).unwrap();
+    let config = parse_config(X_KIND).unwrap();
     for source in [
         r#"#show: task.with(title: slot("title"))"#,
-        r#"#let x = slot("kind")"#,
+        r#"#let x = slot("x-kind")"#,
     ] {
         assert_eq!(inherit_field_choices(source, &config).unwrap(), source);
     }

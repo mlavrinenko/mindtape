@@ -251,10 +251,10 @@ fn a_dict_ref_in_tags_allowed_expands_to_the_dict_s_entries() {
 fn a_dict_ref_in_field_enum_expands_to_the_dict_s_entries() {
     let config = loaded(
         "[dicts.kinds]\nvalues = [\"chore\", \"bug\"]\n\n\
-         [tasks.fields.kind]\ntype = { type = \"string\", enum = [\"@kinds\"] }\n",
+         [tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"@kinds\"] }\n",
     );
     assert_eq!(
-        config.tasks.fields["kind"]
+        config.tasks.fields["x-kind"]
             .ty
             .ty()
             .constraints()

@@ -368,6 +368,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The core names no field, and the canonical record drops `kind`.** A project
+  that keeps the field writes `x-kind:` and declares `[tasks.fields.x-kind]`;
+  the ordinary `x-` path carries the value in `extras`. `kind` leaves every
+  canonical record, `mt ls --json`, `mt eval --json` and `mt import` alike,
+  and the `ls` and `task` schemas move to version 2. Every template, example
+  and fixture writes `x-kind`, and the prelude keeps its `kind` argument until
+  the later prelude change lands.
+
 - **The `mindtape:tasks` pack declares `x-kind`, not `kind`.** Its section,
   example and anchor rules now read `x-kind`, and every shipped template and
   this repo's backlog writes it. A project that extends the pack and still

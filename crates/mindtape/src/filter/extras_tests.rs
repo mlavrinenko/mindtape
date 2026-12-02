@@ -118,8 +118,8 @@ fn a_dict_extra_stays_presence_only() {
 #[test]
 fn has_with_a_value_reads_a_core_field_by_equality() {
     let task = sample();
-    assert!(hit(r#"has(kind, "feature")"#, &task));
-    assert!(!hit(r#"has(kind, "bug")"#, &task));
+    assert!(hit(r#"has(x-kind, "feature")"#, &task));
+    assert!(!hit(r#"has(x-kind, "bug")"#, &task));
     assert!(!hit(r#"has(assignee, "ada")"#, &task));
 }
 

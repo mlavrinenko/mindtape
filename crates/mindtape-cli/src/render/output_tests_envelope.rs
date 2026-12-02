@@ -99,7 +99,7 @@ fn json_with_applied_carries_the_schema_url() {
     // `applied`, not on each task record.
     let value = json_value(Some(envelope(&Applied::default())));
     let schema = value["$schema"].as_str().unwrap();
-    assert!(schema.ends_with("/ls/1.schema.json"), "{schema}");
+    assert!(schema.ends_with("/ls/2.schema.json"), "{schema}");
     assert!(value.get("schema_version").is_none(), "{value}");
     assert!(value["tasks"][0].get("schema_version").is_none());
 }

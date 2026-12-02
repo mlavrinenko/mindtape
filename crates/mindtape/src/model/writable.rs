@@ -26,7 +26,7 @@
 use crate::config::Config;
 use crate::config::value_type::{Atom, Atoms, Shape as ValueShape};
 use crate::model::Task;
-use crate::model::fields::reads_extras;
+use crate::model::fields::is_extra;
 use crate::template::RawValue;
 
 pub use super::writable_apply::{apply_op, apply_op_in};
@@ -450,7 +450,7 @@ pub fn get_in(name: &str, config: &Config) -> Option<Writable> {
         return Some(Writable::Core(field));
     }
     let root = name.split_once('.').map_or(name, |(root, _)| root);
-    if !reads_extras(root) {
+    if !is_extra(root) {
         return None;
     }
     let declared = config.tasks.fields.get(root)?;
@@ -472,7 +472,7 @@ pub fn names_in(config: &Config) -> impl Iterator<Item = &str> + '_ {
             .tasks
             .fields
             .iter()
-            .filter(|(name, field)| reads_extras(name) && shape_of(field.ty.ty()).is_some())
+            .filter(|(name, field)| is_extra(name) && shape_of(field.ty.ty()).is_some())
             .map(|(name, _)| name.as_str()),
     )
 }

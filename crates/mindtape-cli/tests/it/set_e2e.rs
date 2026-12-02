@@ -15,10 +15,10 @@ use crate::support;
 
 /// A bounded priority scale, which makes the project refuse an out-of-range
 /// value rather than `set` itself, an allow-list of tags, and a declared
-/// `kind`. The hazardous-value arm writes that declared field.
+/// `x-kind`. The hazardous-value arm writes that declared field.
 const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
 [tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\n\n\
-[tasks.fields.kind]\ntype = \"string\"\n\n\
+[tasks.fields.x-kind]\ntype = \"string\"\n\n\
 [[tasks.status]]\nvalue = \"wip\"\n\n\
 [[tasks.status]]\nvalue = \"done\"\nterminal = true\n\n\
 [[tasks.waits]]\nname = \"ci\"\nrun = [\"true\"]\n";
@@ -203,7 +203,7 @@ fn a_hazardous_string_value_survives_the_round_trip() {
         &[
             "set",
             "wire-oauth",
-            &format!("kind={}", support::MARKUP_HAZARDS),
+            &format!("x-kind={}", support::MARKUP_HAZARDS),
         ],
     );
 
@@ -289,7 +289,7 @@ fn every_writable_field_can_be_set() {
         ("title=Renamed", "title: \"Renamed\""),
         ("priority=7", "priority: 7"),
         ("difficulty=3", "difficulty: 3"),
-        ("kind=feat", "kind: \"feat\""),
+        ("x-kind=feat", "x-kind: \"feat\""),
         ("assignee=ada", "assignee: \"ada\""),
         ("waits-on=ci:abc", "waits-on: (\"ci:abc\",)"),
         ("tags+=auth", "tags: (\"backend\", \"auth\")"),

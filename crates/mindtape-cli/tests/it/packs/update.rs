@@ -63,7 +63,7 @@ fn lock_shown() -> String {
 }
 
 /// The rule `acme-rule` after a fix.
-const FIXED: &str = "[[tasks.rules]]\nname = \"acme-rule\"\nassert = 'kind != \"\"'\n";
+const FIXED: &str = "[[tasks.rules]]\nname = \"acme-rule\"\nassert = 'x-kind != \"\"'\n";
 
 /// A [`locked_project`] whose `v1` then moved to [`FIXED`]: the project, the
 /// locked commit and the new one.
@@ -157,7 +157,7 @@ fn update_prints_what_the_moved_commit_changes_pack_by_pack() {
     let upstream = Upstream { root: dir.path() };
     let ops = "[[tasks.waits]]\nname = \"pr\"\nrun = \"gh pr view\"\n";
     write_file(upstream.work(), "ops.toml", ops);
-    let fixed = "[[tasks.rules]]\nname = \"acme-rule\"\nassert = 'kind != \"\"'\n\n\
+    let fixed = "[[tasks.rules]]\nname = \"acme-rule\"\nassert = 'x-kind != \"\"'\n\n\
         [[on.flip]]\nname = \"gate\"\nwhen = \"true\"\nactions = [{ run = \"just check\" }]\n";
     let new = upstream.publish(fixed, "v1");
 

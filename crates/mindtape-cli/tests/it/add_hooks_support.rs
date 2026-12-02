@@ -32,7 +32,7 @@ terminal = true
 dirs = [".mindtape/templates"]
 default = "task"
 
-[tasks.fields.kind]
+[tasks.fields.x-kind]
 type = "string"
 "#;
 
@@ -42,7 +42,7 @@ const HELPER: &str = r#"
 
 #let classify-kind(draft) = "bug"
 
-#let classify-dir(draft) = "tasks/" + draft.at("kind")
+#let classify-dir(draft) = "tasks/" + draft.extras.x-kind
 
 #let bad-tags(draft) = 7
 "#;
@@ -95,16 +95,16 @@ pub(super) fn read(dir: &Path, rel: &str) -> String {
     std::fs::read_to_string(dir.join(rel)).unwrap()
 }
 
-/// A hook that fills `kind`, `due` and the destination from `kind`.
+/// A hook that fills `x-kind`, `due` and the destination from `x-kind`.
 pub(super) const FILL_AND_DIR: &str = r#"
 [[on.add]]
 name = "fixes"
 when = 'template == "task"'
-actions = [{ set = { kind = "bug", due = "2026-12-01" }, dir = "tasks/{kind}" }]
+actions = [{ set = { x-kind = "bug", due = "2026-12-01" }, dir = "tasks/{x-kind}" }]
 
 [[on.add]]
 name = "regression"
-when = 'kind == "bug"'
+when = 'x-kind == "bug"'
 actions = [{ append = { tags = ["regression"] } }]
 "#;
 
@@ -115,13 +115,13 @@ pub(super) const DERIVE_DIR: &str = r#"
 name = "classify"
 when = 'template == "task"'
 actions = [
-  { set = { kind = "bug" } },
+  { set = { x-kind = "bug" } },
   { derive = { typst = "add.typ", function = "classify-tags", field = "tags" } },
   { dir = { derive = { typst = "add.typ", function = "classify-dir" } } },
 ]
 
 [[on.add]]
 name = "regression"
-when = 'kind == "bug"'
+when = 'x-kind == "bug"'
 actions = [{ append = { tags = ["regression"] } }]
 "#;

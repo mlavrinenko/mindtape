@@ -166,13 +166,13 @@ fn schema_refreshes_without_force() {
     write_file(home.path(), "config/mindtape/config.schema.json", "{}");
     write_file(
         home.path(),
-        "config/mindtape/schema/output/ls/1.schema.json",
+        "config/mindtape/schema/output/ls/2.schema.json",
         "{}",
     );
     let path = schema_path(home.path());
     let output = home
         .path()
-        .join("config/mindtape/schema/output/ls/1.schema.json");
+        .join("config/mindtape/schema/output/ls/2.schema.json");
 
     run_install(home.path(), &["install", "--no-lib", "--no-defaults"]).success();
     assert_eq!(

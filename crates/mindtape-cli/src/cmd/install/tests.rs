@@ -124,8 +124,8 @@ fn write_schema_writes_the_at_schema_beside_it() {
 #[test]
 fn write_schema_writes_the_output_schemas() {
     let ls = SCHEMAS.iter().find(|schema| schema.id == LS).unwrap();
-    assert_eq!(ls.id.relative_path(), "schema/output/ls/1.schema.json");
-    assert_refreshes("schema/output/ls/1.schema.json", write_schema, &ls.json());
+    assert_eq!(ls.id.relative_path(), "schema/output/ls/2.schema.json");
+    assert_refreshes("schema/output/ls/2.schema.json", write_schema, &ls.json());
 }
 
 /// `xdg_schema_path` returns a path ending with `config.schema.json`,

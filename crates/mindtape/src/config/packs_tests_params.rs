@@ -78,9 +78,9 @@ fn a_param_call_inside_a_string_literal_is_left_alone() {
 fn string_float_and_boolean_values_become_their_literals() {
     let pack = "[params]\nkind = 'a \"b\" \\ c'\nratio = 2.0\nstrict = true\n\n\
         [[tasks.rules]]\nname = \"r\"\n\
-        assert = 'kind == param(\"kind\") && x <= param(\"ratio\") && param(\"strict\")'\n";
+        assert = 'x-kind == param(\"kind\") && x <= param(\"ratio\") && param(\"strict\")'\n";
     let assert = first_assert(pack, "extends = [\"mindtape:budget\"]\n");
-    assert_eq!(assert, r#"kind == "a \"b\" \\ c" && x <= 2.0 && true"#);
+    assert_eq!(assert, r#"x-kind == "a \"b\" \\ c" && x <= 2.0 && true"#);
 }
 
 /// A pack setting every expression key of the config to `param("p")`, read

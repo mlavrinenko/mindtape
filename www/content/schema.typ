@@ -45,11 +45,6 @@ ignores it.
   [authored],
   [A number or a label. A framework value prints as the framework's name.],
 
-  [`kind`],
-  [authored],
-  [A configured field. A project declares `[tasks.fields.kind]` to give it a
-    type.],
-
   [`assignee`], [authored], [],
   [`estimate`],
   [authored],

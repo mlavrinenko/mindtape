@@ -44,7 +44,7 @@ fn a_derived_dir_chooses_the_destination() {
         "{stderr}"
     );
     let written = read(dir.path(), "tasks/bug/placed.typ");
-    assert!(written.contains("kind: \"bug\""), "{written}");
+    assert!(written.contains("x-kind: \"bug\""), "{written}");
     assert!(written.contains("\"derived\""), "{written}");
 }
 
@@ -73,7 +73,7 @@ fn a_derive_naming_a_missing_function_is_a_config_error() {
         r#"
 [[on.add]]
 name = "ghost"
-actions = [{ derive = { typst = "add.typ", function = "ghost", field = "kind" } }]
+actions = [{ derive = { typst = "add.typ", function = "ghost", field = "x-kind" } }]
 "#,
     );
     let (_, stderr, ok) = add(dir.path(), &["add", "--name", "ghost", "Ghost"]);
@@ -83,16 +83,16 @@ actions = [{ derive = { typst = "add.typ", function = "ghost", field = "kind" } 
 }
 
 #[test]
-fn a_derived_kind_fires_a_later_hook() {
+fn a_derived_x_kind_fires_a_later_hook() {
     let dir = project(
         r#"
 [[on.add]]
 name = "classify"
-actions = [{ derive = { typst = "add.typ", function = "classify-kind", field = "kind" } }]
+actions = [{ derive = { typst = "add.typ", function = "classify-kind", field = "x-kind" } }]
 
 [[on.add]]
 name = "regression"
-when = 'kind == "bug"'
+when = 'x-kind == "bug"'
 actions = [{ append = { tags = ["regression"] } }]
 "#,
     );
@@ -103,7 +103,7 @@ actions = [{ append = { tags = ["regression"] } }]
         "{stderr}"
     );
     let written = read(dir.path(), "tasks/fired.typ");
-    assert!(written.contains("kind: \"bug\""), "{written}");
+    assert!(written.contains("x-kind: \"bug\""), "{written}");
     assert!(written.contains("\"regression\""), "{written}");
 }
 

@@ -218,8 +218,8 @@ fn a_dotted_column_with_an_undeclared_root_names_the_table_to_declare() {
     );
 }
 
-/// `[tasks.fields]` takes `kind` and `x-<ns>` names alone, so a dotted path on
-/// any other root has no table to declare. `estimate` lives in
+/// `[tasks.fields]` takes `x-<ns>` names alone, so a dotted path on any other
+/// root has no table to declare. `estimate` lives in
 /// `[tasks.estimate]`, and `[tasks.fields.estimate]` draws a refusal that
 /// points there. The refusal offers the column vocabulary rather than a fix
 /// that would earn a second refusal.
@@ -302,13 +302,13 @@ fn a_record_root_with_no_column_leaf_names_the_type() {
     );
 }
 
-/// `[tasks.fields.kind]` configures a field the config declares, and the cell
-/// renderer reads `task.extras`, which holds it. The name is a column.
+/// `[tasks.fields.x-kind]` configures a field the config declares, and the
+/// cell renderer reads `task.extras`, which holds it. The name is a column.
 #[test]
-fn a_declared_kind_is_a_column() {
-    let fields = fields("[tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\"] }\n");
-    assert!(crate::config::ls::is_column("kind", &fields));
-    let ls = ls_with_when("kind", "nonempty()");
+fn a_declared_x_kind_is_a_column() {
+    let fields = fields("[tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"feat\"] }\n");
+    assert!(crate::config::ls::is_column("x-kind", &fields));
+    let ls = ls_with_when("x-kind", "nonempty()");
     assert!(validate_ls_columns(&ls, &fields).is_empty());
 }
 
@@ -338,14 +338,15 @@ fn column_names_lists_the_builtins_then_the_accepted_fields() {
     assert_eq!(declared, ["x-machine"]);
 }
 
-/// The enumeration offers a declared `kind` beside the `x-<ns>` fields.
+/// The enumeration offers a declared `x-kind` beside the other `x-<ns>`
+/// fields.
 #[test]
-fn column_names_lists_a_declared_kind() {
-    let fields = fields("[tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feat\"] }\n");
+fn column_names_lists_a_declared_x_kind() {
+    let fields = fields("[tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"feat\"] }\n");
     let names = column_names(&fields);
     let (builtins, declared) = names.split_at(crate::config::ls::LS_COLUMNS.len());
     assert_eq!(builtins, crate::config::ls::LS_COLUMNS);
-    assert_eq!(declared, ["kind"]);
+    assert_eq!(declared, ["x-kind"]);
 }
 
 // --- a label sets an `x-` column's header

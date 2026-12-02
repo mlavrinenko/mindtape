@@ -64,7 +64,7 @@ terminal = true
 type = { type = "string", enum = ["low", "high"] }
 required = "!terminal"
 
-[tasks.fields.kind]
+[tasks.fields.x-kind]
 default = "feature"
 required = false
 
@@ -94,7 +94,7 @@ filter = "status != \"done\""
         ]
     );
 
-    let kind = config.tasks.fields.get("kind").unwrap();
+    let kind = config.tasks.fields.get("x-kind").unwrap();
     assert_eq!(kind.required, Requirement::No);
     assert_eq!(kind.default, Some(FieldLiteral::Str("feature".to_owned())));
 
@@ -113,15 +113,15 @@ filter = "status != \"done\""
 
 #[test]
 fn required_accepts_bool() {
-    let config = parse_config("[tasks.fields.kind]\nrequired = true\n").unwrap();
+    let config = parse_config("[tasks.fields.x-kind]\nrequired = true\n").unwrap();
     assert_eq!(
-        config.tasks.fields.get("kind").unwrap().required,
+        config.tasks.fields.get("x-kind").unwrap().required,
         Requirement::Always
     );
 
-    let config = parse_config("[tasks.fields.kind]\nrequired = false\n").unwrap();
+    let config = parse_config("[tasks.fields.x-kind]\nrequired = false\n").unwrap();
     assert_eq!(
-        config.tasks.fields.get("kind").unwrap().required,
+        config.tasks.fields.get("x-kind").unwrap().required,
         Requirement::No
     );
 }
@@ -257,7 +257,7 @@ fn embedded_defaults_matches_compiled_floor() {
 
 #[test]
 fn requirement_deserialize_error_mentions_expected_types() {
-    let err = parse_config("[tasks.fields.kind]\nrequired = 42\n").unwrap_err();
+    let err = parse_config("[tasks.fields.x-kind]\nrequired = 42\n").unwrap_err();
     assert!(
         err.to_string().contains("a boolean or a filter expression"),
         "catches expecting-noop mutant"

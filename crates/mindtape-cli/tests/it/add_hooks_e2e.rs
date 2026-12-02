@@ -16,13 +16,13 @@ fn hooks_fill_fields_and_choose_the_destination_in_order() {
     let dir = project(FILL_AND_DIR);
     let (_, stderr, ok) = add(dir.path(), &["add", "--name", "lesson", "Fix the login"]);
     assert!(ok, "{stderr}");
-    assert!(stderr.contains("on.add fixes: set kind"), "{stderr}");
+    assert!(stderr.contains("on.add fixes: set x-kind"), "{stderr}");
     assert!(
         stderr.contains("on.add regression: append tags"),
         "{stderr}"
     );
     let written = read(dir.path(), "tasks/bug/lesson.typ");
-    assert!(written.contains("kind: \"bug\""), "{written}");
+    assert!(written.contains("x-kind: \"bug\""), "{written}");
     assert!(written.contains("due: on(2026, 12, 1)"), "{written}");
     assert!(
         written.contains("tags: (\"base\", \"regression\")"),
@@ -40,15 +40,18 @@ fn an_explicit_set_owns_the_field_and_the_dir_follows_it() {
             "--name",
             "explicit",
             "--set",
-            "kind=feat",
+            "x-kind=feat",
             "Explicit wins",
         ],
     );
     assert!(ok, "{stderr}");
-    assert!(stderr.contains("kind keeps the explicit value"), "{stderr}");
+    assert!(
+        stderr.contains("x-kind keeps the explicit value"),
+        "{stderr}"
+    );
     let written = read(dir.path(), "tasks/feat/explicit.typ");
-    assert!(written.contains("kind: \"feat\""), "{written}");
-    assert!(!written.contains("kind: \"bug\""), "{written}");
+    assert!(written.contains("x-kind: \"feat\""), "{written}");
+    assert!(!written.contains("x-kind: \"bug\""), "{written}");
 }
 
 #[test]
@@ -100,12 +103,12 @@ fn an_explicit_dir_wins_over_a_hook_dir() {
         &["add", "--dir", "tasks/custom", "--name", "placed", "Placed"],
     );
     assert!(ok, "{stderr}");
-    assert!(read(dir.path(), "tasks/custom/placed.typ").contains("kind: \"bug\""));
+    assert!(read(dir.path(), "tasks/custom/placed.typ").contains("x-kind: \"bug\""));
 }
 
 #[test]
 fn an_explicit_dir_does_not_expand_a_hook_dir() {
-    let dir = project("[[on.add]]\nname = \"by-kind\"\nactions = [{ dir = \"tasks/{kind}\" }]\n");
+    let dir = project("[[on.add]]\nname = \"by-kind\"\nactions = [{ dir = \"tasks/{x-kind}\" }]\n");
     let (_, stderr, ok) = add(
         dir.path(),
         &[
@@ -197,7 +200,7 @@ fn a_dir_rule_refuses_a_misplaced_hook_destination() {
 [[tasks.rules]]
 name = \"bugs-in-their-dir\"
 severity = \"error\"
-when = 'kind == \"bug\"'
+when = 'x-kind == \"bug\"'
 assert = 'dir == \"tasks/fixes\"'
 "
     ));
@@ -212,11 +215,11 @@ assert = 'dir == \"tasks/fixes\"'
 
 #[test]
 fn a_path_like_expansion_is_refused() {
-    let dir = project("[[on.add]]\nname = \"by-kind\"\nactions = [{ dir = \"tasks/{kind}\" }]\n");
+    let dir = project("[[on.add]]\nname = \"by-kind\"\nactions = [{ dir = \"tasks/{x-kind}\" }]\n");
     assert_refused(
         add(
             dir.path(),
-            &["add", "--name", "slash", "--set", "kind=a/b", "Slash"],
+            &["add", "--name", "slash", "--set", "x-kind=a/b", "Slash"],
         ),
         "path separator",
     );
@@ -307,7 +310,7 @@ name = "sandbox"
 enabled = true
 collect = ["segments"]
 
-[tasks.fields.kind]
+[tasks.fields.x-kind]
 type = "string"
 "#;
     let extra = format!(
@@ -315,7 +318,7 @@ type = "string"
 [[on.add]]
 name = \"root-tag\"
 when = 'has_tag(\"sandbox\")'
-actions = [{{ set = {{ kind = \"bug\" }} }}]
+actions = [{{ set = {{ x-kind = \"bug\" }} }}]
 "
     );
     let dir = support::scaffold_project(&extra);
@@ -323,7 +326,7 @@ actions = [{{ set = {{ kind = \"bug\" }} }}]
     std::fs::write(dir.path().join(".mindtape/templates/task.typ"), TEMPLATE).unwrap();
     let (_, stderr, ok) = add(dir.path(), &["add", "--name", "clean", "Clean"]);
     assert!(ok, "{stderr}");
-    assert!(!read(dir.path(), "tasks/clean.typ").contains("kind:"));
+    assert!(!read(dir.path(), "tasks/clean.typ").contains("x-kind:"));
     assert!(!dir.path().join("tasks/__draft__.typ").exists());
 }
 
@@ -343,7 +346,7 @@ fn describe_names_the_hooks_and_uses_the_new_schema() {
     assert!(
         json["hooks"][0]["actions"][0]
             .as_str()
-            .is_some_and(|line| line.contains("dir = \"tasks/{kind}\"")),
+            .is_some_and(|line| line.contains("dir = \"tasks/{x-kind}\"")),
         "{stdout}"
     );
 }
@@ -453,11 +456,11 @@ fn old_reads_the_value_before_any_hook_ran() {
     let extra = r#"
 [[on.add]]
 name = "change-kind"
-actions = [{ set = { kind = "bug" } }]
+actions = [{ set = { x-kind = "bug" } }]
 
 [[on.add]]
 name = "regression"
-when = 'old("kind") == "feat" && kind == "bug"'
+when = 'old("x-kind") == "feat" && x-kind == "bug"'
 actions = [{ append = { tags = ["regression"] } }]
 "#;
     let dir = support::scaffold_project(&format!("{BASE}{extra}"));
@@ -467,7 +470,7 @@ actions = [{ append = { tags = ["regression"] } }]
         mindtape::typst_task!(
             r#"(
   title: slot("title"),
-  kind: "feat",
+  x-kind: "feat",
   tags: slot("tags", kind: "list", default: ("base",)),
 )
 "#
@@ -481,7 +484,7 @@ actions = [{ append = { tags = ["regression"] } }]
         "{stderr}"
     );
     let written = read(dir.path(), "tasks/regression.typ");
-    assert!(written.contains("kind: \"bug\""), "{written}");
+    assert!(written.contains("x-kind: \"bug\""), "{written}");
     assert!(
         written.contains("tags: (\"base\", \"regression\")"),
         "{written}"

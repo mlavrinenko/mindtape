@@ -2,7 +2,8 @@
 //! The input is the `{ "tasks": [...] }` envelope `mt ls --json` prints, or a
 //! bare array an older export or a hand-written file may hold. The parser
 //! ignores `applied` either way, and it ignores any other unknown top-level
-//! key. An export from an older `mt` still imports.
+//! key. An export from an older `mt` still imports: a schema-v1 record's
+//! top-level `kind` moves under `extras.x-kind`.
 
 use std::io::Read as _;
 
@@ -60,11 +61,30 @@ pub(super) fn parse_records(source: &str, raw: &str) -> Result<Vec<CanonicalTask
         .into_iter()
         .enumerate()
         .map(|(idx, item)| {
-            serde_json::from_value(item).map_err(|err| {
+            serde_json::from_value(migrate_legacy_kind(item)).map_err(|err| {
                 Diag::verbatim(Kind::Failed, format!("record #{}: {err}", idx + 1)).at_file(place)
             })
         })
         .collect()
+}
+
+/// Move a schema-v1 record's top-level `kind` under `extras.x-kind`. The core
+/// leaves the field to `extras`, and an export from an older `mt` carries it
+/// at the top level. An explicit `extras.x-kind` wins over the legacy key.
+fn migrate_legacy_kind(mut item: Value) -> Value {
+    let Value::Object(map) = &mut item else {
+        return item;
+    };
+    let Some(Value::String(kind)) = map.remove("kind") else {
+        return item;
+    };
+    let extras = map
+        .entry("extras")
+        .or_insert_with(|| Value::Object(serde_json::Map::new()));
+    if let Value::Object(extras) = extras {
+        extras.entry("x-kind").or_insert(Value::String(kind));
+    }
+    item
 }
 
 /// Pull the record array out of either accepted top-level shape. The parser
@@ -98,6 +118,43 @@ fn json_kind(value: &Value) -> &'static str {
 mod tests {
     use super::{json_kind, parse_records};
     use serde_json::json;
+
+    fn migrated(raw: &str) -> serde_json::Value {
+        let records = parse_records("t.json", raw).expect("the record must parse");
+        let record = records.first().expect("one record");
+        serde_json::to_value(record).expect("a record serializes")
+    }
+
+    fn x_kind_of(value: &serde_json::Value) -> Option<&serde_json::Value> {
+        value.get("extras").and_then(|extras| extras.get("x-kind"))
+    }
+
+    #[test]
+    fn an_older_records_top_level_kind_moves_under_x_kind() {
+        let raw = r#"[{"title":"Solo","kind":"fix","extras":{}}]"#;
+        let value = migrated(raw);
+        assert_eq!(x_kind_of(&value), Some(&json!("fix")));
+        assert!(value.get("kind").is_none());
+    }
+
+    #[test]
+    fn an_explicit_x_kind_wins_over_the_legacy_key() {
+        let raw = r#"[{"title":"Solo","kind":"bug","extras":{"x-kind":"fix"}}]"#;
+        let value = migrated(raw);
+        assert_eq!(x_kind_of(&value), Some(&json!("fix")));
+    }
+
+    #[test]
+    fn a_record_without_kind_is_unchanged() {
+        let value = migrated(r#"[{"title":"Solo","extras":{}}]"#);
+        assert_eq!(x_kind_of(&value), None);
+    }
+
+    #[test]
+    fn a_non_object_record_is_refused() {
+        let err = parse_records("t.json", "[null]").expect_err("a null record is not a task");
+        assert!(crate::diag::plain(&err).contains("record #1"));
+    }
 
     #[test]
     fn bare_array_with_no_schema_version_parses() {

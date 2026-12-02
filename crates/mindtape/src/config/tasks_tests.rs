@@ -121,7 +121,7 @@ fn expanded(
 fn a_dict_ref_in_a_field_s_enum_expands() {
     assert_eq!(
         expanded(
-            "kind",
+            "x-kind",
             Shape::atom(Atom::String),
             "@kinds",
             "kinds",
@@ -164,7 +164,10 @@ fn a_dict_ref_inside_items_expands() {
 /// both reported, joined into the one returned message.
 #[test]
 fn unknown_refs_in_both_lists_are_joined_into_one_error() {
-    let mut tasks = one_field("kind", enum_type(Shape::atom(Atom::String), &["@phantom"]));
+    let mut tasks = one_field(
+        "x-kind",
+        enum_type(Shape::atom(Atom::String), &["@phantom"]),
+    );
     tasks.tags = TagsConfig {
         allowed: vec!["@ghost".to_owned()],
         ..TagsConfig::default()
@@ -175,7 +178,7 @@ fn unknown_refs_in_both_lists_are_joined_into_one_error() {
         "{err}"
     );
     assert!(
-        err.contains("tasks.fields.kind.type.enum: unknown dict: 'phantom'"),
+        err.contains("tasks.fields.x-kind.type.enum: unknown dict: 'phantom'"),
         "{err}"
     );
 }

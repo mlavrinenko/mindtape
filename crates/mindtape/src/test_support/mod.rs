@@ -306,26 +306,26 @@ pub fn linked_task(id: &str, links: Vec<Link>) -> Task {
     }
 }
 
-/// Set the `kind` a task carries. It is a configured field, so it lives in
-/// [`Task::extras`] beside every `x-<ns>` slot.
+/// Set the `x-kind` a task carries, a project-declared field in
+/// [`Task::extras`] beside every other `x-<ns>` slot.
 pub fn set_kind(task: &mut Task, kind: Option<&str>) {
     match kind {
         Some(kind) => {
             task.extras.insert(
-                crate::model::fields::KIND.to_owned(),
+                "x-kind".to_owned(),
                 typst_harvest::HVal::Str(kind.to_owned()),
             );
         }
         None => {
-            task.extras.remove(crate::model::fields::KIND);
+            task.extras.remove("x-kind");
         }
     }
 }
 
-/// The `kind` a task carries, or `None`.
+/// The `x-kind` a task carries, or `None`.
 #[must_use]
 pub fn task_kind(task: &Task) -> Option<&str> {
-    match task.extras.get(crate::model::fields::KIND) {
+    match task.extras.get("x-kind") {
         Some(typst_harvest::HVal::Str(text)) => Some(text),
         _ => None,
     }

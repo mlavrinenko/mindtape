@@ -248,14 +248,14 @@ fn sort_by_specs_orders_by_title() {
 }
 
 #[test]
-fn sort_by_specs_orders_by_kind() {
+fn sort_by_specs_orders_by_x_kind() {
     let cfg = config();
     let mut chore = bare_task("k-task");
     set_kind(&mut chore, Some("task"));
     let mut bug = bare_task("k-bug");
     set_kind(&mut bug, Some("bug"));
     assert_eq!(
-        ids_by(vec![chore, bug], "kind", &cfg),
+        ids_by(vec![chore, bug], "x-kind", &cfg),
         vec!["k-bug", "k-task"]
     );
 }
@@ -339,9 +339,9 @@ fn sort_by_specs_orders_by_reviewed_ascending() {
 #[test]
 fn sort_by_specs_sorts_missing_generic_field_last_ascending() {
     // Regression: before routing through the shared `crate::model::fields` registry,
-    // a missing optional field (e.g. `kind`) fell back to `""`, which sorts
+    // a missing optional field (e.g. `x-kind`) fell back to `""`, which sorts
     // *first* ascending — inconsistent with every numeric field's
-    // missing-sorts-last rule. A missing `kind` must trail a present one
+    // missing-sorts-last rule. A missing `x-kind` must trail a present one
     // ascending, and (since `:desc` reverses the whole comparison, same as
     // `priority`/`difficulty`) lead it descending.
     let cfg = config();
@@ -349,13 +349,13 @@ fn sort_by_specs_sorts_missing_generic_field_last_ascending() {
     set_kind(&mut has_kind, Some("bug"));
     let no_kind = bare_task("k-none");
     assert_eq!(
-        ids_by(vec![no_kind.clone(), has_kind.clone()], "kind", &cfg),
+        ids_by(vec![no_kind.clone(), has_kind.clone()], "x-kind", &cfg),
         vec!["k-has", "k-none"]
     );
     let mut tasks = vec![no_kind, has_kind];
     sort_by_specs(
         &mut tasks,
-        &["kind:desc".to_owned()],
+        &["x-kind:desc".to_owned()],
         &cfg,
         &crate::graph::ready::Readiness::empty(),
     )

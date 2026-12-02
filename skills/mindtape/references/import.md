@@ -6,6 +6,9 @@ at once instead of filing tasks one by one.
 `mt import` reads canonical task JSON, the schema `mt ls --json` prints. It
 checks the batch as one set, so links between records resolve in any order.
 
+A schema-v1 record carries `kind` at the top level. `mt import` moves it under
+`extras.x-kind`, and an explicit `extras.x-kind` wins.
+
 Set each record's stem before you import. `mt import` derives a stem by these
 rules:
 

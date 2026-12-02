@@ -22,8 +22,7 @@ so each output on this page is what the command printed.
 
 `mt import` reads a file, or standard input if you don't give one. It checks
 each record against this project's config: the
-#link(u("/statuses/"))[status legend], the priority scale, the `kind` values
-and the allowed tags. It checks the batch as one set, so records that link
+#link(u("/statuses/"))[status legend], the priority scale, the values of declared fields such as `x-kind`, and the allowed tags. It checks the batch as one set, so records that link
 to each other resolve. Then it writes the records that pass. It reports a
 record that fails and doesn't write it, and it still writes the rest.
 

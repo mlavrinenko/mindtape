@@ -6,7 +6,7 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use super::{ADD, LS, SCHEMAS, TASK, check_all, find, write_all};
+use super::{ADD, EVAL, LS, SCHEMAS, SET_LS, TASK, check_all, find, write_all};
 
 #[test]
 fn every_schema_is_stamped_with_its_canonical_id() {
@@ -28,14 +28,16 @@ fn find_resolves_a_registered_name_and_refuses_an_unknown_one() {
 }
 
 #[test]
-fn registered_ids_are_unique_and_start_at_version_one() {
+fn registered_ids_are_unique_and_keep_their_version() {
     let mut names: Vec<&str> = SCHEMAS.iter().map(|schema| schema.id.name).collect();
     let before = names.len();
     names.sort_unstable();
     names.dedup();
     assert_eq!(names.len(), before, "duplicate schema name");
-    assert_eq!((LS.name, LS.version), ("ls", 1));
-    assert_eq!((TASK.name, TASK.version), ("task", 1));
+    assert_eq!((LS.name, LS.version), ("ls", 2));
+    assert_eq!((TASK.name, TASK.version), ("task", 2));
+    assert_eq!((EVAL.name, EVAL.version), ("eval", 2));
+    assert_eq!((SET_LS.name, SET_LS.version), ("set-ls", 2));
     assert_eq!((ADD.name, ADD.version), ("add", 1));
 }
 

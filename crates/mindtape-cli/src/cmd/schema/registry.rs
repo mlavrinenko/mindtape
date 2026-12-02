@@ -25,13 +25,13 @@ use mindtape::CanonicalTask;
 /// `mt ls --json`.
 pub const LS: SchemaId = SchemaId {
     name: "ls",
-    version: 1,
+    version: 2,
 };
 
 /// One task record, as `mt ls --json` prints it and `mt import` reads it.
 pub const TASK: SchemaId = SchemaId {
     name: "task",
-    version: 1,
+    version: 2,
 };
 
 /// `mt check --json`.
@@ -67,7 +67,7 @@ pub const TEMPLATES: SchemaId = SchemaId {
 /// `mt eval --json`.
 pub const EVAL: SchemaId = SchemaId {
     name: "eval",
-    version: 1,
+    version: 2,
 };
 
 /// `mt add --json`.
@@ -109,7 +109,7 @@ pub const AT_SET: SchemaId = SchemaId {
 /// `mt @set ls --json`.
 pub const SET_LS: SchemaId = SchemaId {
     name: "set-ls",
-    version: 1,
+    version: 2,
 };
 
 /// `mt packs install --json`.

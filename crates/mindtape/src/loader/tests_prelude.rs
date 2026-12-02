@@ -139,7 +139,8 @@ fn real_prelude_leaves_a_non_array_links_to_the_rust_shape_error() {
 /// of the explicit signature, so each must still reach the marker under its own
 /// name. A parameter the signature declares but the marker's `fields` dict
 /// forgets would silently drop that field for every task in every project, with
-/// nothing failing. This test authors all thirteen at once and reads them back.
+/// nothing failing. This test authors every core field plus the `x-kind`
+/// extension at once and reads them back.
 #[test]
 fn real_prelude_carries_every_core_field_to_the_marker() {
     let (_dir, outcome) = load_real_prelude(crate::typst_task!(
@@ -148,7 +149,7 @@ fn real_prelude_carries_every_core_field_to_the_marker() {
            status: wip(2026, 6, 14)[note],\n  \
            priority: 8,\n  \
            difficulty: 3,\n  \
-           kind: \"bug\",\n  \
+           x-kind: \"bug\",\n  \
            estimate: (days: 2),\n  \
            links: depends-on(\"a.typ\"),\n  \
            tags: (\"mt\",),\n  \

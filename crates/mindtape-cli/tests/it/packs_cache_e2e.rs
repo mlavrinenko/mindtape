@@ -12,7 +12,7 @@ use crate::support;
 const CONFIG: &str = "extends = [\"acme:commits\"]\n\n[pack-sources.acme]\n\
     git = \"https://example.com/acme/packs\"\nref = \"v1\"\n";
 
-const RULE: &str = "[[tasks.rules]]\nname = \"acme-rule\"\nassert = 'kind == \"bug\"'\n";
+const RULE: &str = "[[tasks.rules]]\nname = \"acme-rule\"\nassert = 'x-kind == \"bug\"'\n";
 
 /// Lock `acme` to a tree holding `commits.toml`, and put the tree in the
 /// cache when `installed`.

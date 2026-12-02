@@ -13,7 +13,7 @@ use crate::config::pack_registry::{PackOrigin, RuleOrigin};
 use crate::config::packs_toml::read_array;
 use crate::test_support::{tempdir_with_files, write_file};
 
-const RULE: &str = "[[tasks.rules]]\nname = \"team-rule\"\nassert = 'kind == \"bug\"'\n";
+const RULE: &str = "[[tasks.rules]]\nname = \"team-rule\"\nassert = 'x-kind == \"bug\"'\n";
 
 /// A tempdir holding `files`, and its `project` folder, created.
 fn tree(files: &[(&str, &str)]) -> (tempfile::TempDir, PathBuf) {

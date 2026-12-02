@@ -52,7 +52,7 @@ fn each_refused_key_names_itself() {
         (
             "machine",
             FieldConfig::default(),
-            "tasks.fields.machine: unknown field: 'machine'; use kind or an x-<ns> name",
+            "tasks.fields.machine: unknown field: 'machine'; use an x-<ns> name",
         ),
         (
             "x-machine",
@@ -94,11 +94,12 @@ fn each_refused_key_names_itself() {
     }
 }
 
-/// `kind` is a configured field, so every type the subset reads passes on it.
+/// `x-kind` is a configured field, so every type the subset reads passes on
+/// it.
 #[test]
-fn any_type_passes_on_kind() {
-    assert!(texts(&tasks("kind", typed_field(Shape::atom(Atom::String)))).is_empty());
-    assert!(texts(&tasks("kind", typed_field(Shape::atom(Atom::Number)))).is_empty());
+fn any_type_passes_on_x_kind() {
+    assert!(texts(&tasks("x-kind", typed_field(Shape::atom(Atom::String)))).is_empty());
+    assert!(texts(&tasks("x-kind", typed_field(Shape::atom(Atom::Number)))).is_empty());
 }
 
 /// Each retired key draws a refusal whose hint carries its replacement.

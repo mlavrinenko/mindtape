@@ -22,11 +22,11 @@ fn ancestor_rule_survives_when_project_adds_its_own() {
     let (_tmp, home, project) = home_and_project();
     write_ancestor_defaults(
         &home,
-        "[[tasks.rules]]\nname = \"ancestor-rule\"\nassert = 'kind == \"bug\"'\n",
+        "[[tasks.rules]]\nname = \"ancestor-rule\"\nassert = 'x-kind == \"bug\"'\n",
     );
     write_project_config(
         &project,
-        "[[tasks.rules]]\nname = \"project-rule\"\nassert = 'kind == \"bug\"'\n",
+        "[[tasks.rules]]\nname = \"project-rule\"\nassert = 'x-kind == \"bug\"'\n",
     );
 
     let (config, _sources, _origins) =
@@ -45,11 +45,11 @@ fn same_name_project_rule_replaces_the_ancestors_in_place() {
     let (_tmp, home, project) = home_and_project();
     write_ancestor_defaults(
         &home,
-        "[[tasks.rules]]\nname = \"shared\"\nassert = 'kind == \"bug\"'\nmessage = \"from-ancestor\"\n",
+        "[[tasks.rules]]\nname = \"shared\"\nassert = 'x-kind == \"bug\"'\nmessage = \"from-ancestor\"\n",
     );
     write_project_config(
         &project,
-        "[[tasks.rules]]\nname = \"shared\"\nassert = 'kind == \"bug\"'\nmessage = \"from-project\"\n",
+        "[[tasks.rules]]\nname = \"shared\"\nassert = 'x-kind == \"bug\"'\nmessage = \"from-project\"\n",
     );
 
     let (config, _sources, _origins) =
@@ -66,7 +66,7 @@ fn disable_removes_an_inherited_rule() {
     let (_tmp, home, project) = home_and_project();
     write_ancestor_defaults(
         &home,
-        "[[tasks.rules]]\nname = \"foo\"\nassert = 'kind == \"bug\"'\n",
+        "[[tasks.rules]]\nname = \"foo\"\nassert = 'x-kind == \"bug\"'\n",
     );
     write_project_config(&project, "disable = [\"foo\"]\n");
 
@@ -179,8 +179,8 @@ fn a_packs_check_rule_is_validated_at_load_against_the_project_root() {
 fn a_pack_declaring_two_same_named_rules_is_a_config_error() {
     let registry: &[(&str, &str)] = &[(
         "test",
-        "[[tasks.rules]]\nname = \"dup\"\nassert = 'kind == \"bug\"'\n\n\
-         [[tasks.rules]]\nname = \"dup\"\nassert = 'kind == \"chore\"'\n",
+        "[[tasks.rules]]\nname = \"dup\"\nassert = 'x-kind == \"bug\"'\n\n\
+         [[tasks.rules]]\nname = \"dup\"\nassert = 'x-kind == \"chore\"'\n",
     )];
     let (_tmp, _home, project) = home_and_project();
     let config = config_extending_test_pack(&project, registry);
@@ -193,12 +193,12 @@ fn a_pack_declaring_two_same_named_rules_is_a_config_error() {
 fn pack_rules_come_before_the_layers_own_in_the_merged_array() {
     let registry: &[(&str, &str)] = &[(
         "test",
-        "[[tasks.rules]]\nassert = 'kind == \"bug\"'\nmessage = \"from-pack\"\n",
+        "[[tasks.rules]]\nassert = 'x-kind == \"bug\"'\nmessage = \"from-pack\"\n",
     )];
     let root = tempdir();
     let layers = [layer(
         LayerSource::Embedded,
-        "extends = [\"mindtape:test\"]\n\n[[tasks.rules]]\nassert = 'kind == \"bug\"'\nmessage = \"from-layer\"\n",
+        "extends = [\"mindtape:test\"]\n\n[[tasks.rules]]\nassert = 'x-kind == \"bug\"'\nmessage = \"from-layer\"\n",
     )];
 
     let merged = merge_layers_with_packs_using(&layers, root.path(), registry).unwrap();
