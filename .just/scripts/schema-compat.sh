@@ -6,33 +6,33 @@
 # A recorded schema's version marks a breaking change. An edit that keeps every
 # old instance valid stays in the current file. An edit that removes a
 # property, narrows a type or tightens any other constraint adds a new version
-# file and leaves the old one untouched, so an old `$schema` URL still resolves
-# to the shape it named.
+# file. It leaves the old one untouched, and an old `$schema` URL still
+# resolves to the shape it named.
 #
-# The base is a git ref, which mmz cannot hash. The recipe therefore runs
-# directly from `_check-build`, with no `mmz` wrapper and no cache record. The
-# local default is `HEAD`, so a check sees exactly what a commit would land.
-# CI passes a pull request's merge base, a push's range start, or the pushed
-# commit when neither exists, in `SCHEMA_COMPAT_BASE`; any other base can be
-# named as the first argument or in that variable.
+# The base is a git ref, which mmz cannot hash. The recipe runs directly from
+# `_check-build`, with no `mmz` wrapper and no cache record. The local default
+# is `HEAD`. A check then sees exactly what a commit would land. CI passes a
+# pull request's merge base in `SCHEMA_COMPAT_BASE`. It passes a push's range
+# start, or the pushed commit when neither exists. Any other base goes in the
+# first argument or in that variable.
 #
-# Each output is compared with the same path at the base ref. A file present
-# at the base and in the tree may change compatibly in place. A file that only
-# the tree has is a new version: it must be newer than every base version and
-# must break something, because a compatible edit belongs in the old file. A
-# file that only the base has was removed, which no version bump allows.
+# The gate compares each output with the same path at the base ref. A file
+# present at the base and in the tree may change compatibly in place. A file
+# that only the tree has is a new version. It must be newer than every base
+# version and must break something. A compatible edit belongs in the old file.
+# No version bump removes a file. A file that only the base has fails.
 #
 # `.just/scripts/schema-compat.jq` owns the structural comparison. It resolves
 # `$ref` through `$defs` with a visited set, applies structural siblings beside
-# a reference, and reads every non-annotation keyword, so moving a definition
-# between an inline position and a reference is not a change while an unknown
-# constraint is never invisible. `./target/debug/mt schema --check` runs first,
-# so a stale generated schema fails with `mt`'s own message before this gate
-# reads it.
+# a reference, and reads every non-annotation keyword. Moving a definition
+# between an inline position and a reference is then not a change, and an
+# unknown constraint is never invisible. `./target/debug/mt schema --check`
+# runs first. A stale generated schema then fails with `mt`'s own message
+# before this gate reads it.
 #
-# The control fixtures run first: a checker that stopped reading a shape would
-# otherwise report every edit compatible. `_schema-compat-control.sh` builds
-# throwaway repositories and needs no built `mt`.
+# The control fixtures run first because a checker that stopped reading a shape
+# would otherwise report every edit compatible. `_schema-compat-control.sh`
+# builds throwaway repositories and doesn't need a built `mt`.
 set -eo pipefail
 
 # Inside `just check`, record this arm the way `.just/scripts/mmz-arm.sh`
@@ -59,8 +59,8 @@ fi
 
 base=${1:-${SCHEMA_COMPAT_BASE:-HEAD}}
 [ -n "$base" ] || base=HEAD
-# An all-zero `before` from a push of a new branch names no commit; HEAD is the
-# only base such a branch has.
+# A push of a new branch sends an all-zero `before`, which is not a commit.
+# HEAD is the only base such a branch has.
 case $base in
     *[!0]*) ;;
     *) base=HEAD ;;
@@ -82,7 +82,7 @@ base_paths=$(git ls-tree -r --name-only "$base" -- schema/output 2>/dev/null || 
 tree_paths=$(find schema/output -type f -name '*.schema.json' 2>/dev/null | sort || true)
 
 # `schema/output/<name>/<version>.schema.json` -> each part. Only numeric
-# versions are schema versions; anything else is not this gate's file.
+# versions are schema versions. Anything else is not this gate's file.
 schema_path() { printf 'schema/output/%s/%s.schema.json' "$1" "$2"; }
 
 versions() {

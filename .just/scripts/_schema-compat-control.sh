@@ -5,9 +5,9 @@
 #
 # Each fixture is a throwaway git repository: commit the base, edit the tree,
 # run the real checker under a timeout. Cases pin compatible passes and
-# structural failures, plus combinators, `additionalProperties`, `$ref`
+# structural failures, plus combinations, `additionalProperties`, `$ref`
 # siblings, unknown keywords, recursion, the status file and check.sh's green
-# and failed verdicts. `SCHEMA_COMPAT_NO_CONTROL` stops recursion;
+# and failed verdicts. `SCHEMA_COMPAT_NO_CONTROL` stops recursion.
 # `SCHEMA_COMPAT_NO_MT_CHECK` skips the build a synthetic repo has no binary for.
 set -eo pipefail
 here=$(cd "${1:?usage: _schema-compat-control.sh <scripts-dir>}" && pwd)
@@ -17,7 +17,7 @@ checker=$here/schema-compat.sh
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 # The gate may run under `just check` or CI. A fixture is its own repository,
-# so it starts from HEAD and writes no status into the outer check directory.
+# so it starts at HEAD and leaves the outer check directory untouched.
 unset SCHEMA_COMPAT_BASE SCHEMA_COMPAT_BASE_REF _SCHEMA_COMPAT_CAPTURED MINDTAPE_CHECK_DIR
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -96,7 +96,7 @@ mutate_changed_with_bump() {
     mutate_jq '.properties.count.type = "integer"'
 }
 
-# run_case <name> <pass|fail> <expected message | ''> <mutation command...>
+# `run_case` <name> <pass|fail> <expected message | ''> <mutation command...>
 run_case() {
     local name=$1 want=$2 message=$3 repo rc=0 out
     shift 3
@@ -171,7 +171,7 @@ run_case new-version-breaking pass '' mutate_new_breaking
 run_case new-version-compatible fail 'is compatible with demo/1' mutate_new_compatible
 run_case removed-version fail 'is missing' mutate_removed_version
 run_case changed-with-bump fail 'a version bump leaves demo/1 untouched' mutate_changed_with_bump
-# The status file `check.sh` reads: a schema-only failure still writes a fail
+# `check.sh` reads the status file. A schema-only failure still writes a fail
 # line and a log, without any mmz record.
 
 status_case() {
@@ -198,7 +198,7 @@ status_case() {
     )
     printf 'schema-compat-control: status-file ok\n'
 }
-# A type finding names its key path once, not twice.
+# A type finding states its key path once, not twice.
 
 message_case() {
     local repo=$work/message-repo out
@@ -223,7 +223,7 @@ message_case() {
     printf 'schema-compat-control: message ok\n'
 }
 
-# The failed-verdict path: check.sh names the arm and prints its log.
+# The failed-verdict path: check.sh reports the arm and prints its log.
 verdict_case() {
     local repo=$work/verdict-repo bin=$work/fake-bin run=$work/verdict-run
     mkdir -p "$repo/schema/output/demo" "$bin" "$run"

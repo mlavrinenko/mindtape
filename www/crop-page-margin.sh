@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# www/crop-page-margin.sh — trim the page margin around the hero's task SVG.
-# The render carries the page margin the `task` show rule sets; the docs card
-# frames it again. Rewrite only the root viewBox and width/height, leave every
-# other byte alone, and fail on an SVG without the expected `typst-doc` root
-# and page group. jq does the double arithmetic; the hex round-trip keeps
-# printf's %.17g on the exact double, not on a long-double reparse.
+# www/crop-page-margin.sh: trim the page margin around the hero's task SVG.
+# The render carries the page margin the `task` show rule sets. The docs card
+# frames it again. Rewrite only the root `viewBox` and width/height, leave
+# every other byte alone, and fail on an SVG without the expected `typst-doc`
+# root and page group. jq does the double arithmetic, and the hex round-trip
+# keeps `printf`'s %.17g on the exact double, not on a long-double parse.
 set -euo pipefail
 export LC_ALL=C
 

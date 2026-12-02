@@ -434,7 +434,7 @@ groups:
       .just/scripts/plural-check.sh: ecb3d18e2432f96a9b1cae0549d648daa69ee8a9b4d45a1cb2dca356082a1240
       .just/scripts/positional-args-check.sh: 44f9b2e88aaec9fee68f10ebb0f5b86e9ef7aaf0c7221b6ce9b9f10224c3a347
       .just/scripts/schema-compat.jq: b440dec13c859cc81946df76cb1ae39f21948e724d5b32de78ba1e2f76e86f79
-      .just/scripts/schema-compat.sh: de53762e212c10e9753e069afbc7b0a126cbee8f5309dbfe1b0330c497f75472
+      .just/scripts/schema-compat.sh: 57222059a8acc27527870afe2587e08d54e49c264ef1a4e0690f70aa2fd3694e
       .just/scripts/script-attr-check.sh: a497794a96a9119fd7ef36c82128c51fbd4370c959281ebd31ff11d013f4154b
       .just/scripts/script-scope-check.sh: 776b52941d0c0185f474ff137e7cb27af0f55e19a0250fc8ee0ee5c217478acf
       .just/scripts/site-pages-fixture-check.sh: e887bfa7ec8fed62f883b1fcd4e9ca44b31989c62ef53c3d82e192cd17d7c589
@@ -537,7 +537,7 @@ groups:
       .just/scripts/_doc-blocks-control.sh: 84d7aad84bc622e6394a21316daff84fda98bc3b7b6034c7a5ac12f24d4382cb
       .just/scripts/_gate-drift-control.sh: cd996d140e6932faab9361e75ab53db47d031478142013b79e234b27f1478ff3
       .just/scripts/_nav-diff.sh: 7a211eaded1a0c43ef2a1bf0a7bf94251bbb44e455a215f2f43918737fda3679
-      .just/scripts/_schema-compat-control.sh: 597454058855081e65bf8cb75435663b0ea5bc4a308643f8d7b1e2dae90cbb02
+      .just/scripts/_schema-compat-control.sh: a1b1a5620b78872a2405e6f78998155965184fdf5e9c5a082c02a3b678bb305a
       .just/scripts/_script-graph-control.sh: 295cb36c5d411a3d8dabf53e7e0a6d4a8920b0ea8b4215c2decf7522e5b7db4f
       .just/scripts/_typst-package.sh: 609f6706ec45b0f34c565c7bc2659b337538a27564f52082e64ff7a9c9562828
       .just/scripts/install-bin.sh: 026f51519b2810fb3c61a7b48985df28129f33f1dbb06ed42f23e66a1bddfbe3

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# www/lsp-capture.sh — what the Typst language server shows on a task file.
+# www/lsp-capture.sh: what the Typst language server shows on a task file.
 # www/generate.sh runs it as `lsp-capture.sh <repo> <out>`: it speaks LSP to
 # `tinymist lsp` and writes <out>/lsp.json with the fields offered inside
 # `task.with(...)` and the diagnostics on the same file. The build fails when
-# tinymist offers no field, misses the timeout, or reports a problem outside
-# the task file or none in it. The deleted Python script's header (in git
-# history) holds the long-form notes on the fixture, install, fonts and cache.
+# tinymist doesn't offer a field, misses the timeout, or reports a problem
+# outside the task file or none in it. The deleted Python script's header (in
+# git history) holds the long-form notes on the fixture, install, fonts and
+# cache.
 set -eo pipefail
 
 FIXTURE=examples/lsp
