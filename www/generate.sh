@@ -175,7 +175,7 @@ typst compile --package-path "$PKGS" \
 # The page carries the task render's paper margin, and the docs card frames it
 # again, so the two would read as one wide gutter. Crop most of the page margin
 # in the preview only. The typeset task itself keeps its full page.
-python3 "$SCRIPT_DIR/crop-page-margin.py" "$OUT/hero-card.svg"
+bash "$SCRIPT_DIR/crop-page-margin.sh" "$OUT/hero-card.svg"
 rm -rf "$PKGS"
 
 # The records hold the quickstart's session, the CLI reference's captures, and

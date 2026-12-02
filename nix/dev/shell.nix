@@ -146,10 +146,7 @@
             nixd
             pagefind
             # www/lsp-capture.sh speaks LSP to tinymist for the Overview's
-            # language server blocks. python3 stays for the crop,
-            # www/crop-page-margin.py, until its own rewrite lands; yq's
-            # wrapper also provides it, but a yq bump could drop it.
-            python3
+            # language server blocks.
             rust-analyzer
             # tinymist has two users. Its bundled `typlite`
             # (`$out/bin/typlite`) renders the docs/src/*.typ sources into
