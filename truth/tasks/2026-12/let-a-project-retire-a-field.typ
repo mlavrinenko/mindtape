@@ -16,10 +16,11 @@
 
 == AS-IS
 
-A project has no way to retire a field, and an old task file stops reading.
+A project has no way to retire a field, and an old terminal task stops reading.
 
-+ 🔴 `crates/mindtape/src/model/mod.rs` accepts a marker key only when the core names it or it starts with `x-`.
-+ 🔴 `crates/mindtape/src/config/field_names.rs:40` refuses `[tasks.fields.<name>]` for any other name.
++ 🔴 `crates/mindtape/src/config/tasks.rs` has no `[tasks.retired]` table.
++ 🔴 `lib/prelude.typ:733` `_refuse-unknown-slots` accepts only an `x-<ns>` name beyond the task signature.
++ 🔴 `crates/mindtape/src/model/mod.rs` keeps every extra key the marker carries, so a retired name would reach the canonical output, the emitter and a rule.
 
 ```
 $ mt check
@@ -27,16 +28,19 @@ error: tasks/a.typ:6:3: unexpected argument: old
 error: 1 problem in 1 task
 ```
 
-`remove-kind-from-the-rust-core` turns `kind:` into that same refusal, across 1206 task files.
+`drop-kind-from-the-prelude` makes that refusal reach a terminal task's `kind:`.
 
 == TO-BE
 
-- 🟢 `[tasks.retired] fields = ["kind"]` makes `mt` skip the name.
-- 🟢 A task file that writes `kind:` reads, and `mt check` doesn't report it.
-- 🟢 `mt ls --columns kind` refuses the name, because a retired field has no column.
-- 🟢 `mt set kind=fix` refuses the name, because a retired field is history.
-- 🟢 `mt add` never asks for the name, even when a template mentions it.
-- 🟢 A name in `[tasks.retired] fields` that the core also names is a config problem, so a project can't retire `title`.
+- 🟢 `[tasks.retired] fields = ["kind"]` accepts the name on a terminal task.
+- 🟢 A terminal task that writes `kind:` loads, and `mt check` ignores its value.
+- 🟢 An open task that writes `kind:` fails with a hint to use `x-kind`.
+- 🟢 `mt ls --columns kind`, `mt ls 'kind == "fix"'` and `mt set kind=fix` refuse the name.
+- 🟢 `mt add` asks for no retired name, and a template that writes one fails.
+- 🟢 A retired name that the core names, or that `[tasks.fields]` declares, is a config problem.
+- 🟢 `x-kind` stays an ordinary declared field.
+- 🟢 The loader drops a retired name from `Task.extras`.
+- 🟢 The prelude reads the list from `sys.inputs`.
 
 ```
 $ mt config show --resolved | grep -A2 'tasks.retired'
@@ -46,33 +50,34 @@ fields = ["kind"]
 
 == Changes
 
-- `crates/mindtape/src/config/tasks.rs`: add the `retired` table.
-- `crates/mindtape/src/model/mod.rs`: skip a retired name in the marker.
-- `crates/mindtape/src/config/field_names.rs`: accept a retired name in `[tasks.fields]`.
-- `crates/mindtape/src/model/writable.rs`: refuse a retired name on the write path.
-- `www/content/config.typ`: document the key.
+- `crates/mindtape/src/config/tasks.rs` and `crates/mindtape/src/config/semantic.rs`: add `[tasks.retired]` and refuse a core name and a declared `x-` name. Regenerate `schema/config.schema.json` and edit `schema/output/config-show/5.schema.json` in place.
+- `crates/mindtape/src/model/mod.rs` and `crates/mindtape/src/validate/`: drop a retired name from `Task.extras` and refuse it on an open task.
+- `crates/mindtape/src/loader/mod.rs`, `crates/mindtape/src/validate/candidate.rs` and `crates/mindtape-cli/src/cmd/eval.rs`: pass the retired names to every task-file world as `sys.inputs`.
+- `lib/prelude.typ`, `crates/mindtape/src/loader/preludes/0.5.0/prelude.typ` and `crates/mindtape-cli/src/cmd/add/`: accept a retired name, and refuse a template and a `--set` that write one.
+- `www/content/config.typ`, `CHANGELOG.md` and the tests: document the key and cover each refusal.
 
 == Alternatives
 
 - `[tasks.ignore] fields = [...]`: reads as what `mt` does, rather than what happened to the field.
 - `[tasks.retired-fields]`: the same list under a longer key, with no room for a second key beside it.
 - `retired = true` inside `[tasks.fields.kind]`: keeps the field declared, and `mt add` and `mt ls` still see it.
+- A retired name on an open task lets an author write an unchecked field. The product owner rejected that choke point.
 
 == Rollback
 
-Revert the commit. A project that wrote `[tasks.retired]` gets an unknown-table refusal, and every task file keeps its shape.
+Revert the commit. `[tasks.retired]` becomes an unknown table, a terminal task that writes a retired name stops loading, and every file on disk keeps its shape.
 
 == Out of scope
 
-- A filter that reads a retired name. `mt ls 'kind == "fix"'` refuses it, and a project rewrites the filter to `x-kind`.
-- A migration that rewrites the task files. `migrate-the-backlog-to-x-kind` carries our own backlog.
+- The `x-` declaration rule. `refuse-an-undeclared-x-field` carries it.
+- The prelude version move. `drop-kind-from-the-prelude` carries it.
 
 == Dogfood
 
-The product owner ruled that a project owns its policy, and that an old task file is history rather than a defect. The allowlist is the project's own statement of what it retired.
+The product owner set the retirement policy. A terminal task keeps the old spelling, and an open task migrates to the field that replaced it. The loader drops the value, and every reader ignores it.
 
 == Goals
 
 + #Helps(adopter, to: adopt-in-one-line)[a project retires a field with one config line].
-+ #Helps(adopter, to: keep-plain-files)[an old task file keeps its shape].
++ #Helps(adopter, to: keep-plain-files)[a closed task keeps its file as written].
 + #Neutral(read-tasks-at-a-glance, guide-the-implementer, run-checks-at-the-write, keep-the-engine-agnostic, beat-markdown, explain-itself, keep-changes-safe, match-docs-to-code).

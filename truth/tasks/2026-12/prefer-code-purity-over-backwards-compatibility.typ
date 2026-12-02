@@ -18,20 +18,21 @@
 
 No goal or agent instruction says which way to break a tie between a clean core and an old file.
 
-+ 🔴 `truth/goals.typ` carries ten goals, and none of them answers a compatibility question.
++ 🔴 `truth/process-goals.typ` carries two goals, and neither answers a compatibility question.
 + 🔴 `docs/src/agents.typ` says how a name reaches the product owner, and says nothing about a break.
 + 🔴 A session that meets an old spelling in a task file has to guess whether to keep it or retire it.
 
 ```
-$ grep -rn 'compatib\|backwards' truth/goals.typ docs/src/agents.typ
+$ grep -rn 'compatib\|backwards' truth/process-goals.typ docs/src/agents.typ
 (no output)
 ```
 
 == TO-BE
 
-- 🟢 A goal says the project is pre-1.0, and that a clean core beats an old file.
-- 🟢 The goal says how an old spelling survives: a project declares it retired, and `mt` ignores it.
+- 🟢 A goal `break-rather-than-hoard` in `truth/process-goals.typ` says the project is pre-1.0, and a clean core beats an old file.
+- 🟢 The goal gives an old spelling one home. A terminal task keeps it through `[tasks.retired]`, and an open task migrates.
 - 🟢 `AGENTS.md` carries the goal through `just docs md`, and fits its cap.
+- 🟢 Every open task rates the new goal.
 
 ```
 $ grep -n 'compatib' AGENTS.md
@@ -39,14 +40,15 @@ $ grep -n 'compatib' AGENTS.md
 
 == Source of truth
 
-- `truth/goals.typ`: the goal, its acid test and its id.
+- `truth/process-goals.typ`: the goal, its acid test and its id.
 - `docs/src/agents.typ`: the sentence an agent reads, if the goal alone doesn't carry it.
 
 == Changes
 
-- `truth/goals.typ`: the goal.
+- `truth/process-goals.typ`: the goal.
 - `docs/src/agents.typ`: the sentence, and the paragraphs that make room under the cap.
 - `AGENTS.md`: regenerated through `just docs md`.
+- `truth/tasks/**`: every open task rates the new goal once.
 
 == Out of scope
 
@@ -54,7 +56,7 @@ $ grep -n 'compatib' AGENTS.md
 
 == Dogfood
 
-The product owner ruled that the project is pre-1.0, and that code purity beats backwards compatibility. An old spelling survives through a project's own allowlist, rather than through the core.
+The product owner ruled pre-1.0, and picked the name `break-rather-than-hoard`. An old spelling survives on a terminal task through the project's list, and an open task migrates.
 
 == Goals
 

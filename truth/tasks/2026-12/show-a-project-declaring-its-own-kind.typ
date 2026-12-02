@@ -16,30 +16,31 @@
 
 == AS-IS
 
-The docs present `kind` as a core field, and a project with its own term has no example.
+The docs lack a project that declares an `x-` field and reaches every reader with it.
 
-+ 🔴 `www/content/schema.typ` lists `kind` among the fields a task carries, with no word on what a project does when its own term differs.
++ 🔴 `www/content/config.typ` says `x-` fields exist and never says a project must declare one before a task writes it.
 + 🔴 No example declares an `x-` field that `mt add` asks for, a filter reads, a commit rule reads and a filename template resolves.
-+ 🔴 The config page says `x-` fields exist and never says one behaves like a core field.
++ 🔴 `www/content/schema.typ` leaves a task's `kind` out. The docs lack a page that states the eight commit-type values are the shared vocabulary while the field name is the project's.
 
 ```
-$ grep -rn 'x-kind' www/content/ examples/ | wc -l
-0
+$ ls examples/own-kind
+ls: cannot access 'examples/own-kind': No such file or directory
 ```
 
 == Environment
 
-- `mt` built from `main` at `d3fdb9ba`, on Linux.
-- `examples/named-sets`, which declares `[tasks.fields.kind]` with an enum.
+- `mt` built from `main` at `e336f86e`, on Linux.
+- `examples/named-sets`, which declares `[tasks.fields.x-kind]` with an enum.
 
 == TO-BE
 
 - 🟢 An example declares `x-kind` and shows the four readers reaching it.
-- 🟢 `www/content/schema.typ` says why both exist: `kind` is a vocabulary every project shares, and `x-kind` is one project's own term.
-- 🟢 `www/content/config.typ` points at the example.
+- 🟢 The example declares `[tasks.fields.x-kind]` before a task writes the name. The page then shows the declaration rule.
+- 🟢 `www/content/schema.typ` says the eight commit-type values are the vocabulary `mindtape:tasks` shares, and `x-kind` is the field's name a project declares.
+- 🟢 `www/content/config.typ` points at the example and states the declaration rule.
 
 ```
-$ grep -rn 'x-kind' examples/ | head -3
+$ grep -rn 'x-kind' examples/own-kind/ | head -3
 examples/own-kind/.mindtape/config.toml:12:[tasks.fields.x-kind]
 examples/own-kind/.mindtape/config.toml:13:type = { type = "string", enum = ["feature", "chore"] }
 examples/own-kind/.mindtape/config.toml:14:required = "!terminal"
@@ -49,16 +50,17 @@ examples/own-kind/.mindtape/config.toml:14:required = "!terminal"
 
 - `examples/own-kind/.mindtape/config.toml`: the field, its enum and its required rule.
 - `examples/own-kind/tasks/`: one task carrying `x-kind`.
-- `www/content/schema.typ`: the two vocabularies, and the example.
-- `www/content/config.typ`: a pointer at the example.
+- `www/content/schema.typ`: the shared values, the declared field name and the example.
+- `www/content/config.typ`: the pointer and the declaration rule.
 
 == Out of scope
 
 - The model change. `move-kind-out-of-the-rust-core` carries it, and this task reads `x-kind` through the ordinary field path either way.
+- The declaration rule itself. `refuse-an-undeclared-x-field` carries it.
 
 == Dogfood
 
-`kind` served adopters: one vocabulary every project shares. `x-kind` serves maintainers: a project's own term, with the same treatment. A maintainer reading the docs should see both and know which one to reach for.
+The eight commit-type values served every project. `x-kind` serves a project that declares its own term, and the example shows the declaration before the write. A maintainer reading the docs sees both.
 
 == Goals
 
