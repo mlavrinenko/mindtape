@@ -207,7 +207,7 @@ fn required_estimate_yields_text_slot_with_unit_hint() {
 }
 
 #[test]
-fn order_is_priority_difficulty_kind_assignee_estimate() {
+fn order_is_priority_difficulty_assignee_estimate_kind() {
     let config = parse_config(
         "[tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
          [tasks.difficulty]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
@@ -218,7 +218,7 @@ fn order_is_priority_difficulty_kind_assignee_estimate() {
     .unwrap();
     assert_eq!(
         fields(&config),
-        vec!["priority", "difficulty", "kind", "assignee", "estimate"]
+        vec!["priority", "difficulty", "assignee", "estimate", "kind"]
     );
 }
 

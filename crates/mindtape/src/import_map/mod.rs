@@ -19,7 +19,7 @@
 //! # Files
 //!
 //! - `body.rs`: body synthesis and the fallback when a record has none.
-//! - `enum_fields.rs`: enum-valued fields checked against the config.
+//! - `enum_fields.rs`: the tag allow-list checked against the config.
 //! - `extras.rs`: `x-<ns>` extras, kept or dropped by the namespace rule.
 //! - `priority.rs`: priority framework and score mapping.
 //! - `report.rs`: [`ReportEntry`], [`ImportReport`] and [`MapOptions`].
@@ -58,10 +58,11 @@ pub struct Mapped {
 
 /// Reverse-project a canonical task-JSON record onto a [`Task`], reconciling
 /// it against `config`'s policy. The policy covers the status legend, the
-/// priority/difficulty scale and framework strictness, the `kind` enum and the
-/// tag allow-list. It also covers the `x-<ns>` extras discipline and the
-/// body-header "every file passes `mt check`" guarantee. See the module doc for
-/// the overall contract.
+/// priority/difficulty scale and framework strictness and the tag allow-list.
+/// It also covers the `x-<ns>` extras discipline and the body-header "every
+/// file passes `mt check`" guarantee. A declared field's own constraints,
+/// `kind` included, belong to [`mod@crate::validate`]. See the module doc for the
+/// overall contract.
 #[must_use]
 pub fn map_canonical(canonical: &CanonicalTask, config: &Config, opts: &MapOptions) -> Mapped {
     let mut entries = Vec::new();
@@ -69,7 +70,6 @@ pub fn map_canonical(canonical: &CanonicalTask, config: &Config, opts: &MapOptio
     let status = status::map_status(canonical.status.as_ref(), config, opts, &mut entries);
     let priority = priority::map_priority(canonical.priority.as_ref(), config, &mut entries);
     let difficulty = priority::map_difficulty(canonical.difficulty.as_ref(), config, &mut entries);
-    enum_fields::check_kind(canonical.kind.as_deref(), config, &mut entries);
     let tags = enum_fields::map_tags(canonical.tags.clone(), config, opts, &mut entries);
     let body = body::map_body(canonical, config, &mut entries);
     let (mut extras, carried_extras) = extras::map_extras(&canonical.extras, &mut entries);

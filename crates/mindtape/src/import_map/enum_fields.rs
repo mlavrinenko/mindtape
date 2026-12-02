@@ -1,31 +1,8 @@
-//! `kind:`/`tags:` policy mapping: enum membership and the tag allow-list.
+//! `tags:` policy mapping: the tag allow-list.
 
 use crate::config::Config;
-use crate::model::field_descriptor::canonical_text;
 
 use super::report::{MapOptions, ReportEntry};
-
-/// Report when `kind` carries a value but the project declares a `kind` enum
-/// and the value falls outside it. Never rewrites or drops `kind`: the mapped
-/// [`crate::model::Task`] keeps whatever the record authored. `mt check`
-/// re-flags it too if the record still fails after import.
-pub(crate) fn check_kind(kind: Option<&str>, config: &Config, out: &mut Vec<ReportEntry>) {
-    let Some(field) = config.tasks.fields.get("kind") else {
-        return;
-    };
-    let Some(value) = kind else {
-        return;
-    };
-    let ty = field.ty.ty();
-    let values = ty.constraints().enum_literals();
-    let allowed = |entry| canonical_text(ty, entry).as_deref() == Some(value);
-    if !values.is_empty() && !values.iter().any(allowed) {
-        out.push(ReportEntry::violated(
-            "kind",
-            format!("`{value}` is not an allowed kind"),
-        ));
-    }
-}
 
 /// Filter `tags` against `[tasks.tags] allowed`. By default the mapper keeps an
 /// unlisted tag and reports it as a violation, or drops and reports it when

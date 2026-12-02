@@ -1,14 +1,14 @@
 //! Synthetic `slot(...)` calls for config-required core fields.
 //!
 //! `mt add` files tasks from a template, but a project's config may require
-//! core fields (priority, difficulty, kind, assignee, estimate) or `x-<ns>`
-//! fields the chosen template never declares. This module derives the
-//! slot-bearing expressions those fields need, so a CLI can splice them into
-//! `task.with(…)`. It surfaces them in the fill scaffold and the `--describe`
-//! schema, and writes them into the final task. A slot the template does
-//! declare for such a field inherits the field's config `enum` as its choices
-//! ([`inherit_field_choices`]). Consumer-blind: pure over [`Config`] and the
-//! template source, no I/O.
+//! core fields (priority, difficulty, assignee, estimate) or declared fields
+//! (`kind`, `x-<ns>`) the chosen template never declares. This module derives
+//! the slot-bearing expressions those fields need, so a CLI can splice them
+//! into `task.with(…)`. It surfaces them in the fill scaffold and the
+//! `--describe` schema, and writes them into the final task. A slot the
+//! template does declare for such a field inherits the field's config `enum`
+//! as its choices ([`inherit_field_choices`]). Consumer-blind: pure over
+//! [`Config`] and the template source, no I/O.
 
 use std::collections::BTreeMap;
 
@@ -68,9 +68,9 @@ pub struct RequiredSlot {
     pub default: Option<String>,
 }
 
-/// The required core-field slots a config demands at task-creation time, in a
-/// stable order (`priority`, `difficulty`, `kind`, `assignee`, `estimate`,
-/// then each `x-<ns>` field by name).
+/// The required field slots a config demands at task-creation time, in a
+/// stable order (`priority`, `difficulty`, `assignee`, `estimate`, then each
+/// declared field by name: `kind` and each `x-<ns>`).
 ///
 /// A field counts as required unless its requirement is `false`, or `status`,
 /// the status the task lands at, settles it as not required (`"!terminal"` at
@@ -118,7 +118,6 @@ pub fn required_core_slots(config: &Config, status: Option<&str>) -> Vec<Require
             .map(field_slot)
             .collect::<Vec<_>>()
     };
-    out.extend(slots("kind"));
     out.extend(slots("assignee"));
     if may_apply(&tasks.estimate.required) {
         out.push(RequiredSlot {
@@ -132,7 +131,7 @@ pub fn required_core_slots(config: &Config, status: Option<&str>) -> Vec<Require
     out.extend(
         described
             .iter()
-            .filter(|field| fields::is_extra(&field.name) && may_apply(field.required))
+            .filter(|field| fields::reads_extras(&field.name) && may_apply(field.required))
             .map(field_slot),
     );
     out

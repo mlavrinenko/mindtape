@@ -190,13 +190,25 @@ fn out_of_allowlist_tag_is_dropped_with_option() {
 
 // kind
 
+/// The mapper carries `kind` through untouched. Its enum is a declared-field
+/// constraint. The ordinary validator reports it after import.
 #[test]
-fn kind_out_of_enum_is_reported_but_kept() {
+fn out_of_enum_kind_reaches_the_task_for_the_validator() {
     let mut c = canonical("x");
     c.kind = Some("chore".to_owned());
-    let mapped = map_canonical(&c, &config(), &MapOptions::default());
+    let config = config();
+    let mapped = map_canonical(&c, &config, &MapOptions::default());
     assert_eq!(task_kind(&mapped.task), Some("chore"));
-    assert_violated(&mapped, "kind");
+    assert!(
+        !mapped.report.entries.iter().any(|e| e.field == "kind"),
+        "the mapper does not re-check a declared field: {:?}",
+        mapped.report.entries
+    );
+    let violations = crate::validate::validate(std::slice::from_ref(&mapped.task), &config);
+    assert!(
+        violations.iter().any(|v| v.field == "kind"),
+        "the validator must flag the kind: {violations:?}"
+    );
 }
 
 #[test]

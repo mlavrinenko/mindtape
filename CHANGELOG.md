@@ -368,6 +368,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`kind` takes the ordinary declared-field paths.** `mt import` checked a
+  canonical `kind` against its declared `enum`, and `mt add` spliced a `kind`
+  slot through a reader of its own, though both had a general path beside them
+  that already covered a `[tasks.fields.kind]` declaration. The declared-field
+  loop now yields the one required `kind` slot, in name order after `estimate`
+  and on the same path as an `x-<ns>` field, and the ordinary validator alone
+  refuses a value outside the declared `enum`.
+
 - **A project decides whether a record type is closed.** A record whose `type`
   wrote no `additionalProperties` read as closed, and a project could not change
   that. `[tasks.schema] additional-properties` now answers for those records, and

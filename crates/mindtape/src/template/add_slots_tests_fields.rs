@@ -258,3 +258,23 @@ fn a_union_or_record_field_yields_a_text_slot() {
 fn a_record_field_takes_no_choice() {
     assert!(!takes_choice(&Shape::record(BTreeMap::new())));
 }
+
+/// A required declared `kind` reaches the general declared-field loop, its
+/// only reader: one slot, never the two a leftover special case beside the
+/// loop would add.
+#[test]
+fn a_required_kind_yields_one_slot_through_the_declared_field_loop() {
+    let config = parse_config(
+        "[tasks.fields.kind]\ntype = { type = \"string\", enum = [\"feature\", \"bug\"] }\nrequired = true\n",
+    )
+    .unwrap();
+    let slots = required_core_slots(&config, None);
+    let kind = slots.iter().find(|slot| slot.field == "kind").unwrap();
+    assert_eq!(
+        slots.iter().filter(|slot| slot.field == "kind").count(),
+        1,
+        "one `kind` slot, got: {slots:?}"
+    );
+    assert_eq!(kind.config_path, "[tasks.fields.kind]");
+    assert!(kind.call.contains("kind: \"choice\""), "{}", kind.call);
+}
