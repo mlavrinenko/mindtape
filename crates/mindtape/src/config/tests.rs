@@ -375,6 +375,36 @@ fn a_body_rule_when_warns_too() {
 }
 
 #[test]
+fn a_retired_field_loads() {
+    let config = parse_config("[tasks.retired]\nfields = [\"kind\", \"old\"]\n").unwrap();
+    assert_eq!(config.tasks.retired.fields, ["kind", "old"]);
+    config.validate().unwrap();
+}
+
+#[test]
+fn a_core_field_cannot_be_retired() {
+    let problem = parse_config("[tasks.retired]\nfields = [\"title\"]\n")
+        .unwrap()
+        .validate()
+        .unwrap_err();
+    assert_eq!(
+        problem.text,
+        "tasks.retired.fields[0]: `title` is a core field"
+    );
+}
+
+#[test]
+fn a_declared_field_cannot_be_retired() {
+    let toml = "[tasks.fields.x-kind]\ntype = \"string\"\n\
+                [tasks.retired]\nfields = [\"x-kind\"]\n";
+    let problem = parse_config(toml).unwrap().validate().unwrap_err();
+    assert_eq!(
+        problem.text,
+        "tasks.retired.fields[0]: `x-kind` is declared in [tasks.fields]"
+    );
+}
+
+#[test]
 fn a_filter_naming_a_path_the_declared_type_lacks_fails_the_load() {
     let toml = format!("{MACHINE}[views.mine]\nfilter = 'x-machine.leaf == \"alpha\"'\n");
     let problem = parse_config(&toml).unwrap().validate().unwrap_err();

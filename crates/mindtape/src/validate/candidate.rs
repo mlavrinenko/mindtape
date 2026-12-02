@@ -303,8 +303,8 @@ pub(crate) fn harvest_source_with(
     packages: Option<StatePackages>,
 ) -> Result<HarvestedSource, LoadError> {
     let harvested = eval_marker(root, config, candidate, packages)?;
-    let task = harvested.task.map(|marker| {
-        crate::loader::task_at(
+    let task = match harvested.task {
+        Some(marker) => Some(crate::loader::task_at(
             root,
             config,
             candidate.rel,
@@ -313,8 +313,9 @@ pub(crate) fn harvest_source_with(
                 body: &harvested.body,
             },
             candidate.source,
-        )
-    });
+        )?),
+        None => None,
+    };
     Ok(HarvestedSource {
         task,
         dependencies: harvested.dependencies,
@@ -368,6 +369,7 @@ fn eval_marker(
         Some(packages) => crate::loader::with_packages_and(world, &overrides, packages),
         None => crate::loader::with_packages(world, &overrides),
     };
+    let world = world.with_input("mindtape-retired", config.tasks.retired.sys_input());
 
     let harvested = harvest(&world)
         .map_err(|err| LoadError::harvest(candidate.rel.to_path_buf(), &err, candidate.source))?;

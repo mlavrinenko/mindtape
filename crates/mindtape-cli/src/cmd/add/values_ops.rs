@@ -219,6 +219,17 @@ pub fn reject_unknown_keys(
     config: &Config,
 ) -> Result<()> {
     for (name, op) in ops {
+        if config
+            .tasks
+            .retired
+            .fields
+            .iter()
+            .any(|field| field == name)
+        {
+            return Err(Diag::usage("field is retired")
+                .value(name.clone())
+                .hint(Hint::new("write its x- spelling instead")));
+        }
         if name == "dir" {
             return Err(Diag::usage("mt add does not write this field")
                 .value(name.clone())

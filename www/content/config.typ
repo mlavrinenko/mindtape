@@ -253,6 +253,7 @@ leaves out.
   ("tasks.naming", "[tasks.naming]"),
   ("tasks.id", "[tasks.id]"),
   ("tasks.fields", "[tasks.fields.<name>]"),
+  ("tasks.retired", "[tasks.retired]"),
   ("tasks.schema", "[tasks.schema]"),
   ("tasks.assignee", "[tasks.assignee]"),
   ("tasks.body.headers", "[tasks.body.headers]"),
@@ -572,3 +573,12 @@ column in `--columns`, `[ls] columns-order`, a view's `columns` or an
 The `label` sets the column's header, in place of the shortest suffix of its
 key. #link(u("/cli/ls/#columns"))[`mt ls`] says how a header resolves, and
 which labels config load refuses.
+
+= Retired fields
+
+`[tasks.retired] fields` lists field names a project stopped using. A terminal
+task that still writes one keeps its file as written: `mt` drops the value from
+the task it builds, so a listing, an emit and a rule never see it. An open task
+that writes one fails, with a hint to the `x-` spelling that replaces it, and
+`mt add` refuses a template or a `--set` that writes one. The list cannot name
+a core field or a field `[tasks.fields]` declares.

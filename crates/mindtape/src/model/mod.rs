@@ -41,6 +41,26 @@ use crate::model::marker::{
 };
 use crate::model::numeric::NumValue;
 
+/// Every marker field the core owns, as `Task::from_marker` reads them. A
+/// project cannot retire one: a retired name is a name the core no longer
+/// reads, so its value arrives in `extras`.
+pub(crate) const CORE_FIELDS: [&str; 14] = [
+    "title",
+    "status",
+    "priority",
+    "difficulty",
+    "assignee",
+    "estimate",
+    "links",
+    "waits-on",
+    "tags",
+    "due",
+    "start",
+    "reviewed",
+    "recur",
+    "id",
+];
+
 /// A task's status, holding a lifecycle name, the date the task entered it, and
 /// an optional note.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -154,9 +154,12 @@ To have `mt` check one, declare it in `[tasks.fields.x-<ns>]`.
 
 = Mistake handling <where-a-mistake-is-caught>
 
-Typst stops a file before any rule runs. A misspelled field, or any other
-field `task` doesn't declare, fails with `unexpected argument: titel`. A helper
-refuses a value it can't hold, like a status note that isn't a content block.
+Typst stops a file before any rule runs. A misspelled field fails with
+`unexpected argument: titel`. A field a project retired is the exception: a
+terminal task keeps it, and an open task fails with a hint to its `x-` spelling.
+#link(u("/config/#retired-fields"))[Configuration] covers `[tasks.retired]`.
+A helper refuses a value it can't hold, like a status note that isn't a content
+block.
 
 `mt check` checks everything else against the project's config: the
 #link(u("/statuses/"))[status legend], the priority and difficulty scales,

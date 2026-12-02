@@ -427,7 +427,7 @@ fn load_errors(outcome: &LoadOutcome, kind: Kind) -> Vec<Diag> {
 
 /// The line for a file that failed to load: its place as `file:line:col`
 /// (less when Typst gave less), Typst's message, Typst's hints.
-fn load_diag(kind: Kind, error: &LoadError) -> Diag {
+pub(crate) fn load_diag(kind: Kind, error: &LoadError) -> Diag {
     crate::warnings::at_place(
         Diag::verbatim(kind, &error.message),
         &error.file,

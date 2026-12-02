@@ -44,6 +44,7 @@ use crate::cmd::add::dedup::DedupArg;
 use crate::cmd::add::values::{DescribeFormat, describe_for, resolve_template};
 use crate::diag::{Diag, Hint, Note};
 use crate::task_edit::filing_status;
+use crate::task_edit::task_with;
 use crate::util;
 
 mod hint;
@@ -213,6 +214,34 @@ fn explicit_sets(ops: &[(String, FieldOp)]) -> BTreeSet<String> {
         .collect()
 }
 
+/// Refuse a template whose `task.with(…)` call writes a field the project
+/// retired. Verification would catch it too, but a run that skips verification
+/// must still refuse to file a retired name on an open task.
+fn refuse_retired_template(source: &str, config: &Config) -> Result<()> {
+    let Ok(call) = task_with(source) else {
+        return Ok(());
+    };
+    for arg in &call.args {
+        let Some(name) = arg.name.as_deref() else {
+            continue;
+        };
+        if config
+            .tasks
+            .retired
+            .fields
+            .iter()
+            .any(|field| field == name)
+        {
+            return Err(Diag::usage("the template writes a retired field")
+                .value(name.to_owned())
+                .hint(Hint::new(
+                    "write its x- spelling, or drop it from the template",
+                )));
+        }
+    }
+    Ok(())
+}
+
 /// `mt add --describe`: the template's slots and the project's add hooks.
 fn print_describe(
     args: &AddArgs,
@@ -252,6 +281,7 @@ pub fn run(args: &AddArgs) -> Result<()> {
         print_describe(args, config, &project.root, &source, format)?;
         return Ok(());
     }
+    refuse_retired_template(&source, config)?;
 
     let check =
         |ready: &pipeline::Ready| pipeline::check_candidate(args, &project, &template_name, ready);

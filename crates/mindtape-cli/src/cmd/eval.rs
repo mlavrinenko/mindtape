@@ -121,7 +121,16 @@ fn load_task(file: &Path, project: Option<&Project>) -> Result<Task> {
         if let Some(task) = project.outcome.tasks.iter().find(|task| task.file == rel) {
             return Ok(task.clone());
         }
-        let (task, _) = harvest_task(file)?;
+        let source = std::fs::read_to_string(file).unwrap_or_default();
+        let task = mindtape::harvest_candidate(
+            &project.root,
+            &project.config,
+            mindtape::Candidate {
+                rel: &rel,
+                source: &source,
+            },
+        )
+        .map_err(|err| crate::util::load_diag(Kind::Failed, &err))?;
         let mut set = project.outcome.tasks.clone();
         set.push(task.clone());
         mindtape::collect::annotate(&mut set, &project.config);
@@ -348,10 +357,9 @@ fn build_world_and_config(file: &Path) -> Result<(HarvestWorld, Config)> {
     // config and so no `[[typst.local-packages]]` entry.
     let root = find_root(world.root()).unwrap_or_else(|| world.root().to_path_buf());
     let config = load_config(&root)?;
-    Ok((
-        mindtape::with_packages(world, &mindtape::package_overrides(&root, &config)),
-        config,
-    ))
+    let world = mindtape::with_packages(world, &mindtape::package_overrides(&root, &config));
+    let world = world.with_input("mindtape-retired", config.tasks.retired.sys_input());
+    Ok((world, config))
 }
 
 #[cfg(test)]

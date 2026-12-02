@@ -11,7 +11,7 @@
   difficulty: 4,
   tags: ("mt", "stateful"),
   assignee: "agent",
-  status: proposed(2026, 12, 1),
+  status: wip(2026, 12, 2),
 )
 
 == AS-IS

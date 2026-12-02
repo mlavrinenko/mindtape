@@ -153,7 +153,7 @@ pub use crate::config::rm::{RetireConfig, RmConfig, RmStrategy};
 pub use crate::config::roots::{Collector, DeriveConfig, DeriveTags, RootConfig, RootSpec};
 pub use crate::config::status::{Legend, LegendEntry};
 pub use crate::config::tasks::{
-    FieldConfig, IdConfig, IdFormat, TagsConfig, TaskBodyConfig, TasksConfig,
+    FieldConfig, IdConfig, IdFormat, RetiredConfig, TagsConfig, TaskBodyConfig, TasksConfig,
 };
 pub use crate::config::tasks_schema::SchemaConfig;
 pub use crate::config::templates::{FallbackSeverity, TemplatesConfig};

@@ -61,7 +61,7 @@ use crate::model::task_spans::TaskCallSpans;
 use crate::slash_path;
 use crate::task_source::{TaskPath, TaskSource};
 
-use assemble::{LoadItem, assemble_task, item_at};
+use assemble::{LoadItem, apply_retired, assemble_task, item_at};
 
 // The persistent task cache is a loader implementation detail with no public
 // API, so it lives as a private submodule here rather than on the crate's
@@ -201,13 +201,28 @@ pub fn load_one(root: &Path, config: &Config, path: &Path) -> Result<Option<Task
     Ok(outcome.tasks.into_iter().next())
 }
 
+/// The loader's inputs for one harvest pass: the project root, its config, the
+/// package overrides and the task cache.
+struct LoadContext<'a> {
+    root: &'a Path,
+    config: &'a Config,
+    overrides: &'a [(String, PathBuf)],
+    cache: &'a TaskCache,
+}
+
 /// Serve `items` from the cache and live-evaluate the misses, unsorted and
 /// before any whole-set annotation.
 fn harvest_items(items: &[LoadItem], root: &Path, config: &Config) -> LoadOutcome {
     let overrides = package_overrides(root, config);
     let cache = TaskCache::open(root, config, &overrides);
-    let (mut outcome, misses) = split_hits(items, &cache);
-    harvest_misses(&misses, root, &overrides, &cache, &mut outcome);
+    let ctx = LoadContext {
+        root,
+        config,
+        overrides: &overrides,
+        cache: &cache,
+    };
+    let (mut outcome, misses) = split_hits(items, &ctx);
+    harvest_misses(&misses, &ctx, &mut outcome);
     outcome
 }
 
@@ -218,7 +233,7 @@ fn harvest_items(items: &[LoadItem], root: &Path, config: &Config) -> LoadOutcom
 /// The work is per file and independent, so it runs on one thread per core. The
 /// chunks are contiguous and merged in order. The tasks and warnings then come
 /// out in the order a serial pass would leave them.
-fn split_hits<'a>(items: &'a [LoadItem], cache: &TaskCache) -> (LoadOutcome, Vec<Miss<'a>>) {
+fn split_hits<'a>(items: &'a [LoadItem], ctx: &LoadContext<'_>) -> (LoadOutcome, Vec<Miss<'a>>) {
     let parts = map_chunks(items, shards(items.len()), |chunk| {
         let mut outcome = LoadOutcome::default();
         let mut misses = Vec::new();
@@ -227,8 +242,8 @@ fn split_hits<'a>(items: &'a [LoadItem], cache: &TaskCache) -> (LoadOutcome, Vec
             let hash = source
                 .as_deref()
                 .map(|src| TaskCache::content_hash(src.as_bytes()));
-            match hash.as_deref().and_then(|key| cache.get(key)) {
-                Some(hit) => replay(item, source.as_deref(), hit, &mut outcome),
+            match hash.as_deref().and_then(|key| ctx.cache.get(key)) {
+                Some(hit) => replay(item, source.as_deref(), hit, ctx.config, &mut outcome),
                 None => misses.push(Miss {
                     item,
                     source: source.unwrap_or_default(),
@@ -253,7 +268,13 @@ fn split_hits<'a>(items: &'a [LoadItem], cache: &TaskCache) -> (LoadOutcome, Vec
 /// its task when it holds a marker. The hit's body markers and the spans of its
 /// `task.with(…)` call come back with it, the same ones the cold eval cached. A
 /// hit then never parses the file through Typst.
-fn replay(item: &LoadItem, source: Option<&str>, hit: Cached, outcome: &mut LoadOutcome) {
+fn replay(
+    item: &LoadItem,
+    source: Option<&str>,
+    hit: Cached,
+    config: &Config,
+    outcome: &mut LoadOutcome,
+) {
     let Cached {
         outcome: cached,
         markers,
@@ -268,33 +289,30 @@ fn replay(item: &LoadItem, source: Option<&str>, hit: Cached, outcome: &mut Load
         }));
     if let CachedOutcome::Marker(marker) = cached {
         let body = source.unwrap_or_default();
-        outcome
-            .tasks
-            .push(assemble_task(item, &marker, &markers, body, spans));
+        match apply_retired(&item.rel, &marker, &spans, config) {
+            Ok(marker) => outcome
+                .tasks
+                .push(assemble_task(item, &marker, &markers, body, spans)),
+            Err(error) => outcome.errors.push(error),
+        }
     }
 }
 
 /// Harvest the cache misses in parallel over one shared snapshot, record each
 /// into `outcome`, and cache every clean outcome. The loader records a harvest
 /// error but never caches it, and re-tries the file next run.
-fn harvest_misses(
-    misses: &[Miss],
-    root: &Path,
-    overrides: &[(String, PathBuf)],
-    cache: &TaskCache,
-    outcome: &mut LoadOutcome,
-) {
+fn harvest_misses(misses: &[Miss], ctx: &LoadContext<'_>, outcome: &mut LoadOutcome) {
     if misses.is_empty() {
         return;
     }
     let snapshot = SourceSnapshot::new();
     let results = batch_harvest(misses, |miss| {
-        build_world(&miss.item.file, root, overrides)
+        build_world(&miss.item.file, ctx.root, ctx.overrides, ctx.config)
             .map_err(HarvestError::World)
             .map(|world| world.with_shared_sources(&snapshot))
     });
     for (miss, result) in misses.iter().zip(results) {
-        record_miss(miss, result, cache, outcome);
+        record_miss(miss, result, ctx, outcome);
     }
 }
 
@@ -371,7 +389,7 @@ fn refused(path: &TaskPath, refusal: NotVisible) -> LoadError {
 fn record_miss(
     miss: &Miss,
     result: Result<Harvest, HarvestError>,
-    cache: &TaskCache,
+    ctx: &LoadContext<'_>,
     outcome: &mut LoadOutcome,
 ) {
     match result {
@@ -398,16 +416,19 @@ fn record_miss(
                     warnings: warnings.clone(),
                     spans: spans.clone(),
                 };
-                cache.put(hash, &cached, &harvested.dependencies);
+                ctx.cache.put(hash, &cached, &harvested.dependencies);
             }
             if let Some(marker) = marker {
-                outcome.tasks.push(assemble_task(
-                    miss.item,
-                    marker,
-                    &markers,
-                    &miss.source,
-                    spans,
-                ));
+                match apply_retired(&miss.item.rel, marker, &spans, ctx.config) {
+                    Ok(marker) => outcome.tasks.push(assemble_task(
+                        miss.item,
+                        &marker,
+                        &markers,
+                        &miss.source,
+                        spans,
+                    )),
+                    Err(error) => outcome.errors.push(error),
+                }
             }
             outcome.warnings.extend(warnings);
         }
@@ -432,9 +453,11 @@ fn build_world(
     file: &Path,
     root: &Path,
     overrides: &[(String, PathBuf)],
+    config: &Config,
 ) -> Result<HarvestWorld, String> {
     let world = HarvestWorld::with_root(file, root).map_err(|err| err.to_string())?;
-    Ok(with_packages(world, overrides))
+    Ok(with_packages(world, overrides)
+        .with_input("mindtape-retired", config.tasks.retired.sys_input()))
 }
 
 /// The first `mindtape.task` marker value in a harvest, if any.
@@ -459,5 +482,8 @@ mod tests_prelude;
 #[cfg(test)]
 #[path = "tests_prelude_ast_grep.rs"]
 mod tests_prelude_ast_grep;
+#[cfg(test)]
+#[path = "tests_retired.rs"]
+mod tests_retired;
 #[cfg(test)]
 mod tests_visible;

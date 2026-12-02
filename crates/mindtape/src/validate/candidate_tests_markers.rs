@@ -43,6 +43,52 @@ fn with_goals(status: &str) -> String {
     )
 }
 
+/// A marker carrying `old` in `extras`, the shape a retired non-core field
+/// takes once the prelude accepts it.
+fn with_retired(status: &str) -> String {
+    format!(
+        "#metadata((\n  marker: \"mindtape.task\",\n  fields: (\n    title: \"Build\",\n    status: (name: {status:?}, date: datetime(year: 2026, month: 6, day: 1), note: none),\n  ),\n  extras: (old: \"v\"),\n))\n"
+    )
+}
+
+/// The candidate door applies `[tasks.retired]` before it builds a task: a
+/// terminal candidate loses the value, and an open one reports the same
+/// refusal a load does.
+#[test]
+fn a_candidate_applies_the_retired_field_rule() {
+    let dir = setup();
+    let mut config = crate::parse_config("").unwrap();
+    config.tasks.retired.fields = vec!["old".to_owned()];
+
+    let terminal = with_retired("done");
+    let task = harvest_candidate(
+        dir.path(),
+        &config,
+        Candidate {
+            rel: Path::new("tasks/t.typ"),
+            source: &terminal,
+        },
+    )
+    .unwrap();
+    assert!(!task.extras.contains_key("old"), "{:?}", task.extras);
+
+    let open = with_retired("wip");
+    let error = harvest_candidate(
+        dir.path(),
+        &config,
+        Candidate {
+            rel: Path::new("tasks/t.typ"),
+            source: &open,
+        },
+    )
+    .unwrap_err();
+    assert_eq!(
+        error.message,
+        "retired field `old` may only appear on a terminal task"
+    );
+    assert_eq!(error.hints, ["write `x-old` instead, or close the task"]);
+}
+
 /// One harvest gives the candidate both the marker that makes it a task and
 /// the markers its body emits. A rule dressed as `check-goals` sees them before
 /// the write, and a body without the marker is still refused. The door passed

@@ -45,14 +45,14 @@ groups:
       www/content/wait-on-upstream.typ: 7ca6183faaa31d78c2885276ac4c27ad15dba8336a59e4d74c122cd41e6f0d8e
   cli-add-docs:
     source:
-      crates/mindtape-cli/src/cmd/add/mod.rs: 0523ff71762e2dfc234ca6a577be8eab2412bacd10a88d087353744e9a026a33
+      crates/mindtape-cli/src/cmd/add/mod.rs: f7a66f750ae21cca92745bee42927240d16c573e75c1cb2b84f50b568a91b749
     dependents:
       docs/src/skill.typ: ec987418aed29834a8a1a68f64d26563a7ccc1f5008abff6fd18edd40c2ee51d
       skills/mindtape/evals/README.md: 1d42d470984ba44ffce0420bffcfb4f843e6625882bd0085b440d43d8f60eb47
       skills/mindtape/evals/evals.json: a6fe5a4f3fea2a582733ae17d0e7feda6cf3184da368d3491487b645f1c30c5c
       skills/mindtape/references/add-slots.md: 795d0f33673ef38ab74685859c52790757001791718e81721f92b2a9dd38fcb6
       www/content/agents.typ: cffdfb91aa063873ec7b19caa7b70515944a4a9b2a4afdc0372310e079314b3f
-      www/content/config.typ: 9ff7314e1fa9889859ae6dce014201a6a36428d269d2a997144aabe2033ee227
+      www/content/config.typ: 510c5d0f670d290f7a27c83fe0cf1283b218d93783bfda79f9a1a2b3c20a6274
       www/content/quickstart.typ: 42bbadd7446c9cd2d27f16b44dadf1d9bd57d92cefa0b07cc31d1ca9af1789cb
       www/content/templates.typ: 7cac0e7a8f160c39d91f865c46972248be0a43863a2e3d08977a4cb235b3c679
       www/utils/cli-notes.typ: 3c55f8332f34ed6cbb32403fb31db759220f5179befa497ac16ba87fc3d40b27
@@ -108,10 +108,10 @@ groups:
       www/content/named-sets.typ: 12597d9677825e17dac001fe7b6676d924e6f350d6a1b5e091d9eb784ca834c0
   cli-eval-docs:
     source:
-      crates/mindtape-cli/src/cmd/eval.rs: 7b7129e09b7350f39bb1b5e6f7a4faf11ec509c9170ea805540aa4ae7c752bc0
+      crates/mindtape-cli/src/cmd/eval.rs: 24cf1277c193c44b2bc6885c8b235e451a626ee30b44ccc323b4c7ae6e4e2047
     dependents:
-      www/content/agents.typ: 6b56e7fc0f4e54308818d3a593bd4d18ce414372cbcf7f87912c13394e43343f
-      www/content/schema.typ: 2d009ca8a861a81d353ec2dfd1cc6dcdb0f8aec324cbc02219702f6a38c2c8f4
+      www/content/agents.typ: cffdfb91aa063873ec7b19caa7b70515944a4a9b2a4afdc0372310e079314b3f
+      www/content/schema.typ: e507694fd2bb67c53b41ed8c25a45563cd17775273cc6aa6f9aaff7c8bb8a91f
   cli-find-docs:
     source:
       crates/mindtape-cli/src/cmd/find.rs: 7ea2290ecd946599226764481fc69e7c2a46435d491a30acc8eb6f9a7412b786
@@ -493,19 +493,19 @@ groups:
       docs/src/contributing/signal-sweep.typ: 1865cb451cd0302bf2f4f85ca200f0c515a6bd793c82ffcb986febe9d0bf287e
   prelude-docs:
     source:
-      lib/prelude.typ: 3d9c6268c531c019d81d45a20ebe96c41e89108963403f5bef224f9f503b0fbc
+      lib/prelude.typ: fb38a1174ab3d4a9ec3d47ff9310db913ea62a845af89f39c66d3ca3719dbc0b
     dependents:
-      docs/src/agents.typ: 9177dc760435f9fe7cda03da6550c8276c77010a1a79e6e2dc7cbf62021b3674
-      docs/src/skill.typ: f8bb51218dbcf18f257cc8cd43a10eeccd621d92443b412df72de54b3687f341
-      skills/mindtape/references/add-slots.md: 72a8714d43d05ce736755fae0ae35921a84aaa82b43bb1f6f89831a3d8a0fd10
-      www/content/concepts.typ: ebe2a5b9546d8d08a07a55f048aa70fd32b1a7ab27b6e23a2fc81919f9b1e446
-      www/content/dsl.typ: b28dc632b965b77aec88f10559c04bd3956566f2f0bf398e8f46683aedff49b8
+      docs/src/agents.typ: e4afdc7a2ba186dfe8d93af1659d32030cc1bbe1fa49f54d9ff05d555c24369f
+      docs/src/skill.typ: ec987418aed29834a8a1a68f64d26563a7ccc1f5008abff6fd18edd40c2ee51d
+      skills/mindtape/references/add-slots.md: 795d0f33673ef38ab74685859c52790757001791718e81721f92b2a9dd38fcb6
+      www/content/concepts.typ: 8be18e5a56512c52e095d1ef6fdff1eb7e42821b41aa889bfe56c23f0ae254c2
+      www/content/dsl.typ: 67f23bcdf6fb38c6549b523a85541a15e62e2e0af49b8c693a952a2752a608eb
       www/content/index.typ: 51e40a79c361c7133e639b79c4a1e3d626cdea5fea1d1ab9ef71c69128451a5d
       www/content/links.typ: 0d27e778be846c07b2f32eb50ce8b14e77126b2a7cb16b7ad56efce11f270415
       www/content/priority.typ: 27395d87f11646468629f66f52ba49a10dc4b8f837df5235121948a7757dc149
       www/content/recurring.typ: a3acefcde5abae54e98ea8408145b45260195fd5fc100e4824028eb16b9cb7d8
-      www/content/templates.typ: ee151b163322f2145eefc63a1d4282dc39c99148ade2fb7f148f322e17d4eb75
-      www/content/tie-work-to-goals.typ: 231255c2c6b5383b4ba496c5a2070c3eb19757524eb83782bbccde0badfe96a1
+      www/content/templates.typ: 7cac0e7a8f160c39d91f865c46972248be0a43863a2e3d08977a4cb235b3c679
+      www/content/tie-work-to-goals.typ: 83b970eb626b8954fdfea628cccaadc3823e5cae37795959f7e309e2526768fa
   priority-frameworks:
     source:
       crates/mindtape/src/framework/frameworks.toml: 7ace56205f2fa3bc5973eba8cbb94b47b30b70d564fc278a81e35d6615cfdcbb

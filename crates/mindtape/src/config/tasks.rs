@@ -61,6 +61,9 @@ pub struct TasksConfig {
     /// `x-<ns>` extension field, keyed by field name. Any other key fails
     /// config load.
     pub fields: BTreeMap<String, FieldConfig>,
+    /// Field names the project retired. A terminal task may still write one,
+    /// and the loader drops its value; an open task that writes one fails.
+    pub retired: RetiredConfig,
     /// How `mt` reads a record type that doesn't write `additionalProperties`.
     pub schema: crate::config::tasks_schema::SchemaConfig,
     /// Which actors `assignee:` may name, and whether a task must carry one.
@@ -111,6 +114,7 @@ impl Default for TasksConfig {
             priority: PriorityConfig::default(),
             difficulty: NumericField::default(),
             fields: BTreeMap::new(),
+            retired: RetiredConfig::default(),
             schema: crate::config::tasks_schema::SchemaConfig::default(),
             assignee: crate::config::assignee::AssigneeConfig::default(),
             estimate: EstimateConfig::default(),
@@ -250,6 +254,24 @@ impl Default for FieldConfig {
             examples: Vec::new(),
             example: None,
         }
+    }
+}
+
+/// Field names a project retired: an allow-list for terminal tasks.
+#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, schemars::JsonSchema)]
+#[serde(default, rename_all = "kebab-case", deny_unknown_fields)]
+pub struct RetiredConfig {
+    /// Names a terminal task may still write. A core field, and a name
+    /// `[tasks.fields]` declares, cannot be retired.
+    pub fields: Vec<String>,
+}
+
+impl RetiredConfig {
+    /// The JSON array the prelude reads from its `mindtape-retired` `sys.inputs`
+    /// entry.
+    #[must_use]
+    pub fn sys_input(&self) -> String {
+        serde_json::to_string(&self.fields).unwrap_or_else(|_| "[]".to_owned())
     }
 }
 

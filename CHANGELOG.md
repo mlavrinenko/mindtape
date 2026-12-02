@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A project retires a field its tasks keep.** `[tasks.retired] fields` lists
+  names no open task may write. A terminal task that still writes one loads, and
+  the loader drops the value, so the canonical record, the emitter and a rule
+  never see it. An open task that writes one fails with a hint to its `x-`
+  spelling, and `mt add` refuses a template or a `--set` that writes one. A name
+  the core reads, or one `[tasks.fields]` declares, fails the load.
+
 - **A filename template resolves a field the config declares.** `[tasks.naming]
   stem` resolved a date and a slug, and passed every other name through as
   literal text. `stem = "{kind}-{slug}"` filed `{kind}-fix-the-thing.typ`, and

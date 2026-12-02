@@ -845,6 +845,9 @@
                 "years"
               ]
             },
+            "retired": {
+              "fields": []
+            },
             "roots": [
               "tasks"
             ],
@@ -2501,6 +2504,21 @@
       },
       "type": "object"
     },
+    "RetiredConfig": {
+      "additionalProperties": false,
+      "description": "Field names a project retired: an allow-list for terminal tasks.",
+      "properties": {
+        "fields": {
+          "default": [],
+          "description": "Names a terminal task may still write. A core field, and a name\n`[tasks.fields]` declares, cannot be retired.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "RmConfig": {
       "additionalProperties": false,
       "description": "Defaults for the `rm` task-removal command.",
@@ -3014,6 +3032,13 @@
             ]
           },
           "description": "Whether the config enables recurring tasks, and the units, anchors and\nlimits `mt recur` accepts."
+        },
+        "retired": {
+          "$ref": "#/$defs/RetiredConfig",
+          "default": {
+            "fields": []
+          },
+          "description": "Field names the project retired. A terminal task may still write one,\nand the loader drops its value; an open task that writes one fails."
         },
         "roots": {
           "default": [

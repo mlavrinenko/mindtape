@@ -37,6 +37,7 @@ impl Config {
         problems.extend(crate::config::field_names::validate_field_names(
             &self.tasks,
         ));
+        problems.extend(retired_problems(&self.tasks));
         problems.extend(crate::config::collect::validate_collectors(self));
         problems.extend(unknown_derived_refs(self));
         problems.extend(unknown_extra_paths(self));
@@ -85,6 +86,29 @@ impl Config {
             Err(Problem::join(problems))
         }
     }
+}
+
+/// Every `[tasks.retired] fields` entry a project cannot retire: a core field
+/// the task marker still carries, or an `x-<ns>` name `[tasks.fields]` declares.
+fn retired_problems(tasks: &crate::config::TasksConfig) -> Vec<Problem> {
+    tasks
+        .retired
+        .fields
+        .iter()
+        .enumerate()
+        .filter_map(|(index, name)| {
+            let path = format!("tasks.retired.fields[{index}]");
+            if crate::model::CORE_FIELDS.contains(&name.as_str()) {
+                Some(Problem::new(format!("{path}: `{name}` is a core field")))
+            } else if tasks.fields.contains_key(name) {
+                Some(Problem::new(format!(
+                    "{path}: `{name}` is declared in [tasks.fields]"
+                )))
+            } else {
+                None
+            }
+        })
+        .collect()
 }
 
 /// The duplicate-name problems of one hook array.

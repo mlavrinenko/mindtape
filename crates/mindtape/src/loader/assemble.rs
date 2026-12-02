@@ -75,14 +75,104 @@ pub(crate) fn task_at(
     rel: &Path,
     markers: BodyMarkers<'_>,
     source: &str,
-) -> Task {
-    assemble_task(
+) -> Result<Task, crate::loader::LoadError> {
+    let spans = TaskCallSpans::parse(source);
+    let marker = apply_retired(rel, markers.task, &spans, config)?;
+    Ok(assemble_task(
         &item_at(root, config, rel),
-        markers.task,
+        &marker,
         markers.body,
         source,
-        TaskCallSpans::parse(source),
-    )
+        spans,
+    ))
+}
+
+/// The marker with every `[tasks.retired]` field removed, or the refusal an
+/// open task that writes one earns. A terminal task keeps the old spelling on
+/// disk and loses the value here, so the canonical output, the emitter and a
+/// rule never see it. Both a cache hit and a fresh harvest call this.
+///
+/// # Errors
+/// The first retired field an open task writes, pointing at its argument. A
+/// malformed status reads as open; `Task::from_marker` reports its shape.
+pub(crate) fn apply_retired(
+    rel: &Path,
+    marker: &HVal,
+    spans: &TaskCallSpans,
+    config: &Config,
+) -> Result<HVal, crate::loader::LoadError> {
+    let retired = &config.tasks.retired.fields;
+    let fields = marker.get("fields");
+    let extras = marker.get("extras");
+    let written: Vec<&str> = retired
+        .iter()
+        .map(String::as_str)
+        .filter(|name| written_field(fields, name) || written_field(extras, name))
+        .collect();
+    if written.is_empty() {
+        return Ok(marker.clone());
+    }
+    let Some(name) = written.first().copied() else {
+        return Ok(marker.clone());
+    };
+    if !is_terminal(marker, config) {
+        return Err(retired_refusal(rel, name, spans));
+    }
+    Ok(without_fields(marker, &written))
+}
+
+/// Whether `dict` carries `key` with a value a task wrote. The prelude emits
+/// `none` for every unset slot, and that reads as absent.
+fn written_field(dict: Option<&HVal>, key: &str) -> bool {
+    dict.and_then(|dict| dict.get(key))
+        .is_some_and(|value| !value.is_null())
+}
+
+/// Whether the marker's status is one the legend flags `terminal`.
+fn is_terminal(marker: &HVal, config: &Config) -> bool {
+    marker
+        .get("fields")
+        .and_then(|fields| fields.get("status"))
+        .and_then(|status| status.get("name"))
+        .and_then(HVal::as_str)
+        .is_some_and(|name| {
+            config
+                .tasks
+                .status
+                .entry(name)
+                .is_some_and(|entry| entry.terminal)
+        })
+}
+
+/// The refusal for a retired field on an open task, pointing at the argument
+/// that writes it.
+fn retired_refusal(rel: &Path, name: &str, spans: &TaskCallSpans) -> crate::loader::LoadError {
+    let hint = if name.starts_with("x-") {
+        "write the field that replaced it, or close the task".to_owned()
+    } else {
+        format!("write `x-{name}` instead, or close the task")
+    };
+    crate::loader::LoadError {
+        file: rel.to_path_buf(),
+        line: spans.field_line(name),
+        message: format!("retired field `{name}` may only appear on a terminal task"),
+        hints: vec![hint],
+        ..crate::loader::LoadError::default()
+    }
+}
+
+/// `marker` without `names` in its `fields` and `extras` dictionaries.
+fn without_fields(marker: &HVal, names: &[&str]) -> HVal {
+    let Some(map) = marker.as_dict() else {
+        return marker.clone();
+    };
+    let mut out = map.clone();
+    for section in ["fields", "extras"] {
+        if let Some(HVal::Dict(entries)) = out.get_mut(section) {
+            entries.retain(|key, _| !names.contains(&key.as_str()));
+        }
+    }
+    HVal::Dict(out)
 }
 
 /// The [`LoadItem`] that [`collect_items`](super::collect_items) would walk a
