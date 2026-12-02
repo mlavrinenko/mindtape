@@ -1,10 +1,10 @@
-//! `[tasks.retired]` over the real prelude: the prelude accepts a retired name,
-//! the loader drops it on a terminal task and refuses it on an open one, and a
+//! `[tasks.retired]` over the real prelude. The prelude accepts a retired name.
+//! The loader drops it on a terminal task and refuses it on an open one. A
 //! cache hit applies the same rule as a cold harvest.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
 use super::tests::{lib_config, setup, write_pkg};
-use super::{LoadOutcome, load_project};
+use super::{LoadOutcome, load_project, prelude_snapshot};
 use crate::config::Config;
 use crate::test_support::{PRELUDE, write_file};
 
@@ -36,7 +36,7 @@ fn a_terminal_task_drops_a_retired_field() {
     assert!(!task.extras.contains_key("old"), "{:?}", task.extras);
 }
 
-/// An open task that writes the retired name fails, and the hint names the
+/// An open task that writes the retired name fails, and the hint gives the
 /// `x-` spelling that replaces it.
 #[test]
 fn an_open_task_refuses_a_retired_field() {
@@ -50,8 +50,26 @@ fn an_open_task_refuses_a_retired_field() {
     assert_eq!(error.hints, ["write `x-old` instead, or close the task"]);
 }
 
+/// A retired extra written as `none` still names the field. The open task
+/// fails, and the terminal task loses the key from `extras`.
+#[test]
+fn a_null_retired_extra_counts_as_written() {
+    let terminal = crate::typst_task!("(title: \"T\", status: done(2026, 6, 1), old: none)\n");
+    let (_dir, outcome) = load(terminal, &retired_config(&["old"]));
+    assert_eq!(outcome.errors, Vec::new());
+    let task = outcome.tasks.first().unwrap();
+    assert!(!task.extras.contains_key("old"), "{:?}", task.extras);
+
+    let open = crate::typst_task!("(title: \"T\", status: wip(2026, 6, 1), old: none)\n");
+    let (_dir, outcome) = load(open, &retired_config(&["old"]));
+    assert_eq!(
+        outcome.errors.first().unwrap().message,
+        "retired field `old` may only appear on a terminal task"
+    );
+}
+
 /// `kind` is the name the owner's example retires. It is still a prelude
-/// parameter today, so the loader reads it from `fields`, not `extras`; the
+/// parameter today. The loader reads it from `fields`, not `extras`, and the
 /// rule is the same.
 #[test]
 fn a_retired_kind_follows_the_same_rule() {
@@ -67,6 +85,25 @@ fn a_retired_kind_follows_the_same_rule() {
         "retired field `kind` may only appear on a terminal task"
     );
     assert_eq!(error.hints, ["write `x-kind` instead, or close the task"]);
+}
+
+/// A 0.4.0 task file carries `kind` as a core parameter already. The loader
+/// applies the retirement list to that marker too.
+#[test]
+fn an_old_prelude_marker_follows_the_same_rule() {
+    let dir = setup();
+    let old = prelude_snapshot("0.4.0").unwrap();
+    write_pkg(dir.path(), "lib", "mindtape", "0.4.0", old.source);
+    write_file(
+        dir.path(),
+        "tasks/t.typ",
+        "#import \"@local/mindtape:0.4.0\": *\n\
+         #show: task.with(title: \"T\", status: done(2026, 6, 1), kind: \"fix\")\n",
+    );
+    let config = retired_config(&["kind"]);
+    let outcome = load_project(dir.path(), &config);
+    assert_eq!(outcome.errors, Vec::new());
+    assert_eq!(outcome.tasks.len(), 1);
 }
 
 /// A warm load replays the raw marker the cold harvest cached, and applies the

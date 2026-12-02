@@ -55,11 +55,11 @@ A date field takes `on(2026, 7, 20)`, the prelude's short form of
 `datetime(year: 2026, month: 7, day: 20)`. So do the `start:` and `until:`
 arguments of `every(...)`.
 
-A project can retire a field name an older task still writes. `[tasks.retired]
-fields` lists it: a terminal task keeps the value in its file, `mt` drops it
-from the task it builds, and an open task that writes one fails with a hint to
-its `x-` spelling. #link(u("/config/#retired-fields"))[Configuration] covers
-the key.
+A project can retire a field name that an older task still writes.
+`[tasks.retired] fields` lists it. A terminal task keeps the value in its file.
+`mt` drops it from the task it builds. An open task that writes one fails with
+a hint to its `x-` spelling.
+#link(u("/config/#retired-fields"))[Configuration] covers the key.
 
 = Writing a status
 

@@ -45,12 +45,13 @@
 //! - `params.rs`: `[params]` and `param()`, a pack's parameters and their rewrite.
 //! - `priority.rs`: `[tasks.priority]`, the priority scale and its frameworks.
 //! - `required.rs`: `required`, whether a core field must carry a value.
+//! - `retired.rs`: `[tasks.retired]`, the names a project retired.
 //! - `rm.rs`: `[rm]` and `[retire]`, removal and retirement policy.
 //! - `roots.rs`: task root specs and the folder-derived-tag policy.
 //! - `schema.rs`: the JSON Schema derived from the config structs.
 //! - `semantic.rs`: `Config::validate`, the checks that go beyond TOML shape.
 //! - `status.rs`: `[[tasks.status]]`, the status legend.
-//! - `tasks.rs`: the `[tasks]` section struct and its small field types.
+//! - `tags.rs`, `tasks.rs`: the tag allow-list and the `[tasks]` section struct.
 //! - `templates.rs`: `[templates]`, where `mt add` finds task templates.
 //! - `typst.rs`: `[typst]` and its project-local packages.
 //! - `value_type.rs`: the type expression a field's `type` or a collector's `returns` spells.
@@ -97,6 +98,7 @@ pub(crate) mod packs_toml;
 pub(crate) mod params;
 pub(crate) mod priority;
 pub(crate) mod required;
+pub(crate) mod retired;
 pub(crate) mod rm;
 pub(crate) mod roots;
 pub(crate) mod schema;
@@ -104,6 +106,7 @@ pub(crate) mod schema_subset;
 pub(crate) mod schema_validator;
 mod semantic;
 pub(crate) mod status;
+pub(crate) mod tags;
 pub(crate) mod tasks;
 pub(crate) mod tasks_schema;
 pub(crate) mod templates;
@@ -111,7 +114,6 @@ pub(crate) mod typst;
 pub(crate) mod value_type;
 pub(crate) mod views;
 pub(crate) mod warnings;
-
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -152,13 +154,12 @@ pub use crate::config::required::{RequiredRules, Requirement, RequirementRule};
 pub use crate::config::rm::{RetireConfig, RmConfig, RmStrategy};
 pub use crate::config::roots::{Collector, DeriveConfig, DeriveTags, RootConfig, RootSpec};
 pub use crate::config::status::{Legend, LegendEntry};
-pub use crate::config::tasks::{
-    FieldConfig, IdConfig, IdFormat, RetiredConfig, TagsConfig, TaskBodyConfig, TasksConfig,
-};
+pub use crate::config::tasks::{FieldConfig, IdConfig, IdFormat, TaskBodyConfig, TasksConfig};
 pub use crate::config::tasks_schema::SchemaConfig;
 pub use crate::config::templates::{FallbackSeverity, TemplatesConfig};
 pub use crate::config::typst::{LocalPackage, TypstConfig};
 pub use crate::config::views::{ViewSpec, validate_view_statuses, validate_views};
+pub use crate::config::{retired::RetiredConfig, tags::TagsConfig};
 
 /// The embedded config floor holds canonical default values for the sections
 /// that carry an opinionated built-in default (status legend,

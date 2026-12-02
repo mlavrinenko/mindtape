@@ -2264,7 +2264,7 @@
       "properties": {
         "fields": {
           "default": [],
-          "description": "Names a terminal task may still write. A core field, and a name\n`[tasks.fields]` declares, cannot be retired.",
+          "description": "Names a terminal task may still write. The list rejects a core field\nand a name `[tasks.fields]` declares.",
           "items": {
             "type": "string"
           },
@@ -2792,7 +2792,7 @@
           "default": {
             "fields": []
           },
-          "description": "Field names the project retired. A terminal task may still write one,\nand the loader drops its value; an open task that writes one fails."
+          "description": "Field names the project retired. A terminal task may still write one.\nThe loader drops that value, and an open task that writes one fails."
         },
         "roots": {
           "default": [

@@ -94,8 +94,8 @@ pub(crate) fn task_at(
 ///
 /// # Errors
 /// The first retired field an open task writes, pointing at its argument. A
-/// malformed status reads as open; `Task::from_marker` reports its shape.
-pub(crate) fn apply_retired(
+/// malformed status reads as open. `Task::from_marker` reports its shape.
+pub fn apply_retired(
     rel: &Path,
     marker: &HVal,
     spans: &TaskCallSpans,
@@ -107,7 +107,7 @@ pub(crate) fn apply_retired(
     let written: Vec<&str> = retired
         .iter()
         .map(String::as_str)
-        .filter(|name| written_field(fields, name) || written_field(extras, name))
+        .filter(|name| written_core(fields, name) || written_extra(extras, name))
         .collect();
     if written.is_empty() {
         return Ok(marker.clone());
@@ -121,11 +121,17 @@ pub(crate) fn apply_retired(
     Ok(without_fields(marker, &written))
 }
 
-/// Whether `dict` carries `key` with a value a task wrote. The prelude emits
-/// `none` for every unset slot, and that reads as absent.
-fn written_field(dict: Option<&HVal>, key: &str) -> bool {
+/// Whether the core `fields` dict carries `key` with a value a task wrote. The
+/// prelude emits `none` for every unset parameter, and that reads as absent.
+fn written_core(dict: Option<&HVal>, key: &str) -> bool {
     dict.and_then(|dict| dict.get(key))
         .is_some_and(|value| !value.is_null())
+}
+
+/// Whether the `extras` dict carries `key` at all. A retired name there is one
+/// the author wrote, and `old: none` still writes the name.
+fn written_extra(dict: Option<&HVal>, key: &str) -> bool {
+    dict.and_then(|dict| dict.get(key)).is_some()
 }
 
 /// Whether the marker's status is one the legend flags `terminal`.

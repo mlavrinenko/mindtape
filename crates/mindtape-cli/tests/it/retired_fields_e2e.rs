@@ -1,6 +1,6 @@
 //! `[tasks.retired]` end to end: a terminal task loads with the old spelling,
-//! an open task is refused, the readers refuse the name, and `mt add` never
-//! writes one even when it skips verification.
+//! an open task fails, the readers refuse the name, and `mt add` never writes
+//! one even when it skips verification.
 #![allow(
     clippy::unwrap_used,
     clippy::disallowed_methods,
@@ -8,13 +8,19 @@
 )]
 
 use crate::support::{
-    check_ok, describe_slot_names, failed, json, project_with_template_and_config, run_ok,
+    check_ok, describe_slot_names, failed, json, mt, project_with_template_and_config, run_ok,
     run_text, scaffold_project, stdout,
 };
 use mindtape::test_support::write_file;
 
 /// A minimal project that retires `kind`.
 const RETIRED: &str = "[tasks]\nroots = [\"tasks\"]\n\n[tasks.retired]\nfields = [\"kind\"]\n";
+
+/// A project that retires `kind` and declares `x-kind`. The declared field
+/// keeps its ordinary path.
+const RETIRED_WITH_X_KIND: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
+    [tasks.fields.x-kind]\ntype = \"string\"\n\n\
+    [tasks.retired]\nfields = [\"kind\"]\n";
 
 /// A task source at `status` that writes `kind`.
 fn kind_task(title: &str, status: &str) -> String {
@@ -29,8 +35,14 @@ fn kind_task(title: &str, status: &str) -> String {
 fn x_kind_task(title: &str) -> String {
     format!(
         "#import \"@local/mindtape:0.5.0\": *\n\n\
-         #show: task.with(\n  title: \"{title}\",\n  status: proposed(2026, 6, 1),\n  x-kind: \"fix\",\n)\n"
+         #show: task.with(\n  title: \"{title}\",\n  status: proposed(2026, 6, 1),\n  \
+         x-kind: \"fix\",\n)\n"
     )
+}
+
+/// A template with the prelude import and one retired name.
+fn template(body: &str) -> String {
+    format!("#import \"@local/mindtape:0.5.0\": *\n\n{body}")
 }
 
 /// `mt config show --resolved` prints the retirement table the project wrote.
@@ -57,7 +69,7 @@ fn a_terminal_task_that_writes_a_retired_field_loads_and_checks() {
     assert!(row.pointer("/extras/kind").is_none(), "{row}");
 }
 
-/// An open task that writes the retired name fails, and the hint names the
+/// An open task that writes the retired name fails, and the hint gives the
 /// `x-` spelling that replaces it.
 #[test]
 fn an_open_task_that_writes_a_retired_field_is_refused() {
@@ -112,11 +124,22 @@ fn add_refuses_a_retired_set_even_without_verification() {
     assert!(stderr.contains("x- spelling"), "{stderr}");
 }
 
-/// A template that writes a retired name is refused even under `--no-verify`.
+/// A template that writes a retired name fails even under `--no-verify`.
 #[test]
 fn add_refuses_a_template_that_writes_a_retired_field() {
-    let template = "#import \"@local/mindtape:0.5.0\": *\n\n#show: task.with(\n  title: slot(\"title\"),\n  kind: \"fix\",\n)\n";
-    let dir = project_with_template_and_config(RETIRED, template);
+    let dir = project_with_template_and_config(
+        RETIRED,
+        &template("#show: task.with(\n  title: slot(\"title\"),\n  kind: \"fix\",\n)\n"),
+    );
+    let described = failed(
+        dir.path(),
+        &["add", "--describe"],
+        "a retired template field described",
+    );
+    assert!(
+        described.contains("the template writes a retired field"),
+        "{described}"
+    );
     let stderr = failed(
         dir.path(),
         &["add", "--no-verify", "--set", "title=T"],
@@ -129,12 +152,54 @@ fn add_refuses_a_template_that_writes_a_retired_field() {
     assert!(stderr.contains("kind"), "{stderr}");
 }
 
-/// `x-kind` stays an ordinary field: the template writes one, `mt add` asks
-/// for no retired name, and the value lands in `extras`.
+/// A dictionary spread reaches the retirement door on the rendered source,
+/// even though the template's named arguments carry no retired name.
+#[test]
+fn add_refuses_a_spread_retired_field_even_without_verification() {
+    let dir = project_with_template_and_config(
+        RETIRED,
+        &template(
+            "#let defaults = (kind: \"fix\")\n\
+             #show: task.with(..defaults, title: slot(\"title\"))\n",
+        ),
+    );
+    let stderr = failed(
+        dir.path(),
+        &["add", "--no-verify", "--name", "spread", "--set", "title=T"],
+        "a spread retired field",
+    );
+    assert!(stderr.contains("retired field `kind`"), "{stderr}");
+    assert!(!dir.path().join("tasks/spread.typ").exists(), "{stderr}");
+}
+
+/// A helper that spreads the retired name is the same hole as a direct spread.
+#[test]
+fn add_refuses_a_helper_spread_retired_field_even_without_verification() {
+    let dir = project_with_template_and_config(
+        RETIRED,
+        &template(
+            "#let base = (kind: \"fix\")\n\
+             #let fill(..extra) = task.with(..base, ..extra)\n\
+             #show: fill(title: slot(\"title\"))\n",
+        ),
+    );
+    let stderr = failed(
+        dir.path(),
+        &["add", "--no-verify", "--name", "helper", "--set", "title=T"],
+        "a helper spread retired field",
+    );
+    assert!(stderr.contains("retired field `kind`"), "{stderr}");
+    assert!(!dir.path().join("tasks/helper.typ").exists(), "{stderr}");
+}
+
+/// `x-kind` stays an ordinary declared field: the template writes one, `mt add`
+/// asks for no retired name, and the value lands in `extras`.
 #[test]
 fn a_declared_x_kind_is_unaffected() {
-    let template = "#import \"@local/mindtape:0.5.0\": *\n\n#show: task.with(\n  title: slot(\"title\"),\n  x-kind: \"fix\",\n)\n";
-    let dir = project_with_template_and_config(RETIRED, template);
+    let dir = project_with_template_and_config(
+        RETIRED_WITH_X_KIND,
+        &template("#show: task.with(\n  title: slot(\"title\"),\n  x-kind: \"fix\",\n)\n"),
+    );
     assert!(!describe_slot_names(dir.path()).contains(&"kind".to_owned()));
     run_ok(dir.path(), &["add", "--name", "fixed", "--set", "title=T"]);
     let row = json(dir.path(), &["eval", "fixed", "--json"]);
@@ -146,7 +211,7 @@ fn a_declared_x_kind_is_unaffected() {
     );
 }
 
-/// A core field, or a field `[tasks.fields]` declares, cannot be retired.
+/// A project cannot retire a core field or a field `[tasks.fields]` declares.
 #[test]
 fn config_refuses_a_core_or_declared_retirement() {
     let core =
@@ -161,4 +226,48 @@ fn config_refuses_a_core_or_declared_retirement() {
     );
     let stderr = failed(declared.path(), &["ls"], "a declared retirement");
     assert!(stderr.contains("is declared in [tasks.fields]"), "{stderr}");
+}
+
+/// A canonical record whose one task writes the retired name as an extra. The
+/// import candidate applies the retirement rule. An open record fails, and a
+/// terminal record files the task with the value dropped from the loaded task.
+fn import_record(status: &str, title: &str) -> String {
+    format!(
+        "[{{\"id\":\"\",\"file\":\"\",\"title\":\"{title}\",\
+         \"status\":{{\"name\":\"{status}\",\"date\":\"2026-06-01\",\"note\":null}},\
+         \"priority\":null,\"difficulty\":null,\"kind\":null,\"estimate\":{{}},\
+         \"links\":[],\"tags\":[],\"derived_tags\":[],\"due\":null,\"start\":null,\
+         \"reviewed\":null,\"body\":\"\",\"extras\":{{\"x-kind\":\"fix\"}}}}]"
+    )
+}
+
+/// `mt import` refuses an open retired extra and files a terminal one. The
+/// terminal file keeps its spelling, and the loaded task drops the name.
+#[test]
+fn import_applies_the_retirement_rule() {
+    let retired_x = "[tasks]\nroots = [\"tasks\"]\n\n[tasks.retired]\nfields = [\"x-kind\"]\n";
+    let dir = scaffold_project(retired_x);
+
+    let open = import_record("wip", "Open import");
+    let output = mt(dir.path())
+        .arg("import")
+        .write_stdin(open)
+        .assert()
+        .failure()
+        .get_output()
+        .clone();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("retired field `x-kind`"), "{stderr}");
+    assert!(!dir.path().join("tasks/open-import.typ").exists());
+
+    let terminal = import_record("done", "Done import");
+    mt(dir.path())
+        .arg("import")
+        .write_stdin(terminal)
+        .assert()
+        .success();
+    let written = std::fs::read_to_string(dir.path().join("tasks/done-import.typ")).unwrap();
+    assert!(written.contains("x-kind: \"fix\""), "{written}");
+    let row = json(dir.path(), &["eval", "done-import", "--json"]);
+    assert!(row.pointer("/extras/x-kind").is_none(), "{row}");
 }

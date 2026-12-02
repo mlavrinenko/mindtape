@@ -1,7 +1,8 @@
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 use std::collections::BTreeMap;
 
-use super::{FieldConfig, TagsConfig, TasksConfig, expand_dict_refs, validate_emit_imports};
+use super::{FieldConfig, TasksConfig, expand_dict_refs, validate_emit_imports};
+use crate::config::TagsConfig;
 use crate::config::dicts::{DictSpec, Dicts, compile_dicts_rootless};
 use crate::config::field_literal::FieldLiteral;
 use crate::config::value_type::{Atom, Shape};

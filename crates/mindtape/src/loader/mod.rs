@@ -28,6 +28,7 @@ mod visible;
 mod visible_git;
 mod visible_project;
 
+pub use assemble::apply_retired;
 pub(crate) use assemble::{BodyMarkers, body_markers, derivation, task_at};
 pub(crate) use pins::StatePackages;
 
@@ -61,7 +62,7 @@ use crate::model::task_spans::TaskCallSpans;
 use crate::slash_path;
 use crate::task_source::{TaskPath, TaskSource};
 
-use assemble::{LoadItem, apply_retired, assemble_task, item_at};
+use assemble::{LoadItem, assemble_task, item_at};
 
 // The persistent task cache is a loader implementation detail with no public
 // API, so it lives as a private submodule here rather than on the crate's

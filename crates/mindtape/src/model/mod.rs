@@ -41,9 +41,9 @@ use crate::model::marker::{
 };
 use crate::model::numeric::NumValue;
 
-/// Every marker field the core owns, as `Task::from_marker` reads them. A
-/// project cannot retire one: a retired name is a name the core no longer
-/// reads, so its value arrives in `extras`.
+/// Every marker field the core owns, as `Task::from_marker` reads them. The
+/// list rejects a core field because the core reads that name itself. A retired
+/// name is one the core leaves to `extras`.
 pub(crate) const CORE_FIELDS: [&str; 14] = [
     "title",
     "status",

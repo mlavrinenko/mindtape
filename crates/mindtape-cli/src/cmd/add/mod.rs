@@ -16,6 +16,7 @@
 //! - `interactive.rs`, `scaffold.rs`, `hint.rs`, `notes.rs`, `title.rs`: the
 //!   editor session and the scaffold it opens, refusal hint, fill note, title
 //!   from words or stdin.
+//! - `retired.rs`: the retired-field refusals for a template and a rendered task.
 
 pub(crate) mod dedup;
 mod draft;
@@ -23,6 +24,7 @@ mod hooks;
 pub(crate) mod interactive;
 pub(crate) mod output;
 mod pipeline;
+mod retired;
 mod scaffold;
 mod seed;
 pub(crate) mod tokens;
@@ -44,7 +46,6 @@ use crate::cmd::add::dedup::DedupArg;
 use crate::cmd::add::values::{DescribeFormat, describe_for, resolve_template};
 use crate::diag::{Diag, Hint, Note};
 use crate::task_edit::filing_status;
-use crate::task_edit::task_with;
 use crate::util;
 
 mod hint;
@@ -214,34 +215,6 @@ fn explicit_sets(ops: &[(String, FieldOp)]) -> BTreeSet<String> {
         .collect()
 }
 
-/// Refuse a template whose `task.with(…)` call writes a field the project
-/// retired. Verification would catch it too, but a run that skips verification
-/// must still refuse to file a retired name on an open task.
-fn refuse_retired_template(source: &str, config: &Config) -> Result<()> {
-    let Ok(call) = task_with(source) else {
-        return Ok(());
-    };
-    for arg in &call.args {
-        let Some(name) = arg.name.as_deref() else {
-            continue;
-        };
-        if config
-            .tasks
-            .retired
-            .fields
-            .iter()
-            .any(|field| field == name)
-        {
-            return Err(Diag::usage("the template writes a retired field")
-                .value(name.to_owned())
-                .hint(Hint::new(
-                    "write its x- spelling, or drop it from the template",
-                )));
-        }
-    }
-    Ok(())
-}
-
 /// `mt add --describe`: the template's slots and the project's add hooks.
 fn print_describe(
     args: &AddArgs,
@@ -276,12 +249,12 @@ pub fn run(args: &AddArgs) -> Result<()> {
     let source = resolve_template(config, &project.root, &template_name)?;
     let status = filing_status(config, &source, args.status.as_deref());
     let (source, injected) = splice_config_slots(&source, config, status.as_deref())?;
+    retired::refuse_template(&source, config)?;
 
     if let Some(format) = &args.describe {
         print_describe(args, config, &project.root, &source, format)?;
         return Ok(());
     }
-    refuse_retired_template(&source, config)?;
 
     let check =
         |ready: &pipeline::Ready| pipeline::check_candidate(args, &project, &template_name, ready);
@@ -307,6 +280,8 @@ pub fn run(args: &AddArgs) -> Result<()> {
     let dest = resolve_dir(args, &project, ready.dir.as_deref())?;
     let stem = output_stem(args, &ready.values, config)?;
     let file = dest.join(format!("{stem}.typ"));
+    let rel = mindtape::relative_to(&file, &project.root);
+    retired::refuse_rendered(&project.root, config, &rel, &ready.filled)?;
 
     let rescue = Rescue::new(&template_name, ready.interactive);
     let written = if args.print {

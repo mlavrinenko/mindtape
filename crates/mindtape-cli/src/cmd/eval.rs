@@ -178,8 +178,11 @@ fn harvest_task(file: &Path) -> Result<(Task, Config)> {
         .map(|stem| stem.to_string_lossy().into_owned())
         .unwrap_or_default();
     let source = std::fs::read_to_string(file).unwrap_or_default();
-    let mut task = Task::from_marker(id, file.to_path_buf(), &marker.value);
-    task.spans = TaskCallSpans::parse(&source);
+    let spans = TaskCallSpans::parse(&source);
+    let marker = mindtape::apply_retired(file, &marker.value, &spans, &config)
+        .map_err(|err| crate::util::load_diag(Kind::Failed, &err))?;
+    let mut task = Task::from_marker(id, file.to_path_buf(), &marker);
+    task.spans = spans;
     task.body = task.spans.body(&source);
     Ok((task, config))
 }

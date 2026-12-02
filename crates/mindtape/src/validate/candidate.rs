@@ -29,6 +29,7 @@ use crate::body::{BodyRules, check_body_rules};
 use crate::config::Config;
 use crate::link::acyclic_kinds;
 use crate::loader::{LoadError, StatePackages};
+use crate::model::task_spans::TaskCallSpans;
 use crate::model::{BodyMarker, Task};
 use crate::validate::Violation;
 
@@ -196,6 +197,21 @@ pub fn check_candidates(
             })
         })
         .collect()
+}
+
+/// The retirement refusal `candidate` earns, or `None` when the source leaves
+/// the retirement list alone. An eval or missing-marker failure reads as no
+/// refusal, so `mt add --no-verify` keeps its other semantics.
+#[must_use]
+pub fn retired_candidate(
+    root: &Path,
+    config: &Config,
+    candidate: Candidate<'_>,
+) -> Option<LoadError> {
+    let harvested = eval_marker(root, config, candidate, None).ok()?;
+    let marker = harvested.task?;
+    let spans = TaskCallSpans::parse(candidate.source);
+    crate::loader::apply_retired(candidate.rel, &marker, &spans, config).err()
 }
 
 /// Whether `violation` is a breach only the set around a task can cause or

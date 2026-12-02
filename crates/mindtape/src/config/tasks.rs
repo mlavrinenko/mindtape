@@ -1,15 +1,17 @@
 //! `[tasks]` config: the section struct itself, plus the small field types it
 //! owns directly and that never grew big enough to earn their own module.
 //! Those are priority (numeric field + scoring framework selection), task id
-//! format, ad-hoc field constraints, the tag allow-list, and body-shape config.
+//! format, ad-hoc field constraints, and body-shape config.
 //!
 //! Field types that already outgrew this file live in their own sibling
 //! instead, and this file only references them. They are roots/derive-tags
 //! (`config/roots.rs`), the status legend (`config/status.rs`), assignee
 //! (`config/assignee.rs`), estimate (`config/estimate.rs`), naming
-//! (`crate::model::naming`), links (`crate::link`), recur (`crate::recur`),
-//! rules (`rules/mod.rs`), comments (`config/comments.rs`), and the literal a
-//! field's `enum`, `default` and `examples` write (`config/field_literal.rs`).
+//! (`crate::model::naming`), links (`crate::link`), and recur (`crate::recur`).
+//! The rest are rules (`rules/mod.rs`), comments (`config/comments.rs`), the
+//! tag allow-list (`config/tags.rs`), and the retired-field list
+//! (`config/retired.rs`). The literal a field's `enum`, `default` and
+//! `examples` write lives in `config/field_literal.rs`.
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Component, Path};
@@ -26,9 +28,11 @@ use crate::config::field_literal::FieldLiteral;
 use crate::config::field_names::enum_key;
 use crate::config::priority::PriorityConfig;
 use crate::config::required::Requirement;
+use crate::config::retired::RetiredConfig;
 use crate::config::roots::{DeriveConfig, RootSpec};
 use crate::config::serialize_labels;
 use crate::config::status::Legend;
+use crate::config::tags::TagsConfig;
 use crate::config::value_type::{DeclaredType, Shape};
 use crate::model::field_descriptor::canonical_text;
 use crate::model::numeric::NumericField;
@@ -61,8 +65,8 @@ pub struct TasksConfig {
     /// `x-<ns>` extension field, keyed by field name. Any other key fails
     /// config load.
     pub fields: BTreeMap<String, FieldConfig>,
-    /// Field names the project retired. A terminal task may still write one,
-    /// and the loader drops its value; an open task that writes one fails.
+    /// Field names the project retired. A terminal task may still write one.
+    /// The loader drops that value, and an open task that writes one fails.
     pub retired: RetiredConfig,
     /// How `mt` reads a record type that doesn't write `additionalProperties`.
     pub schema: crate::config::tasks_schema::SchemaConfig,
@@ -255,40 +259,6 @@ impl Default for FieldConfig {
             example: None,
         }
     }
-}
-
-/// Field names a project retired: an allow-list for terminal tasks.
-#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, schemars::JsonSchema)]
-#[serde(default, rename_all = "kebab-case", deny_unknown_fields)]
-pub struct RetiredConfig {
-    /// Names a terminal task may still write. A core field, and a name
-    /// `[tasks.fields]` declares, cannot be retired.
-    pub fields: Vec<String>,
-}
-
-impl RetiredConfig {
-    /// The JSON array the prelude reads from its `mindtape-retired` `sys.inputs`
-    /// entry.
-    #[must_use]
-    pub fn sys_input(&self) -> String {
-        serde_json::to_string(&self.fields).unwrap_or_else(|_| "[]".to_owned())
-    }
-}
-
-/// Optional tag allow-list.
-#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, schemars::JsonSchema)]
-#[serde(default, rename_all = "kebab-case", deny_unknown_fields)]
-pub struct TagsConfig {
-    /// Allowed tag names. Empty accepts any tag. The loader derives folder tags
-    /// again on every load, and a moved file then gets its new folder's tags.
-    /// An entry `@<dict>` stands for every entry of `[dicts.<dict>]`.
-    // `expand_dict_refs` expands the `@<dict>` entries at config load.
-    pub allowed: Vec<String>,
-    /// A filter that selects the tasks held to `allowed`. Absent means
-    /// `!terminal`, and a closed task then keeps a tag dropped from the list.
-    #[schemars(extend("x-expression" = "filter"))]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub values_when: Option<String>,
 }
 
 /// Expand every `@<dict>` reference in `[tasks.tags] allowed` and each

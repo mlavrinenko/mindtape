@@ -118,10 +118,10 @@ pub use loader::app_dirs::{
 pub use loader::derive::RootDeriver;
 pub use loader::{
     LoadError, LoadOutcome, LoadWarning, NotVisible, PRELUDE, PRELUDE_SNAPSHOTS, PRELUDE_SUPPORTED,
-    PRELUDE_VERSION, PreludeSnapshot, find_root, load_project, package_overrides, package_root,
-    prelude_is_older, prelude_manifest, prelude_snapshot, prelude_supports, project_is_worktree,
-    root_task_sources, unsupported_prelude_version, visible_task_sources, visible_typ_files,
-    with_packages, would_be_visible,
+    PRELUDE_VERSION, PreludeSnapshot, apply_retired, find_root, load_project, package_overrides,
+    package_root, prelude_is_older, prelude_manifest, prelude_snapshot, prelude_supports,
+    project_is_worktree, root_task_sources, unsupported_prelude_version, visible_task_sources,
+    visible_typ_files, with_packages, would_be_visible,
 };
 pub use loader::{Loaded, load_many, load_one, map_parallel};
 pub use model::canonical::CanonicalTask;
@@ -158,6 +158,7 @@ pub use template::{
 };
 pub use validate::candidate::{
     Candidate, Checked, check_candidate, check_candidates, harvest_candidate, reads_set_breach,
+    retired_candidate,
 };
 pub use validate::severity::Severity;
 pub use validate::{Location, Violation, ViolationKind, validate};
