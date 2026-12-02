@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Prefer code purity over backwards compatibility",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.9,

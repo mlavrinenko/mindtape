@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refuse a task that leaves a question open",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.8,

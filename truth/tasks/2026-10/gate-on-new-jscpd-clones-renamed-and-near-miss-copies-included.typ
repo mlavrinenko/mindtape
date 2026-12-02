@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Gate on new jscpd clones, renamed and near-miss copies included",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.8,

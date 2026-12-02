@@ -8,7 +8,7 @@
     ease: 9,
   ),
   difficulty: 1,
-  kind: "docs",
+  x-kind: "docs",
   tags: ("www", "docs", "stateless", "no-repro"),
   x-goals: (
     product: (

@@ -9,7 +9,7 @@
     ease: 7,
   ),
   difficulty: 2,
-  kind: "refactor",
+  x-kind: "refactor",
   tags: ("mt",),
   estimate: (src-files: 3),
   x-goals: (

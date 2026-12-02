@@ -6,7 +6,7 @@
     prompt: "pin <function> in <path>",
     example: "Pin compare_due in crates/mindtape/src/sort.rs",
   ),
-  kind: "test",
+  x-kind: "test",
   priority: ice(
     impact: slot(
       "impact",

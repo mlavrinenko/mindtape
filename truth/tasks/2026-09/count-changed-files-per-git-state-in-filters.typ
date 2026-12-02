@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Count changed files per git state in filters",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.8,

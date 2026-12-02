@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Close the propertyNames hole in the subset gate",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.95,

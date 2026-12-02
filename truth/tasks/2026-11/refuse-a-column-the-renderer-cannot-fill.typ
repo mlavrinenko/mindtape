@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Refuse a column the renderer cannot fill",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.9,

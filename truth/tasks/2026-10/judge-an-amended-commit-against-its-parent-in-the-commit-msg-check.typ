@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Judge an amended commit against its parent in the commit-msg check",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.7,

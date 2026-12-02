@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Keep crap-baseline.json out of the source dictionary",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

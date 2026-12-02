@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Require a substantive goal reason",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

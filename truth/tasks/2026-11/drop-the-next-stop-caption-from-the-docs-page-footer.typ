@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Drop the Next stop caption from the docs page footer",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 4,
     confidence: 0.9,

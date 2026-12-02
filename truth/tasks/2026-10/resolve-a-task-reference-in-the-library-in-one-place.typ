@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Resolve a task reference in the library, in one place",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.85,

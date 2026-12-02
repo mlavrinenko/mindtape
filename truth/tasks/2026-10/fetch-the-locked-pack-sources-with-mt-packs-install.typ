@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Fetch the locked pack sources with mt packs install",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.6,

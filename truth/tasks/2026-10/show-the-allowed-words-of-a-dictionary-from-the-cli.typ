@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Show the allowed words of a dictionary from the CLI",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.8,

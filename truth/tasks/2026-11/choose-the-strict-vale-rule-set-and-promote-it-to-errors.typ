@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Choose the strict Vale rule set and promote it to errors",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

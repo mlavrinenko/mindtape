@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Install the dev lib and binary where mt and cargo read them",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

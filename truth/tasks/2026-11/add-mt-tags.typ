@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add an `mt tags` command that lists tags and the rules that read them",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.9,

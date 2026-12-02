@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Name the line of a task file's eval error",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

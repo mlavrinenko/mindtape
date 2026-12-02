@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Use American English in user-facing text",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.9,

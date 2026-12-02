@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Cut AGENTS.md to what mt explain cannot say",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.9,

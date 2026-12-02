@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Run the tests that assume a Unix shell on Windows too",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.9,

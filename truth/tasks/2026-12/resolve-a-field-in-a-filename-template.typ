@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Resolve a field in a filename template",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 3,
     confidence: 0.85,

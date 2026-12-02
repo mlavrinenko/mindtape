@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Print nothing from a passing just check but its verdict",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Hint how to quote a value when mt add can't parse its YAML",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 5,
     confidence: 0.9,

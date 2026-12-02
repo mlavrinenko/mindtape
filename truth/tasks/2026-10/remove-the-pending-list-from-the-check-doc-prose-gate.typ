@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Remove the PENDING list from the check-doc-prose gate",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

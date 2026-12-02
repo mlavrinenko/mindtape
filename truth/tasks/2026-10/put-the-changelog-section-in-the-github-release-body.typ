@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Put the changelog section in the GitHub release body",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add a Typst function collector",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.9,

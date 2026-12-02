@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Finish the docs and comments the fixes left behind",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.98,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Accept delete, group and hyphenated verbs in the imperative-title rule",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.8,

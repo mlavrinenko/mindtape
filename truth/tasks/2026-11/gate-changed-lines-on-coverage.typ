@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Gate new and changed lines on coverage",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.8,

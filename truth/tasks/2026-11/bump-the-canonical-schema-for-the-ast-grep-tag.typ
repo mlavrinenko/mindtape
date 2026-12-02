@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Bump the canonical schema for the ast-grep query tag",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

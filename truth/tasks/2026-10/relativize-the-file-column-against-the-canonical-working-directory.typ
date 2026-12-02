@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Relativize the file column against the canonical working directory",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.7,

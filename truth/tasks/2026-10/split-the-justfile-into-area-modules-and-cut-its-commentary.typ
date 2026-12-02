@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Split the justfile into area modules and cut its commentary",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.8,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Keep scoped mutant sweeps out of the full-sweep cache",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

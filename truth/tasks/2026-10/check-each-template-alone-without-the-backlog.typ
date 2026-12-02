@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Check each template alone, without the backlog",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.95,

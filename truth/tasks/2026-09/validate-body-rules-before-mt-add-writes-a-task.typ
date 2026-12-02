@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Validate body rules before mt add writes a task",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 8,
     confidence: 0.8,

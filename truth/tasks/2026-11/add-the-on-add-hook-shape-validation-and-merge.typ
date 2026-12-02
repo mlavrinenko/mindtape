@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Add the on.add hook shape, validation and merge",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.7,

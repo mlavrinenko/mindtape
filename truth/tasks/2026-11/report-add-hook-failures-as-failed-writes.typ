@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Report add-hook failures as failed writes",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.95,

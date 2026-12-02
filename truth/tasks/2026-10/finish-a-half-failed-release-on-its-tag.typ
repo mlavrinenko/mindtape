@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refuse a release tag that cannot finish, and finish one on its tag",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.8,

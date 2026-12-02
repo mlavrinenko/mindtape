@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Load task files in a folder on Windows",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 10,
     confidence: 0.95,

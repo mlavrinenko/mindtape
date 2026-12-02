@@ -10,7 +10,7 @@
   difficulty: 5,
   tags: ("mt", "gating"),
   estimate: (files: 4),
-  kind: "feat",
+  x-kind: "feat",
   assignee: "agent",
   status: cancelled(
     2026,

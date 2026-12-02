@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Reject dot segments in a static add-hook dir",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.95,

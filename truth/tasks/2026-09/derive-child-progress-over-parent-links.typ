@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Derive child progress over parent links",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Drop the outdatty workarounds that outdatty 0.10.0 makes needless",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

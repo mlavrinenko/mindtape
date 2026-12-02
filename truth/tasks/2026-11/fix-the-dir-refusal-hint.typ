@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Fix the dir refusal hint",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.95,

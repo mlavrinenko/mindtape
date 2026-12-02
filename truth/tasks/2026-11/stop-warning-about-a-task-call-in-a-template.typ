@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Stop warning about a task call in a template",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 3,
     confidence: 0.95,

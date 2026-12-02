@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Place a config error only at a source that declares its full key",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 5,
     confidence: 0.9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Write example rule messages as imperative next steps",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

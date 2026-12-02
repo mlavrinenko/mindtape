@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Record one dependent's watermark without claiming the group's",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

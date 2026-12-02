@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Drop the unused add-writer config argument",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 2,
     confidence: 0.95,

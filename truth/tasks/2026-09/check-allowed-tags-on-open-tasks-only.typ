@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Check allowed tags on open tasks only",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.9,

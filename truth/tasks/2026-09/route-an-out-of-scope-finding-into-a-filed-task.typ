@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Route an out-of-scope finding into a filed task",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.7,

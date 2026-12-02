@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Locate a refused write's breach on the file on disk through one task-call span service",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

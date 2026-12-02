@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Read the misspelled-field span through typst-harvest, not a full compile",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

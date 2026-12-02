@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Print what a pack update changes",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.7,

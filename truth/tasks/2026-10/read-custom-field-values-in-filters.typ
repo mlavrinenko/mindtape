@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Read custom field values in filters",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.9,

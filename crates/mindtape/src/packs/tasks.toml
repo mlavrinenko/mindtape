@@ -64,10 +64,10 @@ examples = false
 # gates, scripts, the backlog's own config and spec — to improve the development
 # experience or enable a process. `decision` settles an architectural or tooling
 # call in the body and changes nothing itself, so it closes in a task-only
-# commit (`flip-task-with-its-work` reads `staged(kind == "decision")`).
+# commit (`flip-task-with-its-work` reads `staged(x-kind == "decision")`).
 # `milestone` is the other kind no commit closes: it ends through its leaves,
 # and a WIP cap can
-# count it separately. The rules below read `kind`, and a misspelled kind would
+# count it separately. The rules below read `x-kind`, and a misspelled kind would
 # silently fall out of them, which is why the list is closed.
 #
 # `required = "!terminal"`: an open task names its kind, a closed one is
@@ -76,7 +76,7 @@ examples = false
 # The `examples` entry is `test` because `mt check` files each template with it,
 # and a `feat`, `fix`, `docs` or `dev` needs a section of its own that a generic
 # template does not carry.
-[tasks.fields.kind]
+[tasks.fields.x-kind]
 type = { type = "string", enum = ["feat", "fix", "refactor", "docs", "test", "dev", "decision", "milestone"] }
 required = "!terminal"
 examples = ["test"]
@@ -100,21 +100,21 @@ message = "limit an open task to AS-IS, TO-BE, Changes and Out of scope, plus it
 name = "require-environment-for-fix"
 path = ["Environment"]
 action = "unique"
-when = '!terminal && kind == "fix"'
+when = '!terminal && x-kind == "fix"'
 message = "add one Environment section saying where the AS-IS reproduces"
 
 [[tasks.body.headers.rules]]
 name = "require-alternatives-for-design"
 path = ["Alternatives"]
 action = "unique"
-when = '!terminal && (kind == "feat" || kind == "decision")'
+when = '!terminal && (x-kind == "feat" || x-kind == "decision")'
 message = "add one Alternatives section naming the designs you rejected"
 
 [[tasks.body.headers.rules]]
 name = "require-source-of-truth-for-docs"
 path = ["Source of truth"]
 action = "unique"
-when = '!terminal && kind == "docs"'
+when = '!terminal && x-kind == "docs"'
 message = "add one Source of truth section naming what the prose must match"
 
 [[tasks.body.headers.rules]]
@@ -128,21 +128,21 @@ message = "add one Rollback section saying how to undo the change"
 name = "allow-environment-only-for-fix"
 action = "forbid"
 path = ["Environment"]
-when = '!terminal && kind != "fix"'
+when = '!terminal && x-kind != "fix"'
 message = "remove the Environment section; only fix tasks have one"
 
 [[tasks.body.headers.rules]]
 name = "allow-alternatives-only-for-design"
 action = "forbid"
 path = ["Alternatives"]
-when = '!terminal && kind != "feat" && kind != "decision"'
+when = '!terminal && x-kind != "feat" && x-kind != "decision"'
 message = "remove the Alternatives section; only feat and decision tasks have one"
 
 [[tasks.body.headers.rules]]
 name = "allow-source-of-truth-only-for-docs"
 action = "forbid"
 path = ["Source of truth"]
-when = '!terminal && kind != "docs"'
+when = '!terminal && x-kind != "docs"'
 message = "remove the Source of truth section; only docs tasks have one"
 
 [[tasks.body.headers.rules]]
@@ -305,7 +305,7 @@ message = "open the step that shows the defect with 🔴"
 name = "add-fenced-repro-to-as-is"
 path = ["AS-IS"]
 assert = { must-match = "[`]{3}" }
-when = '!terminal && param("examples") && kind == "fix" && !has_tag("no-repro")'
+when = '!terminal && param("examples") && x-kind == "fix" && !has_tag("no-repro")'
 message = "show the bug in one fenced block you can run, or tag the task `no-repro`"
 
 [[tasks.body.content.rules]]
@@ -326,7 +326,7 @@ message = "open every TO-BE bullet with 🟢"
 name = "add-fenced-example-to-to-be"
 path = ["TO-BE"]
 assert = { must-match = "[`]{3}" }
-when = '!terminal && param("examples") && (kind == "feat" || kind == "fix" || kind == "dev") && !has_tag("no-ui-ux")'
+when = '!terminal && param("examples") && (x-kind == "feat" || x-kind == "fix" || x-kind == "dev") && !has_tag("no-ui-ux")'
 message = "show the proposed shape in a fenced example, or tag the task `no-ui-ux`"
 
 [[tasks.body.content.rules]]
@@ -425,7 +425,7 @@ message = "ask the user and write the answer in, since a task leaves no question
 # carry the tag; a decision has no state to name, so it is exempt.
 [[tasks.rules]]
 name = "tag-task-stateful-or-stateless"
-when = '!terminal && param("statefulness") && kind != "decision"'
+when = '!terminal && param("statefulness") && x-kind != "decision"'
 assert = 'has_tag("stateful") || has_tag("stateless")'
 message = "tag the task `stateful` or `stateless`, so the Rollback rule knows which applies"
 severity = "error"
@@ -480,7 +480,7 @@ severity = "error"
 # the task into `wip` or `done`, not on every commit that merely touches it.
 # `named` demands the `Refs:` trailer this same pack's `name-task-in-refs-trailer`
 # already requires; `!tasks_only` is the escape hatch for a task that closes
-# with no code of its own — a pure decision, `kind == "decision"` in the
+# with no code of its own — a pure decision, `x-kind == "decision"` in the
 # STAGED state, so the kind on the commit that does the closing is what is
 # read, not a stale one from before. The kind is the task's own field, so a
 # decision needs no tag to close alone.
@@ -489,14 +489,14 @@ severity = "error"
 # `records_other` is the third: a close whose work is correcting another
 # task's record stages only task files too, and the commit that edits that
 # file carries the close. A flip that changes only its own file still counts
-# as none. The last is a milestone: `staged(kind == "milestone")` reads the
-# same `kind` this pack's section rules do, for a task that ends through its
+# as none. The last is a milestone: `staged(x-kind == "milestone")` reads the
+# same `x-kind` this pack's section rules do, for a task that ends through its
 # leaves and carries no work of its own.
 [[commits.rules]]
 name = "flip-task-with-its-work"
 scope = "task"
 when = 'into("wip") || into("done")'
-assert = 'named && (!tasks_only || retires_other || records_other || staged(kind == "decision") || staged(kind == "milestone"))'
+assert = 'named && (!tasks_only || retires_other || records_other || staged(x-kind == "decision") || staged(x-kind == "milestone"))'
 message = "start or close a task in a commit that carries its work; a task with no work closes as `decision` or `milestone`"
 severity = "error"
 

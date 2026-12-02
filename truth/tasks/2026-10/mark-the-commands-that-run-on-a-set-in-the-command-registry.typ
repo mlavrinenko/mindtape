@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Mark the commands that run on a set in the command registry",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.7,

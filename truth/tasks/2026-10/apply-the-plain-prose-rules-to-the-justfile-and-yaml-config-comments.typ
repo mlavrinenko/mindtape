@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Apply the plain-prose rules to the Justfile and YAML config comments",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

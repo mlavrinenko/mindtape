@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Read an x- field by its declared type",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.8,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Resolve a handle from a filtered listing to the task on its row",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

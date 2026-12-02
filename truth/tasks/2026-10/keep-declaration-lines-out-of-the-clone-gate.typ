@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Keep declaration lines out of the clone gate",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.95,

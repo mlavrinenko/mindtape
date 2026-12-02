@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Show a milestone beside one task in the work-in-progress recipe",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.7,

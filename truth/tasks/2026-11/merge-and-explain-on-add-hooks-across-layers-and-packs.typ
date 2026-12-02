@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Show on.add hooks and their origin in mt explain",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.7,

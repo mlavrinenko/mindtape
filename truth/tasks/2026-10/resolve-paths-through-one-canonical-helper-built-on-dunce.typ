@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Resolve paths through one canonical helper built on dunce",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 7,
     confidence: 0.85,

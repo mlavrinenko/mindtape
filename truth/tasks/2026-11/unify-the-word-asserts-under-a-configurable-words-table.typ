@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Unify the word asserts under a configurable `words` table",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.95,

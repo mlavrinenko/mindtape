@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Render backtick spans in help text as code on the CLI pages",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.8,

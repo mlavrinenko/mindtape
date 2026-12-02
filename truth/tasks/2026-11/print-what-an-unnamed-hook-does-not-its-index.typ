@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Print what an unnamed hook does, not its index",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 5,
     confidence: 0.9,

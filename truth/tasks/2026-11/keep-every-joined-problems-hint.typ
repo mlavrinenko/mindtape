@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Keep every joined problem's hint",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.9,

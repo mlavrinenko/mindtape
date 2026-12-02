@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Locate a config-level breach at its config entry",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

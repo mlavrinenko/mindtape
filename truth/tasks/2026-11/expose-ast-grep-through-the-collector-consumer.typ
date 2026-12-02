@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Expose ast-grep through the collector consumer",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.8,

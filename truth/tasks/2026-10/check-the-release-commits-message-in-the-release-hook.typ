@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Check the release commit's message in the release hook",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

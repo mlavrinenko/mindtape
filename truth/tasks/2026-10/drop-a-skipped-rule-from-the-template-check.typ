@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Drop a skipped rule from the template check",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

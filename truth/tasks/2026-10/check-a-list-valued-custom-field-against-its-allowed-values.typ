@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Check a list-valued custom field against its allowed values",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.9,

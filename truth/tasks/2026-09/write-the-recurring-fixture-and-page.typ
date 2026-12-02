@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Write the recurring fixture and page",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 7,
     confidence: 0.8,

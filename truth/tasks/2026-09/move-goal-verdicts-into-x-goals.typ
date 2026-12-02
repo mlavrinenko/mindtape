@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Move goal verdicts into x-goals",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.9,

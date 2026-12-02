@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Declare and ship the prelude versions each mt supports",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 8,
     confidence: 0.8,

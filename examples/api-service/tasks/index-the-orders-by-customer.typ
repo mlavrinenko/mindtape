@@ -1,7 +1,7 @@
 #import "@local/mindtape:0.4.0": *
 #show: task.with(
   title: "Index the orders by customer",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(impact: 9, confidence: 0.95, ease: 9),
   status: proposed(2026, 9, 29),
   estimate: (src-files: 1),

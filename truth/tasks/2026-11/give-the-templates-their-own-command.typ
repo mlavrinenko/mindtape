@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Give the templates their own command",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.95,

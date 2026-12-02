@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Check a task field with a Typst function",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 8,
     confidence: 0.7,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Exempt a milestone's close from the flip-with-work rule",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 5,
     confidence: 0.8,

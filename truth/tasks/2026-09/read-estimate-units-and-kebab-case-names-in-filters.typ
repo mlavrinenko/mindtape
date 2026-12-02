@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Read estimate units and kebab-case names in filters",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.9,

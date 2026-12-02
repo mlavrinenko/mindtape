@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Suggest the nearest status for an unknown status in a filter",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

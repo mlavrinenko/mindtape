@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Rename the self-describing goal in the skill eval README",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 2,
     confidence: 0.95,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Count a tests_-prefixed file as a test in the size sweep",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

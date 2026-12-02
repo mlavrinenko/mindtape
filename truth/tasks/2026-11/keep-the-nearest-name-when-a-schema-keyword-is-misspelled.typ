@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Keep the nearest name when a schema keyword is misspelled",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 2,
     confidence: 0.9,

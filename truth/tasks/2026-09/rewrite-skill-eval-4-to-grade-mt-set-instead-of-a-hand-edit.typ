@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Rewrite skill eval 4 to grade mt set instead of a hand edit",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.95,

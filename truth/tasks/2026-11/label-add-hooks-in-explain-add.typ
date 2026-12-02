@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Label add hooks in mt explain add",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.95,

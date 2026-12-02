@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Gate the CPU-bound benchmarks on instruction counts in CI",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.85,

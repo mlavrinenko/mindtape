@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Remove the learn-piano example",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

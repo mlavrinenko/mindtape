@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Polish the README and site opening",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 6,
     confidence: 0.8,

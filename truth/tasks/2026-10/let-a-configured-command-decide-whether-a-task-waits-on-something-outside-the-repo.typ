@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Let a configured command decide whether a task waits on something outside the repo",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.7,

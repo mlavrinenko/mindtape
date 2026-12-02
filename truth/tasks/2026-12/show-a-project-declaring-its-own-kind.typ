@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Show a project declaring its own kind",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.85,

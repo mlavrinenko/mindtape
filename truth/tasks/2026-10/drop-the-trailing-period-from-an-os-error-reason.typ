@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Drop the trailing period from an OS error reason",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 3,
     confidence: 0.9,

@@ -9,7 +9,7 @@
     ease: 3,
   ),
   difficulty: 3,
-  kind: "milestone",
+  x-kind: "milestone",
   tags: ("cli",),
   estimate: (src-files: 0),
   x-goals: (

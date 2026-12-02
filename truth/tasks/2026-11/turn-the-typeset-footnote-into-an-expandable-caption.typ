@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Turn the typeset footnote into an expandable caption",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 3,
     confidence: 0.9,

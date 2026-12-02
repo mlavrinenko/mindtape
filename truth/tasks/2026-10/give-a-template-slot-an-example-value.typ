@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Give a template slot an example value",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.8,

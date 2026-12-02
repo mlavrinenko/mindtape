@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Reject an unknown goal effect",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

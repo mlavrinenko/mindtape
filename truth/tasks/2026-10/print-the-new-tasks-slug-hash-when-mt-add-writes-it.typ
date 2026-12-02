@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Print the new task's slug hash when mt add writes it",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.95,

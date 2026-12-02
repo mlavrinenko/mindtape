@@ -9,7 +9,7 @@
     ease: 3,
   ),
   difficulty: 3,
-  kind: "milestone",
+  x-kind: "milestone",
   tags: ("mt", "gating"),
   estimate: (src-files: 0),
   x-goals: (

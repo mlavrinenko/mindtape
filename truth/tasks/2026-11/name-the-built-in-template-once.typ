@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Pin the built-in template name to one constant",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.95,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Lint the rendered Markdown for typlite traps and fix the current hits",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

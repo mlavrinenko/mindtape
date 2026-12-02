@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Move the docs Copy as Markdown button into the title row",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 3,
     confidence: 0.95,

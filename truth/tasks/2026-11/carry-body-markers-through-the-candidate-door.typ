@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Carry body markers through the candidate door",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.9,

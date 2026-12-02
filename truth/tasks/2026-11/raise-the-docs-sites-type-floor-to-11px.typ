@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Raise the docs site's type floor to 11px",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 7,
     confidence: 0.95,

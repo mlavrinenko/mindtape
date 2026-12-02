@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Resolve a pack-relative path in the resolved config view",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refuse a second mt init with a non-zero exit",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Fail outdatty-check when a glob dependent has no lock entry",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

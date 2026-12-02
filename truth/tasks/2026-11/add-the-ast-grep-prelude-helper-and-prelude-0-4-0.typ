@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add the ast-grep prelude helper and prelude 0.4.0",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.9,

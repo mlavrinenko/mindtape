@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Make the split-oversized-tasks page quote the refusal's exit code",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

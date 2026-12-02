@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Report an unknown derived field once",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.9,

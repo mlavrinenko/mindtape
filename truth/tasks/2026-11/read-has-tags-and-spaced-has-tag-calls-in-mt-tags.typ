@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Read has(tags, ...) and spaced has_tag calls in mt tags",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.95,

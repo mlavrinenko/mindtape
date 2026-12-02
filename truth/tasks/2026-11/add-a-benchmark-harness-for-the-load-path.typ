@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Add a benchmark harness for the load path",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.8,

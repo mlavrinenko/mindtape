@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Add CSV export to the report page",
   status: todo(2026, 7, 1),
-  kind: "feat",
+  x-kind: "feat",
   priority: 5,
   assignee: "lin",
   x-acceptance: ("the export matches the table on screen, column for column",),

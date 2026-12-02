@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "List a flip gate with no message in mt explain rules and mt explain tags",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.95,

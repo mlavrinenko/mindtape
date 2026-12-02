@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Express a field's type as JSON Schema",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

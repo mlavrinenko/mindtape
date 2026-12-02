@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Carry a severity on every Violation and render every breach in one place",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.95,

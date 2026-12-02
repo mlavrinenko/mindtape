@@ -11,7 +11,7 @@
   difficulty: 4,
   tags: ("mt", "gating"),
   estimate: (files: 4),
-  kind: "feat",
+  x-kind: "feat",
   assignee: "agent",
   status: done(2026, 9, 16),
   links: depends-on("let-a-config-extend-rule-packs.typ")

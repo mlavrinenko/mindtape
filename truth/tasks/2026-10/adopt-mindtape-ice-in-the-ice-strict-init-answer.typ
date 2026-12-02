@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Adopt mindtape:ice in the ice-strict init answer",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.7,

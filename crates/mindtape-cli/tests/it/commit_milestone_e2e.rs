@@ -22,7 +22,7 @@ fn pack_repo() -> tempfile::TempDir {
     for (file, kind) in [("ship.typ", "milestone"), ("leaf.typ", "feat")] {
         let path = dir.path().join("tasks").join(file);
         let text = std::fs::read_to_string(&path).unwrap();
-        let text = text.replace("status:", &format!("kind: \"{kind}\",\n  status:"));
+        let text = text.replace("status:", &format!("x-kind: \"{kind}\",\n  status:"));
         std::fs::write(&path, text).unwrap();
     }
     git_commit_all(dir.path());

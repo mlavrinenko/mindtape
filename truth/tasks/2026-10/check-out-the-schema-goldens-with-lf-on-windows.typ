@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Check out the schema goldens with LF on Windows",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 7,
     confidence: 0.9,

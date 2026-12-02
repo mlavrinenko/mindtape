@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Fail the allowlist shrink test in CI instead of skipping it",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Give a tasks.fields entry a cardinality so mt add files the lists validate accepts",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

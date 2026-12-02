@@ -5,7 +5,7 @@
     prompt: "Starts with a verb: Harden session tokens",
     example: "Harden session tokens",
   ),
-  kind: "milestone",
+  x-kind: "milestone",
   tags: slot(
     "tags",
     kind: "list",

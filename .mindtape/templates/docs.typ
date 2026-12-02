@@ -6,7 +6,7 @@
     prompt: "Task title, imperative verb first",
     example: "Document where `--sort` puts a task without the field",
   ),
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: slot("impact", kind: "int", default: 5),
     confidence: slot("confidence", kind: "float", default: 0.8),

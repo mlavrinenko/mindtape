@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Say no task matches when mt rm gets an unknown single word",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

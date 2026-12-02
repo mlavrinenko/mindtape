@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refuse an unknown status value in a filter or a view",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

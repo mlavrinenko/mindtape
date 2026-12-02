@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Warn about the task files that fail to load in mt find",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

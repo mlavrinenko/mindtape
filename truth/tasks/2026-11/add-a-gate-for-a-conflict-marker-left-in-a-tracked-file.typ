@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Add a gate for a conflict marker left in a tracked file",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.95,

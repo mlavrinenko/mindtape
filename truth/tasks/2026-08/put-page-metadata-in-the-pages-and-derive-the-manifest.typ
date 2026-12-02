@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "put page metadata in the pages and derive the manifest",
-  kind: "milestone",
+  x-kind: "milestone",
   priority: ice(
     impact: 6,
     confidence: 0.8,

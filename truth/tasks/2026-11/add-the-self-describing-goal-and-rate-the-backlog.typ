@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add the self-describing goal and rate the backlog",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.9,

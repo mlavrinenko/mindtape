@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Answer waits-on checkers when mt check --commits evaluates a range",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

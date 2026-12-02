@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Keep the docs rules table readable and focus inside the drawer",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 5,
     confidence: 0.8,

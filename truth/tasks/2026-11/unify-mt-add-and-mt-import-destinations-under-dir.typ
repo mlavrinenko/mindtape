@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Unify mt add and mt import destinations under --dir",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.8,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add a recipe for verb-first titles",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 4,
     confidence: 0.8,

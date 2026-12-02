@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Decide the goal set for an agnostic engine",
-  kind: "decision",
+  x-kind: "decision",
   priority: ice(
     impact: 7,
     confidence: 0.85,

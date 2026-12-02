@@ -20,7 +20,7 @@
   "status.index": [The status's 0-based position in the legend, as a number. A status outside the legend has none.],
   "priority": [Numbers. A #link(u("/priority/"))[framework] priority reads as its score.],
   "difficulty": [Numbers. A #link(u("/priority/"))[framework] difficulty reads as its score.],
-  "kind": [Text. A #link(u("/config/"))[declared field], whose values `[tasks.fields.kind]` sets.],
+  "x-kind": [Text. A #link(u("/config/"))[declared field], whose values `[tasks.fields.x-kind]` sets.],
   "title": [Text.],
   "id": [Text.],
   "assignee": [Text.],

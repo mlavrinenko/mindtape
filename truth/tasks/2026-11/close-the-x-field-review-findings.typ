@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Close the x- field review findings",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 6,
     confidence: 0.9,

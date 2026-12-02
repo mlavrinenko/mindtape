@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Retire mt explain in favor of mt config show",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.9,

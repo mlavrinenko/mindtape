@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Declare a type for an x- field",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.8,

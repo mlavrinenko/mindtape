@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Give every CLI command its own docs page",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 6,
     confidence: 0.8,

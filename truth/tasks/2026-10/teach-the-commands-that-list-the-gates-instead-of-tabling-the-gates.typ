@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Teach the commands that list the gates instead of tabling the gates",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Stop check-doc-recipes passing a span's flag to grep as an option",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 2,
     confidence: 0.9,

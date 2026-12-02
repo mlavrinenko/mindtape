@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Serve the embedded prelude when the package is not installed",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 8,
     confidence: 0.9,

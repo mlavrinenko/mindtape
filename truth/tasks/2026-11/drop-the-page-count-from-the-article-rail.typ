@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Drop the page count from the article rail",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 3,
     confidence: 0.9,

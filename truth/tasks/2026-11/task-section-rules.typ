@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Replace the task section rules with property gates",
-  kind: "decision",
+  x-kind: "decision",
   priority: ice(
     impact: 8,
     confidence: 0.9,

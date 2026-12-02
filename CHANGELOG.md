@@ -368,6 +368,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The `mindtape:tasks` pack declares `x-kind`, not `kind`.** Its section,
+  example and anchor rules now read `x-kind`, and every shipped template and
+  this repo's backlog writes it. A project that extends the pack and still
+  wants `kind` declares that field itself.
+
 - **`kind` takes the ordinary declared-field paths.** `mt import` checked a
   canonical `kind` against its declared `enum`, and `mt add` spliced a `kind`
   slot through a reader of its own, though both had a general path beside them

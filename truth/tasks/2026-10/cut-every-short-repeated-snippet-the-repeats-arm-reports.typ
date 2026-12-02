@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Cut every short repeated snippet the repeats arm reports",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.8,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Show the project's shape in mt explain",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.9,

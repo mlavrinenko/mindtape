@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Fold repeated Typst warnings in mt check into one line per kind",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

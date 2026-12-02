@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Gate decorative comment banners with Vale",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.9,

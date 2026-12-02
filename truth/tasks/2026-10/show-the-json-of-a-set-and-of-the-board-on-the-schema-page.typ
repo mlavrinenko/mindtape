@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Show the JSON of a set and of the board on the schema page",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 4,
     confidence: 0.8,

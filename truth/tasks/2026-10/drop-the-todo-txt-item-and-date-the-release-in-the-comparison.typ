@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Drop the todo.txt item and date the release in the comparison",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 4,
     confidence: 0.8,

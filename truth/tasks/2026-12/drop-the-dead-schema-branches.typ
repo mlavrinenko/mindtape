@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Drop the dead schema branches",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 3,
     confidence: 0.8,

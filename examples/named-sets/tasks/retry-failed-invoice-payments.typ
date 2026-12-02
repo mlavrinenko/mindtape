@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Retry failed invoice payments",
   status: todo(2026, 9, 25),
-  kind: "feat",
+  x-kind: "feat",
   priority: 6,
   tags: ("billing",),
   x-team: "payments",

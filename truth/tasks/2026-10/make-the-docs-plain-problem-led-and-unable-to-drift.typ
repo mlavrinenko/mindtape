@@ -25,7 +25,7 @@
       docs-match-code: helps[code blocks and transcripts can only come from checked fixtures and real runs],
     ),
   ),
-  kind: "milestone",
+  x-kind: "milestone",
   assignee: "agent",
   status: done(
     2026,

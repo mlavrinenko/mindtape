@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Resolve the sort's key once per task, not once per comparison",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 9,
     confidence: 0.95,

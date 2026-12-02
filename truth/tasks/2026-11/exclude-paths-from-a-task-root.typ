@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Exclude paths from a task root",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.85,

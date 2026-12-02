@@ -9,7 +9,7 @@
     ease: 4,
   ),
   difficulty: 6,
-  kind: "refactor",
+  x-kind: "refactor",
   tags: ("decision", "tooling"),
   estimate: (src-files: 0),
   x-goals: (

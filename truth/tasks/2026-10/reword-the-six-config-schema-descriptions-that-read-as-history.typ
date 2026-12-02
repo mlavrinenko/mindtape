@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Reword the six config schema descriptions that read as history",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

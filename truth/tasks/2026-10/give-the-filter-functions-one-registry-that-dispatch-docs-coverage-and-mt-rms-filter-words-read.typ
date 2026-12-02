@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Give the filter functions one registry that dispatch, docs coverage and mt rm's filter words read",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.85,

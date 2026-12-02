@@ -8,7 +8,7 @@
     ease: 8,
   ),
   difficulty: 2,
-  kind: "dev",
+  x-kind: "dev",
   tags: ("stateless", "tests", "cli", "repeats"),
   assignee: "agent",
   status: done(

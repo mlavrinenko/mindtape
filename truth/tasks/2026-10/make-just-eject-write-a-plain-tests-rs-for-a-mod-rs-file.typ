@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Make just eject write a plain tests.rs for a mod-rs file",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.8,

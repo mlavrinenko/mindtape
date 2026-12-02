@@ -1,7 +1,7 @@
 #import "@local/mindtape:0.4.0": *
 #show: task.with(
   title: "Rotate the JWT signing key",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(impact: 8, confidence: 0.9, ease: 8),
   status: proposed(2026, 9, 21),
   estimate: (src-files: 1),

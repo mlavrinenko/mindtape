@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Refuse a duplicate goal name when the goal registry is built",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Read every task reference, link targets included, through one resolver",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

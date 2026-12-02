@@ -6,7 +6,7 @@
     prompt: "Task title, imperative verb first",
     example: "Record the retry policy in a decision task",
   ),
-  kind: "decision",
+  x-kind: "decision",
   priority: ice(
     impact: slot("impact", kind: "int", default: 5),
     confidence: slot("confidence", kind: "float", default: 0.8),

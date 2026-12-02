@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Render the built-in link kinds from BUILTIN_KINDS",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 4,
     confidence: 0.8,

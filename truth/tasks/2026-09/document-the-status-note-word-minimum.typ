@@ -10,7 +10,7 @@
   difficulty: 2,
   tags: ("mt", "cli"),
   estimate: (files: 4),
-  kind: "docs",
+  x-kind: "docs",
   assignee: "agent",
   status: cancelled(
     2026,

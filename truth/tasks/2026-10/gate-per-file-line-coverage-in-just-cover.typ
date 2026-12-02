@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Gate per-file line coverage in just cover",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.85,

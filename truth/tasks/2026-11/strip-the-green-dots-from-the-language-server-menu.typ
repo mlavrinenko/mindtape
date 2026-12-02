@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Strip the green dots from the language-server menu",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 3,
     confidence: 0.9,

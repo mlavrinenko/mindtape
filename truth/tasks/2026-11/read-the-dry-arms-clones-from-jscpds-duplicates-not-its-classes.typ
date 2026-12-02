@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Read the dry arm's clones from jscpd's duplicates, not its classes",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.95,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Print a shortcut verb's help as help, not as an error",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.95,

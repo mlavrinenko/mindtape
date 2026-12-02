@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Check estimate units on open tasks only",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.9,

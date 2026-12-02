@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Check commit rules over a commit range",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

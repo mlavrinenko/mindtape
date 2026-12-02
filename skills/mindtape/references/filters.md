@@ -18,7 +18,7 @@ first N rows after the sort, and `mt ls @view` uses one of the views that
 
 ## Fields
 
-- `status`, `kind`, `title`, `id` and `assignee` are strings. A `status`
+- `status`, `x-kind`, `title`, `id` and `assignee` are strings. A `status`
   value the legend does not declare is an error, with the nearest status named.
 - `priority` and `difficulty` are numbers. A framework priority such as
   `ice(...)` compares as its score.
@@ -58,7 +58,7 @@ A name keeps its hyphens, as in the task file: `x-goals`,
 `estimate.src-files`.
 
 A field the task lacks never equals a literal, so
-`kind != "bug"` matches a task with no `kind`. Use `miss(kind)` to match tasks
+`x-kind != "bug"` matches a task with no `x-kind`. Use `miss(x-kind)` to match tasks
 that lack the field.
 
 `--sort` takes every field above except `role`, `estimate.<unit>`, `estimate`,

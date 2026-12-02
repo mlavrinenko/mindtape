@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Use `verdicts` in the task templates",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

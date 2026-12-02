@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Make a warm mt ls stop re-hashing and re-parsing every task",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.9,

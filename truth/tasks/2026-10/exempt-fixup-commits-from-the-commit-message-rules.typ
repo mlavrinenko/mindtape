@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Exempt fixup commits from the commit-message rules",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

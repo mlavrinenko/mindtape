@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Keep the amend probe's coverage independent of the process tree",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.9,

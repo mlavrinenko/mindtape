@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Extract the repeated short snippets and lock each helper with clippy",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.8,

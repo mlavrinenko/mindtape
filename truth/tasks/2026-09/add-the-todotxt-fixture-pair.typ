@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add the todo.txt fixtures to the import recipe",
-  kind: "docs",
+  x-kind: "docs",
   status: done(2026, 9, 22),
   priority: ice(
     impact: 3,

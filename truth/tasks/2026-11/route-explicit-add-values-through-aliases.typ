@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Route every explicit add value through one alias map",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 8,
     confidence: 0.95,
@@ -44,7 +44,7 @@
 ```
 # template: kind: slot("type")
 $ mt add --print --name alias-flag "Alias flag" --kind feat --set type=bug
-  kind: "feat",
+  x-kind: "feat",
 ```
 
 The `bug` value disappears. On a template with `title: slot("headline")`, `mt add "Alias title"` fails with `missing a required slot: 'headline'`. `--set headline=...` fills the slot only when `--name` also gives the file a stem, because `output_stem` still reads the core `title` key.

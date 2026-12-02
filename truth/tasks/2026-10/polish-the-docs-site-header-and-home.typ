@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Polish the docs site header and home",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 4,
     confidence: 0.9,

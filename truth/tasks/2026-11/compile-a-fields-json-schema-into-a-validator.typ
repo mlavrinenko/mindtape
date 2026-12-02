@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Compile a field's JSON Schema into a validator",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

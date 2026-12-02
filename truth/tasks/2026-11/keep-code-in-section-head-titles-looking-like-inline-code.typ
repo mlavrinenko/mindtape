@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Keep code in section-head titles looking like inline code",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 6,
     confidence: 0.95,

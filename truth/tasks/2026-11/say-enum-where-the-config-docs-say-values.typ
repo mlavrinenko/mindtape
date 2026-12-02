@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Say `enum` where the config docs still say `values`",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.8,

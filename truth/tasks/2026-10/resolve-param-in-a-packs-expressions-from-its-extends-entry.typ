@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Resolve param() in a pack's expressions from its extends entry",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.7,

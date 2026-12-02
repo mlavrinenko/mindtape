@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Show shape errors in mt eval",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.98,

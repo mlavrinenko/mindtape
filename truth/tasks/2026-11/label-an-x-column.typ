@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Label an x- column",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.9,

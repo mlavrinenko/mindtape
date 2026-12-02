@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Print a content rule's detail note in the mt import report",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

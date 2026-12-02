@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Offer only a column the validator accepts",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.9,

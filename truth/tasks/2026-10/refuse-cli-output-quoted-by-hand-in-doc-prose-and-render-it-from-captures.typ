@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refuse CLI output quoted by hand in doc prose and render it from captures",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.9,

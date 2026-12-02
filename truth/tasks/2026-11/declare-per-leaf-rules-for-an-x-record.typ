@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Name the leaf a schema refusal rejects",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.8,

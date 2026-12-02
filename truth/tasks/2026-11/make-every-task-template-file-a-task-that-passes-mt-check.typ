@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Write every goal verdict explicitly in tasks and templates",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

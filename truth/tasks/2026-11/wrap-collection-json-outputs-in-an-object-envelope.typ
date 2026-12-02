@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Wrap collection JSON outputs in an object envelope",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.9,

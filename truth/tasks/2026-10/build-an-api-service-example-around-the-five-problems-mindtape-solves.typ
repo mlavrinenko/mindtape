@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Build an api-service example around the five problems Mindtape solves",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 9,
     confidence: 0.7,

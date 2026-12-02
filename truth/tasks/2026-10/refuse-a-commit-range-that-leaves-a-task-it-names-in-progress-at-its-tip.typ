@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refuse a commit range that leaves a task it names in progress at its tip",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.7,

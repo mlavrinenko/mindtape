@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Measure the sweep's per-file coverage from lcov",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.95,

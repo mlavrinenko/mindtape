@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Replace the gate-done recipe with one that ties milestones to goals",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 6,
     confidence: 0.8,

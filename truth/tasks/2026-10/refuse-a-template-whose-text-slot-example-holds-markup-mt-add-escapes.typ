@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refuse a template whose text slot example holds markup mt add escapes",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.9,

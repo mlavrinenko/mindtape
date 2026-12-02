@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Warn at load on an undeclared x- name in a config filter",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

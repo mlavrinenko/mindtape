@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Align mt fix with task discovery",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.85,

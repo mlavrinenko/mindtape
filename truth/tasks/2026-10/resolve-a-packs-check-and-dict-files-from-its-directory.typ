@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Resolve a pack's check and dict files from its directory",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.6,

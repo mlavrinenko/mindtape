@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Keep each record's stem on import so links between records resolve",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

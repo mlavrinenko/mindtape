@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "List the CLI command pages in the sidebar under CLI reference",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.8,

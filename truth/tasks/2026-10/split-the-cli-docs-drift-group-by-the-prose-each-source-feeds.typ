@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Split the cli-docs drift group by the prose each source feeds",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.8,

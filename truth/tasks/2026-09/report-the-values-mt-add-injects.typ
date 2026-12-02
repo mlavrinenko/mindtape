@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Report the values mt add injects",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.8,

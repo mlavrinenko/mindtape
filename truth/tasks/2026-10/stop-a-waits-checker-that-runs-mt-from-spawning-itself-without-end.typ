@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Stop a waits checker that runs mt from spawning itself without end",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

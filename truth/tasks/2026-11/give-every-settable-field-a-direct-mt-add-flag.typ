@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Give every settable field a direct mt add flag",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.8,

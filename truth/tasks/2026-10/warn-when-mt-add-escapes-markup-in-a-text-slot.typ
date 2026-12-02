@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Warn when mt add escapes markup in a text slot",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.8,

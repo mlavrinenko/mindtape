@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Move the backlog into filing-month folders",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

@@ -2,7 +2,7 @@
 #import "@local/mindtape:0.5.0": *
 #show: task.with(
   title: "Throttle failed logins per IP",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(impact: 7, confidence: 0.7, ease: 4),
   status: proposed(2026, 9, 28),
   estimate: (src-files: 2),

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Name the fields a breach reads on the Violation",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

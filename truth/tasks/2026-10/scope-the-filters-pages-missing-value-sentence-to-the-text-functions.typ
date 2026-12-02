@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Scope the filters page's missing-value sentence to the text functions",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.95,

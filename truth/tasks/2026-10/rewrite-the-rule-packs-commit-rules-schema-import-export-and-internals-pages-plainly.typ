@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Rewrite the rule-packs, commit-rules, schema, import-export and internals pages plainly",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 6,
     confidence: 0.8,

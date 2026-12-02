@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Name tinymist in the Quickstart as the editor that completes task fields",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

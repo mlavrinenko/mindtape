@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Accept the worktree alias prefix in check-doc-spans",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

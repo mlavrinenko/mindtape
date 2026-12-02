@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Split the Reference sidebar into groups by what the reader looks up",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 4,
     confidence: 0.7,

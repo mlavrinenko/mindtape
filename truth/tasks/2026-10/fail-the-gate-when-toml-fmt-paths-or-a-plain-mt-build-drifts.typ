@@ -25,7 +25,7 @@
       docs-match-code: helps[two hand-kept facts become gate-checked],
     ),
   ),
-  kind: "dev",
+  x-kind: "dev",
   assignee: "agent",
   status: done(2026, 10, 2),
 )

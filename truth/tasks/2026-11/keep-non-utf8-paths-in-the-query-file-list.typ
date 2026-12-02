@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Keep non-UTF-8 paths in the query file list",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.95,

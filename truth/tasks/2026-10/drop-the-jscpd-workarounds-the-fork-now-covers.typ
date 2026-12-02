@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Drop the jscpd workarounds the fork now covers",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

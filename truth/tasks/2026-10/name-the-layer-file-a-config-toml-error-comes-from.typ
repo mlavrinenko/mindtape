@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Name the layer file a config TOML error comes from",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

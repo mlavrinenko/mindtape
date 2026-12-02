@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Complete mt init --preset from the preset registry",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

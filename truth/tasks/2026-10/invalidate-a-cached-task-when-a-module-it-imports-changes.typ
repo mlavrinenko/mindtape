@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Invalidate a cached task when a module it imports changes",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 8,
     confidence: 0.95,

@@ -9,7 +9,7 @@
     ease: 6,
   ),
   difficulty: 2,
-  kind: "refactor",
+  x-kind: "refactor",
   tags: ("substrate",),
   estimate: (src-files: 9),
   x-goals: (

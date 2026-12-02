@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Reword the first errors a new user meets so each reads alone",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 5,
     confidence: 0.8,

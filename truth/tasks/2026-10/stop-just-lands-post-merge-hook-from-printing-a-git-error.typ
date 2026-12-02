@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Stop just land's post-merge hook from printing a git error",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.6,

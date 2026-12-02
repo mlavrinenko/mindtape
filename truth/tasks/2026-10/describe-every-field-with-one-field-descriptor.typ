@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Describe every field with one field descriptor",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.85,

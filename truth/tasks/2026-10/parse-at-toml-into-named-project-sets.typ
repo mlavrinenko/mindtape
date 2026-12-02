@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Parse at.toml into named project sets",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.8,

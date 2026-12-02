@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Fail fmt-check on any unformatted just module, not only the last",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

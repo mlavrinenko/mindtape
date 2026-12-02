@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Keep a filed src-files estimate when the budget warning fires",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.8,

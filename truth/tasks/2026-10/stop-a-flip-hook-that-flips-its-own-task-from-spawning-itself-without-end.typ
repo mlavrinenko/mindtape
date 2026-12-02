@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Stop a flip hook that flips its own task from spawning itself without end",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

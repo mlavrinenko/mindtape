@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Record the no-documentation arm in the skill evals",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.8,

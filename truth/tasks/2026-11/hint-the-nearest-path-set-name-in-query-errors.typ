@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Hint the nearest path-set name in query errors",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.95,

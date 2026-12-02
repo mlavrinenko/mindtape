@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Add an on.rm hook for removal actions",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.8,

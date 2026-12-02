@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Fail the gates on a stale Vale style link",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

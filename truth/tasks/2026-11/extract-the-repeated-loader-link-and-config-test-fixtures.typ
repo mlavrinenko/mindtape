@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Extract the repeated loader, link and config test fixtures",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

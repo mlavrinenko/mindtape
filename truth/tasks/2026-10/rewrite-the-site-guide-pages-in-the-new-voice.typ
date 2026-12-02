@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Rewrite the site guide pages in the new voice",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 6,
     confidence: 0.8,

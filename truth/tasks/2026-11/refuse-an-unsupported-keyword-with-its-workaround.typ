@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Refuse an unsupported keyword with its own workaround",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.9,

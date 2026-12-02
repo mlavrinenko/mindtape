@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Refuse set-derived filters and old() fields in add hooks",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 9,
     confidence: 0.95,

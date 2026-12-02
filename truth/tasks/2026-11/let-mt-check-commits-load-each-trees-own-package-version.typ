@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Let mt check --commits load each tree's own package version",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.95,

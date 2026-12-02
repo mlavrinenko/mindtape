@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Print nothing for an empty path listing in mt ls",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Show the release version in the docs site chrome",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.9,

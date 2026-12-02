@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add mt fix to rewrite unsupported prelude imports",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.85,

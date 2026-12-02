@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Address tasks by stem hash in every mt command",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 8,
     confidence: 0.8,

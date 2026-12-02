@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Drop the sidebar title that duplicates the article h1",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 3,
     confidence: 0.98,

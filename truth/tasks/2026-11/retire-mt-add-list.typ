@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Retire mt add --list",
-  kind: "refactor",
+  x-kind: "refactor",
   priority: ice(
     impact: 4,
     confidence: 0.9,

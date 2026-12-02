@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Rotate the JWT signing keys",
   status: wip(2026, 9, 28),
-  kind: "chore",
+  x-kind: "chore",
   priority: 7,
   tags: ("auth", "security"),
   x-team: "platform",

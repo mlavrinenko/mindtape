@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Move pack sources along their ref with mt packs update",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.6,

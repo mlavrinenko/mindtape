@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Resolve an estimate from a manual count plus file queries",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.7,

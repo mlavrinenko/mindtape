@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Route the held-back allow hint through Diag::in_member",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 2,
     confidence: 0.9,

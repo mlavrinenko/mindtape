@@ -9,7 +9,7 @@
     ease: 7,
   ),
   difficulty: 2,
-  kind: "refactor",
+  x-kind: "refactor",
   tags: ("cli",),
   estimate: (src-files: 4),
   x-goals: (

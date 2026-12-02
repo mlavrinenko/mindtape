@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Give each docs page one name in the sidebar and its heading",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 4,
     confidence: 0.8,

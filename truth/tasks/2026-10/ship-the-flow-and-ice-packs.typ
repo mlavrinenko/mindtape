@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Ship the flow and ice packs",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.7,

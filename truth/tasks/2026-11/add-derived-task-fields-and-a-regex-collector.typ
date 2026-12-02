@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add derived task fields and a regex collector",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 8,
     confidence: 0.9,

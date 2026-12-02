@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Generate the config blocks from the fixtures",
-  kind: "docs",
+  x-kind: "docs",
   status: done(2026, 9, 22),
   priority: ice(
     impact: 5,

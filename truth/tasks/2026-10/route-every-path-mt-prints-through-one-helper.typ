@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Route every path mt prints through one helper",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 6,
     confidence: 0.9,

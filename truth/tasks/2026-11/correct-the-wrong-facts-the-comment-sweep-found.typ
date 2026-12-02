@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Correct the wrong facts the comment sweep found",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(impact: 7, confidence: 0.95, ease: 7),
   difficulty: 1,
   tags: ("mt", "gating", "stateless"),

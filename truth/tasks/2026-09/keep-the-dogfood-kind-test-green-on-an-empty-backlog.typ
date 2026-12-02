@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Keep the dogfood kind test green on an empty backlog",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 6,
     confidence: 0.9,

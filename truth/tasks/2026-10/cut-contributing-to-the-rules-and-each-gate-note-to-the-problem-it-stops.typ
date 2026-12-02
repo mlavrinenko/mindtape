@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Cut CONTRIBUTING to the rules and each gate note to the problem it stops",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 6,
     confidence: 0.8,

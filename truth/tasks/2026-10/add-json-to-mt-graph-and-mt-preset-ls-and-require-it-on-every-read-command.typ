@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add JSON to mt graph and mt preset ls and require it on every read command",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

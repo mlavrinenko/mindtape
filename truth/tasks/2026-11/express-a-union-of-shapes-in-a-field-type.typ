@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Express a union of shapes in a field type",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

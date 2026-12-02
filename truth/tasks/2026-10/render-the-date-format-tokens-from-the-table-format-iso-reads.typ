@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Render the date format tokens from the table format_iso reads",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

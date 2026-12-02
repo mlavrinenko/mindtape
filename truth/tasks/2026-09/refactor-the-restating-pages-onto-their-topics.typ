@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refactor the restating pages onto their topics",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 8,
     confidence: 0.8,

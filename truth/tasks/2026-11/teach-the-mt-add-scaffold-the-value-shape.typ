@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Teach the mt add scaffold the value shape",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

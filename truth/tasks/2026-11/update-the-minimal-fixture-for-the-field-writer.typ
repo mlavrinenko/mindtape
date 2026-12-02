@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Update the minimal fixture and eval README for the field writer",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.95,

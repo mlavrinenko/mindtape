@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "List a declared field on the filters page",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 3,
     confidence: 0.9,

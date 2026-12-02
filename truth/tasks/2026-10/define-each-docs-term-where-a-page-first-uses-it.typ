@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Define each docs term where a page first uses it",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.8,

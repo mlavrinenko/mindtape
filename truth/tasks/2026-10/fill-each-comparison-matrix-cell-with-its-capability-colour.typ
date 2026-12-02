@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Fill each comparison matrix cell with its capability colour",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

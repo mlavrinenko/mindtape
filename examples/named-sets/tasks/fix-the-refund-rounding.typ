@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Fix the refund rounding",
   status: todo(2026, 9, 29),
-  kind: "fix",
+  x-kind: "fix",
   priority: 5,
   tags: ("billing",),
   x-team: "payments",

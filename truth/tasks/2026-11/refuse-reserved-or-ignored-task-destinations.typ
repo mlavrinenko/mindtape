@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Refuse reserved or ignored task destinations",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.85,

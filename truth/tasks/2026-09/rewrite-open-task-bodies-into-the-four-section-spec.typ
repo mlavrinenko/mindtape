@@ -10,7 +10,7 @@
   difficulty: 3,
   tags: ("mt",),
   estimate: (files: 2),
-  kind: "dev",
+  x-kind: "dev",
   assignee: "agent",
   status: done(
     2026,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Generate www/generated once per tree instead of once per docs gate",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Report the repeats arm's classes from their real copies",
-  kind: "decision",
+  x-kind: "decision",
   priority: ice(
     impact: 6,
     confidence: 0.95,

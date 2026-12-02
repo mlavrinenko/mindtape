@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Merge outdatty.lock by group so parallel branches rebase without a conflict",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.7,

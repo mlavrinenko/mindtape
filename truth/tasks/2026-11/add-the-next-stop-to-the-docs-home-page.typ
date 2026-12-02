@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Add the next stop to the docs home page",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 4,
     confidence: 0.9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add the filter evaluator to an outdatty group with the filter docs",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Cut the skill to an index of what `mt` cannot say",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 7,
     confidence: 0.9,

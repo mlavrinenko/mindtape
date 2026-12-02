@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add the sweep's size arm to the size fixture gate's inputs",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.95,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Load every project of a set in parallel",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.7,

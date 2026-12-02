@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Install the prelude where Typst and tinymist read @local packages on Windows",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

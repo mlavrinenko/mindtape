@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Derive the gitleaks walk bound from git's own ignore rules",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.8,

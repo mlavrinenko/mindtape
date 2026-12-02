@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "List tasks from every project of a set in one grouped table",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.7,

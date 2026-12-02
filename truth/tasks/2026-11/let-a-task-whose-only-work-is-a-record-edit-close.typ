@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Let a task whose only work is a record edit close",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.95,

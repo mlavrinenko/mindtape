@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Rename the Rule packs page to Packs",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 4,
     confidence: 0.9,

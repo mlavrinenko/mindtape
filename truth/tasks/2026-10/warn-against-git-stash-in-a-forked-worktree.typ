@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Warn against git stash in a forked worktree",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

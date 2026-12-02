@@ -10,7 +10,7 @@
   difficulty: 1,
   tags: ("substrate",),
   estimate: (files: 1),
-  kind: "dev",
+  x-kind: "dev",
   assignee: "max",
   status: cancelled(
     2026,

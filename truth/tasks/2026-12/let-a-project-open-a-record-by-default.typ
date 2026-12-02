@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Let a project open a record by default",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 5,
     confidence: 0.9,

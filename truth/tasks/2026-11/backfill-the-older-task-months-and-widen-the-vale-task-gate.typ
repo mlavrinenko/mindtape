@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Widen the Vale task gate to new task months",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.9,

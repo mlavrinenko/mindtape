@@ -6,7 +6,7 @@
     prompt: "Task title, imperative verb first",
     example: "Sort tasks without a due date last",
   ),
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: slot("impact", kind: "int", default: 5),
     confidence: slot("confidence", kind: "float", default: 0.8),

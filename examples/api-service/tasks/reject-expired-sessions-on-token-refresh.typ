@@ -1,7 +1,7 @@
 #import "@local/mindtape:0.4.0": *
 #show: task.with(
   title: "Reject expired sessions on token refresh",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(impact: 8, confidence: 0.9, ease: 9),
   status: wip(2026, 9, 30),
   estimate: (src-files: 1),

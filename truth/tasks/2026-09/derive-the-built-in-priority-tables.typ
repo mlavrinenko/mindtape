@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Derive the built-in priority tables into the docs",
-  kind: "docs",
+  x-kind: "docs",
   status: done(2026, 9, 22),
   priority: ice(
     impact: 4,

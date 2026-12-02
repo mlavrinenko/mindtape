@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Align the calling points dots with their line",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.95,

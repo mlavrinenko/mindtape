@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Gate a release on ci.yml's verdict instead of a second just check",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

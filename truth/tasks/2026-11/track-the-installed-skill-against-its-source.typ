@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Track the installed skill against its source",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Measure the warm load the way a user runs it",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.9,

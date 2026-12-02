@@ -12,7 +12,7 @@
     ease: slot("ease", kind: "int", default: 5),
   ),
   difficulty: slot("difficulty", kind: "int", default: 3),
-  kind: slot("kind", example: "test"),
+  x-kind: slot("kind", example: "test"),
   tags: slot("tags", kind: "list", default: ("stateless",)),
 )
 

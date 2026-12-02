@@ -6,7 +6,7 @@
     prompt: "What changes, with no full stop at the end",
     example: "Add a CSV export to the report page",
   ),
-  kind: slot("kind", prompt: "feat or bug", example: "feat"),
+  x-kind: slot("kind", prompt: "feat or bug", example: "feat"),
   priority: slot("priority", kind: "int", prompt: "0-9", example: 5),
   assignee: slot("assignee", prompt: "ada or lin", example: "lin"),
   estimate: slot(

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Explain the Typst in a task file before the DSL reference",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 8,
     confidence: 0.8,

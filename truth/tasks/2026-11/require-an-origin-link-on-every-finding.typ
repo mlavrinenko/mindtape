@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Require an origin link on every finding",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.9,

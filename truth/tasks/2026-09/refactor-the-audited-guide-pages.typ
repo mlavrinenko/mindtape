@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refactor the audited guide pages onto their topics",
-  kind: "docs",
+  x-kind: "docs",
   status: done(
     2026,
     9,

@@ -9,7 +9,7 @@
     ease: 8,
   ),
   difficulty: 1,
-  kind: "test",
+  x-kind: "test",
   tags: ("tests",),
   estimate: (src-files: 0),
   x-goals: (

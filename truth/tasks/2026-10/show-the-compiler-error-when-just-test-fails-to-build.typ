@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Show the compiler error when just test fails to build",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

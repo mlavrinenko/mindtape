@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Show paths in the native separator, with a --path-separator override",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.8,

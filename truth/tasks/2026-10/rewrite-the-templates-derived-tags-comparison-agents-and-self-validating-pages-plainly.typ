@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Rewrite the templates, derived-tags, comparison, agents and self-validating pages plainly",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 6,
     confidence: 0.8,

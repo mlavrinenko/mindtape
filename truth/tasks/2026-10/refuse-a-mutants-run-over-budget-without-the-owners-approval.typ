@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refuse a mutants run over budget without the owner's approval",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

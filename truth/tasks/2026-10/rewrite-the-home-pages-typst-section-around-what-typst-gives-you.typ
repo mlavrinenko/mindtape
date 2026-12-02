@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Rewrite the home page's Typst section around what Typst gives you",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 6,
     confidence: 0.7,

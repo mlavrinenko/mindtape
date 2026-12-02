@@ -33,7 +33,7 @@ COMMIT='git -c user.name=docs -c user.email=docs@example.com -c commit.gpgsign=f
 # the home page proof terminal and /filters/
 capture hero-ls "$API" 'mt ls'
 capture filters-open "$API" "mt ls '!terminal'"
-capture filters-operators "$API" "mt ls 'kind == \"fix\" || (kind == \"feat\" && count_paths(derived.changes, \"@source\") <= 2)'"
+capture filters-operators "$API" "mt ls 'x-kind == \"fix\" || (x-kind == \"feat\" && count_paths(derived.changes, \"@source\") <= 2)'"
 capture_lines filters-missing "$API" <<'EOF'
 mt ls 'estimate.src-files > 2'
 mt ls '!(estimate.src-files <= 2)'
@@ -44,7 +44,7 @@ mt ls 'contains("redis")'                 # title, id and body
 mt ls 'contains("redis", title)'          # title only
 mt ls 'links("depends-on")'
 mt ls 'stale(7) && !terminal'
-mt ls '@default && kind == "feat"'
+mt ls '@default && x-kind == "feat"'
 EOF
 capture filters-starts-with "$API" "mt ls 'starts_with(\"FiX\", title)'"
 capture_lines filters-strings "$API" <<'EOF'

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Fail the dry gate on a jscpd that isn't the one the baseline was minted with",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.95,

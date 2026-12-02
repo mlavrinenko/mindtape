@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Name the Gate-Scope trailer where CONTRIBUTING.md offers MINDTAPE_GATE_SCOPE",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

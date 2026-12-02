@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Keep the dev shell's hook install inside this repo when GIT_DIR names another",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.8,

@@ -57,7 +57,7 @@ returns = { type = "array", items = "path" }
 
 [[tasks.rules]]
 name = "cap-judgment-work-at-max-source-files"
-when = '!terminal && kind != "milestone" && difficulty >= param("min-difficulty")'
+when = '!terminal && x-kind != "milestone" && difficulty >= param("min-difficulty")'
 assert = 'count_paths(derived.changes, "@source") <= param("max-files")'
 message = "split the decision from the mechanical fan-out instead of widening the cap"
 severity = "error"

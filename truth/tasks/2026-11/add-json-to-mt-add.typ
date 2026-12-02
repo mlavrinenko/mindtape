@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add `--json` to `mt add`",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.9,

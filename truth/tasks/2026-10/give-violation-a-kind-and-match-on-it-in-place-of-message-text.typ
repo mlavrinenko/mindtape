@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Give Violation a kind and match on it in place of message text",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

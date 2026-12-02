@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Write the name as Mindtape and refuse a hand-typed one in the docs",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.8,

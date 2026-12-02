@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Remove the x-goals exemption from the live goal rules",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.9,

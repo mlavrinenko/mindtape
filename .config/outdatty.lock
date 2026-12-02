@@ -3,36 +3,36 @@ algorithm: blake3
 groups:
   api-service-recipes:
     source:
-      crates/mindtape/src/packs/budget.toml: 4429467af0202a402a464442b1b2638c6fd99dcf0475fcf2d0966a98164a4cbb
+      crates/mindtape/src/packs/budget.toml: 86153a389747dc0af2b25985c52e1e96c2faeb86ebc86a310539ef3293cd232f
       crates/mindtape/src/packs/commits.toml: 45b2a10729e70f2ede390fe796a6e784a3d8b7c5b7ac37b784adc96bfb090e04
       crates/mindtape/src/packs/dogfood.toml: 9eb6274aec4572f93f4020bf2b5b6bc376042e24a117c8d3102311e84563c2d1
       crates/mindtape/src/packs/flow.toml: 96c1d26471d5181de48eedbfb1f8c5769e539fd73198555471905114ded6d76e
       crates/mindtape/src/packs/ice.toml: fc82bc4388152c8d755244c532f7311481f6333dbbc9ee3498220abdc5b35e1a
-      crates/mindtape/src/packs/tasks.toml: be7e0f61f0741ec5910d7055acbc6ae44f4f418a6364a11e683cd75644e82e6c
+      crates/mindtape/src/packs/tasks.toml: 6f01174ef6967552a65db9b051f0ddfc58498d3021762fb5ccf5a09a84237109
       crates/mindtape/src/packs/tweaks.toml: 540d051dabcb38b215d5459108733ff797dd5dfb7bad6df396e2e4249978e8d9
-      crates/mindtape/src/packs/wip-caps.toml: ff0253e57a07c3e5c533da5eed72afadaa09d87918155db03d3dfde055a1615d
-      examples/api-service/.mindtape/config.toml: 3b9da747a98dcd1a73eb6d7867d5b8145e18c2c7af805570005dc58ac57372c2
-      examples/api-service/.mindtape/templates/milestone.typ: 7af0357623fd931d8d8cceee8d5cc56ed553996999364b766036318f1cac5b75
+      crates/mindtape/src/packs/wip-caps.toml: 3ea9c5a03d50a49e8342d6d648f586519ed804e3948d132449c34d64e317d1da
+      examples/api-service/.mindtape/config.toml: 7d640abac9864065b5cccf3d80ca23c41cd296812afaee27eeeb2effc00a8f50
+      examples/api-service/.mindtape/templates/milestone.typ: 41764c30b7813594cdd642c9289b69131ea881819b3f003491623351fbe148cc
       examples/api-service/.mindtape/templates/task.typ: 4a019ed19145247719dff55b1850d58e1a4494f91832394b3f4b62c4e32b748e
       examples/api-service/Cargo.lock: fb82d06c279532ad92269838be453a3ed883dcd8cf12daaad8fdd0e26f854805
       examples/api-service/dicts/services.txt: 25d2e5ae4c8231bfd16b9d15dfa934c5fcac55a1bd176572f20466164163c39a
       examples/api-service/goals.typ: 974dd3fb6864ee970f8a2e4f3870f78a02f20e8e54256fb48535eb04b0a6cad3
       examples/api-service/scripts/locked: b3e770216763ddae63d751d7e5fafcab424a8a32628689f6b3cc859e8e7c49d5
       examples/api-service/scripts/test: 490e2b2adafd0151a29e903fbd21a77229c0f94ea7724a1ddf7aabc5561f79cc
-      examples/api-service/tasks/add-redis-client.typ: f3e697dcb5702e9fb4d6d92011a94b509693a50590f4b5bee1cb33bd1a19c231
-      examples/api-service/tasks/add-request-ids-to-log-lines.typ: d05a24e42757226a787f456e8f1edd4fff8fe49cd047718bdea29a76fcbe4b89
-      examples/api-service/tasks/document-the-webhook-retry-policy.typ: 920197687634962846bb1fc2e7fb68617adc924f237f5c7fc4ad76af9f9e5a1d
-      examples/api-service/tasks/fix-the-404-page-typo.typ: f8733af1ea3184a0347f939d5d63809e4cd0645aa0a24fc3988b4d2d990c1267
-      examples/api-service/tasks/harden-session-tokens.typ: 3721a073b2fbe4d89c4377b193a4d617bb010b36f0b8a5cae2326bbcbbf9d1d6
-      examples/api-service/tasks/index-the-orders-by-customer.typ: 61aedebb12a997bd9e405a071258eea26abddee239a5af5bb83f124f9fdbc288
-      examples/api-service/tasks/pin-the-rust-toolchain-in-ci.typ: 6164ca0bd81193ebca2d7f79da0e6441ecb2bbd91da3ca51519d51ad0613a92f
-      examples/api-service/tasks/reject-expired-sessions-on-token-refresh.typ: 206056545cb6055feb6b3ae520be2cae7c1de841feec0fb0fdc05539c4c5ccdf
-      examples/api-service/tasks/replace-the-deprecated-search-client.typ: da73b13e1467fa00163f46b118b609455277c8326f9811e7294049dedd3786d4
-      examples/api-service/tasks/rotate-the-jwt-signing-key.typ: f1ef2d4764545515ee574a50b130fdcdc500332f401c465381c2159e037f4092
-      examples/api-service/tasks/send-a-welcome-email-after-signup.typ: bd0e12705d83ae112fa2697e1f01a92923899916ac65bdff838c0de8de591e44
-      examples/api-service/tasks/throttle-failed-logins-per-ip.typ: b4dcd30db3eb260a86698f5014d0c3a37feea9c85745ff4a91e17f6560da0681
-      examples/api-service/tasks/upgrade-the-axum-web-framework.typ: d16290949063e916e74e75d8308401b93fec29e12e824b0dd75f936e1d0803a7
-      examples/api-service/tasks/verify-webhooks-with-the-acme-pay-sdk.typ: cc6b5c7af52723e703c1110a1cae1869b6b4c523aa45070143d89c33ac3dcc25
+      examples/api-service/tasks/add-redis-client.typ: 37347280576949dc59bfc001697a078af31df5234eea3f4f382d6fd56e844be5
+      examples/api-service/tasks/add-request-ids-to-log-lines.typ: 34e2505f72102e8bd2eb18ea6cabe769e1bcdc9ce48bae9d45343a39846c3fca
+      examples/api-service/tasks/document-the-webhook-retry-policy.typ: cdb836762153a30c408f7396f229075d7696d597170f263255d1699b0e2ead29
+      examples/api-service/tasks/fix-the-404-page-typo.typ: ed2cef13908403833930492a5f356fab17642ca0e102b4b8ba924b7e70698ee3
+      examples/api-service/tasks/harden-session-tokens.typ: 214150f78a0fda1ba88ea3c187907f4d9304cf9aeeda85db5f283843232c3990
+      examples/api-service/tasks/index-the-orders-by-customer.typ: 3872f65fe94155c42663c10b31409e8e198da5fdd927d0b8b6b18607cf84d5ea
+      examples/api-service/tasks/pin-the-rust-toolchain-in-ci.typ: 7bbfd5ee8e756c2d78eb4d65bba344005d973dc40e4587deafba4812601401b5
+      examples/api-service/tasks/reject-expired-sessions-on-token-refresh.typ: f9b9fcbf857ca2707e359e6a81d5fd180ceda1b2cb1a572f2bf86be9779def8f
+      examples/api-service/tasks/replace-the-deprecated-search-client.typ: dc26f4d7f9dcb28e649288f922cdf9b59d241094a6eb8076d128a8ddc7c91866
+      examples/api-service/tasks/rotate-the-jwt-signing-key.typ: e65d4b021072d6896c4e3e30bb73d9c47ee669839bab2b47c9eec6c0c9547650
+      examples/api-service/tasks/send-a-welcome-email-after-signup.typ: f355407cefd5250f382e5a386ff4b1a1f7da3545ede6f9c3052b55d7ad75d92d
+      examples/api-service/tasks/throttle-failed-logins-per-ip.typ: 5777ef86e53513a96076b22f6383ca44b6ebc4d28ac9ff9dcc726501a07acc8b
+      examples/api-service/tasks/upgrade-the-axum-web-framework.typ: 187fb98050536596e23fcdfdc5849812bafd01a0fd137388569faa32cda17971
+      examples/api-service/tasks/verify-webhooks-with-the-acme-pay-sdk.typ: 0e63e443366496d69d9771b9091e200314fd8f62752130a64865462c086432ae
       www/generate-api-service.sh: ea51ece30175f9919318006354e3c62afec13b017c77a101e50f7565f4e7774b
     dependents:
       skills/mindtape/evals/README.md: 1d42d470984ba44ffce0420bffcfb4f843e6625882bd0085b440d43d8f60eb47
@@ -586,29 +586,27 @@ groups:
       docs/src/contributing/gates.typ: 4964c7e859b9a50273fe963402a8443c785de8be6c350f5f8a858966f7d3aaa6
   sweep-templates:
     source:
-      .mindtape/templates/sweep-size.typ: 35eb8a95e76f92c7e9f9dbf3c1610c8701e22befe8188a70444a69c86c5759ae
+      .mindtape/templates/sweep-size.typ: 698ffd39e4847b2142275f37afe2816396470914a9965c62e42c6c29f7a1d472
     dependents:
-      .mindtape/templates/sweep-dry.typ: a38cb2167d849647863b5313aaa2273c2b75f99f725af72b8a7f249f36ecaf75
-      .mindtape/templates/sweep-mutants.typ: 78ca998532f16f916e30d9df6ca51c3e3c2a2515a7690cc84c37327bf20b8c2e
-      .mindtape/templates/sweep-repeats.typ: 3adc58562218292209c928c8ba9a65406c7d0fe76f6e21a6a0d3ffc5ea63b79b
-      .mindtape/templates/sweep-undertested.typ: 2c1728d6e348ac59506ca520338d417afbfe3cf85122f39d87f5e17f72ec0b48
+      .mindtape/templates/sweep-dry.typ: 78186418c7fbbca6078cab35cc623ddfc1212cea2c1480d876bbc1adc03c4eea
+      .mindtape/templates/sweep-mutants.typ: 3f8a87aa145bbb589493acd130c0132a740e0ae1578b8a58ca5ba145f1001b07
+      .mindtape/templates/sweep-undertested.typ: 23315ab28522f8e65c37c891b0162cc74dbc44079091585fd474eaac48a6c25f
       contrib/ask-refactoring/dry.sh: e02bddb8e638180dc6cffe33e19f921f8f28640cfd13f4bd77ac83185fcf85c2
       contrib/ask-refactoring/mutants.sh: dce6936b14ef2988777dbe59815c51e402f58541fdc93fcd59efb3e5c60c188d
-      contrib/ask-refactoring/repeats.sh: b6996c590209ecdea50c0d6444144e8cb97816d13cb489fca51fc3fed6b5b4ae
       contrib/ask-refactoring/size.sh: 9352872df34950a3ec1166739cb24df2bb1ef1a69a645b23ee788e2f51870412
       contrib/ask-refactoring/undertested.sh: 1dc143c3a2bfd709cf0c4481a445c85dc2a3f748dd76205d26d2204c119d8405
   task-templates:
     source:
-      .mindtape/templates/task.typ: 2402eb03f16030649228f822124e21d9572b775822c4453595e4e0db6159273e
+      .mindtape/templates/task.typ: c35835adb534d42fadd85b3ca46fae9b8fd39145de5cb1d0d31090e89b5c8225
     dependents:
-      .mindtape/templates/decision.typ: 809ca5192374fa1a6d7c7020856665de2321b9f2a6d26739024ea3255748468b
-      .mindtape/templates/dev-stateful.typ: 9b9350ae0365d2aad96d08786585da9794c6ac54b0ffbd8c9cabe28fc6e9ab1f
-      .mindtape/templates/dev.typ: 54e86b0bd3d53bb25840af6f9b7b96194221e3bafa841ba5e38520aa9adccf2e
-      .mindtape/templates/docs.typ: 7a00599bb1c261e1cbddbf0c297ea4028fe17a8df94b07210d09862970fb5bad
-      .mindtape/templates/feat-stateful.typ: d990479bf9cc34233adcc425020556caa2a4d08d32adeceda72d882ae9ac5922
-      .mindtape/templates/feat.typ: bf668afd84817d62edbd41aa66dcb9857f3eb85aec959db6d64c5477347ad34d
-      .mindtape/templates/fix-stateful.typ: d2d67b49ad970e90e4cfb0b1ae4382118881b10322928214c56c89849fdb42bb
-      .mindtape/templates/fix.typ: 165065342958903d15be99ffd7a760ae409f2295fc6469c12ba4cd11dc360fa6
+      .mindtape/templates/decision.typ: e5e18d6e756f893ce3e0284bceed4914a88ec200fd8cf1685d2e3570f5a0c62e
+      .mindtape/templates/dev-stateful.typ: cb36e75711db629d4c2fa31be2f13b27b2f2a66821bbfa7cf81348e42cdb8418
+      .mindtape/templates/dev.typ: 50a331930b9feaa1fc1c24a0519716290f2d9abc354fda7acbc843bbc561c0cd
+      .mindtape/templates/docs.typ: b4cfb2d31a4cbf20645bc053315d17d7d7c2baae55f520e964743f1f52fee38b
+      .mindtape/templates/feat-stateful.typ: c126636e1d7d043923d84b4fbf98f9dcbe2d0c92d1b65047963116cc5289f83f
+      .mindtape/templates/feat.typ: 1eae646828ec7999fe917071d4184d5e298d9b4eeb329138838cb2dfe37406c0
+      .mindtape/templates/fix-stateful.typ: 0a036c1be01618ebf5f9b8e3bcaf489b9b5704b254dca0416fe11d4fb1459f7d
+      .mindtape/templates/fix.typ: 2bcb57fdbaef3f433ed1e267a0f7e0c7bd5776f8bd613c12f670d137653e799a
   typst-pkg-version:
     source:
       lib/typst.toml: 5b930349900089ee77cc21d45b328281367e5387a0e62f102dbb77268c01d644

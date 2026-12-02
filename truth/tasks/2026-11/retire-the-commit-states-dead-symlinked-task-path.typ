@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Retire the commit state's dead symlinked-task path",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

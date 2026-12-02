@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Rank short repeated snippets by extraction gain in a sweep arm",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

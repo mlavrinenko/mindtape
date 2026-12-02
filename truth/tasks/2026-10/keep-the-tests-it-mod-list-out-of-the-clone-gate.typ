@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Keep the tests/it mod list out of the clone gate",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

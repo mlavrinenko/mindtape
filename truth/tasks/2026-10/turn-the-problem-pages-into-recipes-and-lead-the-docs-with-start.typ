@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Turn the problem pages into recipes and lead the docs with Start",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 6,
     confidence: 0.8,

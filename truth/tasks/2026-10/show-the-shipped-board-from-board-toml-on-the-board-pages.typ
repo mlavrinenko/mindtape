@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Show the shipped board from board.toml on the board pages",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 4,
     confidence: 0.8,

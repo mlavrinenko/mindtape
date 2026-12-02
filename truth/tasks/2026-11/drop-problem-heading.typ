@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Drop the Problem heading from the task allowlist",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

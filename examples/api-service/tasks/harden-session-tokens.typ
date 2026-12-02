@@ -2,7 +2,7 @@
 #import "../goals.typ": helps, neutral
 #show: task.with(
   title: "Harden session tokens",
-  kind: "milestone",
+  x-kind: "milestone",
   priority: ice(impact: 7, confidence: 0.8, ease: 5),
   status: wip(2026, 9, 29),
   estimate: (src-files: 0),

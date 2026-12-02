@@ -10,7 +10,7 @@
   difficulty: 2,
   tags: ("mt", "gating"),
   estimate: (files: 1),
-  kind: "dev",
+  x-kind: "dev",
   assignee: "agent",
   status: done(
     2026,

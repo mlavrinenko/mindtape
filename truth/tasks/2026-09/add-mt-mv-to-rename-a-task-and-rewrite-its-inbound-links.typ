@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add mt mv to rename a task and rewrite its inbound links",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.8,

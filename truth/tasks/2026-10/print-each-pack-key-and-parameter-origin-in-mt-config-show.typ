@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Print each pack key and parameter origin in mt config show",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

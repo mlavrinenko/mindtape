@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Say what an absent key leaves open",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.85,

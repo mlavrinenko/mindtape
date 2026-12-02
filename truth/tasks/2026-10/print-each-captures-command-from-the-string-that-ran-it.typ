@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Print each capture's command from the string that ran it",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.8,

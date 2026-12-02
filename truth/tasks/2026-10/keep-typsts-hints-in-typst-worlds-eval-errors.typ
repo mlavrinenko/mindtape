@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Keep Typst's hints in typst-world's eval errors",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.8,

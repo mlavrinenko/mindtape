@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Merge the jscpd baseline by fingerprint union",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

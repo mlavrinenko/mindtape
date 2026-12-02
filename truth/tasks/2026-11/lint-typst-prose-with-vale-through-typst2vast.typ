@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Lint Typst prose with Vale through typst2vast",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

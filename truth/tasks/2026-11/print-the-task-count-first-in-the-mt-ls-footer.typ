@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Print the task count first in the mt ls footer",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 3,
     confidence: 0.9,

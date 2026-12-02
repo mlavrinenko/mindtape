@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Move the values key in the config schema",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 3,
     confidence: 0.9,

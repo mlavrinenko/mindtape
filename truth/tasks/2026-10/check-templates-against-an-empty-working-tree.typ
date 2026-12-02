@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Check templates against an empty working tree",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.8,

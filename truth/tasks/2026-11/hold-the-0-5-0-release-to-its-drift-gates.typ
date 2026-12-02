@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Hold the 0.5.0 release to its drift gates",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.9,

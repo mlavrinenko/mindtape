@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Read a field's type the way JSON Schema reads it",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 8,
     confidence: 0.9,

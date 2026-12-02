@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Print one newline at the end of an mt ls csv listing",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

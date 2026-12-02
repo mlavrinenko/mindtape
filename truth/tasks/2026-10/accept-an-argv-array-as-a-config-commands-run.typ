@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Accept an argument array as a config command's run",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.8,

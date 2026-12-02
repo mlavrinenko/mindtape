@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Drop the `kind` special cases",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.85,

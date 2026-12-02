@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Fix the sweep's retired estimate unit",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

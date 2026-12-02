@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Load one task file without loading the project",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.8,

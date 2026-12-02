@@ -8,7 +8,7 @@
     ease: 4,
   ),
   difficulty: 5,
-  kind: "milestone",
+  x-kind: "milestone",
   tags: ("www", "stateless"),
   x-goals: (
     product: (

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refuse a product-code commit that adds no changelog entry",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.7,

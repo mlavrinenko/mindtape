@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Isolate the interactive pty tests from concurrent load",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.9,

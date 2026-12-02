@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Declare a map type for an x- field",
-  kind: "decision",
+  x-kind: "decision",
   priority: ice(
     impact: 6,
     confidence: 0.8,

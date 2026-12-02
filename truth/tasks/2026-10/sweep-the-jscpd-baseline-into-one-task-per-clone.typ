@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Sweep the jscpd baseline into one task per clone",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

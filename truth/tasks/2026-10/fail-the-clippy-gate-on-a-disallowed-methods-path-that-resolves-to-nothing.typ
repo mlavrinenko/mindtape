@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Fail the clippy gate on a disallowed-methods path that resolves to nothing",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

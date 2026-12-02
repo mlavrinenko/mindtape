@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Drop the mmz workarounds from the secrets scope and the gate arm",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

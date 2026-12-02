@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Hold task bodies to the record prose rules",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 4,
     confidence: 0.8,

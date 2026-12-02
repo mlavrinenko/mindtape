@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Make a required record field fillable",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 5,
     confidence: 0.7,

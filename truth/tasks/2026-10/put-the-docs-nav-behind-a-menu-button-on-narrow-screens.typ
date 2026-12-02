@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Put the docs nav behind a menu button on narrow screens",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 5,
     confidence: 0.9,

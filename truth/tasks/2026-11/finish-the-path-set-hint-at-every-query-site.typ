@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Finish the path-set hint at every query site",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.98,

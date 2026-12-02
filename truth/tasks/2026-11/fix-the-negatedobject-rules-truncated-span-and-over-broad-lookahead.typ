@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Fix the NegatedObject rule's truncated span and over-broad lookahead",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.95,

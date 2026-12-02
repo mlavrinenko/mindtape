@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Filter ast-grep queries by the language's file extensions",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 9,
     confidence: 0.98,

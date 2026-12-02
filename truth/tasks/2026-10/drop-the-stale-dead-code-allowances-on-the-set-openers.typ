@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Drop the stale dead-code allowances on the set openers",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 2,
     confidence: 0.8,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Match a text prefix with a starts_with predicate",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.9,

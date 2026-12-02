@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Ship `verdicts` and the verdict helpers in the prelude",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.8,

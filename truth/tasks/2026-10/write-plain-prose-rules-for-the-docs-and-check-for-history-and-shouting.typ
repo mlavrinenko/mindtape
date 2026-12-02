@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Write plain-prose rules for the docs and check for history and shouting",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.8,

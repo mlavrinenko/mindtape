@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Fix the product name in the site chrome",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.8,

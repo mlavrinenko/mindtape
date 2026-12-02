@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Rewrite goals through Typst metadata markers",
-  kind: "milestone",
+  x-kind: "milestone",
   priority: ice(
     impact: 8,
     confidence: 0.9,

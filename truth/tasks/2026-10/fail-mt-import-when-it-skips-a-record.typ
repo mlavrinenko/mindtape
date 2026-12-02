@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Fail mt import when it skips a record",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

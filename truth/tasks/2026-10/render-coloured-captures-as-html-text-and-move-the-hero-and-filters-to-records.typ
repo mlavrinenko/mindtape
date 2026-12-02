@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Render coloured captures as HTML text and move the hero and /filters/ to records",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.8,

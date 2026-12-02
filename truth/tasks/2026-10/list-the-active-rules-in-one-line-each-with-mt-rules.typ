@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "List the active rules in one line each with mt rules",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.8,

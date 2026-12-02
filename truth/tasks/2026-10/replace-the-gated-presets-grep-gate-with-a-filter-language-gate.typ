@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Replace the gated preset's grep gate with a filter-language gate",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 7,
     confidence: 0.9,

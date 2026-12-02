@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Check a field's value against its compiled schema",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

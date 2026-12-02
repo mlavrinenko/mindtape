@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Unify the stored filter lists",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 3,
     confidence: 0.9,

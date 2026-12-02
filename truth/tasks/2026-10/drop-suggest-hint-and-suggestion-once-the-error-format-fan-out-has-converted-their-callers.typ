@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Drop suggest::hint and suggestion once the error-format fan-out has converted their callers",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.8,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Discover task files through Git",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.85,

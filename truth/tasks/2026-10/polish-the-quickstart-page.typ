@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Polish the Quickstart page",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 4,
     confidence: 0.9,

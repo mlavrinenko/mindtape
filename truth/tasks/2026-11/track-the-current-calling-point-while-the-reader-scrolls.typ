@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Track the current calling point while the reader scrolls",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 4,
     confidence: 0.9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Track the shipped verb lists in outdatty",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 3,
     confidence: 0.8,

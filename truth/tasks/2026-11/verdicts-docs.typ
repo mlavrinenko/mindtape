@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Document the `verdicts` helper and the short x-goals form",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.9,

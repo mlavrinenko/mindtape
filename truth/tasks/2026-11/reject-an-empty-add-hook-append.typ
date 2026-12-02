@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Reject an empty add-hook append",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 2,
     confidence: 0.95,

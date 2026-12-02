@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Fix the code panel contrast in dark mode",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.8,

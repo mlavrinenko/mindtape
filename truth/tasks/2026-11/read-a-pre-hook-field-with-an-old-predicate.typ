@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Read a pre-hook field with an old() predicate",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 3,
     confidence: 0.8,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Validate doc mt spans with clap through a hidden mt subcommand",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.85,

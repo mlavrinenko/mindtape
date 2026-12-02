@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add common engineering verbs to the imperative-title dictionary",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

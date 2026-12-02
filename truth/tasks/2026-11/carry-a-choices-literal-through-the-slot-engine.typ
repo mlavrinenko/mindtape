@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Carry a choice's literal through the slot engine",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.9,

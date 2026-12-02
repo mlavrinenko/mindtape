@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "State the accepted duplication exceptions",
-  kind: "docs",
+  x-kind: "docs",
   status: done(
     2026,
     9,

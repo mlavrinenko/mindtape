@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Let add hooks fill fields and choose where new tasks land",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.5,

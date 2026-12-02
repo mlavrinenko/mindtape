@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Record the dev-shell-docs outdatty group after the wt.toml comment change",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.95,

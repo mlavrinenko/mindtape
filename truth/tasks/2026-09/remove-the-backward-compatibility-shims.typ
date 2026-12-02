@@ -11,7 +11,7 @@
   difficulty: 2,
   tags: ("mt", "cli"),
   estimate: (files: 12),
-  kind: "refactor",
+  x-kind: "refactor",
   assignee: "agent",
   status: done(2026, 9, 16),
   x-goals: (

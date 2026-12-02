@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Scope touches() answers to the state's task set",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.95,

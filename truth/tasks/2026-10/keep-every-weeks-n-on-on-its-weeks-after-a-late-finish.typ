@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Keep every(weeks: N, on: …) on its weeks after a late finish",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

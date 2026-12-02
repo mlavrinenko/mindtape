@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Pass parameters to a pack's expressions",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.7,

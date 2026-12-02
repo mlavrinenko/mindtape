@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Gate the estimate ceiling on difficulty",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.8,

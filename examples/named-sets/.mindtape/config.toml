@@ -34,7 +34,7 @@ terminal = true
 [tasks.tags]
 allowed = ["@areas", "security"]
 
-[tasks.fields.kind]
+[tasks.fields.x-kind]
 type = { type = "string", enum = ["@kinds"] }
 
 [tasks.fields.x-team]

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Lead the 0.3.0 changelog with an upgrade note and drop its stale entries",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refuse a transition into done while blocked",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.9,

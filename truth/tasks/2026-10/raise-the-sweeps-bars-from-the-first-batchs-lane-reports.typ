@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Raise the sweep's bars from the first batch's lane reports",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

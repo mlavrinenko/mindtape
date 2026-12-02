@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Judge the sweep's lcov freshness by content, not mtime",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

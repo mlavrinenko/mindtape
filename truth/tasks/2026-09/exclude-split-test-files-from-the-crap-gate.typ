@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Exclude split test files from the CRAP gate",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

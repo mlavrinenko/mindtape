@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Fold rendered docs into their source in the size sweep",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

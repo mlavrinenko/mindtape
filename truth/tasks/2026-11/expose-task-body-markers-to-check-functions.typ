@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Expose task body metadata markers to check functions",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 8,
     confidence: 0.9,

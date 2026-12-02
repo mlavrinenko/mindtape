@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Assert a branch's gate before fast-forwarding it",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.8,

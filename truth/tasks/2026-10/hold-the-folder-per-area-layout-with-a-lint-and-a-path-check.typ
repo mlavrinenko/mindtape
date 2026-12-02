@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Hold the folder-per-area layout with a lint and a path check",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.8,

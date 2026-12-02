@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Give the escaped-hash hint only to an unknown variable in a task body",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

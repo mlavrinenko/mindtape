@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Rewrite the comments of 12 files in check-doc-prose.pending, batch 1 of 4",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

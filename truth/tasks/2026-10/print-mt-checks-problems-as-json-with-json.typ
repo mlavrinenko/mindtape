@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Print mt check's problems as JSON with --json",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.9,

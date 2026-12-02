@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Run no waits-on checker until the user allows the commands the config runs",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.8,

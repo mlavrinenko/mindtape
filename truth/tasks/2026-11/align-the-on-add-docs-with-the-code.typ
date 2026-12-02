@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Align the on.add docs with the code",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.95,

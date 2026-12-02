@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Place a config warning at the pack or layer that holds its key",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

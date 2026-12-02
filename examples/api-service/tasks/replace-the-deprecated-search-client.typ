@@ -1,7 +1,7 @@
 #import "@local/mindtape:0.4.0": *
 #show: task.with(
   title: "Replace the deprecated search client",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(impact: 5, confidence: 0.5, ease: 3),
   status: proposed(2026, 8, 20),
   estimate: (src-files: 3),

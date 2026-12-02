@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Keep the ast-grep docs and generated output in step",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 4,
     confidence: 0.9,

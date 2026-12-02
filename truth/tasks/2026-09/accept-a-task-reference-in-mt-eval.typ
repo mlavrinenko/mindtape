@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Accept a task reference in mt eval",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.9,

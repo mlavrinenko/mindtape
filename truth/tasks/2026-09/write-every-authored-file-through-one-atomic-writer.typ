@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Write every authored file through one atomic writer",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.8,

@@ -1,7 +1,7 @@
 #import "@local/mindtape:0.4.0": *
 #show: task.with(
   title: "Verify webhooks with the acme-pay SDK",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(impact: 5, confidence: 0.9, ease: 8),
   status: proposed(2026, 9, 24),
   estimate: (src-files: 2),

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Render the filter field table from the field registry",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 6,
     confidence: 0.8,

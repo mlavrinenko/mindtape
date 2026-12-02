@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Evaluate board columns from at.toml in each project",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.6,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Retire `kind` from the core",
-  kind: "milestone",
+  x-kind: "milestone",
   priority: ice(
     impact: 6,
     confidence: 0.85,

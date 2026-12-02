@@ -41,7 +41,7 @@ glyph = "🚫"
 color = "magenta"
 terminal = true
 
-[tasks.fields.kind]
+[tasks.fields.x-kind]
 type = { type = "string", enum = ["feat", "bug"] }
 required = "!terminal"
 
@@ -51,7 +51,7 @@ required = "!terminal"
 
 [tasks.estimate]
 units = ["hours"]
-required = 'kind == "bug"'
+required = 'x-kind == "bug"'
 
 [tasks.assignee]
 allowed = ["ada", "lin"]
@@ -78,7 +78,7 @@ severity = "error"
 # docs:slice rules/assert
 [[tasks.rules]]
 name = "bugs-outrank-the-low-band"
-when = 'kind == "bug" && !terminal'
+when = 'x-kind == "bug" && !terminal'
 assert = "priority >= 3"
 message = "raise the bug's priority or close it"
 severity = "error"
@@ -131,7 +131,7 @@ message = "write text under the Summary heading or remove the heading"
 name = "repro-has-detail"
 path = ["Steps to reproduce"]
 assert = { words = { min = 15 } }
-when = 'kind == "bug"'
+when = 'x-kind == "bug"'
 
 [[tasks.body.content.rules]]
 name = "one-dash-per-paragraph"

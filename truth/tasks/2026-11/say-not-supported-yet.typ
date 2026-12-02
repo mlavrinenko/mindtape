@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Say not supported yet instead of a workaround",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 3,
     confidence: 0.9,

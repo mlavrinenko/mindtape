@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Name the init area's own test files in its module header",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 2,
     confidence: 1.0,

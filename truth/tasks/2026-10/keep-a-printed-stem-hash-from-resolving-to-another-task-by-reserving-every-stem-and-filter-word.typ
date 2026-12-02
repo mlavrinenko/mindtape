@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Keep a printed stem hash from resolving to another task by reserving every stem and filter word",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.9,

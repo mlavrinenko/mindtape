@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Accept values on every scalar type",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.8,

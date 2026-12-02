@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Suggest the nearest value in an x- refusal",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

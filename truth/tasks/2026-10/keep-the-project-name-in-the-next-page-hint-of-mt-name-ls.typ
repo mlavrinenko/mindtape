@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Keep the project name in the next-page hint of mt @name ls",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

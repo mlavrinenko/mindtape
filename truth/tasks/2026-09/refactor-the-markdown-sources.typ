@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refactor the markdown sources onto one home per fact",
-  kind: "docs",
+  x-kind: "docs",
   status: done(
     2026,
     9,

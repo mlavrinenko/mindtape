@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Show the goal DSL as a project-owned example",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 6,
     confidence: 0.9,

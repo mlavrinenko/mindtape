@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Write retire's retargeted links with forward slashes on every platform",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.8,

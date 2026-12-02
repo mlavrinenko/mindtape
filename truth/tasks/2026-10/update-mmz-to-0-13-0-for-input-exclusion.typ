@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Update mmz to 0.13.0 for input exclusion",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

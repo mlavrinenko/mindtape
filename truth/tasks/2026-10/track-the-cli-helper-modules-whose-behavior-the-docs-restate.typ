@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Track the CLI helper modules whose behavior the docs restate",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.85,

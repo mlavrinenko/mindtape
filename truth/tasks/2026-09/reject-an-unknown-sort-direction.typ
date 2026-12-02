@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Reject an unknown sort direction",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 5,
     confidence: 0.9,

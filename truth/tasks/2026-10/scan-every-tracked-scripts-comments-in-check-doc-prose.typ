@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Scan every tracked script's comments in check-doc-prose",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

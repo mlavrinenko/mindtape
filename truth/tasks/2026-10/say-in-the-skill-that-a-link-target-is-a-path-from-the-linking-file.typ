@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Say in the skill that a link target is a path from the linking file",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

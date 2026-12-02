@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Drop the Windows path workarounds that typst-world and typst-cleanup now fix",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

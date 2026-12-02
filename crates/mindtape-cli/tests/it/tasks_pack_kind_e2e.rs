@@ -1,6 +1,6 @@
 //! The built-in `mindtape:tasks` pack declares the `kind` field and the
 //! comment policy its own rules read, so a project that extends it alone
-//! needs no `[tasks.fields.kind]` or `[tasks.comments]` of its own.
+//! needs no `[tasks.fields.x-kind]` or `[tasks.comments]` of its own.
 #![allow(clippy::unwrap_used)]
 
 use mindtape::test_support::write_file;
@@ -36,21 +36,21 @@ fn refused(extra: &str, tail: &str, needle: &str) {
 
 #[test]
 fn a_kind_the_pack_lists_passes() {
-    let (ok, text) = check("kind: \"refactor\",", "");
+    let (ok, text) = check("x-kind: \"refactor\",", "");
     assert!(ok, "{text}");
 }
 
 #[test]
 fn a_kind_the_pack_does_not_list_is_refused() {
-    refused("kind: \"chore\",", "", "`chore` is not an allowed value");
+    refused("x-kind: \"chore\",", "", "`chore` is not an allowed value");
 }
 
 #[test]
 fn an_open_task_without_a_kind_is_refused() {
-    refused("", "", "kind");
+    refused("", "", "x-kind");
 }
 
 #[test]
 fn a_comment_in_a_task_is_refused() {
-    refused("kind: \"refactor\",", "\n// a note to self\n", "comment");
+    refused("x-kind: \"refactor\",", "\n// a note to self\n", "comment");
 }

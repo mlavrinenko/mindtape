@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Package the prelude inside mindtape-cli so the crate can publish",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 8,
     confidence: 0.9,

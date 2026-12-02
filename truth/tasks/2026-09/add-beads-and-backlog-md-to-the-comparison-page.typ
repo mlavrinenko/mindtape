@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add Beads and Backlog.md to the comparison page",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.8,

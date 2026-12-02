@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Write a tombstone's path with slashes on Windows",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 7,
     confidence: 0.9,

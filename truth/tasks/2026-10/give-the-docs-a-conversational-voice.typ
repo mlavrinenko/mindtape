@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Give the docs a conversational voice",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 6,
     confidence: 0.8,

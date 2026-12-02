@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Track the jscpd gate's upstream workaround with canibump",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.8,

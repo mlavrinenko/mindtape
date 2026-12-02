@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Build release binaries with the pinned toolchain",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 9,
     confidence: 0.95,

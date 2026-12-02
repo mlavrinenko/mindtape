@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Point every refusal at a fix that works",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 3,
     confidence: 0.9,

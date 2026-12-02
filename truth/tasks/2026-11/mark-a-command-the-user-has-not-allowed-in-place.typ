@@ -8,7 +8,7 @@
     ease: 6,
   ),
   difficulty: 3,
-  kind: "dev",
+  x-kind: "dev",
   tags: ("stateless", "cli", "docs"),
   x-goals: (
     product: (

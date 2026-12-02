@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Read a directory pack and ship its templates",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.6,

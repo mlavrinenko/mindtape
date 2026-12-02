@@ -25,7 +25,7 @@
       docs-match-code: neutral,
     ),
   ),
-  kind: "test",
+  x-kind: "test",
   assignee: "agent",
   status: done(2026, 9, 16),
 )

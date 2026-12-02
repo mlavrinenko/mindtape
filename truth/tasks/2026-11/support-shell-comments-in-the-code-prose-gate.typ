@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Support shell comments in the code prose gate",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.8,

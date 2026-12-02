@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Make the code-prose gate's control fixture order-independent",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

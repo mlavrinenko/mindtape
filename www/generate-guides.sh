@@ -77,14 +77,14 @@ cat >"$T/.mindtape/config.toml" <<'TOML'
 [tasks]
 roots = ["tasks"]
 
-[tasks.fields.kind]
+[tasks.fields.x-kind]
 type = { type = "string", enum = ["feat", "dev"] }
 required = true
 
 [[tasks.rules]]
 name = "dev-sets-difficulty"
-when = 'kind == "dev"'
-assert = 'kind != "dev" || difficulty == 3'
+when = 'x-kind == "dev"'
+assert = 'x-kind != "dev" || difficulty == 3'
 message = "a dev chore carries difficulty 3"
 severity = "error"
 TOML
@@ -92,11 +92,11 @@ cat >"$T/.mindtape/templates/dev.typ" <<'TYP'
 #import "@local/mindtape:0.3.0": *
 #show: task.with(
   title: slot("title"),
-  kind: "dev",
+  x-kind: "dev",
   difficulty: 3,
 )
 TYP
-capture --exit 1 --expect 'hint: ' add-template-hint "$T" 'mt add --name t --set title=T --set kind=dev'
+capture --exit 1 --expect 'hint: ' add-template-hint "$T" 'mt add --name t --set title=T --set x-kind=dev'
 
 capture_scratch B
 mkdir -p "$B/.mindtape/templates"
@@ -104,7 +104,7 @@ cat >"$B/.mindtape/config.toml" <<'TOML'
 [tasks]
 roots = ["tasks"]
 
-[tasks.fields.kind]
+[tasks.fields.x-kind]
 type = { type = "string", enum = ["fix"] }
 TOML
 for name in bug task; do
@@ -112,7 +112,7 @@ for name in bug task; do
 #import "@local/mindtape:0.3.0": *
 #show: task.with(
   title: slot("title", example: "Fix the crash on save"),
-  kind: "bug",
+  x-kind: "bug",
 )
 TYP
 done

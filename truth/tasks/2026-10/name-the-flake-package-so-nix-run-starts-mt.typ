@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Name the flake package so nix run starts mt",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 7,
     confidence: 0.95,

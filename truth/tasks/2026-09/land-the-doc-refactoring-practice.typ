@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Adopt the doc-refactoring practice",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 8,
     confidence: 0.8,

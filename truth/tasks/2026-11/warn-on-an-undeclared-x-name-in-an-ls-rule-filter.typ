@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Warn on an undeclared x- name in an ls rule filter",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

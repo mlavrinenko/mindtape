@@ -6,7 +6,7 @@
     prompt: "what should change, imperative verb first",
     example: "Silence the cargo machete banner in the machete gate",
   ),
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: slot(
       "impact",

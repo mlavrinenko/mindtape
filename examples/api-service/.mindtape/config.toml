@@ -17,15 +17,15 @@ tasks.status = [
 
 [[tasks.rules]]
 name = "one-milestone"
-when = 'status == "wip" && kind == "milestone"'
-assert = 'count(status == "wip" && kind == "milestone") <= 1'
+when = 'status == "wip" && x-kind == "milestone"'
+assert = 'count(status == "wip" && x-kind == "milestone") <= 1'
 message = "close the open milestone before you open another"
 severity = "error"
 
 [[tasks.rules]]
 name = "one-task"
-when = 'status == "wip" && kind != "milestone"'
-assert = 'count(status == "wip" && kind != "milestone") <= 1'
+when = 'status == "wip" && x-kind != "milestone"'
+assert = 'count(status == "wip" && x-kind != "milestone") <= 1'
 message = "finish the task in progress before you start another"
 severity = "error"
 # docs:end
@@ -35,7 +35,7 @@ severity = "error"
 # shows the marker DSL the recipe page teaches today.
 [[tasks.rules]]
 name = "goals"
-when = '!terminal && kind == "milestone"'
+when = '!terminal && x-kind == "milestone"'
 check = { typst = "goals.typ", function = "check-goals", field = "x-goals" }
 severity = "error"
 
@@ -106,8 +106,8 @@ run = "scripts/locked {id}"
 [tasks.comments]
 allow-pattern = "^docs:"
 
-# The templates have no `kind` slot, which the pack requires of an open task.
-[tasks.fields.kind]
+# The templates have no `x-kind` slot, which the pack requires of an open task.
+[tasks.fields.x-kind]
 required = false
 
 [dicts.source]

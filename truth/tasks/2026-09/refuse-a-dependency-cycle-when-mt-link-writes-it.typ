@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refuse a dependency cycle when mt link writes it",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 6,
     confidence: 0.9,

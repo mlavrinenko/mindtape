@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Explain or fix every clone the dry gate tolerates",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

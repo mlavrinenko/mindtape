@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Let the docs menu drawer scroll on narrow screens",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 5,
     confidence: 0.95,

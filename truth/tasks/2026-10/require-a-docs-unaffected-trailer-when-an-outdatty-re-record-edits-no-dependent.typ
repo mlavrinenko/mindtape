@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Require a Docs-Unaffected trailer when an outdatty re-record edits no dependent",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.6,

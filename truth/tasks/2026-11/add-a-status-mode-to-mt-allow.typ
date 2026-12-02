@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Add a status mode to mt allow",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.95,

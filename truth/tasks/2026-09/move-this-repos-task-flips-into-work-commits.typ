@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Move this repo's task flips into work commits",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.8,

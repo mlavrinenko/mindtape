@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refuse to overwrite a symlinked prelude in mt install",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

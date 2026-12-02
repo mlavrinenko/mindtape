@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Trim SKILL.md and AGENTS.md to what an agent acts on",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.8,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Align the projects mt at lists for one set",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Name the resolved config directory in the help and docs of mt",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

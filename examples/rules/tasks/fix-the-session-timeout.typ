@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Fix the session timeout",
   status: wip(2026, 7, 2),
-  kind: "bug",
+  x-kind: "bug",
   priority: 8,
   assignee: "ada",
   estimate: (hours: 4),

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Build an error DSL that fixes the message format and the exit code",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 8,
     confidence: 0.8,

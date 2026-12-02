@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Refuse a repo-local recipe name in the CLI's output",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.9,

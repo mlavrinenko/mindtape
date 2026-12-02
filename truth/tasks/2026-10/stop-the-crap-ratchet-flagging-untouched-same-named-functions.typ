@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Stop the CRAP ratchet flagging untouched same-named functions",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.6,

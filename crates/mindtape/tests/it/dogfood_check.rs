@@ -37,24 +37,24 @@ fn dogfood_truth_tasks_pass_validation() {
     assert!(violations.is_empty(), "{violations:#?}");
 }
 
+/// The first task in this repo's loaded backlog, under `config`.
+fn first_task(config: &mindtape::Config) -> mindtape::Task {
+    let outcome = mindtape::load_project(&root(), config);
+    outcome.tasks.first().unwrap().clone()
+}
+
 /// `kind` names the kind of work a task is. The dogfood config declares the
 /// vocabulary, so a misspelled or invented kind fails `mt check` rather than
 /// silently falling out of every `kind == "milestone"` filter (the WIP limits).
 #[test]
 fn dogfood_config_rejects_an_unknown_kind() {
-    let root = root();
     let config = config();
-    let outcome = mindtape::load_project(&root, &config);
-    let mut item = outcome.tasks.first().unwrap().clone();
+    let item = first_task(&config);
 
     for known in KINDS {
-        item.extras.insert(
-            "kind".to_owned(),
-            typst_harvest::HVal::Str(known.to_owned()),
-        );
-        let violations = mindtape::validate(std::slice::from_ref(&item), &config);
+        let violations = validate_with_kind(&item, &config, known);
         assert!(
-            !violations.iter().any(|v| v.field == "kind"),
+            !violations.iter().any(|v| v.field == "x-kind"),
             "{known}: {violations:#?}"
         );
     }
@@ -62,16 +62,26 @@ fn dogfood_config_rejects_an_unknown_kind() {
     // `task` says nothing a task file does not already say; `chore` and
     // `umbrella` are the retired spellings of `dev` and `milestone`.
     for unknown in ["epic", "task", "chore", "umbrella"] {
-        item.extras.insert(
-            "kind".to_owned(),
-            typst_harvest::HVal::Str(unknown.to_owned()),
-        );
-        let violations = mindtape::validate(std::slice::from_ref(&item), &config);
+        let violations = validate_with_kind(&item, &config, unknown);
         assert!(
-            violations.iter().any(|v| v.field == "kind"),
+            violations.iter().any(|v| v.field == "x-kind"),
             "{unknown} must be flagged: {violations:#?}"
         );
     }
+}
+
+/// `item` with `kind` stamped into its `x-kind` field, validated under `config`.
+fn validate_with_kind(
+    item: &mindtape::Task,
+    config: &mindtape::Config,
+    kind: &str,
+) -> Vec<mindtape::Violation> {
+    let mut item = item.clone();
+    item.extras.insert(
+        "x-kind".to_owned(),
+        typst_harvest::HVal::Str(kind.to_owned()),
+    );
+    mindtape::validate(std::slice::from_ref(&item), config)
 }
 
 /// The commit types a task closes with (`dev` for the harness around the repo),
@@ -96,13 +106,11 @@ const KINDS: [&str; 7] = [
 /// `required` rule, not about what the backlog holds today.
 #[test]
 fn dogfood_config_requires_kind_on_open_tasks_only() {
-    let root = root();
     let config = config();
-    let outcome = mindtape::load_project(&root, &config);
-    let base = outcome.tasks.first().unwrap().clone();
+    let base = first_task(&config);
     let kind_flagged = |status: &str| {
         let mut item = base.clone();
-        item.extras.remove("kind");
+        item.extras.remove("x-kind");
         item.status = Some(mindtape::Status {
             name: status.to_owned(),
             date: base.status.as_ref().and_then(|stamp| stamp.date.clone()),
@@ -110,7 +118,7 @@ fn dogfood_config_requires_kind_on_open_tasks_only() {
         });
         mindtape::validate(&[item], &config)
             .iter()
-            .any(|v| v.field == "kind")
+            .any(|v| v.field == "x-kind")
     };
 
     let open = config.tasks.status.initial().unwrap().value.clone();
@@ -132,7 +140,7 @@ fn dogfood_templates_stamp_a_known_kind_or_leave_it_to_config() {
     let allowed = config
         .tasks
         .fields
-        .get("kind")
+        .get("x-kind")
         .unwrap()
         .ty
         .ty()
@@ -145,7 +153,7 @@ fn dogfood_templates_stamp_a_known_kind_or_leave_it_to_config() {
         let kind = source
             .lines()
             .take_while(|line| *line != ")")
-            .find_map(|line| line.strip_prefix("  kind: \""))
+            .find_map(|line| line.strip_prefix("  x-kind: \""))
             .and_then(|rest| rest.strip_suffix("\","));
         let generic =
             ["task.typ", "tweak.typ"].contains(&path.file_name().unwrap().to_str().unwrap());

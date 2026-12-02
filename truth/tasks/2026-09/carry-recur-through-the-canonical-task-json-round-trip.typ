@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Carry recur through the canonical task-JSON round-trip",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.8,

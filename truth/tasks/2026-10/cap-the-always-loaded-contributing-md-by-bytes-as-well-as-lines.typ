@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Cap the always-loaded CONTRIBUTING.md by bytes as well as lines",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

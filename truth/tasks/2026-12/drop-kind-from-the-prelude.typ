@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Drop `kind` from the prelude",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 5,
     confidence: 0.85,

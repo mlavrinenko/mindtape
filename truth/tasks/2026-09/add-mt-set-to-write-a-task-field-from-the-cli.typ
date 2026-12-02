@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add mt set to write a task field from the CLI",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 8,
     confidence: 0.8,

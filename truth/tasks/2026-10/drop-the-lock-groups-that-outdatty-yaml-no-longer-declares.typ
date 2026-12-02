@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Drop the lock groups that outdatty.yaml no longer declares",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

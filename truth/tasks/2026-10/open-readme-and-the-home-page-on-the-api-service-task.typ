@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Open README and the home page on the api-service task",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 9,
     confidence: 0.7,

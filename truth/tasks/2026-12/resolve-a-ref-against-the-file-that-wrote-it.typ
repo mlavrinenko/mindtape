@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Resolve a $ref against the file that wrote it",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 5,
     confidence: 0.95,

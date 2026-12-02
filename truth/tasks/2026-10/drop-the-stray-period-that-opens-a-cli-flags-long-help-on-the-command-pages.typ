@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Drop the stray period that opens a CLI flag's long help on the command pages",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

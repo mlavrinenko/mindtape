@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Decide on one command for the project's listings",
-  kind: "decision",
+  x-kind: "decision",
   priority: ice(
     impact: 5,
     confidence: 0.7,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Record a hash for each CLI command page outdatty lists by glob",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.8,

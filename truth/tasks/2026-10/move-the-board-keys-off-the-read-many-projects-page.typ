@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Move the board keys off the Read many projects page",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.8,

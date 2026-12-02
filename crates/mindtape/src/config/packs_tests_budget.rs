@@ -40,15 +40,15 @@ fn wip_caps_ships_both_caps_at_one() {
     assert_eq!(
         rule(&config, "keep-one-milestone-in-progress"),
         (
-            r#"status == "wip" && kind == "milestone""#.to_owned(),
-            r#"count(status == "wip" && kind == "milestone") <= 1"#.to_owned()
+            r#"status == "wip" && x-kind == "milestone""#.to_owned(),
+            r#"count(status == "wip" && x-kind == "milestone") <= 1"#.to_owned()
         )
     );
     assert_eq!(
         rule(&config, "keep-one-task-in-progress"),
         (
-            r#"status == "wip" && kind != "milestone""#.to_owned(),
-            r#"count(status == "wip" && kind != "milestone") <= 1"#.to_owned()
+            r#"status == "wip" && x-kind != "milestone""#.to_owned(),
+            r#"count(status == "wip" && x-kind != "milestone") <= 1"#.to_owned()
         )
     );
 }
@@ -76,7 +76,7 @@ fn budget_ships_both_rules_with_their_defaults() {
     assert_eq!(
         rule(&config, "cap-judgment-work-at-max-source-files"),
         (
-            r#"!terminal && kind != "milestone" && difficulty >= 3"#.to_owned(),
+            r#"!terminal && x-kind != "milestone" && difficulty >= 3"#.to_owned(),
             r#"count_paths(derived.changes, "@source") <= 5"#.to_owned()
         )
     );

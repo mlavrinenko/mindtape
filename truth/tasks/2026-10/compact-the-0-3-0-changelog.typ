@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Compact the 0.3.0 changelog",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 6,
     confidence: 0.9,

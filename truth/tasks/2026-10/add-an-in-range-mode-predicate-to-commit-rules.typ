@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add an in_range mode predicate to commit rules",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.6,

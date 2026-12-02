@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Backfill the code comments and enable the remaining prose rules",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

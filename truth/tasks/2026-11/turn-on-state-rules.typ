@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Turn on the statefulness and example rules after the migration",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Resolve the suffix names mt at prints and list the clashing directories",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 5,
     confidence: 0.8,

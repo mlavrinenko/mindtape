@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Show the ast-grep query in mt rules",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.95,

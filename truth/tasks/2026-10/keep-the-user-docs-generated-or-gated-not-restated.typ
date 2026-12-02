@@ -9,7 +9,7 @@
     ease: 4,
   ),
   difficulty: 3,
-  kind: "milestone",
+  x-kind: "milestone",
   tags: ("docs", "www"),
   estimate: (src-files: 0),
   x-goals: (

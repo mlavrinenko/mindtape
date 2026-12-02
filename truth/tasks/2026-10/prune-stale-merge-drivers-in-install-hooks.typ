@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Prune stale merge drivers in install-hooks",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

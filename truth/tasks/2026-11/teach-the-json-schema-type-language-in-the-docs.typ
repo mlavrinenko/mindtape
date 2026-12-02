@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Teach the JSON Schema type language in the docs",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 3,
     confidence: 0.9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refuse hand-typed code blocks in doc sources",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 8,
     confidence: 0.8,

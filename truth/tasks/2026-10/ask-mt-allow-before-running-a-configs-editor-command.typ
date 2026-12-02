@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Ask mt allow before running a config's editor command",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.8,

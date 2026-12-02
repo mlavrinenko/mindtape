@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Watch the dev-shell modules in the direnv hook",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 5,
     confidence: 0.8,

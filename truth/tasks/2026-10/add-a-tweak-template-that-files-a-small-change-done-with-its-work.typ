@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add a tweak template that files a small change done with its work",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

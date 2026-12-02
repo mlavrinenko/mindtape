@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Memoize the task check and budget the pre-commit hook",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

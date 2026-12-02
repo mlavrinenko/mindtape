@@ -1,7 +1,7 @@
 #import "@local/mindtape:0.4.0": *
 #show: task.with(
   title: "Pin the Rust toolchain in CI",
-  kind: "dev",
+  x-kind: "dev",
   status: done(
     2026,
     9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refuse mt rm without a terminal instead of reporting a user abort",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

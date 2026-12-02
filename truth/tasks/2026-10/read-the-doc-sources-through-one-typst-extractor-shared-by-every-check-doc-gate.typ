@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Read the doc sources through one Typst extractor shared by every check-doc gate",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Tighten the docs site's panels, rail and article lede",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.95,

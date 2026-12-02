@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Make a rule's severity default to error",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 6,
     confidence: 0.95,

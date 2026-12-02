@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Point the $id workaround at a keyword the subset takes",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 2,
     confidence: 0.9,

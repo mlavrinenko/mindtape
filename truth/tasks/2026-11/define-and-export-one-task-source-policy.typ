@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Define and export one task-source policy",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 8,
     confidence: 0.9,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Separate add hooks from slots in mt add --describe",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.95,

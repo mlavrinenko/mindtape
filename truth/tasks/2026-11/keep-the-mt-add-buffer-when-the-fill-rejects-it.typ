@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Keep the mt add buffer when the fill rejects it",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 7,
     confidence: 0.9,

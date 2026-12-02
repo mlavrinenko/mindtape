@@ -11,7 +11,7 @@
   difficulty: 2,
   tags: ("docs", "www"),
   estimate: (files: 7),
-  kind: "docs",
+  x-kind: "docs",
   assignee: "agent",
   status: done(2026, 9, 16),
   links: depends-on("move-goal-verdicts-into-x-goals.typ"),

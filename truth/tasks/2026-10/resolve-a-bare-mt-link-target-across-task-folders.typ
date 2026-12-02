@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Resolve a bare mt link target across task folders",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 6,
     confidence: 0.9,

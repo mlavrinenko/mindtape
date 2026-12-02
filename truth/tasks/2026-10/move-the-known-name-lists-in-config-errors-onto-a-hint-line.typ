@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Move the known-name lists in config errors onto a hint line",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Open the README and the site root with the name, one intro and the Typst section",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 7,
     confidence: 0.8,

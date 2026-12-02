@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Honour the week count in every(weeks, on)",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

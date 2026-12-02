@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Say that derived tags follow the file in the tag allow-list comments",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

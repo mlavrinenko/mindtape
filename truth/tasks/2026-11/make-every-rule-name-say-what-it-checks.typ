@@ -9,7 +9,7 @@
     ease: 5,
   ),
   difficulty: 2,
-  kind: "refactor",
+  x-kind: "refactor",
   tags: ("mt", "tooling", "gating", "stateless"),
   x-goals: (
     product: (

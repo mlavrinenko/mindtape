@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Guard the mt ls footer docs with the file that holds it",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

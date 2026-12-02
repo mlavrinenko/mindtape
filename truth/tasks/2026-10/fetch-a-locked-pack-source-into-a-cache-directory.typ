@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Fetch a locked pack source into a cache directory",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.6,

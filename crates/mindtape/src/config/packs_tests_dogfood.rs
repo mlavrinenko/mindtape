@@ -47,7 +47,7 @@ fn allowlist(name: &str) -> toml::Table {
 #[test]
 fn the_tasks_pack_declares_the_kind_its_rules_read() {
     let config = load("extends = [\"mindtape:tasks\"]\n");
-    let kind = &config.tasks.fields["kind"];
+    let kind = &config.tasks.fields["x-kind"];
     let allowed: Vec<String> = kind
         .ty
         .ty()

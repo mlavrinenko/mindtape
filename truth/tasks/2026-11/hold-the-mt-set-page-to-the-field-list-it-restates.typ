@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Hold the mt set page to the field list it restates",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

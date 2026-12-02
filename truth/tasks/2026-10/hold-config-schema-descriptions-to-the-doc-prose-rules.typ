@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refuse history words in config schema descriptions",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.8,

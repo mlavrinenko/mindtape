@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Rebuild the stale mutants outcomes file",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

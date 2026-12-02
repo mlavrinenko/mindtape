@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Replay Typst warnings for files served from the content-hash cache",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.8,

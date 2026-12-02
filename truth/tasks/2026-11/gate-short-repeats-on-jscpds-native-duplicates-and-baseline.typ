@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Gate short repeats on jscpd's native duplicates and baseline",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.8,

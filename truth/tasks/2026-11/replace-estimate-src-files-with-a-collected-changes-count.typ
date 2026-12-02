@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Replace estimate.src-files with a collected Changes count",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.9,

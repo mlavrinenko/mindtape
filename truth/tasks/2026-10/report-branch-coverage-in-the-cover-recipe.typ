@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Report branch coverage in the cover recipe",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.8,

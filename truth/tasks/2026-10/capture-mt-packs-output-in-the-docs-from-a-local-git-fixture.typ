@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Capture mt packs output in the docs from a local git fixture",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 3,
     confidence: 0.8,

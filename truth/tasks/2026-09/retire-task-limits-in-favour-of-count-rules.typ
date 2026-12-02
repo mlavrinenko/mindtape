@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Retire task limits in favour of count rules",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.8,

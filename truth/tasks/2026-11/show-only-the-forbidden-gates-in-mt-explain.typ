@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Show only the forbidden gates in mt explain",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Reject a non-string glob in an estimate query",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.95,

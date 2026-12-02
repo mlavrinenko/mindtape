@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Let a pack carry any config key, templates and Typst files",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 8,
     confidence: 0.7,

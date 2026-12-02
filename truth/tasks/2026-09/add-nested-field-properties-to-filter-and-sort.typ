@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Add nested field properties to filter and sort",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.9,

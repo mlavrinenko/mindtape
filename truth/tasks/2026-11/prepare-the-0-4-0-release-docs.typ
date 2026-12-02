@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Prepare the 0.4.0 release docs",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

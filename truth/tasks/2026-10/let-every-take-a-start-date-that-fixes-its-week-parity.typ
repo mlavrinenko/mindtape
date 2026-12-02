@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Let every() take a start date that fixes its week parity",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

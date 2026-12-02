@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Require a minimum word count on a status note",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.8,

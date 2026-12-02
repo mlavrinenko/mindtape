@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Wait on a readiness signal in the editor-suspend pty test",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.8,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Run outdatty check directly and drop the glob-dependent script",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

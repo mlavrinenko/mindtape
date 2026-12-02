@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Copy a docs page as Markdown from an icon button beside its title",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 4,
     confidence: 0.8,

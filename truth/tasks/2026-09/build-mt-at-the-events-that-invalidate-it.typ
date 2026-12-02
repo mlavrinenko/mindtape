@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Build mt at the events that invalidate it",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.9,

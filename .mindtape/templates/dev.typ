@@ -6,7 +6,7 @@
     prompt: "Task title, imperative verb first",
     example: "Cover the missing-due sort order in the test suite",
   ),
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: slot("impact", kind: "int", default: 5),
     confidence: slot("confidence", kind: "float", default: 0.8),

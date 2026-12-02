@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refuse a title beside mt add --describe",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.95,

@@ -8,7 +8,7 @@
     ease: 10,
   ),
   difficulty: 1,
-  kind: "refactor",
+  x-kind: "refactor",
   tags: ("tooling", "stateless"),
   x-goals: (
     product: (

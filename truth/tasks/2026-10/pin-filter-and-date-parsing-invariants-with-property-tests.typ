@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Pin filter and date parsing invariants with property tests",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

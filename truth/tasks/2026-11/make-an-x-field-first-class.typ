@@ -8,7 +8,7 @@
     ease: 4,
   ),
   difficulty: 4,
-  kind: "milestone",
+  x-kind: "milestone",
   tags: ("mt", "tooling", "gating", "stateless"),
   assignee: "agent",
   status: done(2026, 11, 29)[all eight leaves landed],

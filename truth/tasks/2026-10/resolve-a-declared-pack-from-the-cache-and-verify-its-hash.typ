@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Resolve a declared pack from the cache and verify its hash",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.6,

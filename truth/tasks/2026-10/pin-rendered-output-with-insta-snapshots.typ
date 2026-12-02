@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Pin rendered output with insta snapshots",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.8,

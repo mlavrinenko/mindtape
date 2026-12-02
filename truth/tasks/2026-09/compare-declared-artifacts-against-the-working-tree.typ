@@ -10,7 +10,7 @@
   difficulty: 5,
   tags: ("mt",),
   estimate: (files: 3),
-  kind: "feat",
+  x-kind: "feat",
   assignee: "agent",
   status: cancelled(
     2026,

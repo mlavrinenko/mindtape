@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Render the goal reason in the task card",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

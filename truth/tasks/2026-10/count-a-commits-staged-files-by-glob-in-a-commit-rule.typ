@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Count a commit's staged files by glob in a commit rule",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

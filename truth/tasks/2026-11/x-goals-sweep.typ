@@ -9,7 +9,7 @@
     ease: 9,
   ),
   difficulty: 2,
-  kind: "refactor",
+  x-kind: "refactor",
   tags: ("mt", "stateless"),
   estimate: (src-files: 0),
   x-goals: (

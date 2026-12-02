@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Wait for the TUI to draw before the interactive e2e tests send a key",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.8,

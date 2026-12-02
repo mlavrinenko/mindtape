@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Say not supported yet where a legal shape falls outside the subset",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.95,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Build the flake without staging the whole worktree in nix-build",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Accept an x- field as a column name",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.8,

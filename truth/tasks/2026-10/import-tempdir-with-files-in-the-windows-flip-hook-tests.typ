@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Import tempdir_with_files in the Windows flip hook tests",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.95,

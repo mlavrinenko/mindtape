@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Let a condition ask whether stdin is a terminal",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

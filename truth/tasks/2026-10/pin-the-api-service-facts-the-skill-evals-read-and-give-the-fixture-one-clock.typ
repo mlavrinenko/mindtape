@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Pin the api-service facts the skill evals read, and give the fixture one clock",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.85,

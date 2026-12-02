@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Extract generate-facts.sh's flock/emit preamble into facts-lib.sh",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

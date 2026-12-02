@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Show the pack's rules under extends in the task-shape recipe, read from the pack",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.8,

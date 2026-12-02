@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Name the slug# column in the hyperlinks help and offer it only where it applies",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

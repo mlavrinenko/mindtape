@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Migrate the templates and the scaffold to goal markers",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

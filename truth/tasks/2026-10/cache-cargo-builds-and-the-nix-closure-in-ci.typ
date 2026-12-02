@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Cache cargo builds and the Nix closure in CI",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

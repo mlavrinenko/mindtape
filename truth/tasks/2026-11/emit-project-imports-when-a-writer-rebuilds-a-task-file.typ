@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Emit project imports when a writer rebuilds a task file",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.85,

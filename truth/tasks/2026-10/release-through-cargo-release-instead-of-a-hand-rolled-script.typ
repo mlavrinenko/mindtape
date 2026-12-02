@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Release through cargo-release instead of a hand-rolled script",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.8,

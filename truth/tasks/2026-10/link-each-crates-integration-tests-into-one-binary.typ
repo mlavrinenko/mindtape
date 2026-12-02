@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Link each crate's integration tests into one binary",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.8,

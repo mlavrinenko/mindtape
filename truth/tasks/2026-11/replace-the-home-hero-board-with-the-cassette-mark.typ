@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Replace the home hero board with the cassette mark",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 4,
     confidence: 0.9,

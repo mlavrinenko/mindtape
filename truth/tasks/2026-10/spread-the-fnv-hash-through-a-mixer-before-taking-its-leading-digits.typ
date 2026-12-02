@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Spread the FNV hash through a mixer before taking its leading digits",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

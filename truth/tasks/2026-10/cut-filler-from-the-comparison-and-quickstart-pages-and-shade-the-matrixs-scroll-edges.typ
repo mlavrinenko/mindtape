@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Cut filler from the comparison and quickstart pages and shade the matrix's scroll edges",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.8,

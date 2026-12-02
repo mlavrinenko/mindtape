@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Report every mt check breach with a severity and a file and line",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

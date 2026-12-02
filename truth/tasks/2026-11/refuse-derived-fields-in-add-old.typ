@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Refuse a derived field in an add hook's old()",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.95,

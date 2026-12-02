@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Accept links slot values in mt add",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.9,

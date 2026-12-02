@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Open every AS-IS with one plain line that carries the essence",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

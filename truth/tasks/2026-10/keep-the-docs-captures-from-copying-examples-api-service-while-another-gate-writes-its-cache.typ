@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Keep the docs captures from copying examples/api-service while another gate writes its cache",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.6,

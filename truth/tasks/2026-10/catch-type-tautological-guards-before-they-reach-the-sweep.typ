@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Catch type-tautological guards before they reach the sweep",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.8,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add skip and a next-command hint to ls paging",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.8,

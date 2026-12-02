@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Polish what init and install print",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

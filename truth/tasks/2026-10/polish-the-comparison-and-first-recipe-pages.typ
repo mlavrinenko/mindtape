@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Polish the comparison and first recipe pages",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.8,

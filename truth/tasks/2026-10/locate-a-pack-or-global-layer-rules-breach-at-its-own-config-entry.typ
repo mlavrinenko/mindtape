@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Locate a pack or global-layer rule's breach at its own config entry",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.8,

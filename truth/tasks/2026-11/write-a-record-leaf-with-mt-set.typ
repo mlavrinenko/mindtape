@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Write a record leaf with mt set",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.7,

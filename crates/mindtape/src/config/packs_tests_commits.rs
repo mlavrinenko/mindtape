@@ -69,7 +69,7 @@ fn flip_with_work_reads_the_decision_kind_not_a_tag() {
     let config = load("extends = [\"mindtape:tasks\"]\n");
     let rule = commit_rule(&config, "flip-task-with-its-work");
     assert!(
-        rule.assertion.contains(r#"staged(kind == "decision")"#),
+        rule.assertion.contains(r#"staged(x-kind == "decision")"#),
         "{}",
         rule.assertion
     );

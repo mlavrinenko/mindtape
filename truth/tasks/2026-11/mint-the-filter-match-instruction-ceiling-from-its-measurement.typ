@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Mint the filter-match instruction ceiling from its measurement",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

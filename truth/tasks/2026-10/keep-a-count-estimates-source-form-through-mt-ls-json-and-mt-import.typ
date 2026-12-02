@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Keep a count estimate's source form through mt ls --json and mt import",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

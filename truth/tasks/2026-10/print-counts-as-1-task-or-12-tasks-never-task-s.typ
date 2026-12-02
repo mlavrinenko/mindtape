@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Print counts as 1 task or 12 tasks, never task(s)",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 5,
     confidence: 0.8,

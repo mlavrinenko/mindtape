@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Run just check in fail-fast stages and gate coverage and CRAP in it",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

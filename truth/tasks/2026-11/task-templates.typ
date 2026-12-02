@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Move the templates to AS-IS, statefulness and a decision kind",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Merge the crap baseline and same-key outdatty conflicts",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.8,

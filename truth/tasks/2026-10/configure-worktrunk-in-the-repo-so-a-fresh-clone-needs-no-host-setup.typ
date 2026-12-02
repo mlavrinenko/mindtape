@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Configure worktrunk in the repo so a fresh clone needs no host setup",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.8,

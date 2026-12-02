@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Skip merge commits in the commit checks",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

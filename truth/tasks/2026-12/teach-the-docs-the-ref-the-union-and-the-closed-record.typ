@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Teach the docs the $ref, the union and the closed record",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.9,

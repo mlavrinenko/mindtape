@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Check x- extras from the field config",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.9,

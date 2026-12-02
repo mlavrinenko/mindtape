@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Carry a $ref in a field type",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.8,

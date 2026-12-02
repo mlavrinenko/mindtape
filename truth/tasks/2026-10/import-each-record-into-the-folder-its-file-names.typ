@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Import each record into the folder its file names",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

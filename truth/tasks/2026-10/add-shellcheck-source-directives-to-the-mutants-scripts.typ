@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add shellcheck source directives to the mutants scripts",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 2,
     confidence: 0.8,

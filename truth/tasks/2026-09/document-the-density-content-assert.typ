@@ -11,7 +11,7 @@
   difficulty: 1,
   tags: ("mt", "docs"),
   estimate: (files: 3),
-  kind: "docs",
+  x-kind: "docs",
   assignee: "agent",
   status: done(2026, 9, 16),
   links: depends-on("add-a-density-content-assert.typ"),

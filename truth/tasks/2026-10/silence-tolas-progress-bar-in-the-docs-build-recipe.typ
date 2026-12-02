@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Silence tola's progress bar in the docs build recipe",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

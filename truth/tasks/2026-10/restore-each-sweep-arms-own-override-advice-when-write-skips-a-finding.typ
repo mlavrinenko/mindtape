@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Restore each sweep arm's own override advice when --write skips a finding",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

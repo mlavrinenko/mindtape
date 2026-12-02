@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Include imported modules in the commit state reuse key",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

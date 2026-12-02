@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Pin the docs capture environment and refuse machine paths in captures",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

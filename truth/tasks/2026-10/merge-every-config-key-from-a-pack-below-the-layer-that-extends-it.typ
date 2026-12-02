@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Merge every config key from a pack below the layer that extends it",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 8,
     confidence: 0.7,

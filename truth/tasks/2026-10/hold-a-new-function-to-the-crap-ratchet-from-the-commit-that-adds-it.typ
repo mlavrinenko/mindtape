@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Hold a new function to the crap ratchet from the commit that adds it",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

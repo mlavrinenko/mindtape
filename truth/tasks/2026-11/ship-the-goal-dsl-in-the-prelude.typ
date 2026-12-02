@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Ship the goal DSL in the prelude",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Point the agents page at the standard skill installers",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.8,

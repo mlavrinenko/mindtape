@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Generate a schema for every JSON output and point `$schema` at it",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.8,

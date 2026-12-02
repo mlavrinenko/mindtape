@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Test the flake in CI the way an adopter uses it",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Show where a query-backed estimate comes from in mt eval",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.8,

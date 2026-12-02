@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Migrate the open backlog and switch the goal rule",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.9,

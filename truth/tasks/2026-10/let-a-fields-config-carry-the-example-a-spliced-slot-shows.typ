@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Let a field's config carry the example a spliced slot shows",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

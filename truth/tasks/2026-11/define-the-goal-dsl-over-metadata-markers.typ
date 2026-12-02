@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Define the goal DSL over metadata markers",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.85,

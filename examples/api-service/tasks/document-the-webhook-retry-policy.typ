@@ -1,7 +1,7 @@
 #import "@local/mindtape:0.4.0": *
 #show: task.with(
   title: "Document the webhook retry policy",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(impact: 5, confidence: 0.7, ease: 8),
   status: proposed(2026, 9, 30),
   estimate: (src-files: 1),

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Cap only judgment work in the split-oversized recipe",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.8,

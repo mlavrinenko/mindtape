@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Harden mt packs against a moved host, an enclosing repo, a failed update and a drive-relative path",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

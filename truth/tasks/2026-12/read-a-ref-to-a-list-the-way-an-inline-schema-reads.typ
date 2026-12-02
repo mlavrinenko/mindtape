@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Read a $ref to a list the way an inline schema reads",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 7,
     confidence: 0.9,

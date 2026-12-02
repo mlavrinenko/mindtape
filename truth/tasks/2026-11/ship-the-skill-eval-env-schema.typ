@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Ship the skill-eval env schema",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.95,

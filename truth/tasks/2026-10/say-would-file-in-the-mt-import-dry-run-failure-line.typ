@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Say would file in the mt import dry-run failure line",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

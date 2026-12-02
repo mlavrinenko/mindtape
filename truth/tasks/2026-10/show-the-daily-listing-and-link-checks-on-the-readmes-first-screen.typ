@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Show the daily listing and link checks on the README's first screen",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 6,
     confidence: 0.8,

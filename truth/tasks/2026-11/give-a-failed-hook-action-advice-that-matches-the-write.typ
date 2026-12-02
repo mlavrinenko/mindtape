@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Give a failed hook action advice that matches the write",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.95,

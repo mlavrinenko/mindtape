@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Clear the add-hook review nits",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 2,
     confidence: 0.95,

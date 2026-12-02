@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Put the misspelled-field error on the task file in the editor",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.6,

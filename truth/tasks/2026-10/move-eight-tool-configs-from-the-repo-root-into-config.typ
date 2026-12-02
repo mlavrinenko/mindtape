@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Move eight tool configs from the repo root into .config/",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

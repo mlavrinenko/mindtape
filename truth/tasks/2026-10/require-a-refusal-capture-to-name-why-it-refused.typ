@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Require a refusal capture to name why it refused",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Ignore the task cache at any depth in the root gitignore",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

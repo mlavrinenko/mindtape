@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Rebuild the worktree's mt before integrate judges the branch",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Read many projects through one mt @name selector",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.8,

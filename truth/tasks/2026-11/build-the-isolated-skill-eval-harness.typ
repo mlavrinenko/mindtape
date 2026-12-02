@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Build the isolated skill-eval harness",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.8,

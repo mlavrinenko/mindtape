@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Read a dotted task stem in a Refs trailer as the stem",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 7,
     confidence: 0.8,

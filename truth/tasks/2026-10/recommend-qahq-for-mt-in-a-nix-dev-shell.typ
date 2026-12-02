@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Recommend qahq for mt in a Nix dev shell",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 6,
     confidence: 0.85,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add a links slot kind to the template engine",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.9,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Make the shape check agree with the validator",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.9,

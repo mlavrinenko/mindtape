@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Keep emitted imports from shadowing the core",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.8,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Fit the Naming section under the AGENTS.md cap",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.95,

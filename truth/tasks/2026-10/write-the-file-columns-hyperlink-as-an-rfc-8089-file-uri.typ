@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Write the file column's hyperlink as an RFC 8089 file URI",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.8,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Count a rename once in both count(files) and changed(), and name the shared path set once",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

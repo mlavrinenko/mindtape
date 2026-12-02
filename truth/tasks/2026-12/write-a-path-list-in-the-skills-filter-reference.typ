@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Write a path list in the skill's filter reference",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

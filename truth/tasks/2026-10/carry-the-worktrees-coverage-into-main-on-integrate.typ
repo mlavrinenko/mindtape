@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Carry the worktree's coverage into main on integrate",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

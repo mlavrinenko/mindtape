@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Render page summaries through one helper as markup or plain text",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.8,

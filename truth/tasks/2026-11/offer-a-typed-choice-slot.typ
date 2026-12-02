@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Offer a typed choice slot",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.8,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Add date macros to add-hook dir templates",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.9,

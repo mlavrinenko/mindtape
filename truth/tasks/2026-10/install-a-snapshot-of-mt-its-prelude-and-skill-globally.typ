@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Install a snapshot of mt, its prelude and its skill globally",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.9,

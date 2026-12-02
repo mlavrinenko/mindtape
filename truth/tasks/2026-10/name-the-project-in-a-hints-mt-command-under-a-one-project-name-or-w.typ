@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Name the project in a hint's mt command under a one-project @name or -w",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

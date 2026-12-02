@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Name the stale group and its command in outdatty-check",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

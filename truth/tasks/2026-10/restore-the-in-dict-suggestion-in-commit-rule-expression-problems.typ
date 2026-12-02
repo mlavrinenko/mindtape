@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Restore the suggestion in commit-rule expression problems",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

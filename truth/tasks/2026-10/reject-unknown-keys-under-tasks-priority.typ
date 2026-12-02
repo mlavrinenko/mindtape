@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Reject unknown keys under tasks.priority",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

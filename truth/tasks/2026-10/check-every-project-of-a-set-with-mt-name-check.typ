@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Check every project of a set with mt @name check",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

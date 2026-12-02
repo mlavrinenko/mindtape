@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Name the next command in every `mt` dead end",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.85,

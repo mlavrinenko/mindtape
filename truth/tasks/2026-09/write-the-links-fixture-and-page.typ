@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Write the links fixture and page",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 7,
     confidence: 0.8,

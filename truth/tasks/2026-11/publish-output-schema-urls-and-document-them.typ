@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Publish output schema URLs and document them",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

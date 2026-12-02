@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Move open tasks and templates to a src-files estimate",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Install the skill from the checkout under test, not from the machine",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.95,

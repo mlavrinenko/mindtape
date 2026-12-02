@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Narrow the typeset preview's page gutter",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 3,
     confidence: 0.9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Rebuild the docs site clean so a changed fact cannot validate stale HTML",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 8,
     confidence: 0.9,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Run CI's coverage stage beside the rest",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

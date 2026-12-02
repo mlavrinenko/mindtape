@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Pin the first column in the floating comparison header",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 3,
     confidence: 0.9,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Record the task gates after a flip so the close commit fits the budget",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.95,

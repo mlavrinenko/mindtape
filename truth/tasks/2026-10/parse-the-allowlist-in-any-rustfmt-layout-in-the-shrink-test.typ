@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Parse the allowlist in any rustfmt layout in the shrink test",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.95,

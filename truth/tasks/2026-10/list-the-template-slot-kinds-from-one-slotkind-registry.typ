@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "List the template slot kinds from one SlotKind registry",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.9,

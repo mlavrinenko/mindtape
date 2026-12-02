@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Accept a folder path in mt rm",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

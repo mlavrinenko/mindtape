@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Split the config page into config, statuses and rules pages",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 6,
     confidence: 0.8,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "File the sweep's tasks into a folder and bar small dry clones",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

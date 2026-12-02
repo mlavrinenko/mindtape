@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Print the mt install note when mt import skips a record for the missing prelude",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

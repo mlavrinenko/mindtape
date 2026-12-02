@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Bump linecop to 0.7.0 and drop the dot-slash pattern note",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.8,

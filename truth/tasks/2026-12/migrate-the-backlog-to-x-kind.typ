@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Migrate the backlog to `x-kind`",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.9,
@@ -11,20 +11,20 @@
   difficulty: 3,
   tags: ("mt", "stateful"),
   assignee: "agent",
-  status: proposed(2026, 12, 1),
+  status: done(2026, 12, 2),
 )
 
 == AS-IS
 
-Every task file in the backlog writes `kind:`, and the prelude is about to stop accepting it.
+Every task file that carries a kind writes `kind:`, and the prelude is about to stop accepting it.
 
-+ 🔴 `truth/tasks/` holds 1200 task files, and each open one writes `kind: "feat"` or another of the eight values.
-+ 🔴 `truth/prelude/2/lib.typ` declares `kind` as a core argument.
-+ 🔴 `.mindtape/config.toml` declares `[tasks.fields.kind]` with `required = "!terminal"`.
++ 🔴 `truth/tasks/` holds 1208 task files, and 880 write `kind:`.
++ 🔴 `truth/prelude/2/lib.typ` imports prelude/1, which pins `@local/mindtape:0.4.0`, whose `task` declares `kind`.
++ 🔴 `mindtape:tasks` declares `[tasks.fields.kind]` with `required = "!terminal"`.
 
 ```
-$ grep -rl 'kind: "' truth/tasks/ | wc -l
-1200
+$ grep -rl '^  kind: "' truth/tasks | wc -l
+880
 ```
 
 == Environment
@@ -34,20 +34,22 @@ $ grep -rl 'kind: "' truth/tasks/ | wc -l
 
 == TO-BE
 
-- 🟢 Every task file writes `x-kind:`.
-- 🟢 `.mindtape/config.toml` declares `[tasks.fields.x-kind]` with the same enum and the same required rule.
+- 🟢 Every task file that carries a kind writes `x-kind:`.
+- 🟢 `mindtape:tasks` declares `[tasks.fields.x-kind]` with the same enum and required rule, and every pack rule reads it.
 - 🟢 `mt check` reports every task, and `mt ls` shows the same board.
 
 ```
-$ grep -rl 'kind: "' truth/tasks/ | wc -l
+$ grep -rl '^  kind: "' truth/tasks | wc -l
 0
 ```
 
 == Changes
 
-- `truth/tasks/**`: `kind:` becomes `x-kind:`.
-- `.mindtape/config.toml`: the field moves to `x-kind`.
-- `truth/prelude/2/lib.typ`: the argument it passes.
+- `truth/tasks/**` and `.mindtape/templates/*.typ`: the marker field.
+- `crates/mindtape/src/packs/tasks.toml`, `budget.toml` and `wip-caps.toml`: the declaration and every rule.
+- `examples/api-service`, `examples/named-sets` and `examples/rules`: the declarations, templates and tasks.
+- `www/generate-*.sh`, `www/utils/filter-field-notes.typ` and the filters reference: the captures and the facts.
+- `crates/mindtape*/tests/` and `crates/mindtape/src/config/packs_tests_*`: the fixtures and assertions.
 
 == Rollback
 

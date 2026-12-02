@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Write an x- field with mt set",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.8,

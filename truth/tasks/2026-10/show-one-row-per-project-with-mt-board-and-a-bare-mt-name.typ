@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Show one row per project with mt board and a bare mt @name",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.7,

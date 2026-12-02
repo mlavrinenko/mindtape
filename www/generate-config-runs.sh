@@ -42,7 +42,7 @@ capture_copy R examples/rules
 git -C "$R" init -q
 capture --exit 1 --expect 'rules\.one-task-in-flight' rules-wip-cap "$R" 'mt flip wip add-csv-export'
 capture --exit 1 --expect 'rules\.bugs-outrank-the-low-band' rules-assert "$R" 'mt set fix-the-session-timeout priority=1'
-capture --exit 1 --expect 'required field is missing' rules-required "$R" 'mt set add-csv-export kind=bug'
+capture --exit 1 --expect 'required field is missing' rules-required "$R" 'mt set add-csv-export x-kind=bug'
 # A paragraph with two em dashes breaks one-dash-per-paragraph, whose message
 # takes the line while the check's own words follow on a note. The file goes
 # back after. The captures below see the fixture as it is.

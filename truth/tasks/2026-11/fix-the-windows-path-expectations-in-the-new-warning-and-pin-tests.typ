@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Fix the Windows path expectations in the new warning and pin tests",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 5,
     confidence: 0.8,

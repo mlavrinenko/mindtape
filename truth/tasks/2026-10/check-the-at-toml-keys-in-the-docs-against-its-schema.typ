@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Check the at.toml keys in the docs against its schema",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.8,

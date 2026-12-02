@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Decide whether jscpd's clone classes replace the repeats arm with a gate",
-  kind: "decision",
+  x-kind: "decision",
   priority: ice(
     impact: 3,
     confidence: 0.6,

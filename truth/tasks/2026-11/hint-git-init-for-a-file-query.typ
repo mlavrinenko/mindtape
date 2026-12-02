@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Hint git init for a file query",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.95,

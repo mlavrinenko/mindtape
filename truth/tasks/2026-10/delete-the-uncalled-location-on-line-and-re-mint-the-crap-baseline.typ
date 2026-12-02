@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Delete the uncalled Location::on_line and re-mint the CRAP baseline",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

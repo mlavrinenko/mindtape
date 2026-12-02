@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Name the task file in every write report",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.9,

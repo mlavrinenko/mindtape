@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Give each JSON envelope its own schema version",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

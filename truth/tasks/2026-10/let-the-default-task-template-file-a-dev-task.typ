@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Let the default task template file a dev task",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.95,

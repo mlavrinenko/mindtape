@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Drop the init wizard's unavailable-choice mechanism that no axis uses",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 2,
     confidence: 0.9,

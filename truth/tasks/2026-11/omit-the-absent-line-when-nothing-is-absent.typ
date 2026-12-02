@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Omit the absent line when nothing is absent",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.95,

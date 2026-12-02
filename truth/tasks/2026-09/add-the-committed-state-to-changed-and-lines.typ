@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add the committed state to changed and lines",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.7,

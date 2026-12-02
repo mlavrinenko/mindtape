@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Ship the dogfood pack and widen mindtape:tasks",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.7,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Merge named on.flip entries across packs and layers",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.7,

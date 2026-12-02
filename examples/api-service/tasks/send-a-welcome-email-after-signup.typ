@@ -1,7 +1,7 @@
 #import "@local/mindtape:0.4.0": *
 #show: task.with(
   title: "Send a welcome email after signup",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(impact: 6, confidence: 0.6, ease: 5),
   status: proposed(2026, 9, 26),
   estimate: (src-files: 4),

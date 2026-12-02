@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Show the applied filter in the mt ls footer",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.9,

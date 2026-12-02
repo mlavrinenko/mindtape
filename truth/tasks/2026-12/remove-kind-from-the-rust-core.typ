@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Remove `kind` from the Rust core",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 5,
     confidence: 0.9,

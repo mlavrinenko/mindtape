@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Say what a dry-run import would file instead of reporting it filed",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Make commit classification use the state's config",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 7,
     confidence: 0.9,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Adopt prelude generation 1 in the templates",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

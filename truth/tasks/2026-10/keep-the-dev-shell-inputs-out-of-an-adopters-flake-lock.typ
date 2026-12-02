@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Keep the dev-shell inputs out of an adopter's flake.lock",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 8,
     confidence: 0.9,

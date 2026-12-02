@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Count the task files that failed to load in the listing footer",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

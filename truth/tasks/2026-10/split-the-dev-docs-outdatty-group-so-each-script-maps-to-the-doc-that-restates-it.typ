@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Split the dev-docs outdatty group so each script maps to the doc that restates it",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.85,

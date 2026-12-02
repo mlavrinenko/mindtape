@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Point the mt help screen, the quickstart and the sidebar at mt @name",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.7,

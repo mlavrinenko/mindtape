@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Carry a rebased branch's lcov to the primary checkout on land",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.7,

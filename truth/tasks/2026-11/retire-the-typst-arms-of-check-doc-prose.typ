@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Retire the Typst arms of check-doc-prose",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

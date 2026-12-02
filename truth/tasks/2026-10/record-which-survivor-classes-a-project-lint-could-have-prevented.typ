@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Record which survivor classes a project lint could have prevented",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.8,

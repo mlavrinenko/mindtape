@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Stop the rm_unlink whitespace scans hanging under mutation",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

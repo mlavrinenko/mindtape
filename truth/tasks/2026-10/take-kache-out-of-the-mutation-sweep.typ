@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Take kache out of the mutation sweep",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.6,

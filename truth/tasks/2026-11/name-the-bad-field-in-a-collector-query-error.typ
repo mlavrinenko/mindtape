@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Name the bad field in a collector query error",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.95,

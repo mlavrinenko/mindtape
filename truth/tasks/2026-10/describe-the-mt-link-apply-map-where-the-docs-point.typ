@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Describe the mt link --apply map where the docs point",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

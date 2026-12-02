@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refuse a commit whose Refs task is not started and an integrate that leaves one wip",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.7,

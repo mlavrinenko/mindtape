@@ -8,7 +8,7 @@
     ease: 6,
   ),
   difficulty: 3,
-  kind: "milestone",
+  x-kind: "milestone",
   tags: ("cli", "docs", "stateless"),
   estimate: (src-files: 0),
   x-goals: (

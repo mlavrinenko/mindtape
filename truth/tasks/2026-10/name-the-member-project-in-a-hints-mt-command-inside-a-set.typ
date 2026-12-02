@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Name the member project in a hint's mt command inside a set",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

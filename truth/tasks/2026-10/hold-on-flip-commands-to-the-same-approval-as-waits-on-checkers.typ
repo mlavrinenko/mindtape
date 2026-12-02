@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Hold on.flip commands to the same approval as waits-on checkers",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.8,

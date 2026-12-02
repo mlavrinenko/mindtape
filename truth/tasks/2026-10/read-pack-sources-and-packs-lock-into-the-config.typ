@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Read pack sources and packs.lock into the config",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.7,

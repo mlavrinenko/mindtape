@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Count retiring other tasks as work in the flip-with-work rule",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.8,

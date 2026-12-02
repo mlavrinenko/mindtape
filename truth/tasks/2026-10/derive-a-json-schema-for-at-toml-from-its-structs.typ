@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Derive a JSON Schema for at.toml from its structs",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.7,

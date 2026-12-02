@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Complete a status shortcut verb's task argument",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

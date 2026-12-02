@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Reach an x- field from mt add",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.8,

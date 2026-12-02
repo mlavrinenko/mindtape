@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Name the key a record refusal rejects",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 6,
     confidence: 0.9,

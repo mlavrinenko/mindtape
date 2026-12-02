@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Retire the drift check and estimate bounds in favour of rules",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.9,

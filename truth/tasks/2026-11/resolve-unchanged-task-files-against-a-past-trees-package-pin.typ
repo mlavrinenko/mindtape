@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Resolve unchanged task files against a past tree's package pin",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.85,

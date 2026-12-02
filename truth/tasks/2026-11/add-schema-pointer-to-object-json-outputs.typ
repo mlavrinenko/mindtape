@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add `$schema` to every object JSON output",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.9,

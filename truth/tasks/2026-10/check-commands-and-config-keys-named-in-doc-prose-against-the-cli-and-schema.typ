@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Check commands and config keys named in doc prose against the CLI and schema",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.7,

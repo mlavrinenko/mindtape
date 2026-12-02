@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Sort the README doc index into the site NAV sections",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

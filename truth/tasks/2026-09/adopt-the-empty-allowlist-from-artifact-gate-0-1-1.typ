@@ -10,7 +10,7 @@
   difficulty: 2,
   tags: ("mt", "substrate", "gating"),
   estimate: (files: 6),
-  kind: "dev",
+  x-kind: "dev",
   assignee: "agent",
   status: cancelled(
     2026,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Stop the comparison matrix header labels overlapping when the table scrolls",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 3,
     confidence: 0.95,

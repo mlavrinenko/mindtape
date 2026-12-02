@@ -8,7 +8,7 @@
     ease: 3,
   ),
   difficulty: 5,
-  kind: "refactor",
+  x-kind: "refactor",
   tags: ("mt", "tooling", "gating", "stateless"),
   assignee: "agent",
   status: done(2026, 11, 23),

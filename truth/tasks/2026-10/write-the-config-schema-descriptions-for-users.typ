@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Write the config schema descriptions for users",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.8,

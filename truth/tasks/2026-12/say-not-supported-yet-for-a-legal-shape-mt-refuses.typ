@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Say not supported yet for a legal shape mt refuses",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 6,
     confidence: 0.9,

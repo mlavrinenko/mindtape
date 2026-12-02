@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Capture the api-service example's problem-solver runs for the docs",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 8,
     confidence: 0.7,

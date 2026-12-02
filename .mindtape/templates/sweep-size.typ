@@ -6,7 +6,7 @@
     prompt: "split or re-cap <path>, or rewrite <path> under its cap for prose",
     example: "Split crates/mindtape-cli/src/cmd/add/mod.rs",
   ),
-  kind: "refactor",
+  x-kind: "refactor",
   priority: ice(
     impact: slot(
       "impact",

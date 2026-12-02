@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Move the four older sweep arms onto the shared file_finding helper",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

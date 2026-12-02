@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Refuse a host setting in a tracked file",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

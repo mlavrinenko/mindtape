@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Rebuild mt before every run in the dev shell",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 6,
     confidence: 0.9,

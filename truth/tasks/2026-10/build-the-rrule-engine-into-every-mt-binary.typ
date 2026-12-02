@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Build the rrule engine into every mt binary",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

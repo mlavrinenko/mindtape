@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Correct the false mt install and config claims on the docs site",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

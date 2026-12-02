@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Stop check-doc-prose passing all-caps emphasis that names a shell variable",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

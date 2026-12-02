@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Show an x- field as an ls column",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.8,

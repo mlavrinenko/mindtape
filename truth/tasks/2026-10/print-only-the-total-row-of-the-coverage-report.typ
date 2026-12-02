@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Print only the total row of the coverage report",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

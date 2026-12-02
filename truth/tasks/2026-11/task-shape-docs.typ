@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Document the reshaped task sections and the tag index",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.9,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Write a union with mt set",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 5,
     confidence: 0.8,

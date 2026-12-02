@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Collapse the add-hook literal scanners with split_once",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.95,

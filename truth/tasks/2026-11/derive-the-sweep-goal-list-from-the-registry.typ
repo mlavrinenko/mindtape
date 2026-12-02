@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Derive the sweep goal list from the registry",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

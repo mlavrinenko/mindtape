@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Document reading many projects with mt @name",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.8,

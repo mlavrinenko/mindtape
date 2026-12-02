@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "State the recur gap in the canonical module doc",
-  kind: "docs",
+  x-kind: "docs",
   status: done(
     2026,
     9,

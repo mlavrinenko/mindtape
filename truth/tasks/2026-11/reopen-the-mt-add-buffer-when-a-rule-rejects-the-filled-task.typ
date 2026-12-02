@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Reopen the mt add buffer when a rule rejects the filled task",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

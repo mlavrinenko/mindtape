@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Ship the shared practice as official mindtape packs",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 8,
     confidence: 0.7,

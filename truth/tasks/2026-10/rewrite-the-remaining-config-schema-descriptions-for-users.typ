@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Rewrite the remaining config schema descriptions for users",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.8,

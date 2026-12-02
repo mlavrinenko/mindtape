@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Draw the dependency graph and the status moves as diagrams",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 4,
     confidence: 0.7,

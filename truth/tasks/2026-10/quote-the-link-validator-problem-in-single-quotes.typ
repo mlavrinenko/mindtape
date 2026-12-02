@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Quote the link validator problem in single quotes",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

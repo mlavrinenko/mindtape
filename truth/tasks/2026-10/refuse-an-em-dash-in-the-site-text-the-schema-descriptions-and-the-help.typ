@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Refuse an em dash in the site text, the schema descriptions and the help",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 4,
     confidence: 0.8,

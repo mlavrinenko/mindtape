@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Rename a field's example to examples",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 3,
     confidence: 0.9,

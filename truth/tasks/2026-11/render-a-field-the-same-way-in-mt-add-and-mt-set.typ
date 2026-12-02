@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Render a field the same way in mt add and mt set",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 7,
     confidence: 0.95,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Move the docs captures and skill evals from learn-piano to api-service",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.7,

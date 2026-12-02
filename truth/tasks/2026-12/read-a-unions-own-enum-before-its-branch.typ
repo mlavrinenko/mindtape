@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Read a union's own enum before its branch",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 7,
     confidence: 0.9,

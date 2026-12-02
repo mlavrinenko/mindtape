@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Rewrite the quickstart, concepts, DSL, links and recurring pages plainly",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 7,
     confidence: 0.8,

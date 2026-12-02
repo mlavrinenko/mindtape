@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Keep the markers pseudo-field out of violation reads",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 2,
     confidence: 0.9,

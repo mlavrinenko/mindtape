@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Say which view and how many tasks under mt ls",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 5,
     confidence: 0.8,

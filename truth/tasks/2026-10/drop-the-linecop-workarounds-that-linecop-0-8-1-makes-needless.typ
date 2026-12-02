@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Drop the linecop workarounds that linecop 0.8.1 makes needless",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

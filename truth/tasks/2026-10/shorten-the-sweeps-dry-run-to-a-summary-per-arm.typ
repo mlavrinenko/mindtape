@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Shorten the sweep's dry run to a summary per arm",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.9,

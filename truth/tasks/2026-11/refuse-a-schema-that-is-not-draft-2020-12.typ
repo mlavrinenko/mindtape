@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Refuse a $schema that is not draft 2020-12",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 3,
     confidence: 0.9,

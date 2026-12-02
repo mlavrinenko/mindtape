@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Carry the ast-grep form through JSON and import",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 6,
     confidence: 0.9,

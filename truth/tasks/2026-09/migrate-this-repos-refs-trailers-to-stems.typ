@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Migrate this repo's Refs trailers to stems",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

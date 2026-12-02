@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Track code blocks opened mid-line in check-doc-recipes",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Share one writable-field writer across mt set and mt add",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.8,

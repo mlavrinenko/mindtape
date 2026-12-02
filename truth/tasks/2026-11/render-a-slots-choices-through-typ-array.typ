@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Render a slot's choices through typ_array",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 2,
     confidence: 0.95,

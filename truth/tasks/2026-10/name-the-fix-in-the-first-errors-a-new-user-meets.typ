@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Name the fix in the first errors a new user meets",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 6,
     confidence: 0.8,

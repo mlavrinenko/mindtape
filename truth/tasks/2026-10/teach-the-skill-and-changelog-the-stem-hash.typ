@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Teach the skill and changelog the stem hash",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 5,
     confidence: 0.8,

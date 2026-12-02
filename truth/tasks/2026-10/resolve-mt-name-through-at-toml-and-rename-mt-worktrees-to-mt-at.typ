@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Resolve mt @name through at.toml and rename mt worktrees to mt at",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.9,

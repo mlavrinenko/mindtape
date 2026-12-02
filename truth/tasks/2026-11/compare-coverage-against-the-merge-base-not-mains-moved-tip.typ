@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Compare coverage against the merge base, not main's moved tip",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.9,

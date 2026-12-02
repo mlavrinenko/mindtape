@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Carry the load failure's line into a refused write",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.85,

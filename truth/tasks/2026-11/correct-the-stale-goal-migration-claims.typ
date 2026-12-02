@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Correct the stale goal migration claims",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 2,
     confidence: 0.9,

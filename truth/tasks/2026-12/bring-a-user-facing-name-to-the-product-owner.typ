@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Bring a user-facing name to the product owner",
-  kind: "decision",
+  x-kind: "decision",
   priority: ice(
     impact: 5,
     confidence: 0.9,

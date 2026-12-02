@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Serve every docs page as Markdown and list the pages in llms.txt",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 7,
     confidence: 0.7,

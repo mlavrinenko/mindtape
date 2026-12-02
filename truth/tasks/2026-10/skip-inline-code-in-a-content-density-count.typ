@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Skip inline code in a content density count",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.9,

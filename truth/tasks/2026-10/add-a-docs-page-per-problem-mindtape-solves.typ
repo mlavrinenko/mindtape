@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Add a docs page per problem Mindtape solves",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 8,
     confidence: 0.7,

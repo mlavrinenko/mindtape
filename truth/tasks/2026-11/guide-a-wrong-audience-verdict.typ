@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Guide a wrong-audience verdict without a mechanical fix",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

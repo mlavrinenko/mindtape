@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Give each project one prelude module",
-  kind: "decision",
+  x-kind: "decision",
   priority: ice(
     impact: 6,
     confidence: 0.7,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Nest the wrapped rule list under its section label",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.95,

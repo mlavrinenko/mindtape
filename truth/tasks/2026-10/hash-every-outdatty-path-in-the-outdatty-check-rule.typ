@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Hash every outdatty path in the outdatty-check rule",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 7,
     confidence: 0.95,

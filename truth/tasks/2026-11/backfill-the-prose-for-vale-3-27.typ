@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Backfill the prose for Vale 3.27",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.9,

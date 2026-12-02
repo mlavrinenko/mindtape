@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Offer config values for a template's own enum slot",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.8,

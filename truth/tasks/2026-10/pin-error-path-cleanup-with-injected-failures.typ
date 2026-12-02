@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Pin error-path cleanup with injected failures",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.8,

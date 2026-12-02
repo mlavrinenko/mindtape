@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Run the integrate e2e tests with direnv's path restore cleared",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 6,
     confidence: 0.8,

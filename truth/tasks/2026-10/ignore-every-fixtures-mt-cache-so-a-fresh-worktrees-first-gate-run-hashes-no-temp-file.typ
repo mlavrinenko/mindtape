@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Ignore every fixture's mt cache so a fresh worktree's first gate run hashes no temp file",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.8,

@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Stop calling examples/minimal the floor config in the evals README",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 2,
     confidence: 0.95,

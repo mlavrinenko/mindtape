@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Make policy-in-config a goal",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.9,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Keep path and dir rules out of the template check",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 4,
     confidence: 0.8,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Read a field's allowed values from enum",
-  kind: "fix",
+  x-kind: "fix",
   priority: ice(
     impact: 4,
     confidence: 0.9,

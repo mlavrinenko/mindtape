@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Pick an isolated harness for the skill evals",
-  kind: "decision",
+  x-kind: "decision",
   priority: ice(
     impact: 6,
     confidence: 0.6,

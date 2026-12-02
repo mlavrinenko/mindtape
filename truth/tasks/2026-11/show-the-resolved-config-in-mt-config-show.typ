@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Show the resolved config in mt config show",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 7,
     confidence: 0.95,

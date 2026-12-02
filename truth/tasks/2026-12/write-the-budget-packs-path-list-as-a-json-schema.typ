@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Write the budget pack's path list as a JSON Schema",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 2,
     confidence: 0.9,

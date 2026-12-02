@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Name the integrate script's scope in the test gate's mmz inputs",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 4,
     confidence: 0.9,

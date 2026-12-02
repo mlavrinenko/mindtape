@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Print mt check's violations to stderr with the summary",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 5,
     confidence: 0.9,

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Add quiet and verbose flags to mt fix",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 3,
     confidence: 0.95,

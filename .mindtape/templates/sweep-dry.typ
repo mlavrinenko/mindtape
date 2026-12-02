@@ -6,7 +6,7 @@
     prompt: "extract the clone at <path>:<line> (<N> copies)",
     example: "Extract the clone at crates/mindtape-cli/src/cmd/add/tests_subprocess.rs:40 (3 copies)",
   ),
-  kind: "refactor",
+  x-kind: "refactor",
   priority: ice(
     impact: slot(
       "impact",

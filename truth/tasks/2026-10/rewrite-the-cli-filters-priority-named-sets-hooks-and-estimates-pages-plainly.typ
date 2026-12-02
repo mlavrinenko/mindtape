@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Rewrite the CLI, filters, priority, named-sets, hooks and estimates pages plainly",
-  kind: "docs",
+  x-kind: "docs",
   priority: ice(
     impact: 6,
     confidence: 0.8,

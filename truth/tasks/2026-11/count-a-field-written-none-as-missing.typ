@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: "Count a field written none as missing",
-  kind: "dev",
+  x-kind: "dev",
   priority: ice(
     impact: 3,
     confidence: 0.9,

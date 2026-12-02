@@ -3,7 +3,7 @@
 
 #show: task.with(
   title: "Explain why a blocked task is blocked",
-  kind: "feat",
+  x-kind: "feat",
   priority: ice(
     impact: 5,
     confidence: 0.9,
