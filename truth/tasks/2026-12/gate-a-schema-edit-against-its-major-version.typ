@@ -23,7 +23,7 @@ The check compares the generated schema to the committed file and says nothing a
 + 🔴 A gate that compares the schema at `HEAD` with the schema in the tree doesn't exist.
 
 ```
-$ git diff --stat HEAD -- schema/output
+$ git show --stat 1d1ed75a -- schema/output
  schema/output/eval/1.schema.json   | 7 -------
  schema/output/set-ls/1.schema.json | 7 -------
 ```
@@ -34,8 +34,8 @@ A breaking edit passes `mt schema --check`.
 
 - 🟢 A breaking schema edit fails unless the commit adds a new version and leaves the old version file untouched.
 - 🟢 A compatible edit passes in place on the current version, and a version bump with a compatible edit fails.
-- 🟢 The gate runs in `just check`, reads each committed schema at `HEAD` against the same path in the tree, and takes a ref argument for CI.
-- 🟢 The gate carries no `gate` tag, because its input includes `HEAD`, which `mmz` cannot hash.
+- 🟢 The gate runs in `just check` and compares a resolved base ref with the tree. The local default is `HEAD`. CI passes the merge base.
+- 🟢 The gate runs uncached. Its input is a git ref that `mmz` cannot hash, and `just check` calls it directly.
 - 🟢 The gate states the output and the breaking key. The author then knows to bump or to narrow the change.
 - 🟢 The policy and the compatibility rules live in `docs/contributing/gates.md` and `www/content/schema.typ`.
 
@@ -47,9 +47,9 @@ schema-compat: ls/1 lost property `kind`; bump the version and leave ls/1
 
 == Changes
 
-- `.just/scripts/schema-compat.sh` and `.just/scripts/schema-compat.jq`: the diff and the compatibility rules.
-- `.just/lint.just` and the gate list: run the gate in `just check`, with no `gate` tag and a `BASE_REF` argument.
-- `docs/contributing/gates.md`: the rule, the compatibility subset, and the escape hatch.
+- `.just/scripts/schema-compat.sh` and `.just/scripts/schema-compat.jq`: the diff and the compatibility rules. Resolve `$ref` into `$defs` with a visited set, and compare a new version to the highest prior version at the base ref.
+- `.just/lint.just`, `.mmz/config.yaml`, `.config/outdatty.yaml` and `.github/workflows/ci.yml`: wire the gate into the build stage after `mt schema --check`, run it uncached, and pass the CI base ref.
+- `docs/src/contributing/gates.typ`: the rule, the compatibility subset, and the escape hatch. Regenerate `docs/contributing/gates.md`.
 - `www/content/schema.typ`: the version contract points at the gate.
 - `crates/mindtape-cli/tests/` and fixtures: a breaking removal, an optional addition, a narrowed type, a new version with an untouched old file, and a compatible edit under a bumped version.
 

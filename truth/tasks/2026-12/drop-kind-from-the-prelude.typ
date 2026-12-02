@@ -46,9 +46,9 @@ $ grep -n '^  kind: none' lib/prelude.typ
 
 == Changes
 
-- `lib/prelude.typ`: drop the `kind` argument.
+- `lib/prelude.typ`: drop the `kind` argument. Extend `_refuse-unknown-slots` and the marker builder to admit a retired non-`x-` name from the `mindtape-retired` input, omit it from `extras`, and refuse every other non-`x-` key.
 - `lib/typst.toml` and `crates/mindtape/src/loader/embedded.rs`: bump to 0.6.0 and keep 0.5.0 in the supported set.
-- `crates/mindtape/src/loader/preludes/0.6.0/prelude.typ`: add the snapshot. The `0.5.0` snapshot stays.
+- `crates/mindtape/src/loader/preludes/0.5.0/prelude.typ` and `0.6.0/prelude.typ`: the 0.5.0 snapshot moves a retired `kind` from `fields` to `extras`, and the 0.6.0 snapshot carries the same rule.
 - `www/content/schema.typ`, `www/content/config.typ` and `docs/src/agents.typ`: the prelude version and the retired `kind`.
 - `CHANGELOG.md` and the tests: the break, the allowlist and the new generation.
 

@@ -40,7 +40,7 @@ error: 1 problem in 1 task
 - 🟢 A retired name that the core names, or that `[tasks.fields]` declares, is a config problem.
 - 🟢 `x-kind` stays an ordinary declared field.
 - 🟢 The loader drops a retired name from `Task.extras`.
-- 🟢 The prelude reads the list from `sys.inputs`.
+- 🟢 The prelude reads the list from the `mindtape-retired` `sys.inputs` entry.
 
 ```
 $ mt config show --resolved | grep -A2 'tasks.retired'
@@ -51,9 +51,9 @@ fields = ["kind"]
 == Changes
 
 - `crates/mindtape/src/config/tasks.rs` and `crates/mindtape/src/config/semantic.rs`: add `[tasks.retired]` and refuse a core name and a declared `x-` name. Regenerate `schema/config.schema.json` and edit `schema/output/config-show/5.schema.json` in place.
-- `crates/mindtape/src/model/mod.rs` and `crates/mindtape/src/validate/`: drop a retired name from `Task.extras` and refuse it on an open task.
-- `crates/mindtape/src/loader/mod.rs`, `crates/mindtape/src/validate/candidate.rs` and `crates/mindtape-cli/src/cmd/eval.rs`: pass the retired names to every task-file world as `sys.inputs`.
-- `lib/prelude.typ`, `crates/mindtape/src/loader/preludes/0.5.0/prelude.typ` and `crates/mindtape-cli/src/cmd/add/`: accept a retired name, and refuse a template and a `--set` that write one.
+- `crates/mindtape/src/loader/assemble.rs` and `crates/mindtape/src/validate/candidate.rs`: thread the retired set and the terminal status through the load path. Before `Task::from_marker`, refuse a retired key on an open task and drop it on a terminal task. Cache hits, old preludes, the canonical output, the emitter and the rules then agree.
+- `crates/mindtape/src/loader/mod.rs`, `crates/mindtape/src/validate/candidate.rs` and `crates/mindtape-cli/src/cmd/eval.rs`: pass the retired names to every task-file world as the `mindtape-retired` `sys.inputs` entry.
+- `lib/prelude.typ`, `crates/mindtape/src/loader/preludes/0.5.0/prelude.typ` and `crates/mindtape-cli/src/cmd/add/`: accept a retired name from the `mindtape-retired` input. The add path refuses a template and a `--set` that write one, even under `--no-verify`.
 - `www/content/config.typ`, `CHANGELOG.md` and the tests: document the key and cover each refusal.
 
 == Alternatives

@@ -43,11 +43,9 @@ No reader names `kind` by hand, and `Task` carries no `kind` field.
 
 == Changes
 
-- `truth/tasks/2026-12/move-kind-out-of-the-rust-core.typ`: the model change.
-- `truth/tasks/2026-12/drop-the-kind-special-cases.typ`: the two readers that name it.
-- `truth/tasks/2026-12/show-a-project-declaring-its-own-kind.typ`: the replacement, worked end to end.
-- `truth/tasks/2026-12/refuse-an-undeclared-x-field.typ`: the declaration rule.
-- `truth/tasks/2026-12/let-a-project-retire-a-field.typ`: the terminal allowance.
+- `truth/tasks/2026-12/move-kind-out-of-the-rust-core.typ` and `drop-the-kind-special-cases.typ`: the core and its readers.
+- `truth/tasks/2026-12/show-a-project-declaring-its-own-kind.typ` and `refuse-an-undeclared-x-field.typ`: the declaration, worked end to end.
+- `truth/tasks/2026-12/let-a-project-retire-a-field.typ` and `drop-kind-from-the-prelude.typ`: the terminal allowance and the prelude 0.6.0.
 
 == Rollback
 

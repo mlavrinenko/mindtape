@@ -41,11 +41,13 @@ $ grep -n 'compatib' AGENTS.md
 == Source of truth
 
 - `truth/process-goals.typ`: the goal, its acid test and its id.
+- `truth/goal-calls.typ`: the binding every task writes.
 - `docs/src/agents.typ`: the sentence an agent reads, if the goal alone doesn't carry it.
 
 == Changes
 
 - `truth/process-goals.typ`: the goal.
+- `truth/goal-calls.typ`: the binding every task uses.
 - `docs/src/agents.typ`: the sentence, and the paragraphs that make room under the cap.
 - `AGENTS.md`: regenerated through `just docs md`.
 - `truth/tasks/**`: every open task rates the new goal once.

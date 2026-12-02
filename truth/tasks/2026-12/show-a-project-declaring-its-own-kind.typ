@@ -48,10 +48,11 @@ examples/own-kind/.mindtape/config.toml:14:required = "!terminal"
 
 == Changes
 
-- `examples/own-kind/.mindtape/config.toml`: the field, its enum and its required rule.
+- `examples/own-kind/.mindtape/config.toml`: the field, its enum, its required rule, a view that filters it, a `[[commits.rules]]` entry that reads it and a `[tasks.naming]` stem that resolves it.
 - `examples/own-kind/tasks/`: one task carrying `x-kind`.
 - `www/content/schema.typ`: the shared values, the declared field name and the example.
 - `www/content/config.typ`: the pointer and the declaration rule.
+- `.just/scripts/check-examples.sh` and `Justfile`: register the example in the gate and the formatter paths.
 
 == Out of scope
 

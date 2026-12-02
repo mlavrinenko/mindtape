@@ -44,7 +44,7 @@ Both commands pass, and no config line declares `x-team`.
 - 🟢 A filter, sort, column or `mt set` refuses an undeclared `x-` name.
 - 🟢 `mt import` refuses an undeclared `x-` extra.
 - 🟢 The loader allows a retired `x-` name on a terminal task only, and drops its value.
-- 🟢 The prelude reads the declared and retired names from `sys.inputs`, the channel `let-a-project-retire-a-field` adds.
+- 🟢 The prelude reads the declared and retired names from the `mindtape-declared` and `mindtape-retired` `sys.inputs` entries, the channel `let-a-project-retire-a-field` adds.
 
 ```
 $ mt check
@@ -55,8 +55,8 @@ error: 1 problem in 1 task
 == Changes
 
 - `lib/prelude.typ` and `crates/mindtape/src/loader/preludes/0.5.0/prelude.typ`: accept an `x-` name only from the allowed set the input carries.
-- `crates/mindtape/src/loader/mod.rs`, `crates/mindtape/src/validate/candidate.rs` and `crates/mindtape-cli/src/cmd/eval.rs`: pass the declared and retired names beside the retired list.
-- `crates/mindtape/src/validate/` and `crates/mindtape/src/import_map/extras.rs`: refuse an undeclared `x-` extra.
+- `crates/mindtape/src/loader/mod.rs`, `crates/mindtape/src/validate/candidate.rs` and `crates/mindtape-cli/src/cmd/eval.rs`: pass the declared names as the `mindtape-declared` `sys.inputs` entry beside the `mindtape-retired` list.
+- `crates/mindtape/src/loader/assemble.rs`, `crates/mindtape/src/validate/` and `crates/mindtape/src/import_map/extras.rs`: enforce the declared-or-retired set on cold harvest, cache replay, validation and import. The load path refuses an undeclared `x-` extra, and it applies the open/terminal rule to a retired extra.
 - `crates/mindtape/src/sort.rs`, `crates/mindtape/src/config/ls_columns.rs`, `crates/mindtape/src/filter/` and `crates/mindtape/src/model/writable.rs`: read and write only a declared `x-` field.
 - `www/content/config.typ`, `www/content/dsl.typ`, `skills/mindtape/references/` and the tests: document the declaration rule and cover each reader.
 
