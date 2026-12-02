@@ -11,7 +11,7 @@
   x-kind: "dev",
   tags: ("www", "tooling", "stateless"),
   assignee: "agent",
-  status: wip(2026, 12, 2),
+  status: proposed(2026, 12, 3),
 )
 
 == AS-IS
