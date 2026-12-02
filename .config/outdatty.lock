@@ -345,7 +345,7 @@ groups:
       Justfile: 422e517e1ea4c32ee1998e23656931890b2d708a1401e05eae09fba137fbd1c5
       flake.nix: 325112feb8cc629198bd6721f88d54efc933a1aebbf80d9a2e32f5f5ffc3cbc0
       nix/dev/flake.nix: 7dc39578b41326c6c8c2e129756bcdfea195de702f7ac254a7649bec47467734
-      nix/dev/shell.nix: 214af59be55d13ced848501d53e2a5c50932d3042ba92ac6c1f217c84dc246c5
+      nix/dev/shell.nix: a9b7682d005f2361c3810c27a17629b0797e809b95e26cb089db687cb01e4578
       nix/dev/typst2vast.nix: bb7f1223d483e31fc74b9d60b595dbff4e6f7d4fcac59e8cda787f0a96a91359
       nix/dev/vale-grammars.nix: 85993191fcba292d43062397720bc1990089d62a986529daa3bd9936e1166738
       nix/dev/vale.nix: 86aa6e042b719684294a2533b6f2f7dcd0b1bdd53906e58ebacbe6bf0f285bac
@@ -707,13 +707,13 @@ groups:
       .just/scripts/check-vale-levels.sh: 1556070fa5376083821b9c081dda93ee5d76a90491e1cdb69181462460ac6067
       nix/dev/flake.lock: 95b8736f1552c1f635ab4a885052697c46002bfcae208b1a84caf4f3dae566b3
       nix/dev/flake.nix: 7dc39578b41326c6c8c2e129756bcdfea195de702f7ac254a7649bec47467734
-      nix/dev/shell.nix: 214af59be55d13ced848501d53e2a5c50932d3042ba92ac6c1f217c84dc246c5
+      nix/dev/shell.nix: a9b7682d005f2361c3810c27a17629b0797e809b95e26cb089db687cb01e4578
       nix/dev/vale-grammars.nix: 85993191fcba292d43062397720bc1990089d62a986529daa3bd9936e1166738
       nix/dev/vale-styles.nix: 29e99a1a3a59dbb1d7629fe039249566a9f9da0641fdfb7b4bb7ff4faf7826d8
     dependents:
       docs/src/contributing/commit-messages.typ: fad91cf24ea6a0f21a4cb053989aef3e1135db045c1ae4d5baae652e984338d2
       docs/src/contributing/documentation.typ: 6f8898dfc7d4af6266a25dbe1d7c1e52dcb2cc51fd77b71121536b7ce531b402
-      docs/src/contributing/gates.typ: 05e017d7a3293b0bb7f79db1ee4a1a1df2ff3d9ea3bd6588e8e32913e9636624
+      docs/src/contributing/gates.typ: b8551a6510973d889fb1be4150aefde963ffe4c3249fe17f5dc29f0e9b0490a2
   waits-docs:
     source:
       crates/mindtape/src/graph/ready.rs: 231725996069ad91261ebc51acaf415945a5a7955e4dc56b8974c1cd1371273f

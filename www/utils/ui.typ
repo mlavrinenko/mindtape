@@ -387,7 +387,7 @@
 }
 
 // ── Language server ──────────────────────────────────────────────────────────
-// www/lsp-capture.py runs tinymist on examples/lsp and writes what it returned
+// www/lsp-capture.sh runs tinymist on examples/lsp and writes what it returned
 // to www/generated/lsp.json. The block below draws that record the way any
 // editor shows it, without naming one: the source with a wavy line under each
 // problem, the menu under the cursor, and the list of problems.

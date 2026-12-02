@@ -145,16 +145,17 @@
             moreutils
             nixd
             pagefind
-            # www/lsp-capture.py speaks LSP to tinymist for the Overview's
-            # language server blocks. yq's wrapper also puts a python3 on
-            # PATH, but a yq bump could drop it, so the docs build names it.
+            # www/lsp-capture.sh speaks LSP to tinymist for the Overview's
+            # language server blocks. python3 stays for the crop,
+            # www/crop-page-margin.py, until its own rewrite lands; yq's
+            # wrapper also provides it, but a yq bump could drop it.
             python3
             rust-analyzer
             # tinymist has two users. Its bundled `typlite`
             # (`$out/bin/typlite`) renders the docs/src/*.typ sources into
             # the repo-root Markdown (`docs/generate-md.sh`) and the site's
             # Markdown copies. Its language server is what
-            # www/lsp-capture.py records for the Overview. The closure is
+            # www/lsp-capture.sh records for the Overview. The closure is
             # about 196 MiB, and the nixpkgs binary cache holds it under
             # this flake's pinned input, so nothing builds locally.
             # Pin note: tinymist 0.14.10 (this pin) embeds Typst 0.14,
