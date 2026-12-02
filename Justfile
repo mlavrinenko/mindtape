@@ -67,7 +67,17 @@ _check-fast: (mmz "fmt-check") (mmz "clippy") (mmz "lint::machete") (mmz "lint::
 
 [parallel]
 [private]
-_check-build: (mmz "test") (mmz "mt-check") (mmz "lint::rustdoc") (mmz "check-examples") (mmz "docs::coverage") (mmz "docs::facts") (mmz "docs::spans") (mmz "docs::prose") (mmz "docs::vale-prose") (mmz "docs::vale-tasks") (mmz "docs::check") (mmz "docs::md-check") (mmz "docs::pages-fixture")
+_check-build: (mmz "test") (mmz "mt-check") (mmz "lint::rustdoc") (mmz "check-examples") (mmz "docs::coverage") (mmz "docs::facts") (mmz "docs::spans") (mmz "docs::prose") (mmz "docs::vale-prose") (mmz "docs::vale-tasks") (mmz "docs::check") (mmz "docs::md-check") (mmz "docs::pages-fixture") schema-compat
+
+# The private body lives in the lint module, where the other gates sit. This
+# wrapper names it through a nested `just`, which is the form `just --dump`
+# keeps qualified and `meta::gate-drift` follows to the script's cargo build.
+# Private: only `_check-build` runs it, and the script names its own base ref.
+
+[group("gate")]
+[private]
+schema-compat:
+    just lint::schema-compat
 
 [private]
 _check-cover: (mmz "cover") (mmz "crap::check")

@@ -42,11 +42,11 @@ The workspace `Cargo.toml` denies every clippy violation. These limits affect th
 
 ## Quality gates (run by `just check`)
 
-The pre-commit hook refuses a commit unless every gate passed against the current tree. To see the gates:
+The pre-commit hook refuses a commit unless every cached gate passed. To see the gates:
 
 ```bash
-just --list --list-submodules  # every gate under [gate], with what it checks
-mmz --status --tag gate        # which gates are fresh, stale or failed
+just --list --list-submodules  # every listed gate under [gate], with what it checks
+mmz --status --tag gate        # which cached gates are fresh, stale or failed
 ```
 
 [docs/contributing/gates.md](docs/contributing/gates.md) covers how `just check` orders the gates and skips unchanged work. It also describes the formatter path lists. When you add a TOML file or a Typst directory, add it to its `*_FMT_PATHS` list in the `Justfile`. `just fmt` and `just fmt-check` both read those lists.

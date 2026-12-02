@@ -29,6 +29,11 @@
 # invocation path, `docs::check`: docs/src/contributing.typ prints it verbatim
 # (`raw(g.name)`).
 #
+# A private recipe with no dependencies is itself the gate: a stage wraps
+# arms, while a leaf such as a direct, uncached check is one arm to show.
+# Without that shape the leaf expanded to nothing and its `[group("gate")]`
+# tag read as a disagreement.
+#
 # `check` runs .just/scripts/check.sh, which runs `_check-stages`, so that
 # recipe's dependency list is the one read here. It lists the stages, each a
 # private recipe (`_check-fast`, …) whose dependencies are the mmz arms, so
@@ -82,7 +87,9 @@ def mangle: gsub("::"; "-");
 | ($recipes | map({key: .namepath, value: .}) | from_entries) as $by_path
 | ([def arms: .dependencies[]
       | if .recipe == "mmz" then .arguments[0]
-        elif $by_path[.recipe].private then $by_path[.recipe] | arms
+        elif $by_path[.recipe].private
+          and (($by_path[.recipe].dependencies | length) > 0)
+          then $by_path[.recipe] | arms
         else .recipe end;
     .recipes["_check-stages"] | arms | mangle]) as $check_deps_ordered
 | ($check_deps_ordered | sort) as $check_deps

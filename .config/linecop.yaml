@@ -82,6 +82,12 @@ overrides:
   # cut a rule. The 48-rule table is the bulk of it.
   - pattern: "**/docs/src/contributing/documentation.typ"
     limit: 370
+  # The gate page grows with every new gate, and a gate author opens it. The
+  # schema gate's contract (versioning, the compatibility subset and the base
+  # ref) pushed it past the shared deep-dive ceiling. A rewrite that cut a
+  # rule would cost more than the lines.
+  - pattern: "**/docs/src/contributing/gates.typ"
+    limit: 260
   # One cap for every deep-dive source. No deep dive is loaded into every
   # session, so one ceiling serves them all.
   - pattern: "**/docs/src/contributing/**"

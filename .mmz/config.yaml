@@ -606,6 +606,15 @@ scopes:
     - ".just/scripts/path-attr-check.sh"
   script-plural-check:
     - ".just/scripts/plural-check.sh"
+  # The schema compatibility gate's body and its structural diff. The recipe
+  # reads a git ref, so no `mmz just` record exists; the scopes stay because
+  # script-scope-check holds a rule's declared inputs to the scripts its body
+  # reaches, control included.
+  script-schema-compat:
+    - ".just/scripts/schema-compat.sh"
+    - ".just/scripts/schema-compat.jq"
+  script-schema-compat-control:
+    - ".just/scripts/_schema-compat-control.sh"
   # The scanner behind `just lint::no-just-in-output`. It reads the recipe
   # names out of `gates-meta`'s Justfile and scans `rust` for a user-facing
   # mention, so a body edit busts that one rule.
@@ -800,6 +809,14 @@ commands:
   - name: just check-examples
     tags: [gate]
     inputs: [rust, policy, examples, gates-meta, script-check-examples]
+
+  # `_check-build` reaches this private recipe through the `schema-compat`
+  # gate wrapper: the gate reads a git ref, which mmz cannot hash, and it must
+  # see every tree, cached or not. The entry is not an `mmz just` arm and
+  # carries no tag; it exists so script-scope-check can hold the body's scopes
+  # to the scripts it reaches.
+  - name: just lint::schema-compat
+    inputs: [policy, gates-meta, script-schema-compat, script-schema-compat-control, script-check]
 
   # Every eval carries a no-docs assertion block and a live fixture path.
   # Static jq, no model: the manual loop stays skill-creator's, so this rule

@@ -162,6 +162,15 @@ rustdoc:
 plural:
     bash .just/scripts/plural-check.sh
 
+# The schema gate reads a git ref, which mmz cannot hash, so `_check-build`
+# calls this recipe directly and no `mmz just` record covers it. The recipe is
+# private because only that stage runs it; the script names its base ref.
+
+[doc("Fail a schema edit that breaks a recorded version without a bump")]
+[private]
+schema-compat:
+    bash .just/scripts/schema-compat.sh
+
 [doc("Refuse a user-facing string that names a recipe only this repo declares")]
 [group("gate")]
 no-just-in-output:

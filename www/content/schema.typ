@@ -184,8 +184,12 @@ It's `[]` when no filter calls `touches()`.
 The URL ends in `/schema/output/<name>/<version>.schema.json`. The version
 changes only when a change could break an earlier consumer. A compatible
 addition updates the file in place. An incompatible one adds a new version and
-leaves the old file, so a stored URL still resolves after an upgrade. `task`
-describes one record.
+leaves the old file, so a stored URL still resolves after an upgrade. The gates
+hold that split. A breaking edit to a recorded version fails until the tree
+adds a version and leaves the old file untouched. A new version whose change
+is compatible also fails, because that change belongs in the current file.
+`docs/contributing/gates.md` lists the compatibility rules. `task` describes
+one record.
 Every command output has its own file. The odd names map to their command:
 `preset-ls` is `mt preset ls --json`, `set-ls` is `mt @set ls --json`,
 `set-check` is `mt @name check --json`, `at-project` and `at-set` are the two

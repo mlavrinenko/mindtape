@@ -11,15 +11,16 @@ The rules you follow are in CONTRIBUTING.md.
 ```bash
 just --show _check-stages      # the stage recipes, in order
 just --show _check-fast        # the gates in one stage
-just --list --list-submodules  # every gate under [gate], with what it checks
-mmz --status --tag gate        # which gates are fresh, stale or failed
+just --show _check-build       # the build gates, including the private schema arm
+just --list --list-submodules  # every listed gate under [gate], with what it checks
+mmz --status --tag gate        # which cached gates are fresh, stale or failed
 ```
 
-Each arm is `just mmz <gate>`, which runs `mmz just <gate>`, so mmz caches each gate under the recipe’s name. mmz skips an arm whose declared inputs haven’t changed since its last pass. `.mmz/config.yaml` declares the inputs, and tags a rule `gate` when its own writes cannot stale its record. Then `mmz --is-fresh --tag gate` asserts that every tagged rule passed against the current tree, without running any of them. The pre-commit hook asserts it, and so does `mt flip` into a terminal status, through an `[[on.flip]]` hook. Two arms, `just docs vale-tasks` and `just mt-check`, carry no tag, and “Inputs a plain glob can’t name” below says why. Every flip refreshes both, through the same hook’s `after` phase, and the commit that follows finds their records fresh.
+Each arm but the schema compatibility gate is `just mmz <gate>`, which runs `mmz just <gate>`, so mmz caches each gate under the recipe’s name. mmz skips an arm whose declared inputs haven’t changed since its last pass. `.mmz/config.yaml` declares the inputs, and tags a rule `gate` when its own writes cannot stale its record. Then `mmz --is-fresh --tag gate` asserts that every tagged rule passed against the current tree, without running any of them. The pre-commit hook asserts it, and so does `mt flip` into a terminal status, through an `[[on.flip]]` hook. Two arms, `just docs vale-tasks` and `just mt-check`, carry no tag, and “Inputs a plain glob can’t name” below says why. Every flip refreshes both, through the same hook’s `after` phase, and the commit that follows finds their records fresh.
 
 A passing `just check` prints one line, such as `check: <n> gates passed (<ran> run, <cached> cached)`. An agent reads the output once the run ends, and every line costs it context. For a reader that only sees the final output, a gate’s progress lines and clean-tree report stay out of the pass summary. A failing run prints the full log of each failed gate, then a verdict naming them, such as `check: 1 of <n> gates failed: just clippy`, and exits non-zero. The verdict ends with `(10 not run)` when a red stage stopped the run before later stages.
 
-`.just/scripts/mmz-arm.sh` does the capture once for every arm, so no tool needs a quiet flag. It writes each arm’s output to `target/check/<gate>.log`, and the log stays there after a pass. A cache hit doesn’t print anything (`on_hit: ""` in `.mmz/config.yaml`). The arm counts itself as run or cached from the `skipped` or `ran` mmz writes to the file `MMZ_REPORT` names. Outside `just check`, `just mmz <gate>` streams its output. `just test <filter>` runs outside mmz, so a filtered run never records a pass for the full suite.
+`.just/scripts/mmz-arm.sh` does the capture once for every mmz arm, so no tool needs a quiet flag. The uncached schema arm writes the same log and status itself. It writes each arm’s output to `target/check/<gate>.log`, and the log stays there after a pass. A cache hit doesn’t print anything (`on_hit: ""` in `.mmz/config.yaml`). The arm counts itself as run or cached from the `skipped` or `ran` mmz writes to the file `MMZ_REPORT` names. Outside `just check`, `just mmz <gate>` streams its output. `just test <filter>` runs outside mmz, so a filtered run never records a pass for the full suite.
 
 Every rule reads the `gates-meta` scope, which includes every justfile, so a justfile edit re-runs every arm. `outdatty::check` reads every file `.config/outdatty.yaml` lists. `just meta script-scope` fails naming a listed file that its scopes miss.
 
@@ -30,6 +31,18 @@ Every rule reads the `gates-meta` scope, which includes every justfile, so a jus
 `just lint secrets` scans the tree, but no gate-tagged rule may name `truth/tasks/**`. `mt flip` writes the task file it gates, so such an input would make the rule stale in the middle of the flip. So the `secrets-tree` scope is `**` with `exclude: ["truth/tasks"]`. The scan still reads the task files. A change to one doesn’t re-run the arm.
 
 `just docs vale-tasks` and `just mt-check` select `truth/tasks/**` and carry no `gate` tag. `just mt-check` also selects the shared `truth/*.typ` modules. They are the arms whose inputs include task files. `just check` runs both, so a task body with a shouted word, an em dash, or a broken structure fails the build. The close predicate, `mmz --is-fresh --tag gate`, skips both. `mt flip` stamps the status into the files the arms read. A tagged record would go stale on the flip that writes it, and the close gate could never pass. So the flip refreshes them itself: the `refresh-the-task-arms` hook in `.mindtape/config.toml` runs both arms in its `after` phase, once the batch has landed, whatever the status. The flip then records the arms’ verdicts, and the commit that follows finds both records fresh.
+
+### The schema compatibility gate
+
+The schema arm is the one gate with no mmz record. It reads a git ref, which mmz cannot hash. The build stage calls the private recipe directly, in parallel with the arms beside it. The listed gates omit it, and `mmz --status` has no record. The `_check-build` recipe names it. The script runs its control fixtures first, then `./target/debug/mt schema --check`, then compares every `schema/output/<name>/<version>.schema.json` in the tree with the same path at the base ref. The local base is `HEAD`, so a run before a commit sees the edit that commit would land. A committed local edit passes that check. The pre-commit hook does not refresh this arm. CI passes a pull request’s merge base in `SCHEMA_COMPAT_BASE`. A push passes its range start, and a branch with neither passes the pushed commit. The same variable names another base for a local run.
+
+A version marks a breaking change. An edit in place passes when it is compatible: an added optional property, an added enum value or a widened type. It fails when it removes a property or an enum value, or narrows a type. It also fails when it adds a required property, a combinator or an unknown validation keyword, tightens a bound, or adds or replaces a `format` or `pattern`. A `multipleOf` may shrink only to a divisor. A breaking edit adds `<name>/<version + 1>.schema.json` and leaves the old file untouched, so an old `$schema` URL still resolves to the shape it named. The gate fails a new version whose change is compatible, because that change belongs in the current file.
+
+`.just/scripts/schema-compat.jq` owns the comparison. It resolves `$ref` through `$defs` with a visited set, applies siblings beside a reference, and reads every non-annotation keyword. It compares a new version with the highest version at the base ref. A finding prints the file and the first breaking key:
+
+```text
+schema-compat: ls/1 lost property `kind`; bump the version and leave ls/1
+```
 
 ### Arms must not read what another arm writes
 

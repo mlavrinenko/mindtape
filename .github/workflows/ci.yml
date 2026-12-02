@@ -77,9 +77,30 @@ jobs:
           key: ${{ matrix.cache }}-${{ hashFiles('flake.lock', 'rust-toolchain.toml') }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
+      # The schema gate compares each recorded schema with the same path at
+      # the branch point. A push bases on the start of the pushed range, a pull
+      # request on its merge base, and a new branch on its own head. The local
+      # default in the script is `HEAD`.
+      - name: Resolve the schema base
+        if: matrix.stages == 'fast build'
+        id: schema-base
+        run: |
+          base='${{ github.event.pull_request.base.sha }}'
+          if [ -n "$base" ]; then
+            base=$(git merge-base "$base" '${{ github.sha }}')
+          else
+            base='${{ github.event.before }}'
+            if [ -z "$base" ] || [ -z "${base//0/}" ]; then
+              base=$(git rev-parse '${{ github.sha }}')
+            fi
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+
       # Same dev shell and the same `just check` as local development, given
       # this half's stages.
       - name: Check
+        env:
+          SCHEMA_COMPAT_BASE: ${{ steps.schema-base.outputs.base }}
         run: nix develop --command just check ${{ matrix.stages }}
 
       # The flake build the release hook runs, so a push that breaks it fails

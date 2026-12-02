@@ -906,6 +906,8 @@ groups:
       - .just/scripts/size-fixture-check.sh
       - .just/scripts/site-pages-fixture-check.sh
       - .just/scripts/outdatty-review-trailer-fixture-check.sh
+      - .just/scripts/schema-compat.sh
+      - .just/scripts/schema-compat.jq
     dependents:
       - docs/src/contributing/gates.typ
 
@@ -970,6 +972,7 @@ groups:
       - .just/scripts/_gate-drift-control.sh
       - .just/scripts/_doc-blocks-control.sh
       - .just/scripts/_conflict-markers-control.sh
+      - .just/scripts/_schema-compat-control.sh
 
   # The essentials report, the gate that runs it and the fixture pair the gate
   # diffs. www/content/cli/config.typ says what the report prints and where a

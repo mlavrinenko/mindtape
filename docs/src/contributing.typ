@@ -83,13 +83,13 @@ the code you write:
 
 = Quality gates (run by #just.check())
 
-The pre-commit hook refuses a commit unless every gate passed against the
-current tree. To see the gates:
+The pre-commit hook refuses a commit unless every cached gate passed. To see
+the gates:
 
 // docs:hand-typed the commands that list the gates, run against the live Justfile
 ```bash
-just --list --list-submodules  # every gate under [gate], with what it checks
-mmz --status --tag gate        # which gates are fresh, stale or failed
+just --list --list-submodules  # every listed gate under [gate], with what it checks
+mmz --status --tag gate        # which cached gates are fresh, stale or failed
 ```
 
 #link("docs/contributing/gates.md")[docs/contributing/gates.md] covers how
