@@ -17,6 +17,9 @@ use crate::task_edit::task_with;
 /// # Errors
 /// A usage error about the first retired argument.
 pub(super) fn refuse_template(source: &str, config: &Config) -> Result<()> {
+    if config.tasks.retired.fields.is_empty() {
+        return Ok(());
+    }
     let Ok(call) = task_with(source) else {
         return Ok(());
     };
@@ -53,6 +56,9 @@ pub(super) fn refuse_rendered(
     rel: &Path,
     source: &str,
 ) -> Result<()> {
+    if config.tasks.retired.fields.is_empty() {
+        return Ok(());
+    }
     let candidate = mindtape::Candidate { rel, source };
     match mindtape::retired_candidate(root, config, candidate) {
         Some(error) => Err(crate::util::load_diag(Kind::Failed, &error)),

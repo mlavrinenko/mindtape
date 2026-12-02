@@ -281,7 +281,9 @@ pub fn run(args: &AddArgs) -> Result<()> {
     let stem = output_stem(args, &ready.values, config)?;
     let file = dest.join(format!("{stem}.typ"));
     let rel = mindtape::relative_to(&file, &project.root);
-    retired::refuse_rendered(&project.root, config, &rel, &ready.filled)?;
+    if !ready.verify {
+        retired::refuse_rendered(&project.root, config, &rel, &ready.filled)?;
+    }
 
     let rescue = Rescue::new(&template_name, ready.interactive);
     let written = if args.print {

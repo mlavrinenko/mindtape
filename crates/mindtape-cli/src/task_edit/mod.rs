@@ -319,7 +319,7 @@ fn candidate_verdict(
     template: &str,
 ) -> Result<crate::pre_write::Verdict> {
     let pending = [Pending { file, source }];
-    let mut verdict = crate::pre_write::check(project, &project.outcome.tasks, &pending)?
+    let mut verdict = crate::pre_write::check_add(project, &project.outcome.tasks, &pending)?
         .into_iter()
         .next()
         // One verdict per pending write, and exactly one was asked about.

@@ -29,7 +29,9 @@ mod visible_git;
 mod visible_project;
 
 pub use assemble::apply_retired;
-pub(crate) use assemble::{BodyMarkers, body_markers, derivation, task_at};
+pub(crate) use assemble::{
+    BodyMarkers, add_retired_refusal, body_markers, derivation, task_at, task_at_strict,
+};
 pub(crate) use pins::StatePackages;
 
 pub use app_dirs::package_root;

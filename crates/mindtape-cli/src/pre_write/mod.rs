@@ -212,7 +212,21 @@ impl Verdict {
 /// candidate.
 pub fn check(project: &Project, world: &[Task], pending: &[Pending<'_>]) -> Result<Vec<Verdict>> {
     with_body_rules(&project.config, |body_rules| {
-        Ok(check_with(project, world, pending, body_rules))
+        Ok(check_with(project, world, pending, body_rules, false))
+    })
+}
+
+/// [`check`] for `mt add`, where a retired name fails at any status.
+///
+/// # Errors
+/// As [`check`].
+pub fn check_add(
+    project: &Project,
+    world: &[Task],
+    pending: &[Pending<'_>],
+) -> Result<Vec<Verdict>> {
+    with_body_rules(&project.config, |body_rules| {
+        Ok(check_with(project, world, pending, body_rules, true))
     })
 }
 
@@ -239,6 +253,7 @@ fn check_with(
     world: &[Task],
     pending: &[Pending<'_>],
     body_rules: BodyRules<'_>,
+    strict: bool,
 ) -> Vec<Verdict> {
     // Canonicalized here rather than at each call site: `write_task` runs the
     // same pass on the way to disk, and typstyle is idempotent, so these are
@@ -256,13 +271,23 @@ fn check_with(
         candidates.push(Candidate { rel, source });
     }
 
-    let answers = mindtape::check_candidates(
-        &project.root,
-        &project.config,
-        world,
-        &candidates,
-        body_rules,
-    );
+    let answers = if strict {
+        mindtape::check_candidates_add(
+            &project.root,
+            &project.config,
+            world,
+            &candidates,
+            body_rules,
+        )
+    } else {
+        mindtape::check_candidates(
+            &project.root,
+            &project.config,
+            world,
+            &candidates,
+            body_rules,
+        )
+    };
     answers
         .into_iter()
         .zip(pending.iter().zip(&sources))

@@ -136,9 +136,60 @@ pub fn check_candidates(
     candidates: &[Candidate<'_>],
     body_rules: BodyRules<'_>,
 ) -> Vec<Result<Checked, LoadError>> {
+    check_candidates_mode(
+        CheckInput {
+            root,
+            config,
+            existing,
+            candidates,
+            body_rules,
+        },
+        false,
+    )
+}
+
+/// [`check_candidates`] for `mt add`, where a retired name fails at any status.
+#[must_use]
+pub fn check_candidates_add(
+    root: &Path,
+    config: &Config,
+    existing: &[Task],
+    candidates: &[Candidate<'_>],
+    body_rules: BodyRules<'_>,
+) -> Vec<Result<Checked, LoadError>> {
+    check_candidates_mode(
+        CheckInput {
+            root,
+            config,
+            existing,
+            candidates,
+            body_rules,
+        },
+        true,
+    )
+}
+
+/// One candidate batch and the project it lands in.
+#[derive(Clone, Copy)]
+struct CheckInput<'a> {
+    root: &'a Path,
+    config: &'a Config,
+    existing: &'a [Task],
+    candidates: &'a [Candidate<'a>],
+    body_rules: BodyRules<'a>,
+}
+
+fn check_candidates_mode(input: CheckInput<'_>, strict: bool) -> Vec<Result<Checked, LoadError>> {
+    let CheckInput {
+        root,
+        config,
+        existing,
+        candidates,
+        body_rules,
+    } = input;
     let mut harvested: Vec<Result<Task, LoadError>> = candidates
         .iter()
-        .map(|candidate| harvest_candidate(root, config, *candidate))
+        .map(|candidate| harvest_candidate_mode(root, config, *candidate, strict))
         .collect();
 
     let replaced: HashSet<&Path> = candidates.iter().map(|candidate| candidate.rel).collect();
@@ -199,9 +250,10 @@ pub fn check_candidates(
         .collect()
 }
 
-/// The retirement refusal `candidate` earns, or `None` when the source leaves
-/// the retirement list alone. An eval or missing-marker failure reads as no
-/// refusal, so `mt add --no-verify` keeps its other semantics.
+/// The add path's retirement refusal for `candidate`, or `None` when it leaves
+/// the retirement list alone. The add path refuses a retired name at any
+/// status. An eval or missing-marker failure reads as no refusal, so
+/// `mt add --no-verify` keeps its other semantics.
 #[must_use]
 pub fn retired_candidate(
     root: &Path,
@@ -211,7 +263,7 @@ pub fn retired_candidate(
     let harvested = eval_marker(root, config, candidate, None).ok()?;
     let marker = harvested.task?;
     let spans = TaskCallSpans::parse(candidate.source);
-    crate::loader::apply_retired(candidate.rel, &marker, &spans, config).err()
+    crate::loader::add_retired_refusal(candidate.rel, &marker, &spans, config)
 }
 
 /// Whether `violation` is a breach only the set around a task can cause or
@@ -289,26 +341,27 @@ pub fn harvest_candidate(
     config: &Config,
     candidate: Candidate<'_>,
 ) -> Result<Task, LoadError> {
-    harvest_source(root, config, candidate)?.ok_or_else(|| LoadError {
-        file: candidate.rel.to_path_buf(),
-        message: "source harvested no task marker".to_owned(),
-        ..LoadError::default()
-    })
+    harvest_candidate_mode(root, config, candidate, false)
 }
 
-/// [`harvest_candidate`], reading a source with no task marker as no task
-/// rather than an error, the way the loader reads a `.typ` beside the tasks
-/// that is not one. What a commit state's version of a file loads as
-/// ([`crate::commit::tasks`]).
-pub(crate) fn harvest_source(
+/// [`harvest_candidate`] under the add path's strict retirement rule, which
+/// refuses a retired name at any status.
+fn harvest_candidate_mode(
     root: &Path,
     config: &Config,
     candidate: Candidate<'_>,
-) -> Result<Option<Task>, LoadError> {
-    Ok(harvest_source_with(root, config, candidate, None)?.task)
+    strict: bool,
+) -> Result<Task, LoadError> {
+    harvest_source_mode(root, config, candidate, None, strict)?
+        .task
+        .ok_or_else(|| LoadError {
+            file: candidate.rel.to_path_buf(),
+            message: "source harvested no task marker".to_owned(),
+            ..LoadError::default()
+        })
 }
 
-/// [`harvest_source`] with a commit state's own package files tried first. A
+/// Harvest one source with a commit state's own package files tried first. A
 /// past tree's imports then resolve against that tree's `lib/`. The result
 /// carries every project file the evaluation read, which a caller that caches
 /// the task keys its reuse by ([`crate::commit::state_cache`] does).
@@ -318,18 +371,37 @@ pub(crate) fn harvest_source_with(
     candidate: Candidate<'_>,
     packages: Option<StatePackages>,
 ) -> Result<HarvestedSource, LoadError> {
+    harvest_source_mode(root, config, candidate, packages, false)
+}
+
+/// [`harvest_source_with`] with `strict` selecting the add path's retirement
+/// rule over the load path's terminal allowance.
+fn harvest_source_mode(
+    root: &Path,
+    config: &Config,
+    candidate: Candidate<'_>,
+    packages: Option<StatePackages>,
+    strict: bool,
+) -> Result<HarvestedSource, LoadError> {
     let harvested = eval_marker(root, config, candidate, packages)?;
     let task = match harvested.task {
-        Some(marker) => Some(crate::loader::task_at(
-            root,
-            config,
-            candidate.rel,
-            crate::loader::BodyMarkers {
-                task: &marker,
-                body: &harvested.body,
-            },
-            candidate.source,
-        )?),
+        Some(marker) => {
+            let at = if strict {
+                crate::loader::task_at_strict
+            } else {
+                crate::loader::task_at
+            };
+            Some(at(
+                root,
+                config,
+                candidate.rel,
+                crate::loader::BodyMarkers {
+                    task: &marker,
+                    body: &harvested.body,
+                },
+                candidate.source,
+            )?)
+        }
         None => None,
     };
     Ok(HarvestedSource {

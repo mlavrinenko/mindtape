@@ -45,7 +45,7 @@ groups:
       www/content/wait-on-upstream.typ: 7ca6183faaa31d78c2885276ac4c27ad15dba8336a59e4d74c122cd41e6f0d8e
   cli-add-docs:
     source:
-      crates/mindtape-cli/src/cmd/add/mod.rs: 8ba3601ce7e3e820226b14d50cfd1ed1bf8a0d79f05beee55abecf2d76302a3e
+      crates/mindtape-cli/src/cmd/add/mod.rs: 97f34cd6d742db556306481eed5caec849b127bf41f80fca45ae944a7b811b56
     dependents:
       docs/src/skill.typ: ec987418aed29834a8a1a68f64d26563a7ccc1f5008abff6fd18edd40c2ee51d
       skills/mindtape/evals/README.md: 1d42d470984ba44ffce0420bffcfb4f843e6625882bd0085b440d43d8f60eb47

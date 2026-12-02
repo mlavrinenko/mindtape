@@ -87,6 +87,29 @@ pub(crate) fn task_at(
     ))
 }
 
+/// [`task_at`] for the add path, where a retired name fails at any status. A
+/// terminal filing in `mt add` must not keep one, so this check runs before
+/// the terminal allowance in [`apply_retired`].
+pub(crate) fn task_at_strict(
+    root: &Path,
+    config: &Config,
+    rel: &Path,
+    markers: BodyMarkers<'_>,
+    source: &str,
+) -> Result<Task, crate::loader::LoadError> {
+    let spans = TaskCallSpans::parse(source);
+    if let Some(error) = add_retired_refusal(rel, markers.task, &spans, config) {
+        return Err(error);
+    }
+    Ok(assemble_task(
+        &item_at(root, config, rel),
+        markers.task,
+        markers.body,
+        source,
+        spans,
+    ))
+}
+
 /// The marker with every `[tasks.retired]` field removed, or the refusal an
 /// open task that writes one earns. A terminal task keeps the old spelling on
 /// disk and loses the value here, so the canonical output, the emitter and a
@@ -101,14 +124,7 @@ pub fn apply_retired(
     spans: &TaskCallSpans,
     config: &Config,
 ) -> Result<HVal, crate::loader::LoadError> {
-    let retired = &config.tasks.retired.fields;
-    let fields = marker.get("fields");
-    let extras = marker.get("extras");
-    let written: Vec<&str> = retired
-        .iter()
-        .map(String::as_str)
-        .filter(|name| written_core(fields, name) || written_extra(extras, name))
-        .collect();
+    let written = written_retired(marker, config);
     if written.is_empty() {
         return Ok(marker.clone());
     }
@@ -119,6 +135,33 @@ pub fn apply_retired(
         return Err(retired_refusal(rel, name, spans));
     }
     Ok(without_fields(marker, &written))
+}
+
+/// The add path refuses a retired name `marker` writes, at any status, so a
+/// terminal filing cannot keep one.
+pub(crate) fn add_retired_refusal(
+    rel: &Path,
+    marker: &HVal,
+    spans: &TaskCallSpans,
+    config: &Config,
+) -> Option<crate::loader::LoadError> {
+    let written = written_retired(marker, config);
+    let name = written.first().copied()?;
+    Some(add_refusal(rel, name, spans))
+}
+
+/// The retired names `marker` writes, in config order.
+fn written_retired<'a>(marker: &HVal, config: &'a Config) -> Vec<&'a str> {
+    let fields = marker.get("fields");
+    let extras = marker.get("extras");
+    config
+        .tasks
+        .retired
+        .fields
+        .iter()
+        .map(String::as_str)
+        .filter(|name| written_core(fields, name) || written_extra(extras, name))
+        .collect()
 }
 
 /// Whether the core `fields` dict carries `key` with a value a task wrote. The
@@ -162,6 +205,22 @@ fn retired_refusal(rel: &Path, name: &str, spans: &TaskCallSpans) -> crate::load
         file: rel.to_path_buf(),
         line: spans.field_line(name),
         message: format!("retired field `{name}` may only appear on a terminal task"),
+        hints: vec![hint],
+        ..crate::loader::LoadError::default()
+    }
+}
+
+/// The add path's refusal for a retired field, at any status.
+fn add_refusal(rel: &Path, name: &str, spans: &TaskCallSpans) -> crate::loader::LoadError {
+    let hint = if name.starts_with("x-") {
+        "write the field that replaced it".to_owned()
+    } else {
+        format!("write `x-{name}` instead")
+    };
+    crate::loader::LoadError {
+        file: rel.to_path_buf(),
+        line: spans.field_line(name),
+        message: format!("retired field `{name}` cannot be filed"),
         hints: vec![hint],
         ..crate::loader::LoadError::default()
     }

@@ -124,6 +124,79 @@ fn add_refuses_a_retired_set_even_without_verification() {
     assert!(stderr.contains("x- spelling"), "{stderr}");
 }
 
+/// The named guard refuses a retired template field at a terminal status.
+#[test]
+fn add_refuses_a_named_retired_field_at_a_terminal_status() {
+    let dir = project_with_template_and_config(
+        RETIRED,
+        &template("#show: task.with(\n  title: slot(\"title\"),\n  kind: \"fix\",\n)\n"),
+    );
+    let stderr = failed(
+        dir.path(),
+        &[
+            "add",
+            "--status",
+            "done",
+            "--no-verify",
+            "--name",
+            "named",
+            "--set",
+            "title=T",
+        ],
+        "a named retired field at a terminal status",
+    );
+    assert!(
+        stderr.contains("the template writes a retired field"),
+        "{stderr}"
+    );
+    assert!(!dir.path().join("tasks/named.typ").exists());
+}
+
+/// The rendered door refuses a spread retired field at a terminal status, with
+/// and without verification.
+#[test]
+fn add_refuses_a_spread_retired_field_at_a_terminal_status() {
+    let dir = project_with_template_and_config(
+        RETIRED,
+        &template(
+            "#let defaults = (kind: \"fix\")\n\
+             #show: task.with(..defaults, title: slot(\"title\"))\n",
+        ),
+    );
+    for (name, extra) in [("spread", Some("--no-verify")), ("verified", None)] {
+        let mut args = vec!["add", "--status", "done", "--name", name];
+        args.extend(extra);
+        args.extend(["--set", "title=T"]);
+        let stderr = failed(dir.path(), &args, "a terminal spread");
+        assert!(stderr.contains("retired field `kind`"), "{stderr}");
+        assert!(!dir.path().join(format!("tasks/{name}.typ")).exists());
+    }
+}
+
+/// `--set` refuses a retired name at a terminal status before verification.
+#[test]
+fn add_refuses_a_retired_set_at_a_terminal_status() {
+    let dir = scaffold_project(RETIRED);
+    let stderr = failed(
+        dir.path(),
+        &[
+            "add",
+            "--status",
+            "done",
+            "--no-verify",
+            "--name",
+            "set",
+            "--set",
+            "title=T",
+            "--set",
+            "kind=fix",
+        ],
+        "a retired --set at a terminal status",
+    );
+    assert!(stderr.contains("field is retired"), "{stderr}");
+    assert!(!dir.path().join("tasks/set.typ").exists());
+}
+
 /// A template that writes a retired name fails even under `--no-verify`.
 #[test]
 fn add_refuses_a_template_that_writes_a_retired_field() {
