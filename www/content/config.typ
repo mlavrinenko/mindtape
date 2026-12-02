@@ -502,8 +502,12 @@ A task may write an `x-<ns>` name only when `[tasks.fields.x-<ns>]` declares
 it, or `[tasks.retired] fields` lists it. An undeclared name fails the load
 with `undeclared x-field: x-team; declare it in [tasks.fields.x-team]`, and
 every reader refuses it too: a filter, a sort, a column and `mt set` read only
-a declared field. In `[tasks.fields.x-<ns>]`, `enum` and `required` work the
-same as they do for `kind`. A `values-when` filter limits the check to the
+a declared field.
+
+Declare a project's own field in `[tasks.fields.x-<ns>]` before a task writes
+it. The table gives the value its type and constraints, and `mt` checks a
+written value against it. There, `enum` and `required` work as they do on a
+core field. A `values-when` filter limits the check to the
 tasks it matches, such as `"!terminal"` to leave closed tasks alone. `noun` is
 the word a refusal uses for one of the `enum` values. Set `noun = "machine"`
 and a bad value reads "`alpa` is not an allowed machine". `examples` lists the
@@ -576,6 +580,11 @@ column in `--columns`, `[ls] columns-order`, a view's `columns` or an
 The `label` sets the column's header, in place of the shortest suffix of its
 key. #link(u("/cli/ls/#columns"))[`mt ls`] says how a header resolves, and
 which labels config load refuses.
+
+`examples/own-kind/` declares its own `x-kind` field with the values
+`feature` and `chore`. It shows every reader: `mt add` asks for the value, a
+view filters on it, a `[[commits.rules]]` entry reads it through `staged(...)`,
+and `[tasks.naming]` writes it into the file name.
 
 = Retired fields
 

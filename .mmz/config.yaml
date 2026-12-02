@@ -197,6 +197,7 @@ scopes:
     - "examples/derived-tags/**"
     - "examples/round-trip/**"
     - "examples/named-sets/**"
+    - "examples/own-kind/**"
     - "examples/priority/**"
     - "examples/records/**"
     - "examples/recurring/**"

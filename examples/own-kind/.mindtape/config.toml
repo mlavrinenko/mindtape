@@ -1,0 +1,50 @@
+#:schema ../../../schema/config.schema.json
+# examples/own-kind/.mindtape/config.toml — the checked project /schema/ and
+# /config/ point at: it declares its own kind field, and one task writes it.
+
+[[typst.local-packages]]
+name = "mindtape"
+path = "../../lib"
+
+[tasks]
+roots = ["tasks"]
+
+[tasks.fields.x-kind]
+type = { type = "string", enum = ["feature", "chore"] }
+required = "!terminal"
+examples = ["feature"]
+
+[[tasks.status]]
+value = "todo"
+glyph = "📋"
+color = "cyan"
+
+[[tasks.status]]
+value = "wip"
+glyph = "🔨"
+color = "yellow"
+
+[[tasks.status]]
+value = "done"
+glyph = "✅"
+color = "green"
+terminal = true
+
+# Name each file for its kind, so a listing or a glob can tell them apart.
+[tasks.naming]
+stem = "{x-kind}-{slug}"
+
+# Open feature work.
+[views.features]
+filter = '!terminal && x-kind == "feature"'
+description = "Feature work this project has not finished"
+
+# A feature commit carries work beyond the task file, while a chore may be a
+# task-only change.
+[[commits.rules]]
+name = "feature-commits-carry-work"
+scope = "task"
+when = 'named && staged(x-kind) == "feature"'
+assert = "!tasks_only"
+message = "a feature commit carries work beyond the task file"
+severity = "error"

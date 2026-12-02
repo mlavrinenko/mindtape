@@ -121,6 +121,16 @@ and `file` come back the same too, unless the import renames the file.
 #link(u("/import-export/#round-trip"))[Import & export] runs that round trip
 and says when a name changes.
 
+= Kinds
+
+A task's kind is an extension field. A record carries it under `extras`,
+keyed `x-kind`, and no core field names it. `x-kind` is the field's name, and a
+project declares it in `[tasks.fields.x-kind]`. The eight commit-type values
+`feat`, `fix`, `refactor`, `docs`, `test`, `dev`, `decision` and `milestone`
+are the vocabulary `mindtape:tasks` shares. A project that doesn't extend the
+pack declares its own values, as `examples/own-kind/` does with `feature` and
+`chore`.
+
 = A record
 
 A task from `examples/round-trip/`:

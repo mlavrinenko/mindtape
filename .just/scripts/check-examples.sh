@@ -12,7 +12,7 @@
 set -eo pipefail
 examples=(
     minimal links estimates dsl statuses rules goals api-service derived-tags
-    round-trip named-sets priority recurring task-files typed-choice records
+    round-trip named-sets own-kind priority recurring task-files typed-choice records
     across-projects/projects/shop across-projects/projects/blog
 )
 cargo build -p mindtape-cli --tests -q
