@@ -140,11 +140,13 @@ const CALL_ON_LINE_2: &str = "#import \"x.typ\": *\n#show: task.with(title: \"T\
 #[test]
 fn only_an_error_raised_elsewhere_falls_back_to_the_task_call() {
     use crate::model::task_spans::CallRegion;
-    let line = |err| LoadError::harvest("tasks/t.typ".into(), &err, CALL_ON_LINE_2).line;
+    let line =
+        |err| LoadError::harvest("tasks/t.typ".into(), &err, CALL_ON_LINE_2, &lib_config()).line;
     assert_eq!(line(eval_error(Some(("tasks/t.typ", 7)))), Some(7));
     assert_eq!(line(eval_error(Some(("lib.typ", 9)))), Some(2));
     assert_eq!(line(eval_error(None)), None);
-    let region = |err| *LoadError::harvest("tasks/t.typ".into(), &err, CALL_ON_LINE_2).region;
+    let region =
+        |err| *LoadError::harvest("tasks/t.typ".into(), &err, CALL_ON_LINE_2, &lib_config()).region;
     assert_eq!(region(eval_error(Some(("lib.typ", 9)))), CallRegion::Call);
     let past_the_end = region(eval_error(Some(("tasks/t.typ", 7))));
     assert_eq!(past_the_end, CallRegion::Outside);
@@ -159,7 +161,7 @@ fn only_an_error_raised_elsewhere_falls_back_to_the_task_call() {
 #[test]
 fn a_file_error_keeps_its_file_and_message() {
     let gone = typst_harvest::HarvestError::File("gone".to_owned());
-    let error = LoadError::harvest("tasks/t.typ".into(), &gone, CALL_ON_LINE_2);
+    let error = LoadError::harvest("tasks/t.typ".into(), &gone, CALL_ON_LINE_2, &lib_config());
     let expected = LoadError {
         file: "tasks/t.typ".into(),
         message: gone.to_string(),
@@ -174,6 +176,7 @@ fn an_error_raised_elsewhere_in_a_file_with_no_task_call_names_no_line() {
         "tasks/t.typ".into(),
         &eval_error(Some(("lib.typ", 9))),
         "= Just prose\n",
+        &lib_config(),
     );
     assert_eq!(error.line, None);
     assert_eq!(error.message, "boom");

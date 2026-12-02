@@ -95,7 +95,7 @@
 pub(crate) mod aggregate;
 pub(crate) mod compare;
 mod context;
-pub(crate) use context::{Ctx, field_value};
+pub(crate) use context::{Ctx, declared_extra, field_value};
 pub mod condition;
 pub mod condition_env;
 mod error;
@@ -105,7 +105,7 @@ pub(crate) mod links;
 pub(crate) mod parse_error;
 mod problems;
 pub(crate) use problems::{
-    expr_problem, expr_problem_add, expr_problem_in_set, problem_of, undeclared_extras,
+    expr_problem, expr_problem_add, expr_problem_in_set, problem_of, undeclared_extra,
     unknown_derived, unknown_extra_path,
 };
 pub mod paths;
@@ -184,6 +184,22 @@ impl Filter {
                 .entries
                 .iter()
                 .any(|entry| entry.value == word)
+    }
+
+    /// Refuse an `x-` name `[tasks.fields]` does not declare, before any task
+    /// is evaluated. [`crate::select`] calls it, so a filter over an empty set
+    /// still refuses the name.
+    ///
+    /// # Errors
+    /// [`FilterError::UndeclaredXField`] for the first such name.
+    pub fn check_declared(&self, config: &Config) -> Result<(), FilterError> {
+        for name in self.names() {
+            let root = fields::root_of(&name).to_owned();
+            if fields::is_extra(&root) && !config.tasks.declares(&root) {
+                return Err(FilterError::UndeclaredXField { name, root });
+            }
+        }
+        Ok(())
     }
 
     /// Refuse a string compared with `status` that the legend does not

@@ -28,6 +28,28 @@ const OWN_TABLE_FIELDS: [&str; 9] = [
     "recur",
 ];
 
+impl TasksConfig {
+    /// Whether `[tasks.fields]` declares `name`'s root: a filter, a sort, a
+    /// column and a write read only a declared field.
+    #[must_use]
+    pub fn declares(&self, name: &str) -> bool {
+        self.fields.contains_key(fields::root_of(name))
+    }
+
+    /// The JSON array the prelude reads from its `mindtape-declared`
+    /// `sys.inputs` entry: every `x-<ns>` name `[tasks.fields]` declares.
+    #[must_use]
+    pub fn declared_sys_input(&self) -> String {
+        let names: Vec<&str> = self
+            .fields
+            .keys()
+            .filter(|name| name.starts_with("x-"))
+            .map(String::as_str)
+            .collect();
+        serde_json::to_string(&names).unwrap_or_else(|_| "[]".to_owned())
+    }
+}
+
 /// Every problem with the `[tasks.fields]` table. A name nothing reads, a
 /// `type` the field cannot hold, a literal the type cannot read, and the
 /// retired `multiple`, `values` and `example` keys. Each problem leads with the

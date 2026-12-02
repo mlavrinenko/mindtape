@@ -10,6 +10,9 @@ name = "mindtape"
 path = "../../lib"
 
 [tasks]
+[tasks.fields.x-ops]
+type = { type = "object", additionalProperties = true }
+
 [[tasks.roots]]
 path = "tasks"
 derive-tags = true

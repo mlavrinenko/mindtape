@@ -13,8 +13,9 @@
 //! Every policy check reports a [`ReportEntry`] rather than panicking or
 //! silently discarding data. An out-of-legend status, an unknown priority
 //! framework and an out-of-allow-list tag still land on the mapped [`Task`].
-//! Extras that violate the `x-<ns>` discipline get dropped and reported. The
-//! CLI then decides fail, skip or continue per record.
+//! Extras that violate the `x-<ns>` discipline get dropped and reported. An
+//! undeclared `x-` name is carried to the write check, which refuses the record
+//! before it files. The CLI then decides fail, skip or continue per record.
 //!
 //! # Files
 //!
@@ -72,7 +73,7 @@ pub fn map_canonical(canonical: &CanonicalTask, config: &Config, opts: &MapOptio
     let difficulty = priority::map_difficulty(canonical.difficulty.as_ref(), config, &mut entries);
     let tags = enum_fields::map_tags(canonical.tags.clone(), config, opts, &mut entries);
     let body = body::map_body(canonical, config, &mut entries);
-    let (extras, carried_extras) = extras::map_extras(&canonical.extras, &mut entries);
+    let (extras, carried_extras) = extras::map_extras(&canonical.extras, config, &mut entries);
     let links = canonical.links.iter().map(map_link).collect();
     let mut estimate_counts = std::collections::BTreeMap::new();
     for (unit, count) in &canonical.estimate_counts {

@@ -40,6 +40,7 @@ impl Config {
         problems.extend(retired_problems(&self.tasks));
         problems.extend(crate::config::collect::validate_collectors(self));
         problems.extend(unknown_derived_refs(self));
+        problems.extend(undeclared_extra_refs(self));
         problems.extend(unknown_extra_paths(self));
         problems.extend(crate::config::required::validate_requirements(self));
         problems.extend(crate::config::required::validate_values_when(self));
@@ -130,6 +131,14 @@ fn stored_filter_problems(
         .into_iter()
         .filter_map(|(at, source)| check(&source, config).map(|problem| problem.under(&at)))
         .collect()
+}
+
+/// The first `x-<ns>` name each stored filter reads that `[tasks.fields]` does
+/// not declare, one problem per expression. Every stored position fails load,
+/// not only the ones [`crate::filter::expr_problem`] dry-runs: `has(x-team)`
+/// reads a field without comparing it.
+fn undeclared_extra_refs(config: &Config) -> Vec<Problem> {
+    stored_filter_problems(config, crate::filter::undeclared_extra)
 }
 
 /// The first `x-<ns>` path each stored filter reads that the type

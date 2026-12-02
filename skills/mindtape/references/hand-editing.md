@@ -47,10 +47,12 @@ Rules:
   referrers), `unlink`, or `retire` (keeps the file, flips the status).
 - Take statuses, kinds, the priority scale and tags from
   `.mindtape/config.toml`.
-- Name a custom field `x-<ns>`, such as `x-speconaut: ...`. Every other field
-  name is a declared parameter of `task`, so a typo fails instead of becoming
-  an extension: a field written `titel:` fails with
-  `unexpected argument: titel`. A project whose rules rate goals writes a
+- Name a custom field `x-<ns>`, such as `x-speconaut: ...`, and declare that
+  name in `[tasks.fields]` or retire it in `[tasks.retired]`. An undeclared
+  name fails with `undeclared x-field: x-speconaut; declare it in
+  [tasks.fields.x-speconaut]`. Every other field name is a declared parameter
+  of `task`, so a typo fails instead of becoming an extension: a field written
+  `titel:` fails with `unexpected argument: titel`. A project whose rules rate goals writes a
   `== Goals` section after `Dogfood`, one marker per goal:
   `#Helps(adopter, to: <goal>)[why]`,
   `#Hinders(maintainer, from: <goal>)[why]` and `#Neutral(<goal>, ...)`. The

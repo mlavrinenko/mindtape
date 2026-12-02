@@ -133,10 +133,15 @@ fn report_emits_per_task_detail_and_extras() {
         let s = String::from_utf8_lossy(&o.stderr);
         assert!(s.contains("fail-task: skipped"), "{s}");
         assert!(s.contains("[mapped] status: renamed todo -> wip"), "{s}");
-        assert!(s.contains("extras carried:"), "{s}");
+        assert!(s.contains("good-task: filed"), "{s}");
+        assert!(s.contains("extras carried: x-bar"), "{s}");
+        assert!(
+            !s.contains("x-foo"),
+            "a skipped record must not report its extras as carried: {s}"
+        );
         return;
     }
-    let o = TaskOutcome {
+    let skipped = TaskOutcome {
         label: "fail-task".into(),
         stem: String::new(),
         filed: false,
@@ -150,7 +155,17 @@ fn report_emits_per_task_detail_and_extras() {
             carried_extras: vec!["x-foo".into()],
         },
     };
-    super::report(&[o], false);
+    let filed = TaskOutcome {
+        label: "good-task".into(),
+        stem: "good-task".into(),
+        filed: true,
+        problems: vec![],
+        report: ImportReport {
+            entries: vec![],
+            carried_extras: vec!["x-bar".into()],
+        },
+    };
+    super::report(&[skipped, filed], false);
 }
 
 fn outcome(label: &str, filed: bool) -> TaskOutcome {

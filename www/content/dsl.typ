@@ -48,7 +48,7 @@ arithmetic and the file matching.
   // `x-<ns>` is the sink for extra fields, not a parameter, so the fact
   // cannot list it.
   [`x-<ns>`],
-  [Data for a tool built on #mindtape, which `mt` passes through, and checks only if the config declares it. See #link(u("/concepts/"))[Concepts].],
+  [Data for a tool built on #mindtape. The project declares the name in `[tasks.fields]` or retires it in `[tasks.retired]`. An undeclared name fails the load. See #link(u("/config/#extension-fields"))[Extension fields].],
 )
 
 A date field takes `on(2026, 7, 20)`, the prelude's short form of

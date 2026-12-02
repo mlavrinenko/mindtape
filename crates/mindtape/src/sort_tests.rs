@@ -27,6 +27,9 @@ max = 9
 [tasks.difficulty]
 min = 0
 max = 9
+
+[tasks.fields.x-kind]
+type = "string"
 "#,
     )
     .unwrap()
@@ -384,15 +387,14 @@ fn a_derived_field_sorts_only_when_its_type_is_scalar() {
     assert!(super::is_sort_field_with("priority", &cfg));
 }
 
-/// An `x-<ns>` path sorts only while the type `[tasks.fields]` declares for its
-/// root carries it. An undeclared root carries every path, since its `HVal`
-/// variant decides.
+/// An `x-<ns>` path sorts only while `[tasks.fields]` declares its root and
+/// the declared type carries the path. An undeclared root sorts nothing.
 #[test]
 fn a_sort_path_the_declared_type_lacks_is_refused() {
     let cfg = parse_config("[tasks.fields.x-machine]\ntype = \"string\"\n").unwrap();
     assert!(super::is_sort_field_with("x-machine", &cfg));
     assert!(!super::is_sort_field_with("x-machine.leaf", &cfg));
-    assert!(super::is_sort_field_with("x-undeclared.leaf", &cfg));
+    assert!(!super::is_sort_field_with("x-undeclared.leaf", &cfg));
     assert!(super::validate_sort_spec_with("x-machine.leaf", &cfg).is_err());
-    assert!(super::validate_sort_spec_with("x-undeclared.leaf", &cfg).is_ok());
+    assert!(super::validate_sort_spec_with("x-undeclared.leaf", &cfg).is_err());
 }

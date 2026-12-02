@@ -300,7 +300,8 @@ fn recursive_regex_path_finds_nested_section() {
 #[test]
 fn when_filter_skips_nonmatching_task() {
     let config = parse_config(
-        "[[tasks.body.content.rules]]\n\
+        "[tasks.fields.x-kind]\ntype = \"string\"\n\
+         [[tasks.body.content.rules]]\n\
          path = [\"Summary\"]\n\
          assert = \"non-empty\"\n\
          when = 'x-kind == \"bug\"'\n",

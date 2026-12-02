@@ -1,19 +1,18 @@
 //! Reading an `x-<ns>` extension slot's value. A scalar compares like a core
 //! field, a list answers membership through `has(field, value)`, and a dict
-//! stays presence-only. A dotted name reads a leaf of a record. Readability
-//! does not depend on `[tasks.fields.x-<ns>]`, and a declaration only changes
-//! how a held value reads.
+//! stays presence-only. A dotted name reads a leaf of a record. Only a field
+//! `[tasks.fields]` declares is readable; an undeclared name is refused.
 
 use std::collections::BTreeMap;
 
 use typst_harvest::HVal;
 
-use super::{hit, hit_with, sample};
+use super::{hit_with, sample};
 use crate::config::{Config, parse_config};
-use crate::filter::Filter;
+use crate::filter::{Filter, FilterError};
 use crate::graph::ready::Readiness;
 use crate::model::Task;
-use crate::sort::{sort_by_specs, validate_sort_spec};
+use crate::sort::{sort_by_specs, validate_sort_spec_with};
 
 fn with_extra(name: &str, value: HVal) -> Task {
     let mut task = sample();
@@ -29,61 +28,96 @@ fn machines(names: &[&str]) -> HVal {
     HVal::Array(names.iter().map(|name| text(name)).collect())
 }
 
+/// A config declaring each name as a string field.
+fn strings(names: &[&str]) -> Config {
+    let fields: String = names
+        .iter()
+        .map(|name| format!("[tasks.fields.{name}]\ntype = \"string\"\n"))
+        .collect();
+    parse_config(&fields).unwrap()
+}
+
+/// A config declaring `name` as a list of strings.
+fn list_field(name: &str) -> Config {
+    parse_config(&format!(
+        "[tasks.fields.{name}]\ntype = {{ type = \"array\", items = \"string\" }}\n"
+    ))
+    .unwrap()
+}
+
+/// A config declaring `x-goals` as the two-level record the tests walk.
+fn goals_config() -> Config {
+    parse_config(
+        "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = { type = \"object\", properties = { effect = \"string\", reason = \"string\" } } } }\n",
+    )
+    .unwrap()
+}
+
 #[test]
 fn a_scalar_extra_compares_like_a_core_field() {
+    let cfg = parse_config(
+        "[tasks.fields.x-machine]\ntype = \"string\"\n\
+         [tasks.fields.x-points]\ntype = \"number\"\n\
+         [tasks.fields.x-shared]\ntype = \"boolean\"\n",
+    )
+    .unwrap();
     let task = with_extra("x-machine", text("alpha"));
-    assert!(hit(r#"x-machine == "alpha""#, &task));
-    assert!(!hit(r#"x-machine != "alpha""#, &task));
-    assert!(!hit(r#"x-machine == "gamma""#, &task));
-    assert!(hit(r#"x-machine < "z""#, &task));
-    assert!(hit(r#"matches(x-machine, "^al")"#, &task));
-    assert!(hit(r#"has(x-machine, "alpha")"#, &task));
-    assert!(!hit(r#"has(x-machine, "gamma")"#, &task));
+    assert!(hit_with(r#"x-machine == "alpha""#, &task, &cfg));
+    assert!(!hit_with(r#"x-machine != "alpha""#, &task, &cfg));
+    assert!(!hit_with(r#"x-machine == "gamma""#, &task, &cfg));
+    assert!(hit_with(r#"x-machine < "z""#, &task, &cfg));
+    assert!(hit_with(r#"matches(x-machine, "^al")"#, &task, &cfg));
+    assert!(hit_with(r#"has(x-machine, "alpha")"#, &task, &cfg));
+    assert!(!hit_with(r#"has(x-machine, "gamma")"#, &task, &cfg));
     let numeric = with_extra("x-points", HVal::Int(3));
-    assert!(hit("x-points > 2", &numeric));
-    assert!(!hit("x-points > 3", &numeric));
+    assert!(hit_with("x-points > 2", &numeric, &cfg));
+    assert!(!hit_with("x-points > 3", &numeric, &cfg));
     let flag = with_extra("x-shared", HVal::Bool(true));
-    assert!(hit("x-shared == true", &flag));
+    assert!(hit_with("x-shared == true", &flag, &cfg));
 }
 
 #[test]
 fn a_list_extra_answers_membership_and_never_equals() {
+    let cfg = list_field("x-machine");
     let task = with_extra("x-machine", machines(&["alpha", "gamma"]));
-    assert!(hit(r#"has(x-machine, "alpha")"#, &task));
-    assert!(hit(r#"has(x-machine, "gamma")"#, &task));
-    assert!(!hit(r#"has(x-machine, "other")"#, &task));
-    assert!(!hit(r#"x-machine == "alpha""#, &task));
-    assert!(hit(r#"x-machine != "alpha""#, &task));
-    assert!(!hit(r#"x-machine < "z""#, &task));
-    assert!(!hit(r#"x-machine >= "a""#, &task));
-    assert!(!hit(r#"matches(x-machine, "alpha")"#, &task));
+    assert!(hit_with(r#"has(x-machine, "alpha")"#, &task, &cfg));
+    assert!(hit_with(r#"has(x-machine, "gamma")"#, &task, &cfg));
+    assert!(!hit_with(r#"has(x-machine, "other")"#, &task, &cfg));
+    assert!(!hit_with(r#"x-machine == "alpha""#, &task, &cfg));
+    assert!(hit_with(r#"x-machine != "alpha""#, &task, &cfg));
+    assert!(!hit_with(r#"x-machine < "z""#, &task, &cfg));
+    assert!(!hit_with(r#"x-machine >= "a""#, &task, &cfg));
+    assert!(!hit_with(r#"matches(x-machine, "alpha")"#, &task, &cfg));
 }
 
 #[test]
 fn a_missing_extra_is_unequal_to_every_value() {
+    let cfg = strings(&["x-machine"]);
     let task = sample();
-    assert!(hit(r#"x-machine != "alpha""#, &task));
-    assert!(!hit(r#"x-machine == "alpha""#, &task));
-    assert!(!hit(r#"x-machine < "z""#, &task));
-    assert!(!hit(r#"has(x-machine, "alpha")"#, &task));
+    assert!(hit_with(r#"x-machine != "alpha""#, &task, &cfg));
+    assert!(!hit_with(r#"x-machine == "alpha""#, &task, &cfg));
+    assert!(!hit_with(r#"x-machine < "z""#, &task, &cfg));
+    assert!(!hit_with(r#"has(x-machine, "alpha")"#, &task, &cfg));
 }
 
 /// A slot written `none` reads as unset on every surface: `has()` and `miss()`
 /// agree, and both agree with the value a comparison reads.
 #[test]
 fn an_extra_written_none_reads_as_unset() {
+    let cfg = strings(&["x-machine"]);
     let task = with_extra("x-machine", HVal::Null);
-    assert!(!hit("has(x-machine)", &task));
-    assert!(hit("miss(x-machine)", &task));
-    assert!(!hit(r#"has(x-machine, "alpha")"#, &task));
-    assert!(!hit(r#"x-machine == "alpha""#, &task));
-    assert!(hit(r#"x-machine != "alpha""#, &task));
+    assert!(!hit_with("has(x-machine)", &task, &cfg));
+    assert!(hit_with("miss(x-machine)", &task, &cfg));
+    assert!(!hit_with(r#"has(x-machine, "alpha")"#, &task, &cfg));
+    assert!(!hit_with(r#"x-machine == "alpha""#, &task, &cfg));
+    assert!(hit_with(r#"x-machine != "alpha""#, &task, &cfg));
 }
 
 /// A dotted path into a record whose leaf is `none` reads the same way as the
 /// bare slot.
 #[test]
 fn a_record_leaf_written_none_reads_as_unset() {
+    let cfg = goals_config();
     let task = with_extra(
         "x-goals",
         HVal::Dict(BTreeMap::from([(
@@ -91,23 +125,28 @@ fn a_record_leaf_written_none_reads_as_unset() {
             HVal::Dict(BTreeMap::from([("effect".to_owned(), HVal::Null)])),
         )])),
     );
-    assert!(!hit("has(x-goals.product.effect)", &task));
-    assert!(hit("miss(x-goals.product.effect)", &task));
-    assert!(hit(r#"x-goals.product.effect != "helps""#, &task));
+    assert!(!hit_with("has(x-goals.product.effect)", &task, &cfg));
+    assert!(hit_with("miss(x-goals.product.effect)", &task, &cfg));
+    assert!(hit_with(
+        r#"x-goals.product.effect != "helps""#,
+        &task,
+        &cfg
+    ));
     // The record itself still reads present.
-    assert!(hit("has(x-goals.product)", &task));
+    assert!(hit_with("has(x-goals.product)", &task, &cfg));
 }
 
 #[test]
 fn a_dict_extra_stays_presence_only() {
+    let cfg = goals_config();
     let goals = HVal::Dict(BTreeMap::from([("product".to_owned(), text("helps"))]));
     let task = with_extra("x-goals", goals);
-    assert!(hit("has(x-goals)", &task));
-    assert!(hit(r#"has(x-goals, "product")"#, &task));
-    assert!(!hit(r#"has(x-goals, "process")"#, &task));
+    assert!(hit_with("has(x-goals)", &task, &cfg));
+    assert!(hit_with(r#"has(x-goals, "product")"#, &task, &cfg));
+    assert!(!hit_with(r#"has(x-goals, "process")"#, &task, &cfg));
     let err = Filter::parse(r#"x-goals == "product""#)
         .unwrap()
-        .matches(&task, &Config::default())
+        .matches(&task, &cfg)
         .unwrap_err();
     assert!(
         err.to_string().contains("has(), as in has(x-goals"),
@@ -115,26 +154,79 @@ fn a_dict_extra_stays_presence_only() {
     );
 }
 
+/// An `x-` name no `[tasks.fields]` entry declares never reaches a task, and a
+/// filter refuses it by name with the table to add.
+#[test]
+fn an_undeclared_extra_is_refused() {
+    let task = with_extra("x-machine", text("alpha"));
+    let cfg = Config::default();
+    for expr in [
+        r#"x-machine == "alpha""#,
+        "has(x-machine)",
+        r#"has(x-machine, "alpha")"#,
+        "len(x-machine) > 0",
+    ] {
+        let err = Filter::parse(expr)
+            .unwrap()
+            .matches(&task, &cfg)
+            .unwrap_err();
+        assert!(
+            matches!(
+                &err,
+                FilterError::UndeclaredXField { name, root }
+                    if name == "x-machine" && root == "x-machine"
+            ),
+            "{expr}: {err:?}"
+        );
+    }
+    assert!(validate_sort_spec_with("x-machine:desc", &cfg).is_err());
+}
+
+/// The refusal does not depend on a task holding the name: a filter over an
+/// empty set still names the declaration.
+#[test]
+fn an_undeclared_extra_is_refused_over_an_empty_set() {
+    let filter = Filter::parse(r#"x-team == "alpha""#).unwrap();
+    let err = crate::select(
+        Vec::new(),
+        Some(&filter),
+        &Config::default(),
+        &Readiness::empty(),
+    )
+    .unwrap_err();
+    assert!(
+        matches!(
+            err,
+            FilterError::UndeclaredXField { ref name, ref root }
+                if name == "x-team" && root == "x-team"
+        ),
+        "{err:?}"
+    );
+}
+
 #[test]
 fn has_with_a_value_reads_a_core_field_by_equality() {
+    let cfg = strings(&["x-kind"]);
     let task = sample();
-    assert!(hit(r#"has(x-kind, "feature")"#, &task));
-    assert!(!hit(r#"has(x-kind, "bug")"#, &task));
-    assert!(!hit(r#"has(assignee, "ada")"#, &task));
+    assert!(hit_with(r#"has(x-kind, "feature")"#, &task, &cfg));
+    assert!(!hit_with(r#"has(x-kind, "bug")"#, &task, &cfg));
+    assert!(!hit_with(r#"has(assignee, "ada")"#, &task, &cfg));
 }
 
 #[test]
 fn has_refuses_a_third_argument() {
+    let cfg = strings(&["x-machine"]);
     let err = Filter::parse(r#"has(x-machine, "alpha", "other")"#)
         .unwrap()
-        .matches(&sample(), &Config::default())
+        .matches(&sample(), &cfg)
         .unwrap_err();
     assert!(err.to_string().contains("has("), "{err}");
 }
 
 #[test]
 fn a_scalar_extra_sorts_with_missing_last() {
-    assert!(validate_sort_spec("x-machine:desc").is_ok());
+    let cfg = strings(&["x-machine"]);
+    assert!(validate_sort_spec_with("x-machine:desc", &cfg).is_ok());
     let mut tasks = vec![
         with_extra("x-machine", text("alpha")),
         sample(),
@@ -143,11 +235,10 @@ fn a_scalar_extra_sorts_with_missing_last() {
     for (index, task) in tasks.iter_mut().enumerate() {
         task.id = format!("t{index}");
     }
-    let config = Config::default();
     sort_by_specs(
         &mut tasks,
         &["x-machine".to_owned()],
-        &config,
+        &cfg,
         &Readiness::empty(),
     )
     .unwrap();
@@ -161,11 +252,27 @@ fn has_reads_the_core_list_and_dict_fields() {
     task.tags = vec!["frontend".to_owned()];
     task.derived_tags = vec!["web".to_owned()];
     task.estimate = BTreeMap::from([("days".to_owned(), 2.0)]);
-    assert!(hit(r#"has(tags, "frontend")"#, &task));
-    assert!(hit(r#"has(tags, "web")"#, &task));
-    assert!(!hit(r#"has(tags, "backend")"#, &task));
-    assert!(hit(r#"has(estimate, "days")"#, &task));
-    assert!(!hit(r#"has(estimate, "hours")"#, &task));
+    assert!(hit_with(
+        r#"has(tags, "frontend")"#,
+        &task,
+        &Config::default()
+    ));
+    assert!(hit_with(r#"has(tags, "web")"#, &task, &Config::default()));
+    assert!(!hit_with(
+        r#"has(tags, "backend")"#,
+        &task,
+        &Config::default()
+    ));
+    assert!(hit_with(
+        r#"has(estimate, "days")"#,
+        &task,
+        &Config::default()
+    ));
+    assert!(!hit_with(
+        r#"has(estimate, "hours")"#,
+        &task,
+        &Config::default()
+    ));
 }
 
 /// A config declaring `[tasks.fields]` entries. A test reads a typed slot
@@ -214,13 +321,26 @@ fn a_declared_date_reads_as_iso_text() {
 
 #[test]
 fn a_dotted_path_reads_a_record_leaf() {
+    let config = goals_config();
     let task = with_extra("x-goals", goals());
-    assert!(hit(r#"x-goals.product.effect == "helps""#, &task));
-    assert!(hit(r"has(x-goals.product)", &task));
-    assert!(hit(r#"has(x-goals.product, "effect")"#, &task));
-    assert!(!hit(r"has(x-goals.process)", &task));
-    assert!(hit(r"miss(x-goals.process)", &task));
-    assert!(hit(r#"x-goals.process.effect != "helps""#, &task));
+    assert!(hit_with(
+        r#"x-goals.product.effect == "helps""#,
+        &task,
+        &config
+    ));
+    assert!(hit_with(r"has(x-goals.product)", &task, &config));
+    assert!(hit_with(
+        r#"has(x-goals.product, "effect")"#,
+        &task,
+        &config
+    ));
+    assert!(!hit_with(r"has(x-goals.process)", &task, &config));
+    assert!(hit_with(r"miss(x-goals.process)", &task, &config));
+    assert!(hit_with(
+        r#"x-goals.process.effect != "helps""#,
+        &task,
+        &config
+    ));
 }
 
 #[test]

@@ -92,6 +92,9 @@ EOF
 # The imports run in a project `mt init --no-input` made, because the jq
 # adapters emit the default legend's status names.
 init_scratch P
+# The canonical fixture carries the Taskwarrior keys as `x-tw`. Declare the
+# extra, or `mt import` refuses every record that names it.
+capture_prep "$P" 'printf "[tasks.fields.x-tw]\ntype = { type = \"object\", additionalProperties = true }\n" >> .mindtape/config.toml'
 mkdir -p "$P/contrib/jq/import"
 cp "$REPO/contrib/jq/import/taskwarrior.jq" "$P/contrib/jq/import/"
 cp "$REPO/contrib/jq/import/fixtures/taskwarrior.in.json" "$P/task-export.json"

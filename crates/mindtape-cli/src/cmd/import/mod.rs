@@ -270,8 +270,9 @@ fn usable_stem(id: &str) -> bool {
 }
 
 /// Print "N filed, M skipped" to stderr, plus a line per record with its label,
-/// outcome, mapping report entries (mapped/defaulted/dropped/violated), carried
-/// `x-<ns>` extras, and any load/validate problem. This mirrors `mt add`'s
+/// outcome, mapping report entries (mapped/defaulted/dropped/violated) and any
+/// load/validate problem. A filed record also names the `x-<ns>` extras it
+/// carried, since a skipped record writes none of them. This mirrors `mt add`'s
 /// warnings-to-stderr convention. Under `--dry-run` the wording is `would file`
 /// and the report ends with `dry run: nothing written`, as `mt mv` does.
 fn report(outcomes: &[TaskOutcome], dry_run: bool) {
@@ -308,7 +309,7 @@ fn render_task(out: &mut String, outcome: &TaskOutcome, filed_verb: &str) {
             entry.message
         );
     }
-    if !outcome.report.carried_extras.is_empty() {
+    if outcome.filed && !outcome.report.carried_extras.is_empty() {
         let _ = writeln!(
             out,
             "    extras carried: {}",

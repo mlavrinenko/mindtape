@@ -7,7 +7,10 @@ at once instead of filing tasks one by one.
 checks the batch as one set, so links between records resolve in any order.
 
 A schema-v1 record carries `kind` at the top level. `mt import` moves it under
-`extras.x-kind`, and an explicit `extras.x-kind` wins.
+`extras.x-kind`, and an explicit `extras.x-kind` wins. An `extras` key must be
+declared in `[tasks.fields]` or listed in `[tasks.retired]`. A record naming an
+undeclared `x-` key is refused and not written. A retired key reaches the write
+check, which keeps it only on a terminal task.
 
 Set each record's stem before you import. `mt import` derives a stem by these
 rules:

@@ -28,7 +28,8 @@ use crate::test_support::PRELUDE;
 /// Activates `ice` as the priority framework, leaving manual priority
 /// allowed (the default), so both framework- and scalar-priority fixtures
 /// validate against the same project.
-pub(super) const CONFIG: &str = "[tasks.priority]\nframework = \"ice\"\n";
+pub(super) const CONFIG: &str =
+    "[tasks.priority]\nframework = \"ice\"\n[tasks.fields.x-kind]\ntype = \"string\"\n";
 
 /// `CONFIG` plus a project-declared custom link kind, for the `edge(...)`
 /// escape-hatch coverage.
@@ -258,7 +259,10 @@ fn round_trips_extras_scalars_and_nested() {
         ("x-bool".to_owned(), HVal::Bool(true)),
         (
             "x-list".to_owned(),
-            HVal::Array(vec![HVal::Int(1), HVal::Str("two".to_owned())]),
+            HVal::Array(vec![
+                HVal::Str("one".to_owned()),
+                HVal::Str("two".to_owned()),
+            ]),
         ),
         (
             "x-map".to_owned(),
@@ -268,7 +272,16 @@ fn round_trips_extras_scalars_and_nested() {
             ])),
         ),
     ]);
-    assert_round_trips(&task, CONFIG, &[]);
+    let extras = format!(
+        "{CONFIG}\
+         [tasks.fields.x-str]\ntype = \"string\"\n\
+         [tasks.fields.x-int]\ntype = \"integer\"\n\
+         [tasks.fields.x-float]\ntype = \"number\"\n\
+         [tasks.fields.x-bool]\ntype = \"boolean\"\n\
+         [tasks.fields.x-list]\ntype = {{ type = \"array\", items = \"string\" }}\n\
+         [tasks.fields.x-map]\ntype = {{ type = \"object\", additionalProperties = true }}\n"
+    );
+    assert_round_trips(&task, &extras, &[]);
 }
 
 #[test]

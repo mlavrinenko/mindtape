@@ -39,36 +39,28 @@ fn a_set_opens_in_the_order_given_and_a_broken_config_fails_only_its_member() {
 }
 
 #[test]
-fn a_members_config_warning_and_held_commands_name_it() {
+fn a_members_held_commands_name_it() {
     let root = PathBuf::from("/member-warnings");
-    let config = mindtape::parse_config(
-        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n\
-         [[tasks.rules]]\nname = \"r\"\nassert = 'x-machnie == \"alpha\"'\n",
-    )
-    .unwrap();
     mindtape::allow::hold(
         &root,
         &[mindtape::shell::ConfigCommand::Line("make up".to_owned())],
     );
     let project = Project {
         root,
-        config,
+        config: mindtape::Config::default(),
         outcome: LoadOutcome::default(),
         hyperlinks: false,
     };
 
     let texts: Vec<String> = member_warnings("api", &project).iter().map(plain).collect();
 
-    assert_eq!(texts.len(), 2, "{texts:?}");
-    let place = mindtape::display_path(".mindtape/config.toml");
-    assert!(texts[0].starts_with(&format!("warning: {place}: tasks.rules[0]")));
-    assert!(texts[0].ends_with("note: project: api\n"), "{}", texts[0]);
+    assert_eq!(texts.len(), 1, "{texts:?}");
     assert!(
-        texts[1].contains("hint: read them, then run mt @api allow\n"),
+        texts[0].contains("hint: read them, then run mt @api allow\n"),
         "{}",
-        texts[1]
+        texts[0]
     );
-    assert!(texts[1].ends_with("note: project: api\n"), "{}", texts[1]);
+    assert!(texts[0].ends_with("note: project: api\n"), "{}", texts[0]);
     assert!(!mindtape::allow::held_back().contains(&"make up".to_owned()));
 }
 
@@ -129,8 +121,7 @@ fn a_warned_set_keeps_each_members_load_errors_and_warns_its_config() {
     write_file(
         &noisy.1,
         ".mindtape/config.toml",
-        "[tasks]\nroots = [\"tasks\"]\n[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n\
-         [[tasks.rules]]\nname = \"r\"\nassert = 'x-machnie == \"alpha\"'\n",
+        "[tasks]\nroots = [\"tasks\"]\n",
     );
     write_file(
         &noisy.1,

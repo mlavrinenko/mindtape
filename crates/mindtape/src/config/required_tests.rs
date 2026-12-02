@@ -25,6 +25,9 @@ kind = "int"
 min = 0
 max = 9
 required = {required}
+
+[tasks.fields.x-kind]
+type = "string"
 "#
     ))
     .unwrap()

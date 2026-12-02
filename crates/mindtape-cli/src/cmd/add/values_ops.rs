@@ -230,6 +230,7 @@ pub fn reject_unknown_keys(
                 .value(name.clone())
                 .hint(Hint::new("write its x- spelling instead")));
         }
+        refuse_undeclared_extra(name, config)?;
         if name == "dir" {
             return Err(Diag::usage("mt add does not write this field")
                 .value(name.clone())
@@ -280,6 +281,27 @@ pub fn reject_unknown_keys(
         Command::mt().word("set").word("--help"),
         "to see the fields you can set",
     )))
+}
+
+/// Refuse an `x-` name `[tasks.fields]` does not declare, naming the table to
+/// add beside a nearest declared field when one is close.
+fn refuse_undeclared_extra(name: &str, config: &Config) -> Result<()> {
+    let Some(root) = name
+        .starts_with("x-")
+        .then(|| name.split_once('.').map_or(name, |(root, _)| root))
+    else {
+        return Ok(());
+    };
+    if config.tasks.fields.contains_key(root) {
+        return Ok(());
+    }
+    let known: Vec<&str> = writable::names_in(config).collect();
+    Err(Diag::usage("undeclared x-field")
+        .value(name.to_owned())
+        .did_you_mean(name, &known)
+        .hint(Hint::library(&format!(
+            "declare [tasks.fields.{root}] first"
+        ))))
 }
 
 /// Refuse a write the field's shape cannot hold. That is a `+=` on a

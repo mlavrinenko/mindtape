@@ -237,7 +237,7 @@ fn describe_source_covers_xdg_and_dir() {
 #[test]
 fn origin_labels_the_projects_own_rule_as_project() {
     let dir = tempdir_with_config(
-        "[[tasks.rules]]\nname = \"project-rule\"\nassert = 'x-kind == \"bug\"'\n",
+        "[[tasks.rules]]\nname = \"project-rule\"\nassert = 'status == \"wip\"'\n",
     );
 
     let text = render_origin(dir.path()).unwrap();
@@ -260,7 +260,7 @@ fn origin_labels_an_ancestor_defaults_rule_as_dir() {
     let base = tempdir_with_dirs(&[".mindtape"]);
     std::fs::write(
         base.path().join(".mindtape").join("defaults.toml"),
-        "[[tasks.rules]]\nname = \"ancestor-rule\"\nassert = 'x-kind == \"bug\"'\n",
+        "[[tasks.rules]]\nname = \"ancestor-rule\"\nassert = 'status == \"wip\"'\n",
     )
     .unwrap();
     let project = base.path().join("project").join(".mindtape");
@@ -283,7 +283,7 @@ fn origin_labels_a_path_packs_rule_as_pack_path() {
     let pack_path = dir.path().join("packs").join("pack.toml");
     std::fs::write(
         &pack_path,
-        "[[tasks.rules]]\nname = \"from-pack\"\nassert = 'x-kind == \"bug\"'\n",
+        "[[tasks.rules]]\nname = \"from-pack\"\nassert = 'status == \"wip\"'\n",
     )
     .unwrap();
     std::fs::write(
@@ -316,7 +316,7 @@ fn origin_labels_an_xdg_defaults_rule_as_xdg() {
         let xdg = tempdir_with_dirs(&["mindtape"]);
         std::fs::write(
             xdg.path().join("mindtape").join("defaults.toml"),
-            "[[tasks.rules]]\nname = \"xdg-rule\"\nassert = 'x-kind == \"bug\"'\n",
+            "[[tasks.rules]]\nname = \"xdg-rule\"\nassert = 'status == \"wip\"'\n",
         )
         .unwrap();
 

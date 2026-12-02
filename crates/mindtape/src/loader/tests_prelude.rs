@@ -16,6 +16,28 @@ use typst_layout::PagedDocument;
 
 use crate::test_support::PRELUDE;
 
+/// The `[tasks.fields]` fixture: every `x-` name the prelude tests author,
+/// including the two a dictionary spread can spell but no parameter can.
+fn extras_config() -> crate::config::Config {
+    let mut config = lib_config();
+    for name in [
+        "x-kind",
+        "x-speconaut",
+        "x-probe",
+        "x-a",
+        "x-b-2",
+        "x-c",
+        "x-",
+        "x-a b",
+    ] {
+        config
+            .tasks
+            .fields
+            .insert(name.to_owned(), crate::config::FieldConfig::default());
+    }
+    config
+}
+
 /// Load one file authored against the real prelude, under a config that
 /// resolves it from the project's `lib/`.
 /// The `TempDir` rides along in the return so the caller keeps it alive.
@@ -23,7 +45,7 @@ pub(super) fn load_real_prelude(source: &str) -> (tempfile::TempDir, LoadOutcome
     let dir = setup();
     write_pkg(dir.path(), "lib", "mindtape", "0.5.0", PRELUDE);
     write_file(dir.path(), "tasks/t.typ", source);
-    let outcome = load_project(dir.path(), &lib_config());
+    let outcome = load_project(dir.path(), &extras_config());
     (dir, outcome)
 }
 
@@ -32,6 +54,7 @@ fn prelude_world(dir: &std::path::Path) -> HarvestWorld {
     HarvestWorld::with_root(&dir.join("tasks/t.typ"), dir)
         .unwrap()
         .with_local_package("mindtape", dir.join("lib"))
+        .with_input("mindtape-declared", "[\"x-speconaut\", \"x-a b\"]")
 }
 
 /// Load one task authored with a single `task.with` field and return the first

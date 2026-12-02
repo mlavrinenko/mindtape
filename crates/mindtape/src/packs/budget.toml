@@ -49,6 +49,12 @@ min-difficulty = 3
 # `estimate.src-files` stays valid.
 units = ["src-files"]
 
+# The rules read `x-kind`; declare it so the pack stands alone. The entry is
+# empty on purpose: `mindtape:tasks` supplies the enum and its required rule,
+# and merging an empty table leaves both intact when the packs are extended
+# together.
+[tasks.fields.x-kind]
+
 [[tasks.collectors]]
 name = "changes"
 when = "!terminal"

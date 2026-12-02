@@ -23,6 +23,15 @@ pub enum FilterError {
     /// A field name the filter language does not know.
     #[error("unknown field in filter: {0}")]
     UnknownField(String),
+    /// An `x-<ns>` name `[tasks.fields]` does not declare. `root` is the slot
+    /// the name starts with, the key the declaration would use.
+    #[error("undeclared x-field in filter: {name}; declare it in [tasks.fields.{root}]")]
+    UndeclaredXField {
+        /// The name as written, which may be a dotted path.
+        name: String,
+        /// The `x-<ns>` slot the name starts with.
+        root: String,
+    },
     /// A status compared with `status` that no `[[tasks.status]]` entry
     /// declares, so the comparison could never match.
     #[error("unknown status in filter: '{value}'")]

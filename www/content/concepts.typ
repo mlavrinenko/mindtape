@@ -146,17 +146,19 @@ writes the path for you.
 = Extension fields
 
 An `x-<ns>` field, such as `x-team`, stores your own data, or data for a tool
-built on #mindtape, such as `x-speconaut`. `mt ls --json` passes it through
-unchanged under `extras`.
-
-To have `mt` check one, declare it in `[tasks.fields.x-<ns>]`.
+built on #mindtape, such as `x-speconaut`. Declare the name in
+`[tasks.fields.x-<ns>]`, or retire it in `[tasks.retired]`. A task that writes
+an undeclared name fails the load. `mt ls --json` passes a declared field
+through unchanged under `extras`.
 #link(u("/config/#extension-fields"))[Configuration] covers the rest.
 
 = Mistake handling <where-a-mistake-is-caught>
 
 Typst stops a file before any rule runs. A misspelled field fails with
-`unexpected argument: titel`. A field a project retired is the exception: a
-terminal task keeps it, and an open task fails with a hint to its `x-` spelling.
+`unexpected argument: titel`, and an undeclared `x-` name fails with
+`undeclared x-field: x-team; declare it in [tasks.fields.x-team]`. A field a
+project retired is the exception: a terminal task keeps it, and an open task
+fails with a hint to its `x-` spelling.
 #link(u("/config/#retired-fields"))[Configuration] covers `[tasks.retired]`.
 A helper refuses a value it can't hold, like a status note that isn't a content
 block.

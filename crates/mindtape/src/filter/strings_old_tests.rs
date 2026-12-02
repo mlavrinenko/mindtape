@@ -16,7 +16,7 @@ fn titled(title: &str) -> Task {
 
 #[test]
 fn old_reads_the_draft_before_the_hooks() {
-    let config = parse_config("").unwrap();
+    let config = parse_config("[tasks.fields.x-kind]\ntype = \"string\"\n").unwrap();
     let mut current = titled("Fix the login");
     set_kind(&mut current, Some("bug"));
     let mut before = current.clone();
@@ -62,7 +62,7 @@ fn old_reads_text_in_a_string_position() {
 fn old_numeric_fields_compare_as_numbers() {
     use crate::model::numeric::NumValue;
 
-    let config = parse_config("").unwrap();
+    let config = parse_config("[tasks.fields.x-kind]\ntype = \"string\"\n").unwrap();
     let mut current = titled("Fix the login");
     current.priority = Some(NumValue::Num(10.0));
     let before = current.clone();

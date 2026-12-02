@@ -23,7 +23,8 @@ pub(super) const RULE: &str =
 pub(super) fn config(reference: &str) -> String {
     format!(
         "extends = [\"acme:commits\"]\n\n[pack-sources.acme]\n\
-         git = \"upstream/src.git\"\nref = \"{reference}\"\n"
+         git = \"upstream/src.git\"\nref = \"{reference}\"\n\
+         [tasks.fields.x-kind]\ntype = \"string\"\n"
     )
 }
 

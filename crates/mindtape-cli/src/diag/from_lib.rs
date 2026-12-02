@@ -90,9 +90,8 @@ impl From<DateOverrideError> for Diag {
     }
 }
 
-/// A filter that failed to parse or evaluate. `expr` is the filter as the
-/// user typed it, quoted in the message. Pass it whenever the call site has
-/// it.
+/// A filter that failed to parse or evaluate. `expr` is the user's filter,
+/// quoted in the message; pass it whenever the call site has it.
 pub(crate) fn filter(err: FilterError, expr: Option<&str>) -> Diag {
     let in_filter = |diag: Diag| match expr {
         Some(expr) => diag.context("in filter", expr),
@@ -123,6 +122,9 @@ pub(crate) fn filter(err: FilterError, expr: Option<&str>) -> Diag {
             expr,
             &name,
         ),
+        FilterError::UndeclaredXField { name, root } => Diag::usage("undeclared x-field")
+            .value(name)
+            .reason(format!("declare it in [tasks.fields.{root}]")),
         FilterError::UnknownStatus { value, unknown } => in_filter(
             Diag::usage("unknown status")
                 .value(value)

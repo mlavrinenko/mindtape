@@ -428,6 +428,16 @@ fn check_sort_spec(spec: &str, config: &Config) -> std::result::Result<(), Diag>
         .split_once(':')
         .map_or((spec, None), |(field, direction)| (field, Some(direction)));
     if !mindtape::sort::is_sort_field_with(field, config) {
+        if field.starts_with("x-") {
+            let root = field.split_once('.').map_or(field, |(root, _)| root);
+            if !config.tasks.fields.contains_key(root) {
+                return Err(Diag::usage("undeclared x-field")
+                    .value(field)
+                    .hint(Hint::library(&format!(
+                        "declare [tasks.fields.{root}] first"
+                    ))));
+            }
+        }
         let diag = Diag::usage("unknown sort field").value(field);
         let known = mindtape::sort::sort_fields_with(&config.tasks.collectors);
         let known: Vec<&str> = known.iter().map(String::as_str).collect();

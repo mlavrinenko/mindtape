@@ -21,6 +21,7 @@
   "priority": [Numbers. A #link(u("/priority/"))[framework] priority reads as its score.],
   "difficulty": [Numbers. A #link(u("/priority/"))[framework] difficulty reads as its score.],
   "x-kind": [Text. A #link(u("/config/"))[declared field], whose values `[tasks.fields.x-kind]` sets.],
+  "x-goals": [The goal ratings a milestone records, keyed by goal name, as in `x-goals.product.effect`.],
   "title": [Text.],
   "id": [Text.],
   "assignee": [Text.],

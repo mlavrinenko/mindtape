@@ -110,6 +110,9 @@ allow-pattern = "^docs:"
 [tasks.fields.x-kind]
 required = false
 
+[tasks.fields.x-goals]
+type = { type = "object", additionalProperties = true }
+
 [dicts.source]
 case = "exact"
 values = ["**"]

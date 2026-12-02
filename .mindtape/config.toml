@@ -50,6 +50,11 @@ derive-tags = true
 [tasks.derive-tags]
 collect = []
 
+# The goal block every open task rates. The declaration is what lets a task
+# write the name at all: an `x-` field must be declared here or retired.
+[tasks.fields.x-goals]
+type = { type = "object", additionalProperties = true }
+
 # The task packs cap a section's word count. Count prose here, so a quoted
 # command or a code listing does not spend the budget the cap is about; a rule
 # that wants to count code still sets its own `count`.

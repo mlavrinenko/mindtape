@@ -30,6 +30,15 @@ fn reject_unknown_keys_allows_known_slots_and_writable_fields() {
 }
 
 #[test]
+fn reject_unknown_keys_names_the_declaration_for_an_undeclared_x_field() {
+    let err = refuse(&[("x-team", "alpha")], &Config::default());
+    assert_eq!(
+        err,
+        "error: undeclared x-field: 'x-team'\nhint: declare [tasks.fields.x-team] first\n"
+    );
+}
+
+#[test]
 fn reject_unknown_keys_errors_naming_the_key_and_known_slots() {
     let err = refuse(&[("title", "Fine"), ("weights", "3")], &Config::default());
     assert_eq!(

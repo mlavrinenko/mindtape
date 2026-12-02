@@ -20,6 +20,7 @@ use mindtape::test_support::PRELUDE;
 /// framework and scalar priorities and exercise `--map`/`--status` against a
 /// legend with no `proposed` entry.
 const CONFIG_TEXT: &str = "[tasks.priority]\nframework = \"ice\"\n\
+     [tasks.fields.x-test]\ntype = \"string\"\n\
      [[tasks.status]]\nvalue = \"wip\"\n\
      [[tasks.status]]\nvalue = \"done\"\nterminal = true\n";
 
@@ -152,6 +153,29 @@ fn round_trips_the_batch_field_for_field_including_body() {
         expected.links.sort_by_key(link_sort_key);
         assert_eq!(actual, expected, "task {} did not round-trip", expected.id);
     }
+}
+
+/// An undeclared `x-` extra is carried to the write check, which refuses the
+/// record. The batch still lands its clean records, and this one leaves no file.
+#[test]
+fn an_undeclared_extra_skips_the_record() {
+    let (dir, project) = setup_dest();
+    let mut task = titled("x-team", "X Team", "wip");
+    task.extras
+        .insert("x-team".to_owned(), HVal::Str("alpha".to_owned()));
+    let raw = to_canonical(&[task], &project.config);
+
+    let outcomes = import_records(&project, &bare_args(), &raw).unwrap();
+
+    assert_eq!(outcomes.len(), 1, "{raw}");
+    assert!(!outcomes[0].filed, "{:?}", outcomes[0].problems);
+    assert!(
+        outcomes[0].problems.iter().any(|problem| problem
+            .contains("undeclared x-field: x-team; declare it in [tasks.fields.x-team]")),
+        "{:?}",
+        outcomes[0].problems
+    );
+    assert!(!dir.path().join("tasks/x-team.typ").exists());
 }
 
 #[test]

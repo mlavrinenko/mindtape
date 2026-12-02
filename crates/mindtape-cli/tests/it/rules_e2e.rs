@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 
 use crate::support;
 use support::scaffold_project;
+const KIND: &str = "[tasks]\nroots = [\"tasks\"]\n[tasks.fields.x-kind]\ntype = \"string\"";
 
 /// The four task paths every expected message in this file names.
 const SHOWN: &[&str] = &[
@@ -31,7 +32,7 @@ fn repo_root() -> PathBuf {
 /// A project whose config carries `rules` verbatim plus a single task titled
 /// `title`, so a rule's verdict is a property of the title alone.
 fn project(rules: &str, title: &str) -> tempfile::TempDir {
-    let dir = scaffold_project(&format!("[tasks]\nroots = [\"tasks\"]\n\n{rules}"));
+    let dir = scaffold_project(&format!("{KIND}\n{rules}"));
     write_file(
         dir.path(),
         "tasks/subject.typ",
@@ -351,7 +352,7 @@ fn this_repos_own_config_carries_the_rule_at_error() {
 /// A project whose config carries `rules` verbatim, a `check.typ` module
 /// exporting `check-title`, and a single task titled `title`.
 fn check_project(rules: &str, title: &str) -> tempfile::TempDir {
-    let dir = scaffold_project(&format!("[tasks]\nroots = [\"tasks\"]\n\n{rules}"));
+    let dir = scaffold_project(&format!("{KIND}\n{rules}"));
     write_file(
         dir.path(),
         "check.typ",

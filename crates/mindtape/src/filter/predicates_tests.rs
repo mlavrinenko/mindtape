@@ -4,7 +4,7 @@
 //! `hit()` with the parent without duplicating them.
 #![allow(clippy::unwrap_used)]
 
-use super::{hit, sample};
+use super::{hit, hit_with, sample};
 use crate::config::Config;
 use crate::filter::Filter;
 
@@ -120,12 +120,13 @@ fn stale_with_status_at_exact_threshold_is_not_stale() {
 /// part of it, so an `x-<ns>` slot is nameable, as `has`/`miss` presence.
 #[test]
 fn a_kebab_case_extension_slot_is_one_name() {
+    let cfg = crate::parse_config("[tasks.fields.x-goals]\ntype = \"number\"\n").unwrap();
     let mut task = sample();
-    assert!(!hit("has(x-goals)", &task));
-    assert!(hit("miss(x-goals)", &task));
+    assert!(!hit_with("has(x-goals)", &task, &cfg));
+    assert!(hit_with("miss(x-goals)", &task, &cfg));
     task.extras
         .insert("x-goals".to_owned(), typst_harvest::HVal::Int(1));
-    assert!(hit("has(x-goals)", &task));
+    assert!(hit_with("has(x-goals)", &task, &cfg));
 }
 
 fn with_unit(unit: &str, value: f64) -> crate::model::Task {

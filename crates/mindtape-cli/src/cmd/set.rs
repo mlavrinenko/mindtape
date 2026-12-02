@@ -192,6 +192,17 @@ fn writable(name: &str, config: &Config) -> Result<Writable, Diag> {
             .hint(Hint::new(owner)));
     }
     let known: Vec<&str> = writable::names_in(config).collect();
+    if name.starts_with("x-") {
+        let root = name.split_once('.').map_or(name, |(root, _)| root);
+        if !config.tasks.fields.contains_key(root) {
+            return Err(Diag::usage("undeclared x-field")
+                .value(name)
+                .did_you_mean(name, &known)
+                .hint(Hint::library(&format!(
+                    "declare [tasks.fields.{root}] first"
+                ))));
+        }
+    }
     let diag = Diag::usage("unknown field").value(name);
     let diag = diag.did_you_mean(name, &known);
     Err(diag.hint(Hint::run(

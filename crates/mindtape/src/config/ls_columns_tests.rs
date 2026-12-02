@@ -218,6 +218,16 @@ fn a_dotted_column_with_an_undeclared_root_names_the_table_to_declare() {
     );
 }
 
+/// A bare `x-` name no `[tasks.fields]` entry declares names the table too,
+/// unless it is close enough to a declared one for a did-you-mean.
+#[test]
+fn a_bare_undeclared_x_column_names_the_table_to_declare() {
+    assert_eq!(
+        column_refusal("x-team", "").hint.as_deref(),
+        Some("declare [tasks.fields.x-team] first")
+    );
+}
+
 /// `[tasks.fields]` takes `x-<ns>` names alone, so a dotted path on any other
 /// root has no table to declare. `estimate` lives in
 /// `[tasks.estimate]`, and `[tasks.fields.estimate]` draws a refusal that

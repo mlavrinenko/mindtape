@@ -24,7 +24,7 @@ fn task(id: &str, title: &str, status: &str) -> Task {
 }
 
 fn config(toml: &str) -> Config {
-    parse_config(toml).unwrap()
+    parse_config(&format!("[tasks.fields.x-kind]\ntype = \"string\"\n{toml}")).unwrap()
 }
 
 /// Every breach `check_all` raises over `tasks`.

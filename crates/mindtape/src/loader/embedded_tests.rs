@@ -20,7 +20,7 @@ fn harvest_under(package_root: &Path, main: &str) -> Result<Harvest, HarvestErro
     std::fs::write(dir.path().join("t.typ"), main).unwrap();
     let world = HarvestWorld::with_root(&dir.path().join("t.typ"), dir.path()).unwrap();
     let world = crate::loader::pins::with_packages_at(world, &[], Some(package_root.to_path_buf()));
-    harvest(&world)
+    harvest(&world.with_input("mindtape-declared", "[\"x-test\"]"))
 }
 
 /// The title of the one task `main` declares, under [`harvest_under`].

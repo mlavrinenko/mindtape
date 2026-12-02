@@ -54,13 +54,21 @@ pub fn run(args: &EvalArgs) -> Result<()> {
 }
 
 /// The refusal for a file that did not harvest, using the prelude diagnostic
-/// when the failure is an unsupported `@local/mindtape` version.
-fn evaluate_error(file: &Path, err: &typst_harvest::HarvestError) -> Diag {
+/// when the failure is an unsupported `@local/mindtape` version. A failure
+/// inside the task file takes the loader's own wording, so an undeclared `x-`
+/// name names its `[tasks.fields]` entry here too.
+fn evaluate_error(
+    file: &Path,
+    err: &typst_harvest::HarvestError,
+    source: &str,
+    config: &Config,
+) -> Diag {
     let message = err.to_string();
     if let Some(version) = mindtape::unsupported_prelude_version(&message) {
         return crate::cmd::install::hint::unsupported_prelude_diag(Kind::Failed, version, file);
     }
-    Diag::failed("can't evaluate").at_file(file).cause(err)
+    let error = mindtape::LoadError::harvest(file.to_path_buf(), err, source, config);
+    crate::util::load_diag(Kind::Failed, &error)
 }
 
 /// The file `reference` resolves to, and the project that resolved it. Anything
@@ -167,7 +175,8 @@ fn refuse_set_when(config: &Config) -> Result<()> {
 /// filled, plus the config its world resolved.
 fn harvest_task(file: &Path) -> Result<(Task, Config)> {
     let (world, config) = build_world_and_config(file)?;
-    let result = harvest(&world).map_err(|err| evaluate_error(file, &err))?;
+    let source = std::fs::read_to_string(file).unwrap_or_default();
+    let result = harvest(&world).map_err(|err| evaluate_error(file, &err, &source, &config))?;
     let marker = result.with_marker("mindtape.task").next().ok_or_else(|| {
         Diag::failed("not a task file: it holds no task.with(…) call")
             .at_file(file)
@@ -177,9 +186,8 @@ fn harvest_task(file: &Path) -> Result<(Task, Config)> {
         .file_stem()
         .map(|stem| stem.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let source = std::fs::read_to_string(file).unwrap_or_default();
     let spans = TaskCallSpans::parse(&source);
-    let marker = mindtape::apply_retired(file, &marker.value, &spans, &config)
+    let marker = mindtape::apply_field_policy(file, &marker.value, &spans, &config)
         .map_err(|err| crate::util::load_diag(Kind::Failed, &err))?;
     let mut task = Task::from_marker(id, file.to_path_buf(), &marker);
     task.spans = spans;
@@ -361,7 +369,9 @@ fn build_world_and_config(file: &Path) -> Result<(HarvestWorld, Config)> {
     let root = find_root(world.root()).unwrap_or_else(|| world.root().to_path_buf());
     let config = load_config(&root)?;
     let world = mindtape::with_packages(world, &mindtape::package_overrides(&root, &config));
-    let world = world.with_input("mindtape-retired", config.tasks.retired.sys_input());
+    let world = world
+        .with_input("mindtape-retired", config.tasks.retired.sys_input())
+        .with_input("mindtape-declared", config.tasks.declared_sys_input());
     Ok((world, config))
 }
 

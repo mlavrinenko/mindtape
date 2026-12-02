@@ -1,5 +1,5 @@
 //! The keys and parameters a loaded config remembers a pack for, and the
-//! file that holds a load warning. The fixtures write real files, so the
+//! file that holds a load refusal. The fixtures write real files, so the
 //! origins are the ones `mt config show --origin` prints.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use crate::config::layers::{LayerSource, load_config_layered_from};
 use crate::config::locate::ConfigPlace;
 use crate::config::pack_registry::{PackOrigin, RuleOrigin};
-use crate::config::{Config, KeyOrigin, ParamOrigin};
+use crate::config::{Config, ConfigError, KeyOrigin, ParamOrigin};
 use crate::test_support::{home_and_project, write_file};
 
 /// A pack that sets the scale, caps the files and declares the cap.
@@ -82,17 +82,33 @@ fn a_default_value_names_no_layer() {
 }
 
 #[test]
-fn a_warning_sits_at_the_pack_file_and_line_of_its_key() {
+fn a_refusal_sits_at_the_pack_file_and_line_of_its_key() {
     let team = "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n\n[[tasks.rules]]\nname = \"r\"\n\
         assert = 'x-machnie == \"alpha\"'\nseverity = \"warn\"\n";
-    let (_tmp, _project, config) = load(team, "extends = [\"./team.toml\"]\n");
-    let warnings = config.warnings();
-    assert_eq!(warnings.len(), 1);
+    let (tmp, home, project) = home_and_project();
+    write_file(&project, "team.toml", team);
+    write_file(
+        &project,
+        ".mindtape/config.toml",
+        "extends = [\"./team.toml\"]\n",
+    );
+    let Err(ConfigError::Invalid { problems, place }) =
+        load_config_layered_from(&project, Some(&home), None)
+    else {
+        panic!("an undeclared x-field must fail the load");
+    };
+    assert!(
+        problems[0]
+            .text
+            .contains("undeclared x-field: x-machnie; declare it in [tasks.fields.x-machnie]"),
+        "{problems:?}"
+    );
     assert_eq!(
-        config.warning_place(&warnings[0]),
+        place,
         Some(ConfigPlace {
             file: PathBuf::from("team.toml"),
             line: 6
         })
     );
+    drop(tmp);
 }

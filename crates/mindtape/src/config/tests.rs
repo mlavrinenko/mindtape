@@ -281,49 +281,52 @@ fn rule_reading(expr: &str) -> String {
 }
 
 #[test]
-fn a_filter_naming_an_undeclared_extra_warns_with_the_nearest_declared_name() {
+fn a_filter_naming_an_undeclared_extra_fails_load_with_the_nearest_declared_name() {
     let config = parse_config(&rule_reading("x-machnie == \"alpha\"")).unwrap();
-    let warnings = config.warnings();
-    assert_eq!(warnings.len(), 2, "{warnings:?}");
+    let problem = config.validate().unwrap_err();
     assert!(
-        warnings[0].starts_with("tasks.rules[0].assert: `x-machnie`"),
-        "{warnings:?}"
+        problem.text.contains(
+            "tasks.rules[0].assert: undeclared x-field: x-machnie; declare it in [tasks.fields.x-machnie]"
+        ),
+        "{problem}"
     );
-    let unknown = warnings[0].unknown.as_ref().unwrap();
+    assert!(problem.text.contains("tasks.rules[0].when:"), "{problem}");
+    let unknown = problem.unknown.as_ref().unwrap();
     assert_eq!(unknown.nearest.as_deref(), Some("x-machine"));
+}
+
+#[test]
+fn a_declared_extra_loads() {
+    let config = parse_config(&rule_reading("x-machine == \"alpha\"")).unwrap();
+    config.validate().unwrap();
+}
+
+#[test]
+fn an_undeclared_extra_fails_load_with_no_declared_fields() {
+    let toml = "[[tasks.rules]]\nname = \"r\"\nassert = 'x-machnie == \"alpha\"'\n";
+    let problem = parse_config(toml).unwrap().validate().unwrap_err();
     assert!(
-        warnings[1].starts_with("tasks.rules[0].when:"),
-        "{warnings:?}"
+        problem
+            .text
+            .contains("tasks.rules[0].assert: undeclared x-field: x-machnie"),
+        "{problem}"
     );
 }
 
 #[test]
-fn a_declared_extra_does_not_warn() {
-    let config = parse_config(&rule_reading("x-machine == \"alpha\"")).unwrap();
-    assert!(config.warnings().is_empty());
-}
-
-#[test]
-fn nothing_warns_while_no_extra_is_declared() {
-    let toml = "[[tasks.rules]]\nname = \"r\"\nassert = 'x-machnie == \"alpha\"'\n";
-    assert!(parse_config(toml).unwrap().warnings().is_empty());
-}
-
-#[test]
-fn a_view_and_a_required_filter_warn_too() {
+fn a_view_and_a_required_filter_fail_load_too() {
     let toml = format!(
         "{MACHINE}required = 'x-machnie == \"alpha\"'\n[views.mine]\nfilter = 'has(x-machnie)'\n"
     );
-    let warnings = parse_config(&toml).unwrap().warnings();
-    let paths: Vec<&str> = warnings
-        .iter()
-        .filter_map(|w| w.split(':').next())
-        .collect();
-    assert_eq!(
-        paths,
-        ["tasks.fields.x-machine.required", "views.mine.filter"],
-        "{warnings:?}"
-    );
+    let problem = parse_config(&toml).unwrap().validate().unwrap_err();
+    for path in ["tasks.fields.x-machine.required", "views.mine.filter"] {
+        assert!(
+            problem.text.contains(&format!(
+                "{path}: undeclared x-field: x-machnie; declare it in [tasks.fields.x-machnie]"
+            )),
+            "{path}: {problem}"
+        );
+    }
 }
 
 #[test]
@@ -341,23 +344,23 @@ fn the_builtin_template_name_lives_in_one_constant() {
 }
 
 #[test]
-fn a_dotted_path_warns_on_its_root_alone() {
-    // A path on a declared slot is quiet, and `[[ls.rules]] filter` is read.
-    let declared = format!("{MACHINE}[views.mine]\nfilter = 'x-machine.leaf == \"alpha\"'\n");
-    assert!(parse_config(&declared).unwrap().warnings().is_empty());
+fn a_dotted_path_fails_on_an_undeclared_root_alone() {
+    // A declared slot loads, and `[[ls.rules]] filter` is read.
+    let declared = format!("{MACHINE}[views.mine]\nfilter = 'x-machine == \"alpha\"'\n");
+    parse_config(&declared).unwrap().validate().unwrap();
     let undeclared = format!("{MACHINE}[[ls.rules]]\nfilter = 'x-machnie == \"alpha\"'\n");
-    let warnings = parse_config(&undeclared).unwrap().warnings();
-    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    let problem = parse_config(&undeclared).unwrap().validate().unwrap_err();
     assert!(
-        warnings[0].starts_with("ls.rules[0].filter: `x-machnie`"),
-        "{warnings:?}"
+        problem.text.contains(
+            "ls.rules[0].filter: undeclared x-field: x-machnie; declare it in [tasks.fields.x-machnie]"
+        ),
+        "{problem}"
     );
 }
 
 #[test]
-fn a_body_rule_when_warns_too() {
-    // `warnings::filters` missed both body rule arrays, so a misspelled `x-`
-    // name in a `when` passed silently.
+fn a_body_rule_when_fails_load_too() {
+    // Both body rule arrays are stored filters.
     for (section, shape) in [
         ("headers", "action = \"require\"\npath = [\"Summary\"]\n"),
         ("content", "path = [\"Summary\"]\nassert = \"non-empty\"\n"),
@@ -365,11 +368,12 @@ fn a_body_rule_when_warns_too() {
         let toml = format!(
             "{MACHINE}[[tasks.body.{section}.rules]]\nname = \"r\"\n{shape}when = 'x-machnie == \"alpha\"'\n"
         );
-        let warnings = parse_config(&toml).unwrap().warnings();
-        assert_eq!(warnings.len(), 1, "{section}: {warnings:?}");
+        let problem = parse_config(&toml).unwrap().validate().unwrap_err();
         assert!(
-            warnings[0].starts_with(&format!("tasks.body.{section}.rules[0].when: `x-machnie`")),
-            "{section}: {warnings:?}"
+            problem.text.contains(&format!(
+                "tasks.body.{section}.rules[0].when: undeclared x-field: x-machnie"
+            )),
+            "{section}: {problem}"
         );
     }
 }
@@ -439,7 +443,13 @@ fn a_filter_naming_a_declared_record_path_loads() {
 }
 
 #[test]
-fn a_filter_naming_an_undeclared_extra_path_loads() {
+fn a_filter_naming_an_undeclared_extra_path_fails_load() {
     let toml = "[views.mine]\nfilter = 'x-goals.product.effect == \"helps\"'\n";
-    assert!(parse_config(toml).unwrap().validate().is_ok());
+    let problem = parse_config(toml).unwrap().validate().unwrap_err();
+    assert!(
+        problem.text.contains(
+            "views.mine.filter: undeclared x-field: x-goals.product.effect; declare it in [tasks.fields.x-goals]"
+        ),
+        "{problem}"
+    );
 }

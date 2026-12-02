@@ -258,13 +258,18 @@ fn nonempty_body_passes_through_untouched() {
 // extras
 
 #[test]
-fn extras_carry_x_ns_keys_through() {
+fn extras_carry_declared_x_ns_keys_through() {
     let mut c = canonical("x");
     c.extras.insert(
         "x-speconaut".to_owned(),
         serde_json::from_value(json!({"kind": "story", "count": 3})).unwrap(),
     );
-    let mapped = map_canonical(&c, &config(), &MapOptions::default());
+    let mut cfg = config();
+    cfg.tasks.fields.insert(
+        "x-speconaut".to_owned(),
+        crate::config::FieldConfig::default(),
+    );
+    let mapped = map_canonical(&c, &cfg, &MapOptions::default());
     assert_eq!(mapped.report.carried_extras, vec!["x-speconaut".to_owned()]);
     match mapped.task.extras.get("x-speconaut") {
         Some(HVal::Dict(dict)) => {
@@ -273,6 +278,33 @@ fn extras_carry_x_ns_keys_through() {
         }
         other => panic!("expected a dict extra, got {other:?}"),
     }
+}
+
+/// An `x-` key no `[tasks.fields]` entry declares is carried with a violation,
+/// so the add path's declaration check refuses the record before it files and
+/// the emitted source never reaches disk.
+#[test]
+fn extras_carry_an_undeclared_x_ns_key_for_the_write_check() {
+    let mut c = canonical("x");
+    c.extras
+        .insert("x-team".to_owned(), HVal::Str("alpha".to_owned()));
+    let mapped = map_canonical(&c, &config(), &MapOptions::default());
+    assert!(mapped.task.extras.contains_key("x-team"));
+    assert_violated_with(&mapped, "extras", "[tasks.fields");
+}
+
+/// A retired name is in the allowed set, so the mapper carries it and the
+/// add path's retirement door decides whether the status may keep it.
+#[test]
+fn extras_carry_a_retired_name_for_the_add_door() {
+    let mut c = canonical("x");
+    c.extras
+        .insert("x-old".to_owned(), HVal::Str("v".to_owned()));
+    let mut cfg = config();
+    cfg.tasks.retired.fields = vec!["x-old".to_owned()];
+    let mapped = map_canonical(&c, &cfg, &MapOptions::default());
+    assert!(mapped.task.extras.contains_key("x-old"));
+    assert!(!mapped.report.has_violations());
 }
 
 #[test]

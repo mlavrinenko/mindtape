@@ -735,18 +735,27 @@
   default: "[]",
 )))
 
-// Refuses every named argument in the sink that is not an `x-<ns>` slot or a
-// retired field, with Typst's own `unexpected argument: <name>`. The sink is
-// spread into a closure that declares exactly those names, so Typst raises the
-// error at the misspelled name in the task file, where an editor draws it. A
-// call that spreads a name no parameter can spell is checked by a spread of the
-// unknown names instead, and that error points here.
+// The `[tasks.fields]` names the project declares, read from the
+// `mindtape-declared` input the Rust layer sets. An `x-` name is accepted only
+// when it appears here or in the retired list; an undeclared one is a typo or
+// a missing config line, and every writer refuses it.
+#let _declared-fields = json(bytes(sys.inputs.at(
+  "mindtape-declared",
+  default: "[]",
+)))
+
+// Refuses every named argument in the sink that is neither a declared
+// `x-<ns>` slot nor a retired field, with Typst's own
+// `unexpected argument: <name>`. The sink is spread into a closure that
+// declares exactly those names, so Typst raises the error at the misspelled
+// name in the task file, where an editor draws it. A call that spreads a name
+// no parameter can spell is checked by a spread of the unknown names instead,
+// and that error points here.
 #let _refuse-unknown-slots(meta) = {
-  let is-retired(key) = _retired-fields.contains(key)
-  let names = meta
-    .named()
-    .keys()
-    .filter(key => key.starts-with("x-") or is-retired(key))
+  let is-allowed(key) = (
+    _declared-fields.contains(key) or _retired-fields.contains(key)
+  )
+  let names = meta.named().keys().filter(is-allowed)
   let spellable = names.all(key => {
     if key.starts-with("x-") { key.match(_x-ident) != none } else {
       key.match(_field-ident) != none
@@ -756,10 +765,7 @@
     let declared = names.map(key => key + ": none, ").join()
     eval("(" + declared + ") => none")(..meta)
   } else {
-    let unknown = meta
-      .named()
-      .pairs()
-      .filter(((key, _)) => not key.starts-with("x-") and not is-retired(key))
+    let unknown = meta.named().pairs().filter(((key, _)) => not is-allowed(key))
     (() => none)(..unknown.to-dict())
   }
 }

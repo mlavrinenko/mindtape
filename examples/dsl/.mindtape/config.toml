@@ -25,6 +25,9 @@ min = 0
 max = 9
 framework = "ice"
 
+[tasks.fields.x-speconaut]
+type = { type = "object", additionalProperties = true }
+
 [[tasks.status]]
 value = "todo"
 glyph = "📋"

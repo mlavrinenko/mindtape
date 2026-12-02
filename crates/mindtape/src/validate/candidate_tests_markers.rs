@@ -9,7 +9,9 @@
 use std::path::Path;
 
 use super::tests::{marker, setup};
-use super::{BodyRules, Candidate, check_candidate, harvest_candidate};
+use super::{
+    BodyRules, Candidate, check_candidate, field_candidate, harvest_candidate, policy_candidate,
+};
 use crate::test_support::{project_with_file, write_file};
 
 /// A project whose one rule reads the body markers a task emits and refuses a
@@ -124,6 +126,115 @@ fn a_null_retired_extra_on_a_candidate_counts_as_written() {
             },
         )
         .is_err()
+    );
+}
+
+/// A marker carrying `name` in `extras`, the shape a prelude marker takes for
+/// either a declared `x-` slot or a retired name.
+fn with_extra(status: &str, name: &str) -> String {
+    format!(
+        "#metadata((\n  marker: \"mindtape.task\",\n  fields: (\n    title: \"Build\",\n    status: (name: {status:?}, date: datetime(year: 2026, month: 6, day: 1), note: none),\n  ),\n  extras: ({name}: \"v\"),\n))\n"
+    )
+}
+
+/// The candidate door refuses an `x-` extra no `[tasks.fields]` entry declares,
+/// with the declaration the loader would ask for, and the add path's
+/// `--no-verify` door reports the same refusal.
+#[test]
+fn a_candidate_refuses_an_undeclared_extra() {
+    let dir = setup();
+    let config = crate::parse_config("").unwrap();
+    let source = with_extra("wip", "x-team");
+    let candidate = Candidate {
+        rel: Path::new("tasks/t.typ"),
+        source: &source,
+    };
+    let error =
+        check_candidate(dir.path(), &config, &[], candidate, BodyRules::default()).unwrap_err();
+    assert_eq!(
+        error.message,
+        "undeclared x-field: x-team; declare it in [tasks.fields.x-team]"
+    );
+    let error = field_candidate(dir.path(), &config, candidate).unwrap();
+    assert_eq!(
+        error.message,
+        "undeclared x-field: x-team; declare it in [tasks.fields.x-team]"
+    );
+}
+
+/// A destination outside the project root has no relative path, and the door
+/// still reads its marker: an undeclared name cannot hide there.
+#[test]
+fn a_candidate_outside_the_root_still_refuses_an_undeclared_extra() {
+    let dir = setup();
+    let config = crate::parse_config("").unwrap();
+    let source = with_extra("wip", "x-team");
+    let candidate = Candidate {
+        rel: Path::new("../outside/t.typ"),
+        source: &source,
+    };
+    let error = field_candidate(dir.path(), &config, candidate).unwrap();
+    assert_eq!(
+        error.message,
+        "undeclared x-field: x-team; declare it in [tasks.fields.x-team]"
+    );
+}
+
+/// The outside door applies the load's retirement rule: a retired name stays
+/// on a terminal task, and an open one refuses it.
+#[test]
+fn a_policy_candidate_follows_the_terminal_retirement_rule() {
+    let dir = setup();
+    let mut config = crate::parse_config("").unwrap();
+    config.tasks.retired.fields = vec!["x-old".to_owned()];
+    let open = with_extra("wip", "x-old");
+    let candidate = Candidate {
+        rel: Path::new("../outside/t.typ"),
+        source: &open,
+    };
+    let error = policy_candidate(dir.path(), &config, candidate).unwrap();
+    assert_eq!(
+        error.message,
+        "retired field `x-old` may only appear on a terminal task"
+    );
+    let done = with_extra("done", "x-old");
+    let candidate = Candidate {
+        rel: Path::new("../outside/t.typ"),
+        source: &done,
+    };
+    assert!(policy_candidate(dir.path(), &config, candidate).is_none());
+}
+
+/// A declared slot passes the same door and reaches the candidate task.
+#[test]
+fn a_candidate_loads_a_declared_extra() {
+    let dir = setup();
+    let mut config = crate::parse_config("").unwrap();
+    config
+        .tasks
+        .fields
+        .insert("x-team".to_owned(), crate::config::FieldConfig::default());
+    let source = with_extra("wip", "x-team");
+    let task = harvest_candidate(
+        dir.path(),
+        &config,
+        Candidate {
+            rel: Path::new("tasks/t.typ"),
+            source: &source,
+        },
+    )
+    .unwrap();
+    assert!(task.extras.contains_key("x-team"), "{:?}", task.extras);
+    assert!(
+        field_candidate(
+            dir.path(),
+            &config,
+            Candidate {
+                rel: Path::new("tasks/t.typ"),
+                source: &source,
+            },
+        )
+        .is_none()
     );
 }
 

@@ -1,6 +1,6 @@
 //! The load-time checks on a saved filter expression: what makes it unusable
 //! ([`expr_problem`], [`expr_problem_in_set`]) and which `x-` names it reads
-//! that no field declares ([`undeclared_extras`]). Split out of `filter/mod.rs`
+//! that no field declares ([`undeclared_extra`]). Split out of `filter/mod.rs`
 //! for the file-size gate.
 
 use super::{Filter, Readiness};
@@ -51,6 +51,9 @@ fn dry_problem(err: &super::FilterError, config: &Config) -> Option<Problem> {
         {
             None
         }
+        // [`undeclared_extra`] reports the name with its declaration, so the
+        // dry run's copy would be a second, worse report of the same mistake.
+        super::FilterError::UndeclaredXField { .. } => None,
         _ => Some(problem_of(err)),
     }
 }
@@ -67,14 +70,18 @@ pub(crate) fn problem_of(err: &super::FilterError) -> Problem {
     }
 }
 
-/// The `x-` names `source` reads that `[tasks.fields]` does not declare, each
-/// as a warning with the nearest declared name. A dotted path compares its
-/// root, so `x-goals.product.effect` warns only while `[tasks.fields]` lacks
-/// `x-goals`. Empty while the config declares no `x-` field at all, and for an
-/// expression that does not parse. A misspelled name is a likely typo only
-/// beside declared ones, and reading an undeclared name stays legal.
+/// The first `x-` name `source` reads that `[tasks.fields]` does not declare,
+/// as a load-time problem with the nearest declared slot. A dotted path
+/// compares its root, so `x-goals.product.effect` is refused while
+/// `[tasks.fields]` lacks `x-goals`. Empty for an expression that does not
+/// parse, since another check reports the syntax error.
+///
+/// [`expr_problem`]'s dry run already refuses an undeclared name in a
+/// comparison, but `has(x-team)` and `len(x-team)` read a field without
+/// comparing it. This scan covers the same stored filters
+/// [`crate::config::warnings::filters`] lists, so every position fails load.
 #[must_use]
-pub(crate) fn undeclared_extras(source: &str, config: &Config) -> Vec<Problem> {
+pub(crate) fn undeclared_extra(source: &str, config: &Config) -> Option<Problem> {
     let declared: Vec<String> = config
         .tasks
         .fields
@@ -82,26 +89,16 @@ pub(crate) fn undeclared_extras(source: &str, config: &Config) -> Vec<Problem> {
         .filter(|name| fields::is_extra(name))
         .cloned()
         .collect();
-    let Ok(filter) = Filter::parse(source) else {
-        return Vec::new();
-    };
-    if declared.is_empty() {
-        return Vec::new();
-    }
-    filter
-        .names()
-        .into_iter()
-        .filter_map(|name| {
-            let root = fields::root_of(&name);
-            if !fields::is_extra(root) || declared.iter().any(|known| known == root) {
-                return None;
-            }
-            Some(
-                Problem::new(format!("`{root}` is not declared in [tasks.fields]"))
-                    .with(Unknown::among(root, declared.iter().map(String::as_str))),
-            )
-        })
-        .collect()
+    let name = first_refused(source, |name| {
+        !fields::is_extra(name) || config.tasks.declares(name)
+    })?;
+    let root = fields::root_of(&name);
+    Some(
+        Problem::new(format!(
+            "undeclared x-field: {name}; declare it in [tasks.fields.{root}]"
+        ))
+        .with(Unknown::among(root, declared.iter().map(String::as_str))),
+    )
 }
 
 /// The first `x-<ns>` path a filter reads that `[tasks.fields]` declares a type
@@ -110,7 +107,7 @@ pub(crate) fn undeclared_extras(source: &str, config: &Config) -> Vec<Problem> {
 ///
 /// `has(x-goals.nope)` and `len(x-goals.nope)` read a field without comparing
 /// it, so the dry run alone would not reach every saved filter. This scan
-/// covers the same stored filters [`undeclared_extras`] warns about.
+/// covers the same stored filters [`undeclared_extra`] reads.
 #[must_use]
 pub(crate) fn unknown_extra_path(source: &str, config: &Config) -> Option<Problem> {
     let name = first_refused(source, |name| {

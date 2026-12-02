@@ -192,3 +192,46 @@ fn core_field_with_its_own_table_fails_load_naming_it() {
     assert!(problem.contains("tasks.fields.priority"), "{problem}");
     assert!(problem.contains("[tasks.priority]"), "{problem}");
 }
+
+/// The validation boundary refuses an `x-` extra no `[tasks.fields]` entry
+/// declares, so a hand-built or imported task cannot smuggle one past
+/// `mt check`.
+#[test]
+fn an_undeclared_extra_is_a_violation() {
+    let mut item = task("a", "wip");
+    item.extras
+        .insert("x-team".to_owned(), HVal::Str("alpha".to_owned()));
+    let violations = validate(&[item], &config());
+    assert!(
+        violations.iter().any(|violation| {
+            violation.field == "x-team"
+                && violation.message
+                    == "undeclared x-field: x-team; declare it in [tasks.fields.x-team]"
+        }),
+        "{violations:?}"
+    );
+}
+
+/// A retired extra is in the allowed set on a terminal task, and the
+/// open/terminal rule still applies to it at validation.
+#[test]
+fn a_retired_extra_follows_the_open_terminal_rule() {
+    let mut cfg = config();
+    cfg.tasks.retired.fields = vec!["x-old".to_owned()];
+    let mut done = task("a", "done");
+    done.extras
+        .insert("x-old".to_owned(), HVal::Str("v".to_owned()));
+    assert!(validate(&[done], &cfg).is_empty());
+
+    let mut open = task("b", "wip");
+    open.extras
+        .insert("x-old".to_owned(), HVal::Str("v".to_owned()));
+    let violations = validate(&[open], &cfg);
+    assert!(
+        violations.iter().any(|violation| {
+            violation.field == "x-old"
+                && violation.message == "retired field `x-old` may only appear on a terminal task"
+        }),
+        "{violations:?}"
+    );
+}

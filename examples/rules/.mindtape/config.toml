@@ -41,6 +41,9 @@ glyph = "🚫"
 color = "magenta"
 terminal = true
 
+[tasks.fields.x-acceptance]
+type = { type = "array", items = "string" }
+
 [tasks.fields.x-kind]
 type = { type = "string", enum = ["feat", "bug"] }
 required = "!terminal"

@@ -34,6 +34,49 @@ fn rule(config: &Config, name: &str) -> (String, String) {
     )
 }
 
+/// Each cap pack declares the `x-kind` its rules read, so the documented
+/// one-line adoption loads without `mindtape:tasks` beside it.
+#[test]
+fn each_cap_pack_loads_standalone() {
+    for pack in ["mindtape:wip-caps", "mindtape:budget"] {
+        let config = load(&format!("extends = [\"{pack}\"]\n"));
+        assert!(
+            config.tasks.fields.contains_key("x-kind"),
+            "{pack} must declare the field its rules read"
+        );
+    }
+}
+
+/// The empty declaration the caps add must not clobber the enum and required
+/// rule `mindtape:tasks` declares when the flagship packs are extended
+/// together.
+#[test]
+fn the_caps_keep_the_tasks_packs_x_kind_declaration() {
+    let config =
+        load("extends = [\"mindtape:tasks\", \"mindtape:wip-caps\", \"mindtape:budget\"]\n");
+    let allowed: Vec<String> = config.tasks.fields["x-kind"]
+        .ty
+        .ty()
+        .constraints()
+        .enum_literals()
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    assert_eq!(
+        allowed,
+        [
+            "feat",
+            "fix",
+            "refactor",
+            "docs",
+            "test",
+            "dev",
+            "decision",
+            "milestone"
+        ]
+    );
+}
+
 #[test]
 fn wip_caps_ships_both_caps_at_one() {
     let config = load("extends = [\"mindtape:wip-caps\"]\n");

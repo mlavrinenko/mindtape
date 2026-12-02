@@ -16,6 +16,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   spelling, and `mt add` refuses a template or a `--set` that writes one. A name
   the core reads, or one `[tasks.fields]` declares, fails the load.
 
+- **An `x-` field must be declared or retired.** A task file may write an
+  `x-<ns>` name only when `[tasks.fields]` declares it or `[tasks.retired]`
+  lists it. The prelude reads the declared names from a `mindtape-declared`
+  input beside the retired list, and the loader applies the same rule to a
+  cold harvest, a cache replay and a 0.2.0–0.4.0 marker. An undeclared name
+  fails with `undeclared x-field: x-team; declare it in [tasks.fields.x-team]`.
+  A filter, a sort, a column and `mt set` read only a declared field, `mt import`
+  refuses a record that carries an undeclared extra, and validation refuses one
+  that a hand-built task carries.
+
 - **A filename template resolves a field the config declares.** `[tasks.naming]
   stem` resolved a date and a slug, and passed every other name through as
   literal text. `stem = "{kind}-{slug}"` filed `{kind}-fix-the-thing.typ`, and

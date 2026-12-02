@@ -77,7 +77,7 @@ pub(crate) fn task_at(
     source: &str,
 ) -> Result<Task, crate::loader::LoadError> {
     let spans = TaskCallSpans::parse(source);
-    let marker = apply_retired(rel, markers.task, &spans, config)?;
+    let marker = apply_field_policy(rel, markers.task, &spans, config)?;
     Ok(assemble_task(
         &item_at(root, config, rel),
         &marker,
@@ -89,7 +89,8 @@ pub(crate) fn task_at(
 
 /// [`task_at`] for the add path, where a retired name fails at any status. A
 /// terminal filing in `mt add` must not keep one, so this check runs before
-/// the terminal allowance in [`apply_retired`].
+/// the terminal allowance in [`apply_retired`]. An undeclared `x-` extra fails
+/// at any status too.
 pub(crate) fn task_at_strict(
     root: &Path,
     config: &Config,
@@ -101,13 +102,78 @@ pub(crate) fn task_at_strict(
     if let Some(error) = add_retired_refusal(rel, markers.task, &spans, config) {
         return Err(error);
     }
+    let marker = apply_declared(rel, markers.task, &spans, config)?;
     Ok(assemble_task(
         &item_at(root, config, rel),
-        markers.task,
+        &marker,
         markers.body,
         source,
         spans,
     ))
+}
+
+/// [`apply_declared`], then [`apply_retired`]: the whole field policy a marker
+/// passes before [`assemble_task`] builds a task. Both a cache hit and a fresh
+/// harvest call this, and so does every candidate door.
+///
+/// # Errors
+/// The first undeclared extra, or the first retired field an open task writes.
+pub fn apply_field_policy(
+    rel: &Path,
+    marker: &HVal,
+    spans: &TaskCallSpans,
+    config: &Config,
+) -> Result<HVal, crate::loader::LoadError> {
+    let marker = apply_declared(rel, marker, spans, config)?;
+    apply_retired(rel, &marker, spans, config)
+}
+
+/// The marker with every extra the project does not allow refused: a name must
+/// be declared in `[tasks.fields]` or retired in `[tasks.retired]`. A task file
+/// may write an `x-` name only from that set, so an undeclared one is a typo or
+/// a missing config line, and the refusal names the table to add.
+///
+/// # Errors
+/// The first undeclared name, in dictionary order, pointing at its argument.
+pub fn apply_declared(
+    rel: &Path,
+    marker: &HVal,
+    spans: &TaskCallSpans,
+    config: &Config,
+) -> Result<HVal, crate::loader::LoadError> {
+    let Some(extras) = marker.get("extras").and_then(HVal::as_dict) else {
+        return Ok(marker.clone());
+    };
+    let Some(name) = extras.keys().find(|key| !allowed_extra(key, config)) else {
+        return Ok(marker.clone());
+    };
+    Err(undeclared_refusal(rel, name, spans))
+}
+
+/// Whether `[tasks.fields]` declares `name` or `[tasks.retired]` lists it.
+fn allowed_extra(name: &str, config: &Config) -> bool {
+    config.tasks.fields.contains_key(name)
+        || config
+            .tasks
+            .retired
+            .fields
+            .iter()
+            .any(|field| field == name)
+}
+
+/// The refusal for an extra neither table allows, pointing at its argument.
+fn undeclared_refusal(rel: &Path, name: &str, spans: &TaskCallSpans) -> crate::loader::LoadError {
+    let message = if name.starts_with("x-") {
+        format!("undeclared x-field: {name}; declare it in [tasks.fields.{name}]")
+    } else {
+        format!("undeclared field: {name}; declare it as x-{name} or list it in [tasks.retired]")
+    };
+    crate::loader::LoadError {
+        file: rel.to_path_buf(),
+        line: spans.field_line(name),
+        message,
+        ..crate::loader::LoadError::default()
+    }
 }
 
 /// The marker with every `[tasks.retired]` field removed, or the refusal an

@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 use typst_harvest::HarvestError;
 
+use crate::config::Config;
 use crate::model::task_spans::{CallRegion, TaskCallSpans};
 
 /// A per-file failure encountered while loading the project.
@@ -46,6 +47,39 @@ pub struct LoadWarning {
     pub message: String,
     /// Typst's hints, in its order and wording.
     pub hints: Vec<String>,
+}
+
+/// The prelude refuses an undeclared `x-` argument with Typst's own
+/// `unexpected argument: <name>`. When the config neither declares nor retires
+/// that name, the refusal is really about the declaration, so it says where
+/// the field belongs instead. A name the config allows keeps Typst's words: a
+/// helper's own `x-` parameter is not a task field.
+fn declared_message(message: String, config: &Config) -> String {
+    undeclared_x_message(config, &message).unwrap_or(message)
+}
+
+/// The declaration refusal for a Typst `unexpected argument: x-<name>` the
+/// config neither declares nor retires, or `None` for every other message. A
+/// spread or a helper-defined `task.with` call names no single argument line,
+/// so the wording does not depend on one.
+#[must_use]
+pub(crate) fn undeclared_x_message(config: &Config, message: &str) -> Option<String> {
+    let name = message.strip_prefix("unexpected argument: ")?;
+    if !name.starts_with("x-") {
+        return None;
+    }
+    let retired = config
+        .tasks
+        .retired
+        .fields
+        .iter()
+        .any(|field| field == name);
+    if config.tasks.fields.contains_key(name) || retired {
+        return None;
+    }
+    Some(format!(
+        "undeclared x-field: {name}; declare it in [tasks.fields.{name}]"
+    ))
 }
 
 /// Where `file:line:col` puts a reader, leaving off what is unknown.
@@ -105,9 +139,11 @@ impl LoadError {
     /// elsewhere that reaches no line of the file then falls back to the line
     /// of the file's `task.with(…)` call, which applied the rule. That line
     /// lies in the call. The hints are the ones on the diagnostic that gave
-    /// the place, else on the first.
+    /// the place, else on the first. An `x-` name neither `[tasks.fields]` nor
+    /// `[tasks.retired]` allows reads as the declaration refusal, wherever the
+    /// call carried it.
     #[must_use]
-    pub(crate) fn harvest(file: PathBuf, err: &HarvestError, source: &str) -> Self {
+    pub fn harvest(file: PathBuf, err: &HarvestError, source: &str, config: &Config) -> Self {
         let message = err.to_string();
         let error = match err {
             HarvestError::Eval { error, .. } => error,
@@ -143,7 +179,7 @@ impl LoadError {
             file,
             line,
             column,
-            message,
+            message: declared_message(message, config),
             hints,
             region: Box::new(region),
         }

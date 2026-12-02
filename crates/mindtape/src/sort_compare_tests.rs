@@ -399,7 +399,9 @@ fn slotted(id: &str, name: &str, value: HVal) -> Task {
 
 #[test]
 fn sort_by_specs_orders_a_list_by_its_joined_text() {
-    let cfg = Config::default();
+    let cfg =
+        parse_config("[tasks.fields.x-machine]\ntype = { type = \"array\", items = \"string\" }\n")
+            .unwrap();
     let listed = |id: &str, items: &[&str]| {
         slotted(
             id,
@@ -435,7 +437,10 @@ fn sort_by_specs_orders_a_declared_number_numerically() {
 
 #[test]
 fn sort_by_specs_orders_a_dotted_extra_path_by_its_leaf() {
-    let cfg = Config::default();
+    let cfg = parse_config(
+        "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = { type = \"object\", properties = { effect = \"string\" } } } }\n",
+    )
+    .unwrap();
     let goal = |id: &str, effect: &str| {
         slotted(
             id,
@@ -457,9 +462,10 @@ fn sort_by_specs_orders_a_dotted_extra_path_by_its_leaf() {
     let order = ids_by(tasks, "x-goals.product.effect", &cfg);
     assert_eq!(order, ["helps", "neutral", "missing"]);
     // A dict has no sort value, so it sorts as missing.
+    let bare = parse_config("[tasks.fields.x-goals]\ntype = \"string\"\n").unwrap();
     let dicts = vec![
         goal("dict", "helps"),
         slotted("text", "x-goals", HVal::Str("a".to_owned())),
     ];
-    assert_eq!(ids_by(dicts, "x-goals", &cfg), vec!["text", "dict"]);
+    assert_eq!(ids_by(dicts, "x-goals", &bare), vec!["text", "dict"]);
 }

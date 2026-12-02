@@ -44,7 +44,7 @@ pub fn is_sort_field_with(name: &str, config: &Config) -> bool {
             .is_some_and(crate::config::Shape::is_scalar);
     }
     if fields::is_extra(name) {
-        return fields::carries_path(config, name);
+        return config.tasks.declares(name) && fields::carries_path(config, name);
     }
     is_sort_field(name)
 }
@@ -82,7 +82,7 @@ pub fn validate_sort_spec_with(spec: &str, config: &Config) -> Result<(), Proble
             None => return Err(unknown_sort_field(field)),
         }
     } else if !is_sort_field_with(field, config) {
-        return Err(unknown_sort_field(field));
+        return Err(unknown_sort_field_with(field, config));
     }
     match direction {
         None | Some("asc" | "desc") => Ok(()),
@@ -124,6 +124,23 @@ fn unknown_sort_field(field: &str) -> Problem {
         crate::config::quote(field)
     ))
     .with(Unknown::near(field, &sort_fields()))
+}
+
+/// [`unknown_sort_field`] over a project's config: an `x-` root the config
+/// does not declare names the table to add, since no core field can be a
+/// useful suggestion for it.
+fn unknown_sort_field_with(field: &str, config: &Config) -> Problem {
+    if field.starts_with("x-") {
+        let root = field.split_once('.').map_or(field, |(root, _)| root);
+        if !config.tasks.fields.contains_key(root) {
+            return Problem::new(format!(
+                "unknown sort field: {}",
+                crate::config::quote(field)
+            ))
+            .hint(format!("declare [tasks.fields.{root}] first"));
+        }
+    }
+    unknown_sort_field(field)
 }
 
 /// A task's difficulty resolved to a number on its scale, if set and resolvable.

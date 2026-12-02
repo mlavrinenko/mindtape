@@ -33,11 +33,17 @@ use crate::model::task_spans::TaskCallSpans;
 use crate::model::{BodyMarker, Task};
 use crate::validate::Violation;
 
-/// A task source that does not exist on disk, and the project-relative path a
-/// writer would give it.
+use super::candidate_path::candidate_source_path;
+
+pub use super::candidate_add::{field_candidate, policy_candidate};
+
+/// A task source that does not exist on disk, and the path a writer would
+/// give it: project-relative, or absolute when the destination lies outside
+/// the project and has no relative path to give.
 #[derive(Debug, Clone, Copy)]
 pub struct Candidate<'a> {
-    /// Destination path, relative to the project root.
+    /// Destination path. An outside destination still evaluates: the marker
+    /// reads at a reserved in-root path, and the error keeps this file.
     pub rel: &'a Path,
     /// The rendered task source, exactly as the writer would write it.
     pub source: &'a str,
@@ -426,8 +432,8 @@ pub(crate) struct HarvestedSource {
 /// every other marker its body emitted in document order, and the project
 /// files it read. They travel together because the task builder needs the
 /// markers and the caller that caches the task needs the imports.
-struct Harvested {
-    task: Option<HVal>,
+pub(super) struct Harvested {
+    pub(super) task: Option<HVal>,
     body: Vec<BodyMarker>,
     dependencies: Vec<PathBuf>,
 }
@@ -437,7 +443,7 @@ struct Harvested {
 /// harvest provides all three. The candidate door then reads exactly the
 /// markers a load of the written file would, and a caller that caches the
 /// evaluation keys it by the same imports.
-fn eval_marker(
+pub(super) fn eval_marker(
     root: &Path,
     config: &Config,
     candidate: Candidate<'_>,
@@ -449,7 +455,7 @@ fn eval_marker(
         ..LoadError::default()
     };
     let root_abs = crate::canonical(root).unwrap_or_else(|_| root.to_path_buf());
-    let id = project_file_id(&root_abs, &root_abs.join(candidate.rel))
+    let id = project_file_id(&root_abs, &candidate_source_path(&root_abs, candidate.rel))
         .map_err(|err| fail(err.to_string()))?;
     let world = HarvestWorld::with_main_source(id, root_abs, candidate.source);
     let overrides = crate::loader::package_overrides(root, config);
@@ -457,10 +463,13 @@ fn eval_marker(
         Some(packages) => crate::loader::with_packages_and(world, &overrides, packages),
         None => crate::loader::with_packages(world, &overrides),
     };
-    let world = world.with_input("mindtape-retired", config.tasks.retired.sys_input());
+    let world = world
+        .with_input("mindtape-retired", config.tasks.retired.sys_input())
+        .with_input("mindtape-declared", config.tasks.declared_sys_input());
 
-    let harvested = harvest(&world)
-        .map_err(|err| LoadError::harvest(candidate.rel.to_path_buf(), &err, candidate.source))?;
+    let harvested = harvest(&world).map_err(|err| {
+        LoadError::harvest(candidate.rel.to_path_buf(), &err, candidate.source, config)
+    })?;
     let task = harvested
         .with_marker("mindtape.task")
         .next()

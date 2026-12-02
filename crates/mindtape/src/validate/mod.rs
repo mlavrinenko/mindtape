@@ -11,6 +11,7 @@
 //! # Files
 //!
 //! - `candidate.rs`: validates a rendered task before a writer writes it.
+//! - `candidate_path.rs`: where a candidate outside the root still evaluates.
 //! - `links.rs`: the typed `links:` edge checks.
 //! - `priority.rs`: priority framework and manual-override checks.
 //! - `recur/mod.rs`: the task-level `recur` policy check.
@@ -19,6 +20,8 @@
 //! - `waits.rs`: the `waits-on` entry check.
 
 pub mod candidate;
+mod candidate_add;
+mod candidate_path;
 pub(crate) mod links;
 pub(crate) mod priority;
 pub(crate) mod recur;
@@ -50,6 +53,7 @@ pub fn validate(tasks: &[Task], config: &Config) -> Vec<Violation> {
         check_collector_problems(task, &mut out);
         check_id_format(task, config, &mut out);
         check_status(task, config, &mut out);
+        check_extra_names(task, config, &mut out);
         for field in &described {
             check_field(task, config, field, &mut out);
         }
@@ -96,6 +100,46 @@ fn check_collector_problems(task: &Task, out: &mut Vec<Violation>) {
             dict_miss: None,
             hint: None,
         });
+    }
+}
+
+/// An `x-` extra a project does not allow: neither `[tasks.fields]` declares
+/// it nor `[tasks.retired]` lists it. A retired name is in the allowed set,
+/// and the open/terminal rule still applies to it. The loader refuses an
+/// undeclared name and drops a retired value before a task reaches a listing,
+/// so this check is the same rule at the validation boundary: a hand-built or
+/// imported task cannot smuggle one past `mt check`.
+fn check_extra_names(task: &Task, config: &Config, out: &mut Vec<Violation>) {
+    let terminal = task.is_terminal(&config.tasks.status.terminal());
+    for name in task.extras.keys() {
+        if config.tasks.fields.contains_key(name) {
+            continue;
+        }
+        if config
+            .tasks
+            .retired
+            .fields
+            .iter()
+            .any(|field| field == name)
+        {
+            if !terminal {
+                push(
+                    out,
+                    task,
+                    name,
+                    format!("retired field `{name}` may only appear on a terminal task"),
+                );
+            }
+            continue;
+        }
+        let message = if name.starts_with("x-") {
+            format!("undeclared x-field: {name}; declare it in [tasks.fields.{name}]")
+        } else {
+            format!(
+                "undeclared field: {name}; declare it as x-{name} or list it in [tasks.retired]"
+            )
+        };
+        push(out, task, name, message);
     }
 }
 

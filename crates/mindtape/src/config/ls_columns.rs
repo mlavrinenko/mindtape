@@ -277,7 +277,11 @@ pub fn unknown_column(name: &str, fields: &BTreeMap<String, FieldConfig>) -> Pro
     {
         return problem.hint(declared_hint(name, root, field.ty.ty(), fields));
     }
-    if root != name && fields::is_extra(root) {
+    if fields::is_extra(root) {
+        let unknown = Unknown::among(name, column_names(fields));
+        if unknown.nearest.is_some() {
+            return problem.with(unknown);
+        }
         return problem.hint(format!("declare [tasks.fields.{root}] first"));
     }
     problem.with(Unknown::among(name, column_names(fields)))

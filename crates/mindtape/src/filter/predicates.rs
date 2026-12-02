@@ -25,7 +25,10 @@ pub(crate) fn present(task: &Task, name: &str, config: &Config) -> Result<bool, 
     match name {
         "tags" => Ok(!task.tags.is_empty() || !task.derived_tags.is_empty()),
         "estimate" => Ok(!task.estimate.is_empty()),
-        slot if fields::is_extra(slot) => Ok(fields::walk(task, slot).is_some()),
+        slot if fields::is_extra(slot) => {
+            crate::filter::declared_extra(slot, config)?;
+            Ok(fields::walk(task, slot).is_some())
+        }
         other => Ok(!matches!(
             field_value(task, other, config)?,
             FieldValue::Missing
@@ -58,6 +61,9 @@ pub(crate) fn has_call(
 /// equals it, a dict-valued field (`estimate`, an `x-<ns>` slot) has it as a
 /// key. A missing field doesn't hold it.
 fn holds(task: &Task, name: &str, value: &str, config: &Config) -> Result<bool, FilterError> {
+    if fields::is_extra(name) {
+        crate::filter::declared_extra(name, config)?;
+    }
     if fields::is_derived(name) {
         if fields::derived_type(config, name).is_none() {
             return Err(FilterError::UnknownField(name.to_owned()));

@@ -79,16 +79,21 @@ fn default_haystack_is_title_id_and_body_only() {
 
     // `x-kind` is a configured field, so `contains()` reads it the way it
     // reads every declared field: not at all. A comparison reaches it.
+    let cfg = parse_config("[tasks.fields.x-kind]\ntype = \"string\"\n").unwrap();
     let mut kind_only = sample();
     kind_only.title = "Nothing".to_owned();
     kind_only.id = "t1".to_owned();
     set_kind(&mut kind_only, Some("umbrella-thing"));
-    assert!(!hit("contains(\"umbrella\")", &kind_only));
-    assert!(hit("x-kind == \"umbrella-thing\"", &kind_only));
-    assert!(matches!(
-        err("contains(\"umbrella\", x-kind)", &kind_only),
-        FilterError::UnknownField(name) if name == "x-kind"
-    ));
+    assert!(!hit_views("contains(\"umbrella\")", &kind_only, &cfg));
+    assert!(hit_views("x-kind == \"umbrella-thing\"", &kind_only, &cfg));
+    let got = Filter::parse("contains(\"umbrella\", x-kind)")
+        .unwrap()
+        .matches(&kind_only, &cfg)
+        .unwrap_err();
+    assert!(
+        matches!(&got, FilterError::UnknownField(name) if name == "x-kind"),
+        "{got:?}"
+    );
 }
 
 #[test]

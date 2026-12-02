@@ -30,8 +30,10 @@ Four layers can validate a task. A check in the wrong one never runs:
   type, and `_scalar` falls back to `repr`. A wrong-typed value reaches the
   marker, and Rust reports it. An eval error in the render would name neither
   the field nor the task.
-- A consumer validates its own `x-<ns>` fields. #mindtape passes them through
-  unchanged.
+- Rust enforces the `x-<ns>` rule. A name belongs in `[tasks.fields]` or
+  `[tasks.retired]`, and the load fails on an undeclared one. The loader drops
+  a retired value from a terminal task. A consumer validates the value of a
+  declared field, and #mindtape passes it through unchanged.
 
 A check on a value goes in Rust and config. A check on how you write the call goes in
 the prelude.

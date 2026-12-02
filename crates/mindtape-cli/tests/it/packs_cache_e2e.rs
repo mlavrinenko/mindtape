@@ -10,7 +10,8 @@ use mindtape::test_support::{tempdir_with_config, write_file};
 use crate::support;
 
 const CONFIG: &str = "extends = [\"acme:commits\"]\n\n[pack-sources.acme]\n\
-    git = \"https://example.com/acme/packs\"\nref = \"v1\"\n";
+    git = \"https://example.com/acme/packs\"\nref = \"v1\"\n\
+    [tasks.fields.x-kind]\ntype = \"string\"\n";
 
 const RULE: &str = "[[tasks.rules]]\nname = \"acme-rule\"\nassert = 'x-kind == \"bug\"'\n";
 

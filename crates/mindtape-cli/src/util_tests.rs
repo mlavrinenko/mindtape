@@ -392,21 +392,19 @@ fn unknown_view_error_far_miss_says_where_to_list_views() {
 }
 
 #[test]
-fn a_config_warning_is_a_warning_at_the_config_file() {
+fn an_undeclared_extra_fails_validation_instead_of_warning() {
     let config: Config = mindtape::parse_config(
         "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n\
          [[tasks.rules]]\nname = \"r\"\nassert = 'x-machnie == \"alpha\"'\n",
     )
     .unwrap();
-    let diags = config_warnings(Path::new("/p"), &config);
-    assert!(!diags.is_empty(), "the fixture must earn a warning");
-    let text = crate::diag::plain(diags.first().unwrap());
+    assert!(config_warnings(Path::new("/p"), &config).is_empty());
+    let problem = config.validate().unwrap_err();
     assert!(
-        text.starts_with(&format!(
-            "warning: {}: tasks.rules[0]",
-            mindtape::display_path(".mindtape/config.toml")
-        )),
-        "{text}"
+        problem.text.contains(
+            "tasks.rules[0].assert: undeclared x-field: x-machnie; declare it in [tasks.fields.x-machnie]"
+        ),
+        "{problem}"
     );
 }
 
@@ -472,7 +470,7 @@ fn a_stem_two_folders_share_is_refused_naming_each_path() {
 }
 
 #[test]
-fn a_config_warning_from_a_pack_is_placed_at_the_pack_file_and_line() {
+fn an_undeclared_extra_in_a_pack_fails_the_layered_load() {
     let dir = mindtape::test_support::tempdir_with_config("extends = [\"./team.toml\"]\n");
     std::fs::write(
         dir.path().join("team.toml"),
@@ -480,11 +478,8 @@ fn a_config_warning_from_a_pack_is_placed_at_the_pack_file_and_line() {
          assert = 'x-machnie == \"alpha\"'\nseverity = \"warn\"\n",
     )
     .unwrap();
-    let (config, _, _) = mindtape::load_config_layered(dir.path()).unwrap();
-    let diags = config_warnings(dir.path(), &config);
-    let text = crate::diag::plain(diags.first().unwrap());
-    assert!(
-        text.starts_with("warning: team.toml:6: tasks.rules[0].assert"),
-        "{text}"
-    );
+    let err = mindtape::load_config_layered(dir.path()).unwrap_err();
+    let text = format!("{err:?}");
+    assert!(text.contains("undeclared x-field: x-machnie"), "{text}");
+    assert!(text.contains("team.toml"), "{text}");
 }

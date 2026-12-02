@@ -367,15 +367,13 @@ fn now_in_comparison() {
 fn missing_field_is_unequal_to_every_literal() {
     let mut task = sample();
     set_kind(&mut task, None);
-    assert!(
-        hit("x-kind != \"umbrella\"", &task),
-        "`!=` holds when absent"
-    );
-    assert!(!hit("x-kind == \"umbrella\"", &task));
-    assert!(!hit("x-kind < \"umbrella\"", &task));
-    assert!(!hit("x-kind > \"umbrella\"", &task));
-    assert!(!hit("x-kind <= \"umbrella\"", &task));
-    assert!(!hit("x-kind >= \"umbrella\"", &task));
+    let kind = crate::parse_config("[tasks.fields.x-kind]\ntype = \"string\"\n").unwrap();
+    assert!(hit_with("x-kind != \"umbrella\"", &task, &kind));
+    assert!(!hit_with("x-kind == \"umbrella\"", &task, &kind));
+    assert!(!hit_with("x-kind < \"umbrella\"", &task, &kind));
+    assert!(!hit_with("x-kind > \"umbrella\"", &task, &kind));
+    assert!(!hit_with("x-kind <= \"umbrella\"", &task, &kind));
+    assert!(!hit_with("x-kind >= \"umbrella\"", &task, &kind));
     // Field-agnostic: the same holds for every optional field, string or
     // numeric (an unresolved priority is `Missing`, not zero).
     task.due = None;

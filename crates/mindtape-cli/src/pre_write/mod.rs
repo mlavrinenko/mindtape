@@ -264,11 +264,29 @@ fn check_with(
         .collect();
 
     let mut candidates = Vec::with_capacity(pending.len());
-    for (entry, source) in pending.iter().zip(&sources) {
-        let Ok(rel) = entry.file.strip_prefix(&project.root) else {
-            return pending.iter().map(|_| unchecked()).collect();
-        };
+    let mut rels = Vec::with_capacity(pending.len());
+    let mut outside = false;
+    for entry in pending {
+        if let Ok(rel) = entry.file.strip_prefix(&project.root) {
+            rels.push(rel.to_path_buf());
+        } else {
+            outside = true;
+            rels.push(mindtape::relative_to(entry.file, &project.root));
+        }
+    }
+    for (rel, source) in rels.iter().zip(&sources) {
         candidates.push(Candidate { rel, source });
+    }
+
+    // The full check evaluates a candidate at its project-relative path, and a
+    // destination outside the root has none. The field policy still runs there:
+    // no undeclared `x-` name may land even where the rest of the check cannot.
+    if outside {
+        return rels
+            .iter()
+            .zip(&sources)
+            .map(|(rel, source)| outside_verdict(project, rel, source, strict))
+            .collect();
     }
 
     let answers = if strict {
@@ -444,14 +462,30 @@ fn verdict(result: Result<mindtape::Checked, mindtape::LoadError>) -> Verdict {
     }
 }
 
-/// The verdict for a batch with a destination outside the project root.
+/// The verdict for a candidate whose destination lies outside the project
+/// root, where the full check has no project-relative path to evaluate it at.
+/// The field policy still runs, with the add path's stricter retired rule
+/// when `strict` says `mt add` asked. Every other check is left to `mt add`'s
+/// write-then-verify fallback, and an outside import lands unvalidated once
+/// its fields pass.
+fn outside_verdict(project: &Project, rel: &Path, source: &str, strict: bool) -> Verdict {
+    let candidate = Candidate { rel, source };
+    let refusal = if strict {
+        mindtape::field_candidate(&project.root, &project.config, candidate)
+    } else {
+        mindtape::policy_candidate(&project.root, &project.config, candidate)
+    };
+    refusal.map_or_else(unchecked, |error| verdict(Err(error)))
+}
+
+/// The verdict for a candidate an outside destination leaves unchecked.
 ///
-/// The whole batch goes unchecked rather than only the stray entry. `mt`
-/// validates the candidates as a set, and a set missing one of its members is
-/// a different question from the one the caller asked. `mt add`'s fallback,
-/// write and then verify what landed, is what covers a single such file. A
-/// batch writer warns about the destination instead
-/// ([`crate::cmd::add::warn_if_outside_roots`]) and lands it unvalidated.
+/// `mt` validates the candidates as a set, and a set missing its outside
+/// members is a different question from the one the caller asked. `mt add`'s
+/// fallback, write and then verify what landed, is what covers a single such
+/// file. A batch writer warns about the destination instead
+/// ([`crate::cmd::add::warn_if_outside_roots`]) and lands it unvalidated once
+/// [`outside_verdict`]'s field policy passes.
 fn unchecked() -> Verdict {
     Verdict {
         load_failure: None,

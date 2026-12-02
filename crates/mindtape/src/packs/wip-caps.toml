@@ -25,6 +25,12 @@ milestones = 1
 # How many tasks that are not milestones may be `wip` at once.
 leaves = 1
 
+# The rules read `x-kind`; declare it so the pack stands alone. The entry is
+# empty on purpose: `mindtape:tasks` supplies the enum and its required rule,
+# and merging an empty table leaves both intact when the packs are extended
+# together.
+[tasks.fields.x-kind]
+
 [[tasks.rules]]
 name = "keep-one-milestone-in-progress"
 when = 'status == "wip" && x-kind == "milestone"'

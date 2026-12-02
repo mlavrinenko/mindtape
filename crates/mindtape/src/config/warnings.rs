@@ -2,29 +2,22 @@
 //! mistake. [`Config::validate`](crate::config::Config::validate) refuses what
 //! cannot work, and this module only reports. A command still runs.
 //!
-//! Today that is a stored filter that references an `x-` field `[tasks.fields]`
-//! does not declare, beside fields it does. Reading an undeclared name is
-//! legal, so the misspelling `x-machnie` matches no task and passes silently.
+//! No warning lives here at present. A stored filter naming an undeclared `x-`
+//! field was the one, and it is now a load error: a filter reads only a
+//! declared field, the same rule a task file follows.
 
 use crate::config::Config;
 use crate::problem::Problem;
 
 /// Every warning for `config`, each prefixed by the dotted TOML path of the
 /// filter it is about.
-pub(crate) fn warnings(config: &Config) -> Vec<Problem> {
-    filters(config)
-        .into_iter()
-        .flat_map(|(path, source)| {
-            crate::filter::undeclared_extras(&source, config)
-                .into_iter()
-                .map(move |problem| problem.under(&path))
-        })
-        .collect()
+pub(crate) fn warnings(_config: &Config) -> Vec<Problem> {
+    Vec::new()
 }
 
-/// Every stored filter in `config` with its dotted TOML path. The warning
-/// channel and [`crate::config::Config::validate`]'s hard checks both read this
-/// one set. A new stored position reaches every reader at once.
+/// Every stored filter in `config` with its dotted TOML path.
+/// [`Config::validate`]'s hard checks read this one set, and a new stored
+/// position reaches every reader at once.
 pub(crate) fn filters(config: &Config) -> Vec<(String, String)> {
     let mut out = crate::config::required::field_filters(config);
     out.extend(task_rule_filters(config));

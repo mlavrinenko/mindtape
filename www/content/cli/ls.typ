@@ -70,8 +70,8 @@ and so does a view's `columns` and an `[[ls.rules]]` `columns` override. A
 dotted path reads a leaf of a declared record, as in
 `--columns x-goals.product.effect`. A column needs a declaration, always. A
 name your config doesn't declare draws the nearest declared one as a
-hint, and a dotted path whose root it doesn't declare names the table to
-declare. A declared record root draws a leaf to name instead, because
+hint, or names the table to declare when nothing is near. A dotted path
+whose root it doesn't declare names the table to declare. A declared record root draws a leaf to name instead, because
 `--columns x-goals` would print an empty column. A list of records has no
 column at all: a dotted path doesn't descend into a list, and its refusal
 points at a filter or a sort.

@@ -22,11 +22,11 @@ fn ancestor_rule_survives_when_project_adds_its_own() {
     let (_tmp, home, project) = home_and_project();
     write_ancestor_defaults(
         &home,
-        "[[tasks.rules]]\nname = \"ancestor-rule\"\nassert = 'x-kind == \"bug\"'\n",
+        "[[tasks.rules]]\nname = \"ancestor-rule\"\nassert = 'status == \"wip\"'\n",
     );
     write_project_config(
         &project,
-        "[[tasks.rules]]\nname = \"project-rule\"\nassert = 'x-kind == \"bug\"'\n",
+        "[[tasks.rules]]\nname = \"project-rule\"\nassert = 'status == \"wip\"'\n",
     );
 
     let (config, _sources, _origins) =
@@ -45,11 +45,11 @@ fn same_name_project_rule_replaces_the_ancestors_in_place() {
     let (_tmp, home, project) = home_and_project();
     write_ancestor_defaults(
         &home,
-        "[[tasks.rules]]\nname = \"shared\"\nassert = 'x-kind == \"bug\"'\nmessage = \"from-ancestor\"\n",
+        "[[tasks.rules]]\nname = \"shared\"\nassert = 'status == \"wip\"'\nmessage = \"from-ancestor\"\n",
     );
     write_project_config(
         &project,
-        "[[tasks.rules]]\nname = \"shared\"\nassert = 'x-kind == \"bug\"'\nmessage = \"from-project\"\n",
+        "[[tasks.rules]]\nname = \"shared\"\nassert = 'status == \"wip\"'\nmessage = \"from-project\"\n",
     );
 
     let (config, _sources, _origins) =

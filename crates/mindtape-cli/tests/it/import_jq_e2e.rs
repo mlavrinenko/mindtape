@@ -76,10 +76,24 @@ fn assert_golden(source: &str) {
 /// The project `mt init --no-input` writes, with this checkout's prelude. The
 /// adapters are config-blind, so they must emit status names the default
 /// legend holds. A reader's first import lands in exactly this project.
-fn scaffold() -> tempfile::TempDir {
+/// Each adapter carries its tracker's own keys as one `x-` extra, which the
+/// project declares because the import refuses an undeclared name.
+fn scaffold(source: &str) -> tempfile::TempDir {
     let dir = tempdir();
     support::run_ok(dir.path(), &["init", "--no-input"]);
     support::install_lib(dir.path());
+    let extra = match source {
+        "taskwarrior" => "x-tw",
+        "github" => "x-gh",
+        "todo.txt" => "x-todotxt",
+        other => panic!("no extra declared for adapter {other}"),
+    };
+    let config = dir.path().join(".mindtape/config.toml");
+    let mut text = std::fs::read_to_string(&config).unwrap();
+    text.push_str(&format!(
+        "\n[tasks.fields.{extra}]\ntype = {{ type = \"object\", additionalProperties = true }}\n"
+    ));
+    std::fs::write(&config, text).unwrap();
     dir
 }
 
@@ -87,7 +101,7 @@ fn scaffold() -> tempfile::TempDir {
 /// run `mt check`. The count below stays as a guard that every adapter record
 /// became a file.
 fn assert_e2e_import(source: &str) {
-    let dir = scaffold();
+    let dir = scaffold(source);
 
     let jq_dir = repo_root().join("contrib/jq/import");
     let script = jq_dir.join(format!("{source}.jq"));

@@ -41,7 +41,8 @@ fn fixture(entry: &str, files: &[(&str, &str)]) -> Fixture {
     std::fs::create_dir_all(&cache).unwrap();
     let tree = cache.join(&sha);
     std::fs::rename(&staged, &tree).unwrap();
-    let config = format!("extends = [{entry}]\n\n{SOURCE}");
+    let config =
+        format!("extends = [{entry}]\n\n{SOURCE}\n[tasks.fields.x-kind]\ntype = \"string\"\n");
     write_file(&project, ".mindtape/config.toml", config);
     let lock = format!(
         "[acme]\ngit = \"https://example.com/acme/packs\"\nref = \"v1\"\n\

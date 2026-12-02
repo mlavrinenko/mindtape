@@ -207,6 +207,15 @@ fn a_dotted_path_refuses_a_key_the_type_lacks() {
 }
 
 #[test]
+fn an_undeclared_x_field_names_the_table_to_declare() {
+    let err = crate::diag::plain(&writable("x-team", &Config::default()).unwrap_err());
+    assert_eq!(
+        err,
+        "error: undeclared x-field: 'x-team'\nhint: declare [tasks.fields.x-team] first\n"
+    );
+}
+
+#[test]
 fn an_unknown_field_is_refused_with_a_suggestion_and_where_to_list_the_fields() {
     let err = crate::diag::plain(&writable("titel", &declared_fields_config()).unwrap_err());
     assert_eq!(

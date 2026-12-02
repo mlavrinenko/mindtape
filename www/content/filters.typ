@@ -73,7 +73,7 @@ sample backend project's backlog:
     `derived.<name>.<field>`.],
 
   [`x-<ns>`],
-  [An extension field, whether `[tasks.fields]` declares it. Text, a number or a boolean compares like any field, and a declared `type` decides which of the three it reads as. A list equals nothing, so use `has(field, value)` to read it, and it sorts by its joined text. A dict takes only `has()` and `miss()`. A dotted name reads a leaf of a record, as in `x-goals.product.effect`, declared or not. If a filter in the config uses an undeclared one while `[tasks.fields]` declares others, `mt` warns at load and suggests the nearest declared name.],
+  [An extension field `[tasks.fields]` declares. Text, a number or a boolean compares like any field, and the declared `type` decides which of the three it reads as. A list equals nothing, so use `has(field, value)` to read it, and it sorts by its joined text. A dict takes only `has()` and `miss()`. A dotted name reads a leaf of a declared record, as in `x-goals.product.effect`. An undeclared `x-` name fails: the task file, a filter, a sort, a column and `mt set` all refuse it, and the message names `[tasks.fields]`.],
 )
 
 A field name may contain `-` between two letters or digits, as in

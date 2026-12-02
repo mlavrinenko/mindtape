@@ -28,10 +28,10 @@ mod visible;
 mod visible_git;
 mod visible_project;
 
-pub use assemble::apply_retired;
 pub(crate) use assemble::{
     BodyMarkers, add_retired_refusal, body_markers, derivation, task_at, task_at_strict,
 };
+pub use assemble::{apply_declared, apply_field_policy, apply_retired};
 pub(crate) use pins::StatePackages;
 
 pub use app_dirs::package_root;
@@ -39,6 +39,7 @@ pub use embedded::{
     PRELUDE, PRELUDE_SNAPSHOTS, PRELUDE_SUPPORTED, PRELUDE_VERSION, PreludeSnapshot,
     prelude_is_older, prelude_manifest, prelude_snapshot, prelude_supports,
 };
+pub(crate) use errors::undeclared_x_message;
 pub use errors::{LoadError, LoadWarning};
 pub use many::{Loaded, load_many, map_parallel};
 pub(crate) use many::{map_chunks, shards};
@@ -292,7 +293,7 @@ fn replay(
         }));
     if let CachedOutcome::Marker(marker) = cached {
         let body = source.unwrap_or_default();
-        match apply_retired(&item.rel, &marker, &spans, config) {
+        match apply_field_policy(&item.rel, &marker, &spans, config) {
             Ok(marker) => outcome
                 .tasks
                 .push(assemble_task(item, &marker, &markers, body, spans)),
@@ -422,7 +423,7 @@ fn record_miss(
                 ctx.cache.put(hash, &cached, &harvested.dependencies);
             }
             if let Some(marker) = marker {
-                match apply_retired(&miss.item.rel, marker, &spans, ctx.config) {
+                match apply_field_policy(&miss.item.rel, marker, &spans, ctx.config) {
                     Ok(marker) => outcome.tasks.push(assemble_task(
                         miss.item,
                         &marker,
@@ -447,6 +448,7 @@ fn record_miss(
                 miss.item.rel.clone(),
                 &err,
                 &miss.source,
+                ctx.config,
             ));
         }
     }
@@ -460,7 +462,8 @@ fn build_world(
 ) -> Result<HarvestWorld, String> {
     let world = HarvestWorld::with_root(file, root).map_err(|err| err.to_string())?;
     Ok(with_packages(world, overrides)
-        .with_input("mindtape-retired", config.tasks.retired.sys_input()))
+        .with_input("mindtape-retired", config.tasks.retired.sys_input())
+        .with_input("mindtape-declared", config.tasks.declared_sys_input()))
 }
 
 /// The first `mindtape.task` marker value in a harvest, if any.
@@ -476,6 +479,9 @@ pub fn first_task_marker(markers: &[typst_harvest::Marker]) -> Option<&HVal> {
 mod tests;
 #[cfg(test)]
 mod tests_cache;
+#[cfg(test)]
+#[path = "tests_declared.rs"]
+mod tests_declared;
 #[cfg(test)]
 mod tests_eval_line;
 #[cfg(test)]

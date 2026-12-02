@@ -45,14 +45,15 @@ first N rows after the sort, and `mt ls @view` uses one of the views that
 - `derived.<name>` is a field a `[[tasks.collectors]]` entry computes. A
   scalar compares and sorts; a list or record does not. `derived.<name>.<field>`
   reads one record field.
-- An `x-<ns>` slot reads whether or not `[tasks.fields]` declares it. Text, a
-  number or a boolean compares like any field: `x-machine == "alpha"`, and a
+- An `x-<ns>` slot reads only while `[tasks.fields]` declares it. Text, a
+  number or a boolean compares like any field: `x-machine == "alpha"`, and the
   declared `type` decides which of the three it reads as. A list never equals a
   literal, so `has(x-machine, "alpha")` tests membership, and it sorts by its
   joined text. A dict such as `x-goals` takes `has()` and `miss()` only. A
-  dotted name reads a leaf of a record, as in `x-goals.product.effect`, declared
-  or not. A config filter naming an undeclared `x-` slot warns at load while
-  other slots are declared.
+  dotted name reads a leaf of a declared record, as in
+  `x-goals.product.effect`. An undeclared name in a saved filter fails the
+  config load, with the `[tasks.fields]` entry to add; an ad-hoc filter refuses
+  it the same way.
 
 A name keeps its hyphens, as in the task file: `x-goals`,
 `estimate.src-files`.

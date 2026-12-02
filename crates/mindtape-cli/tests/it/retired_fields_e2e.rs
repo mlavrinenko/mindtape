@@ -94,7 +94,7 @@ fn an_open_task_that_writes_a_retired_field_is_refused() {
 /// The readers refuse the retired name: no column, no filter field, no write.
 #[test]
 fn the_readers_refuse_a_retired_name() {
-    let dir = scaffold_project(RETIRED);
+    let dir = scaffold_project(RETIRED_WITH_X_KIND);
     write_file(dir.path(), "tasks/open.typ", x_kind_task("Open"));
     let columns = failed(dir.path(), &["ls", "--columns", "kind"], "columns");
     assert!(columns.contains("kind"), "{columns}");

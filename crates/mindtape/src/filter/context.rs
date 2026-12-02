@@ -105,9 +105,22 @@ pub(crate) fn field_value(
             .ok_or_else(|| FilterError::UnknownField(name.to_owned()));
     }
     if fields::is_extra(name) {
+        declared_extra(name, config)?;
         return crate::filter::predicates::extra_value(task, name, config);
     }
     fields::get(name)
         .map(|def| (def.get)(task, config))
         .ok_or_else(|| FilterError::UnknownField(name.to_owned()))
+}
+
+/// Refuse an `x-` name `[tasks.fields]` does not declare. A filter reads only
+/// a declared field, the same rule the loader applies to a task file.
+pub(crate) fn declared_extra(name: &str, config: &Config) -> Result<(), FilterError> {
+    if config.tasks.declares(name) {
+        return Ok(());
+    }
+    Err(FilterError::UndeclaredXField {
+        name: name.to_owned(),
+        root: fields::root_of(name).to_owned(),
+    })
 }

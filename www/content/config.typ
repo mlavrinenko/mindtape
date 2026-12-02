@@ -498,9 +498,12 @@ when it's set. `mt add --dedup` overrides it for one run.
 
 = Extension fields
 
-`mt` checks an `x-<ns>` field only if you declare it in
-`[tasks.fields.x-<ns>]`. There, `enum` and `required` work the same as they
-do for `kind`. A `values-when` filter limits the check to the
+A task may write an `x-<ns>` name only when `[tasks.fields.x-<ns>]` declares
+it, or `[tasks.retired] fields` lists it. An undeclared name fails the load
+with `undeclared x-field: x-team; declare it in [tasks.fields.x-team]`, and
+every reader refuses it too: a filter, a sort, a column and `mt set` read only
+a declared field. In `[tasks.fields.x-<ns>]`, `enum` and `required` work the
+same as they do for `kind`. A `values-when` filter limits the check to the
 tasks it matches, such as `"!terminal"` to leave closed tasks alone. `noun` is
 the word a refusal uses for one of the `enum` values. Set `noun = "machine"`
 and a bad value reads "`alpa` is not an allowed machine". `examples` lists the
@@ -541,8 +544,8 @@ in `items = { type = "string", enum = ["web-1", "web-2"] }`, and each element
 meets it. Beside `items`, `enum` constrains the entire list, as JSON Schema
 reads it: the list must equal one of the listed values. `mt add` offers a
 required one as a #link(u("/templates/"))[slot]. A
-#link(u("/filters/"))[filter] can read the value whether you declared the
-field or not.
+#link(u("/filters/"))[filter] reads the value only while the field stays
+declared.
 
 A record's leaf takes its rule from a schema keyword. `additionalProperties`
 decides what a record does with a key it doesn't declare. Three levels answer in
@@ -576,7 +579,8 @@ which labels config load refuses.
 
 = Retired fields
 
-`[tasks.retired] fields` lists field names a project stopped using. A terminal
+An `x-` name is a declaration, not a free namespace: declare it here, or
+retire it. `[tasks.retired] fields` lists field names a project stopped using. A terminal
 task that still writes one keeps its file as written: `mt` drops the value from
 the task it builds, so a listing, an emit and a rule never see it. An open task
 that writes one fails, with a hint to the `x-` spelling that replaces it, and

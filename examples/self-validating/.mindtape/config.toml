@@ -14,6 +14,9 @@ path = "../../lib"
 [tasks]
 roots = ["tasks"]
 
+[tasks.fields.x-goals]
+type = { type = "object", additionalProperties = true }
+
 [[tasks.status]]
 value = "todo"
 

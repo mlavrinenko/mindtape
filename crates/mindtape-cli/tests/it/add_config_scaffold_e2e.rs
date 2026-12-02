@@ -192,6 +192,7 @@ const PRODUCTION_GOALS: &str = "== Goals\n\n\
 /// fills the spliced slot.
 const ESTIMATE_REQUIRED_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
      [tasks.priority]\nframework = \"ice\"\n\
+     [tasks.fields.x-kind]\ntype = \"string\"\n\
      [tasks.estimate]\nunits = [\"src-files\"]\nrequired = \"!terminal\"\n\
      example = { src-files = 2 }\n\
      [[tasks.rules]]\nassert = \"estimate.src-files <= 5\"\nseverity = \"error\"\n";

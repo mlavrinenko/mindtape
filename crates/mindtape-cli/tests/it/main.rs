@@ -132,6 +132,7 @@ mod tasks_pack_kind_e2e;
 mod templates_e2e;
 mod tty_e2e;
 mod typst_collector_e2e;
+mod undeclared_x_e2e;
 mod waits_e2e;
 mod wip_cap_e2e;
 mod write_report_stem_e2e;

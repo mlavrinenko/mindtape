@@ -209,12 +209,13 @@ fn errors_when_the_source_fails_to_evaluate() {
     assert_eq!(err.line, Some(1));
 }
 
-/// A destination that climbs out of the root has no Typst path to evaluate the
-/// source at, so it fails before evaluation, at no line.
+/// A destination that climbs out of the root still evaluates: its source
+/// reads at a reserved in-root path, so the field door can refuse an
+/// undeclared name there, and the task keeps the destination's path.
 #[test]
-fn errors_when_the_destination_leaves_the_root() {
+fn an_outside_destination_still_evaluates() {
     let dir = setup();
-    let err = harvest_candidate(
+    let task = harvest_candidate(
         dir.path(),
         &floor(),
         Candidate {
@@ -222,15 +223,10 @@ fn errors_when_the_destination_leaves_the_root() {
             source: &marker("wip"),
         },
     )
-    .unwrap_err();
+    .unwrap();
 
-    assert_eq!(err.file, Path::new("../build.typ"));
-    assert_eq!(err.line, None);
-    assert!(
-        err.message.contains("is not under project root"),
-        "{}",
-        err.message
-    );
+    assert_eq!(task.file, Path::new("../build.typ"));
+    assert_eq!(task.title, "Build");
 }
 
 /// A task marker with `depends-on` edges, the batch fixture, since an edge is
