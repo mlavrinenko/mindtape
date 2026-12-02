@@ -19,3 +19,17 @@ cargo build -p mindtape-cli --tests -q
 for ex in "${examples[@]}"; do
     MINDTAPE_DATA_HOME='' ./target/debug/mt -w "examples/$ex" check -q
 done
+
+# examples/own-kind exists to prove its own field reaches every reader, so a
+# fixture that loses one fails here. `mt check` loads the declaration and the
+# commit rule but does not parse a view until a listing reads it, and the
+# undeclared-x refusal is not in this binary yet.
+MINDTAPE_DATA_HOME='' ./target/debug/mt -w examples/own-kind config show --json |
+    jq -e '
+      .config.tasks.fields["x-kind"].required == "!terminal"
+      and .config.tasks.naming.stem == "{x-kind}-{slug}"
+      and .config.views.features.filter == "!terminal && x-kind == \"feature\""
+      and any(.config.commits.rules[]; .name == "feature-commits-carry-work" and .scope == "task")
+    ' >/dev/null
+MINDTAPE_DATA_HOME='' ./target/debug/mt -w examples/own-kind ls @features --json |
+    jq -e '[.tasks[] | select(.extras["x-kind"] == "feature")] | length == 1' >/dev/null

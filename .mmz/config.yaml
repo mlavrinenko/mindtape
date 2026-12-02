@@ -102,6 +102,7 @@ scopes:
     - "examples/derived-tags/web/**"
     - "examples/links/tasks/**"
     - "examples/named-sets/tasks/**"
+    - "examples/own-kind/tasks/**"
     - "examples/priority/tasks/**"
     - "examples/records/tasks/**"
     - "examples/recurring/tasks/**"
