@@ -48,7 +48,7 @@ schema-compat: ls/1 lost property `kind`; bump the version and leave ls/1
 == Changes
 
 - `.just/scripts/schema-compat.sh` and `.just/scripts/schema-compat.jq`: the diff and the compatibility rules. Resolve `$ref` into `$defs` with a visited set, and compare a new version to the highest prior version at the base ref.
-- `.just/lint.just`, `.mmz/config.yaml`, `.config/outdatty.yaml` and `.github/workflows/ci.yml`: wire the gate into the build stage after `mt schema --check`, run it uncached, and pass the CI base ref.
+- `Justfile`, `.just/lint.just`, `.mmz/config.yaml`, `.config/outdatty.yaml` and `.github/workflows/ci.yml`: add a private `schema-compat` recipe and call it from `_check-build`. Run it uncached and pass the CI base ref. Because `_check-build` runs in parallel, run `./target/debug/mt schema --check` at the start of `schema-compat.sh`, or add a serial stage after `_check-build`.
 - `docs/src/contributing/gates.typ`: the rule, the compatibility subset, and the escape hatch. Regenerate `docs/contributing/gates.md`.
 - `www/content/schema.typ`: the version contract points at the gate.
 - `crates/mindtape-cli/tests/` and fixtures: a breaking removal, an optional addition, a narrowed type, a new version with an untouched old file, and a compatible edit under a bumped version.
