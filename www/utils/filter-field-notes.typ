@@ -1,8 +1,9 @@
 // What each filter field holds, keyed by the name a filter writes, in the
 // order the /filters/ page lists them. The page reads which fields exist and
 // which sort from www/generated/filter-fields.json, which www/generate-facts.sh
-// reads off `FIELDS` in crates/mindtape/src/model/fields.rs, so a note here
-// never says whether its field sorts.
+// builds from `FIELDS` in crates/mindtape/src/model/fields.rs plus every
+// `[tasks.fields]` declaration, so a note here never says whether its field
+// sorts.
 //
 // A key that isn't in that list, such as `role` or `tags`, is a filter-only
 // field, and the page says it doesn't sort. A field in the list with no note
@@ -19,7 +20,7 @@
   "status.index": [The status's 0-based position in the legend, as a number. A status outside the legend has none.],
   "priority": [Numbers. A #link(u("/priority/"))[framework] priority reads as its score.],
   "difficulty": [Numbers. A #link(u("/priority/"))[framework] difficulty reads as its score.],
-  "kind": [Text.],
+  "kind": [Text. A #link(u("/config/"))[declared field], whose values `[tasks.fields.kind]` sets.],
   "title": [Text.],
   "id": [Text.],
   "assignee": [Text.],

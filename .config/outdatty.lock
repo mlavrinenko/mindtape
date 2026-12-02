@@ -407,7 +407,7 @@ groups:
     dependents:
       skills/mindtape/references/filters.md: 1f984255eea038130c93b5d15e4dee5154155542de51bd3039ebeb2a15bdaa0b
       www/content/cli/ls.typ: e3ae4f96aa1017ead6d582421edc7f180c4c56b9f72704fcaec6dd2372084424
-      www/utils/filter-field-notes.typ: d43926971752ff2d22eeded008a9e114b0b66c5dc1a2fb94e724a548a497e944
+      www/utils/filter-field-notes.typ: 3b52bc1f5c331e1de2f81c564b342cd95afd8d50f6130340b57b3742f466f7cf
   flow-preset-docs:
     source:
       crates/mindtape-cli/src/cmd/init/presets/flow/config.toml: 1a77ed26065cfd4053e8946af8ba2747002196693798ceca76e477cf4bd5cada

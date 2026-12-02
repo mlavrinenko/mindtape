@@ -34,8 +34,8 @@
 #                          `filter_functions` key of cli.json (`mt _cli`)
 #   - slot-kinds.json   <- the template slot kinds, read back from the
 #                          `slot_kinds` key of cli.json (`mt _cli`)
-#   - filter-fields.json <- the filter field registry, read back from the
-#                          `fields` key of cli.json (`mt _cli`)
+#   - filter-fields.json <- cli.json's core `fields` plus every [tasks.fields]
+#                          declaration in config-resolved.json (`mt config show`)
 #   - link-kinds.json   <- the built-in link kinds and their rules, read back
 #                          from the `link_kinds` key of cli.json (`mt _cli`)
 #   - set-commands.json <- the commands that run on a set, read back from
@@ -174,10 +174,11 @@ jq '{tokens: .date_tokens}' "$OUT/cli.json" | emit date-tokens.json
 jq '{kinds: .slot_kinds}' "$OUT/cli.json" | emit slot-kinds.json
 
 # filter-fields.json
-# The fields a filter compares, each marked sortable, off `FIELDS` in
-# crates/mindtape/src/model/fields.rs and `is_sort_field` in sort.rs. The
-# filters page doesn't hold a field name or sort exception by hand.
-jq '{fields: .fields}' "$OUT/cli.json" | emit filter-fields.json
+# The core fields a filter compares plus every `[tasks.fields]` declaration,
+# each marked sortable. Both inputs are `mt` outputs www/generate.sh writes
+# first. www/filter-fields.jq argues the merge and checks no declaration drops.
+jq -s -f "$SCRIPT_DIR/filter-fields.jq" "$OUT/cli.json" "$OUT/config-resolved.json" \
+  | emit filter-fields.json
 
 # link-kinds.json
 # The built-in link kinds, each with its `max`, `blocking` and `acyclic` rule,

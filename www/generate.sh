@@ -118,6 +118,10 @@ mkdir -p "$OUT"
 # source. The reference cannot restate or drift from a flag fact, and the
 # reference-only prose and worked examples live in www/utils/cli-notes.typ.
 "$MT" _cli --json >"$OUT/cli.json"
+# The loaded config's `[tasks.fields]` declarations (`kind` and each x-<ns>
+# slot), the second source of filter-fields.json: cli.json carries the core
+# registry alone.
+"$MT" config show --resolved --json >"$OUT/config-resolved.json"
 
 # The config JSON Schema (project-independent: the exact bytes `mt install`
 # also writes to disk). config.typ renders it into the generated Sections
