@@ -373,6 +373,20 @@ sort = ["blocks:desc", "priority:desc"]
 columns = ["slug#", "title", "why"]
 description = "Blocked tasks and what each waits on"
 
+# What closed today, read from the file's own mtime rather than the authored
+# status date: `modified` is stamped by the loader, so a hand-edited close and
+# an edit after closing both land in the window. `ago("1 day")` is yesterday's
+# date, and `modified < now()` keeps today out of it.
+[views.closed-today]
+filter = "terminal && modified >= now()"
+sort = ["modified:desc"]
+description = "Terminal tasks whose file changed today"
+
+[views.closed-yesterday]
+filter = 'terminal && modified >= ago("1 day") && modified < now()'
+sort = ["modified:desc"]
+description = "Terminal tasks whose file changed yesterday"
+
 # Closing a task asserts the gate already ran against this worktree, rather
 # than running it here. `mmz --is-fresh --tag gate` exits 0 only when every
 # gate-tagged rule in .mmz/config.yaml last passed with these inputs unchanged;

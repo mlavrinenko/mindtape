@@ -11,7 +11,7 @@
   difficulty: 3,
   tags: ("mt", "stateless"),
   assignee: "agent",
-  status: wip(2026, 12, 3),
+  status: done(2026, 12, 3),
 )
 
 == AS-IS
@@ -67,7 +67,7 @@ a1b    done    Close the parser gap  truth/tasks/2026-12/close-the-parser-gap.ty
 
 == Dogfood
 
-The request's `mt ls @closed-today` becomes `[views.closed-today]` with `filter = 'terminal && modified >= now()'`, and `@closed-yesterday` becomes `terminal && modified >= ago("1 day") && modified < now()`. On this repo's 1,200-task backlog, a warm `mt ls @closed-today` reads each file's mtime without a cold eval.
+The request's `mt ls @closed-today` is `[views.closed-today]` with `filter = 'terminal && modified >= now()'`, and `@closed-yesterday` is `terminal && modified >= ago("1 day") && modified < now()`. This repo's `.mindtape/config.toml` declares both. On this repo's 1,200-task backlog, a warm `mt ls @closed-today` reads each file's mtime without a cold eval.
 
 == Goals
 

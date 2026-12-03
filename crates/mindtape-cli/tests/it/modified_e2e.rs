@@ -13,6 +13,8 @@ use crate::support;
 
 const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n";
 
+const VIEW_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n[views.closed-today]\nfilter = 'terminal && modified >= now()'\n";
+
 const TASK: &str = mindtape::typst_task!(
     "(\n  \
 title: \"Close the parser gap\",\n  \
@@ -71,6 +73,20 @@ fn ago_selects_yesterday() {
         dir.path(),
         "terminal && modified >= ago(\"1 day\") && modified < now()",
         &[("TZ", "UTC"), ("MINDTAPE_NOW", "2026-12-16")],
+    );
+    assert_eq!(ids, ["close-the-parser-gap"]);
+}
+
+/// `mt ls @closed-today` resolves the view the request asked for.
+#[cfg(unix)]
+#[test]
+fn closed_today_view_selects_todays_close() {
+    let dir = support::scaffold_config(VIEW_CONFIG, &[("close-the-parser-gap.typ", TASK)]);
+    stamp(dir.path());
+    let ids = support::ls_ids(
+        dir.path(),
+        "@closed-today",
+        &[("TZ", "UTC"), ("MINDTAPE_NOW", "2026-12-15")],
     );
     assert_eq!(ids, ["close-the-parser-gap"]);
 }
