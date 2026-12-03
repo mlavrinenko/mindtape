@@ -373,16 +373,30 @@ sort = ["blocks:desc", "priority:desc"]
 columns = ["slug#", "title", "why"]
 description = "Blocked tasks and what each waits on"
 
-# What closed today, read from the file's own mtime rather than the authored
+# What closed today, read from the authored status date: `status.date` is the
+# day `mt done` recorded, so a bulk checkout that touches every file's mtime
+# doesn't move a task into the window. The mtime views below answer the other
+# question, "which file changed".
+[views.closed-today]
+filter = "terminal && status.date == now()"
+sort = ["status.date:desc"]
+description = "Terminal tasks closed today"
+
+[views.closed-yesterday]
+filter = 'terminal && status.date == ago("1 day")'
+sort = ["status.date:desc"]
+description = "Terminal tasks closed yesterday"
+
+# What changed today, read from the file's own mtime rather than the authored
 # status date: `modified` is stamped by the loader, so a hand-edited close and
 # an edit after closing both land in the window. `ago("1 day")` is yesterday's
 # date, and `modified < now()` keeps today out of it.
-[views.closed-today]
+[views.modified-today]
 filter = "terminal && modified >= now()"
 sort = ["modified:desc"]
 description = "Terminal tasks whose file changed today"
 
-[views.closed-yesterday]
+[views.modified-yesterday]
 filter = 'terminal && modified >= ago("1 day") && modified < now()'
 sort = ["modified:desc"]
 description = "Terminal tasks whose file changed yesterday"
