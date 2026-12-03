@@ -1,6 +1,6 @@
-//! An `x-` field must be declared in `[tasks.fields]` or retired in
-//! `[tasks.retired]`. A task that writes an undeclared one fails the load with
-//! its declaration, and every reader refuses an undeclared name.
+//! A task may write an `x-` field only when `[tasks.fields]` declares it or
+//! `[tasks.retired]` retires it. A task that writes an undeclared one fails the
+//! load with its declaration, and every reader refuses an undeclared name.
 #![allow(clippy::unwrap_used, clippy::disallowed_methods)]
 
 use crate::support::{
@@ -61,8 +61,8 @@ fn readers_refuse_an_undeclared_x_name() {
     }
 }
 
-/// `mt check` passes a declared field, so the refusal is about the declaration
-/// and not about extensions as such.
+/// `mt check` passes a declared field. The refusal targets the missing
+/// declaration, not extensions.
 #[test]
 fn a_declared_x_field_checks() {
     let dir = scaffold_project(DECLARED);
@@ -165,8 +165,8 @@ fn eval_outside_a_project_names_the_declaration() {
 }
 
 /// An outside destination has no project-relative candidate path, but the
-/// declaration door still runs on the rendered source. No undeclared name may
-/// land there, verified or not.
+/// declaration door still runs on the rendered source. The door refuses every
+/// undeclared name there, verified or not.
 #[test]
 fn add_refuses_a_spread_undeclared_x_field_outside_the_project() {
     let dir = project_with_template_and_config(
@@ -202,8 +202,8 @@ fn add_refuses_a_spread_undeclared_x_field_outside_the_project() {
     }
 }
 
-/// The same door applies to an outside import: the record is skipped, no file
-/// lands, and the report does not call the refused extra carried.
+/// The same door applies to an outside import: the import skips the record,
+/// nothing lands, and the report does not call the refused extra carried.
 #[test]
 fn import_refuses_an_undeclared_extra_outside_the_project() {
     let dir = scaffold_project("[tasks]\nroots = [\"tasks\"]\n");

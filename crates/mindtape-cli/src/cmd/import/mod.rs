@@ -271,7 +271,7 @@ fn usable_stem(id: &str) -> bool {
 
 /// Print "N filed, M skipped" to stderr, plus a line per record with its label,
 /// outcome, mapping report entries (mapped/defaulted/dropped/violated) and any
-/// load/validate problem. A filed record also names the `x-<ns>` extras it
+/// load/validate problem. A filed record also reports the `x-<ns>` extras it
 /// carried, since a skipped record writes none of them. This mirrors `mt add`'s
 /// warnings-to-stderr convention. Under `--dry-run` the wording is `would file`
 /// and the report ends with `dry run: nothing written`, as `mt mv` does.

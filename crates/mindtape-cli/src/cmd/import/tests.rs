@@ -155,8 +155,9 @@ fn round_trips_the_batch_field_for_field_including_body() {
     }
 }
 
-/// An undeclared `x-` extra is carried to the write check, which refuses the
-/// record. The batch still lands its clean records, and this one leaves no file.
+/// The mapper carries an undeclared `x-` extra to the write check. The check
+/// refuses the record. The batch still lands its clean records, and this one
+/// does not leave a file.
 #[test]
 fn an_undeclared_extra_skips_the_record() {
     let (dir, project) = setup_dest();

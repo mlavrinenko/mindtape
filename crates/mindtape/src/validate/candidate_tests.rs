@@ -209,9 +209,9 @@ fn errors_when_the_source_fails_to_evaluate() {
     assert_eq!(err.line, Some(1));
 }
 
-/// A destination that climbs out of the root still evaluates: its source
-/// reads at a reserved in-root path, so the field door can refuse an
-/// undeclared name there, and the task keeps the destination's path.
+/// A destination that climbs out of the root still evaluates. Its source reads
+/// at a reserved in-root path, and the field door can refuse an undeclared
+/// name there. The task keeps the destination's path.
 #[test]
 fn an_outside_destination_still_evaluates() {
     let dir = setup();

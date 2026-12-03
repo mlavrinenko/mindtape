@@ -280,9 +280,9 @@ fn extras_carry_declared_x_ns_keys_through() {
     }
 }
 
-/// An `x-` key no `[tasks.fields]` entry declares is carried with a violation,
-/// so the add path's declaration check refuses the record before it files and
-/// the emitted source never reaches disk.
+/// The mapper carries an `x-` key no `[tasks.fields]` entry declares with a
+/// violation. The add path's declaration check then refuses the record before
+/// it files, and the emitted source never reaches disk.
 #[test]
 fn extras_carry_an_undeclared_x_ns_key_for_the_write_check() {
     let mut c = canonical("x");
@@ -293,8 +293,8 @@ fn extras_carry_an_undeclared_x_ns_key_for_the_write_check() {
     assert_violated_with(&mapped, "extras", "[tasks.fields");
 }
 
-/// A retired name is in the allowed set, so the mapper carries it and the
-/// add path's retirement door decides whether the status may keep it.
+/// A retired name is in the allowed set. The mapper carries it, and the add
+/// path's retirement door decides whether the status may keep it.
 #[test]
 fn extras_carry_a_retired_name_for_the_add_door() {
     let mut c = canonical("x");

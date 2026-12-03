@@ -1,6 +1,7 @@
-//! The add path's field-policy door: an undeclared extra, or a retired name at
-//! any status. It runs when `mt add --no-verify` skips the full candidate
-//! check, so a dictionary spread cannot hide the name from that run.
+//! The add path's field-policy door refuses an undeclared extra or a retired
+//! name at any status. It runs when `mt add --no-verify` skips the full
+//! candidate check. A dictionary spread then cannot hide the name from that
+//! run.
 
 use std::path::Path;
 
@@ -34,8 +35,8 @@ pub fn field_candidate(
 
 /// The field-policy refusal for a candidate the full check cannot evaluate at
 /// its destination, such as a write outside the project root. The load rule
-/// applies: an undeclared name fails, a retired name stays only on a terminal
-/// task, and its value is dropped. Every other eval failure reads as no
+/// applies. An undeclared name fails, a retired name stays only on a terminal
+/// task, and the loader drops its value. Every other eval failure reads as no
 /// refusal.
 #[must_use]
 pub fn policy_candidate(

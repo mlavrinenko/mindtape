@@ -37,13 +37,13 @@ use super::candidate_path::candidate_source_path;
 
 pub use super::candidate_add::{field_candidate, policy_candidate};
 
-/// A task source that does not exist on disk, and the path a writer would
-/// give it: project-relative, or absolute when the destination lies outside
-/// the project and has no relative path to give.
+/// A task source that does not exist on disk, with the path a writer would
+/// give it. That path is project-relative, or absolute when the destination
+/// lies outside the project and has no relative path to give.
 #[derive(Debug, Clone, Copy)]
 pub struct Candidate<'a> {
-    /// Destination path. An outside destination still evaluates: the marker
-    /// reads at a reserved in-root path, and the error keeps this file.
+    /// Destination path. An outside destination still evaluates the marker at
+    /// a reserved in-root path, and the error keeps this file.
     pub rel: &'a Path,
     /// The rendered task source, exactly as the writer would write it.
     pub source: &'a str,

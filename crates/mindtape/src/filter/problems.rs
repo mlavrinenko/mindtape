@@ -72,14 +72,14 @@ pub(crate) fn problem_of(err: &super::FilterError) -> Problem {
 
 /// The first `x-` name `source` reads that `[tasks.fields]` does not declare,
 /// as a load-time problem with the nearest declared slot. A dotted path
-/// compares its root, so `x-goals.product.effect` is refused while
-/// `[tasks.fields]` lacks `x-goals`. Empty for an expression that does not
-/// parse, since another check reports the syntax error.
+/// compares its root. `x-goals.product.effect` fails while `[tasks.fields]`
+/// lacks `x-goals`. Empty for an expression that does not parse, since another
+/// check reports the syntax error.
 ///
 /// [`expr_problem`]'s dry run already refuses an undeclared name in a
 /// comparison, but `has(x-team)` and `len(x-team)` read a field without
 /// comparing it. This scan covers the same stored filters
-/// [`crate::config::warnings::filters`] lists, so every position fails load.
+/// [`crate::config::warnings::filters`] lists. Every position then fails load.
 #[must_use]
 pub(crate) fn undeclared_extra(source: &str, config: &Config) -> Option<Problem> {
     let declared: Vec<String> = config

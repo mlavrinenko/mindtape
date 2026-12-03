@@ -2,9 +2,9 @@
 //! mistake. [`Config::validate`](crate::config::Config::validate) refuses what
 //! cannot work, and this module only reports. A command still runs.
 //!
-//! No warning lives here at present. A stored filter naming an undeclared `x-`
-//! field was the one, and it is now a load error: a filter reads only a
-//! declared field, the same rule a task file follows.
+//! No warning lives here at present. A stored filter that references an
+//! undeclared `x-` field was the one. That filter is a load error today, and a
+//! filter reads only a declared field, the same rule a task file follows.
 
 use crate::config::Config;
 use crate::problem::Problem;

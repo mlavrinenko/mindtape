@@ -32,8 +32,8 @@ capture_one() { capture "$1" "$2" "$(cat)"; }
 capture_scratch P
 capture_prep "$P" 'mt init --no-input'
 # The jq adapters carry each tracker's own keys as `x-` extras. Declare them,
-# or `mt import` refuses every record that names one. Each adapter carries a
-# tracker-shaped object, so the declaration stays open.
+# or `mt import` refuses every record that carries one. Each adapter carries a
+# tracker-shaped object, and the declaration stays open.
 capture_prep "$P" 'printf "[tasks.fields.x-tw]\ntype = { type = \"object\", additionalProperties = true }\n\n[tasks.fields.x-gh]\ntype = { type = \"object\", additionalProperties = true }\n\n[tasks.fields.x-todotxt]\ntype = { type = \"object\", additionalProperties = true }\n" >> .mindtape/config.toml'
 mkdir -p "$P/contrib/jq/import"
 cp "$JQ"/*.jq "$P/contrib/jq/import/"

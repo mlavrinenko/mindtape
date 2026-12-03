@@ -465,7 +465,7 @@ fn verdict(result: Result<mindtape::Checked, mindtape::LoadError>) -> Verdict {
 /// The verdict for a candidate whose destination lies outside the project
 /// root, where the full check has no project-relative path to evaluate it at.
 /// The field policy still runs, with the add path's stricter retired rule
-/// when `strict` says `mt add` asked. Every other check is left to `mt add`'s
+/// when `strict` says `mt add` asked. Every other check goes to `mt add`'s
 /// write-then-verify fallback, and an outside import lands unvalidated once
 /// its fields pass.
 fn outside_verdict(project: &Project, rel: &Path, source: &str, strict: bool) -> Verdict {

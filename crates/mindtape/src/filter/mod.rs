@@ -186,9 +186,9 @@ impl Filter {
                 .any(|entry| entry.value == word)
     }
 
-    /// Refuse an `x-` name `[tasks.fields]` does not declare, before any task
-    /// is evaluated. [`crate::select`] calls it, so a filter over an empty set
-    /// still refuses the name.
+    /// Refuse an `x-` name `[tasks.fields]` does not declare, before the filter
+    /// evaluates any task. [`crate::select`] calls it. A filter over an empty
+    /// set then still refuses the name.
     ///
     /// # Errors
     /// [`FilterError::UndeclaredXField`] for the first such name.

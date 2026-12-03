@@ -138,8 +138,8 @@ fn with_extra(status: &str, name: &str) -> String {
 }
 
 /// The candidate door refuses an `x-` extra no `[tasks.fields]` entry declares,
-/// with the declaration the loader would ask for, and the add path's
-/// `--no-verify` door reports the same refusal.
+/// with the declaration the loader requires, and the add path's `--no-verify`
+/// door reports the same refusal.
 #[test]
 fn a_candidate_refuses_an_undeclared_extra() {
     let dir = setup();
@@ -163,7 +163,7 @@ fn a_candidate_refuses_an_undeclared_extra() {
 }
 
 /// A destination outside the project root has no relative path, and the door
-/// still reads its marker: an undeclared name cannot hide there.
+/// still reads its marker. An undeclared name cannot hide there.
 #[test]
 fn a_candidate_outside_the_root_still_refuses_an_undeclared_extra() {
     let dir = setup();
@@ -180,8 +180,8 @@ fn a_candidate_outside_the_root_still_refuses_an_undeclared_extra() {
     );
 }
 
-/// The outside door applies the load's retirement rule: a retired name stays
-/// on a terminal task, and an open one refuses it.
+/// The outside door applies the load's retirement rule. A retired name stays on
+/// a terminal task, and an open one refuses it.
 #[test]
 fn a_policy_candidate_follows_the_terminal_retirement_rule() {
     let dir = setup();

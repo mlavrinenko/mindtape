@@ -1,6 +1,6 @@
 //! The declared-`x-` rule over the real preludes. A task file may write an
 //! `x-` name only when `[tasks.fields]` declares it or `[tasks.retired]` lists
-//! it. A cold harvest and a cache replay apply the same rule, and a 0.2.0–0.4.0
+//! it. A cold harvest and a cache replay apply the same rule. A 0.2.0–0.4.0
 //! marker carries the name to the loader even though those snapshots cannot
 //! read the declared list.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
@@ -54,8 +54,8 @@ fn an_undeclared_extra_names_its_declaration_at_the_argument() {
     assert_eq!((error.line, error.column), (Some(5), Some(3)));
 }
 
-/// A retired `x-` name is allowed on a terminal task and dropped from the task
-/// the loader builds; an open task that writes one still fails.
+/// A terminal task may keep a retired `x-` name, and the loader drops it from
+/// the task it builds. An open task that writes one still fails.
 #[test]
 fn a_retired_extra_follows_the_open_terminal_rule() {
     let mut config = lib_config();
@@ -134,8 +134,8 @@ fn a_cache_replay_applies_the_declared_rule() {
     );
 }
 
-/// An archived prelude's marker is cached before the loader refuses it, so the
-/// second load takes the replay path and refuses the same way.
+/// The loader caches an archived prelude's marker before it refuses the record.
+/// The second load then takes the replay path and refuses the same way.
 #[test]
 fn an_old_prelude_marker_cached_before_the_refusal_replays_it() {
     for version in ["0.2.0", "0.3.0", "0.4.0"] {

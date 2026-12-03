@@ -1,9 +1,9 @@
 //! Where a candidate's main source evaluates.
 //!
 //! [`candidate_source_path`] keeps a destination under the project root at its
-//! own path. An outside destination has no such path, so its source reads at a
-//! reserved in-root path instead: the field door still harvests the marker,
-//! and a package or absolute import resolves as it does from the task.
+//! own path. An outside destination has no such path. Its source then reads at
+//! a reserved in-root path, and the field door still harvests the marker. A
+//! package or absolute import resolves as it does from the task.
 
 use std::path::{Component, Path, PathBuf};
 

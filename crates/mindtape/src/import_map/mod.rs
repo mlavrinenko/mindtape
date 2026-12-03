@@ -13,9 +13,9 @@
 //! Every policy check reports a [`ReportEntry`] rather than panicking or
 //! silently discarding data. An out-of-legend status, an unknown priority
 //! framework and an out-of-allow-list tag still land on the mapped [`Task`].
-//! Extras that violate the `x-<ns>` discipline get dropped and reported. An
-//! undeclared `x-` name is carried to the write check, which refuses the record
-//! before it files. The CLI then decides fail, skip or continue per record.
+//! Extras that violate the `x-<ns>` discipline get dropped and reported. The
+//! mapper carries an undeclared `x-` name to the write check, which refuses the
+//! record before it files. The CLI then decides fail, skip or continue per record.
 //!
 //! # Files
 //!

@@ -1,7 +1,8 @@
 //! Reading an `x-<ns>` extension slot's value. A scalar compares like a core
 //! field, a list answers membership through `has(field, value)`, and a dict
 //! stays presence-only. A dotted name reads a leaf of a record. Only a field
-//! `[tasks.fields]` declares is readable; an undeclared name is refused.
+//! `[tasks.fields]` declares is readable. The reader refuses an undeclared
+//! name.
 
 use std::collections::BTreeMap;
 
@@ -182,8 +183,8 @@ fn an_undeclared_extra_is_refused() {
     assert!(validate_sort_spec_with("x-machine:desc", &cfg).is_err());
 }
 
-/// The refusal does not depend on a task holding the name: a filter over an
-/// empty set still names the declaration.
+/// The refusal does not depend on a task holding the name. A filter over an
+/// empty set still reports the missing declaration.
 #[test]
 fn an_undeclared_extra_is_refused_over_an_empty_set() {
     let filter = Filter::parse(r#"x-team == "alpha""#).unwrap();

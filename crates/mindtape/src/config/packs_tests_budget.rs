@@ -48,8 +48,7 @@ fn each_cap_pack_loads_standalone() {
 }
 
 /// The empty declaration the caps add must not clobber the enum and required
-/// rule `mindtape:tasks` declares when the flagship packs are extended
-/// together.
+/// rule `mindtape:tasks` declares when the flagship packs extend together.
 #[test]
 fn the_caps_keep_the_tasks_packs_x_kind_declaration() {
     let config =

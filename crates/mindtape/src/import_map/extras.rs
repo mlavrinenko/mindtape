@@ -10,15 +10,15 @@ use super::report::ReportEntry;
 use crate::config::Config;
 
 /// Convert a canonical record's `extras` into `Task::extras`. An `x-<ns>` key
-/// the project allows carries through as is: `[tasks.fields]` declares it or
-/// `[tasks.retired]` lists it. A key missing the `x-` prefix violates the
-/// discipline the prelude enforces structurally, so the mapper drops and
-/// reports it. An undeclared `x-` name carries through with a reported
-/// violation, and the add path's declaration check refuses the record before
-/// it writes; the mapper never files what the loader would refuse. A retired
-/// name passes this layer and the add path's retirement door decides whether
-/// the status may keep it. Returns the converted map plus the keys carried through
-/// unchanged (for [`super::ImportReport::carried_extras`]).
+/// the project allows carries through as is when `[tasks.fields]` declares it
+/// or `[tasks.retired]` lists it. A key missing the `x-` prefix violates the
+/// discipline the prelude enforces structurally. The mapper drops and reports
+/// it. An undeclared `x-` name carries through with a reported violation. The
+/// add path's declaration check refuses the record before it writes. The
+/// mapper never files what the loader would refuse. A retired name passes this
+/// layer, and the add path's retirement door decides whether the status may
+/// keep it. Returns the converted map plus the keys carried through unchanged
+/// (for [`super::ImportReport::carried_extras`]).
 pub(crate) fn map_extras(
     canonical: &BTreeMap<String, HVal>,
     config: &Config,

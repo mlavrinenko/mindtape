@@ -106,9 +106,9 @@ fn check_collector_problems(task: &Task, out: &mut Vec<Violation>) {
 /// An `x-` extra a project does not allow: neither `[tasks.fields]` declares
 /// it nor `[tasks.retired]` lists it. A retired name is in the allowed set,
 /// and the open/terminal rule still applies to it. The loader refuses an
-/// undeclared name and drops a retired value before a task reaches a listing,
-/// so this check is the same rule at the validation boundary: a hand-built or
-/// imported task cannot smuggle one past `mt check`.
+/// undeclared name and drops a retired value before a task reaches a listing.
+/// This check enforces the same rule at the validation boundary. A hand-built
+/// or imported task then cannot smuggle one past `mt check`.
 fn check_extra_names(task: &Task, config: &Config, out: &mut Vec<Violation>) {
     let terminal = task.is_terminal(&config.tasks.status.terminal());
     for name in task.extras.keys() {

@@ -91,7 +91,7 @@ impl From<DateOverrideError> for Diag {
 }
 
 /// A filter that failed to parse or evaluate. `expr` is the user's filter,
-/// quoted in the message; pass it whenever the call site has it.
+/// quoted in the message. Pass it whenever the call site has it.
 pub(crate) fn filter(err: FilterError, expr: Option<&str>) -> Diag {
     let in_filter = |diag: Diag| match expr {
         Some(expr) => diag.context("in filter", expr),

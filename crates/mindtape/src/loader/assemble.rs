@@ -128,10 +128,11 @@ pub fn apply_field_policy(
     apply_retired(rel, &marker, spans, config)
 }
 
-/// The marker with every extra the project does not allow refused: a name must
-/// be declared in `[tasks.fields]` or retired in `[tasks.retired]`. A task file
-/// may write an `x-` name only from that set, so an undeclared one is a typo or
-/// a missing config line, and the refusal names the table to add.
+/// The marker with every extra the project does not allow removed. The loader
+/// accepts a name only from a `[tasks.fields]` declaration or a
+/// `[tasks.retired]` entry. A task file may write an `x-` name only from that
+/// set. An undeclared one is then a typo or a missing config line, and the
+/// refusal reports the table to add.
 ///
 /// # Errors
 /// The first undeclared name, in dictionary order, pointing at its argument.

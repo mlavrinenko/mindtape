@@ -60,8 +60,8 @@ fn declared_message(message: String, config: &Config) -> String {
 
 /// The declaration refusal for a Typst `unexpected argument: x-<name>` the
 /// config neither declares nor retires, or `None` for every other message. A
-/// spread or a helper-defined `task.with` call names no single argument line,
-/// so the wording does not depend on one.
+/// spread or a helper-defined `task.with` call does not point at a single
+/// argument line. The wording then does not depend on one.
 #[must_use]
 pub(crate) fn undeclared_x_message(config: &Config, message: &str) -> Option<String> {
     let name = message.strip_prefix("unexpected argument: ")?;
