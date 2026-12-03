@@ -1,9 +1,11 @@
-//! Resolving one `extends` entry to a validated pack table. A path resolves
-//! against the extending layer's directory, to a file or to a directory pack
-//! ([`resolve_dir_pack`]). Any other entry resolves as `<source>:<pack>`
-//! against the embedded registry or, through [`crate::config::pack_cache`], a
-//! declared source's cached tree. The shape check then refuses the keys a pack
-//! may not declare. [`crate::config::packs`] folds what this returns.
+//! Resolving one `extends` entry to its validated pack tables. A path resolves
+//! against the extending layer's directory: to a file, to a directory pack
+//! holding `pack.toml` ([`resolve_dir_pack`]), or to a chunk folder, which
+//! holds one pack per `*.toml` file ([`resolve_chunk_dir`]). Any other entry
+//! resolves as `<source>:<pack>` against the embedded registry or, through
+//! [`crate::config::pack_cache`], a declared source's cached tree. The shape
+//! check then refuses the keys a pack may not declare.
+//! [`crate::config::packs`] folds what this returns.
 
 use std::path::{Path, PathBuf};
 
@@ -39,6 +41,17 @@ pub(super) struct ResolvedPack {
     pub(super) text: String,
 }
 
+/// What one `extends` entry resolves to: its packs, and the folder when it is
+/// a chunk folder.
+pub(super) struct ResolvedEntry {
+    /// The entry's packs, in fold order: one for a file, a `pack.toml` folder
+    /// or a named pack, and one per `*.toml` file for a chunk folder.
+    pub(super) packs: Vec<ResolvedPack>,
+    /// The folder a chunk entry names: a directory without `pack.toml` that
+    /// holds at least one `*.toml` file. `None` for every other entry.
+    pub(super) chunk_dir: Option<PathBuf>,
+}
+
 /// A path entry has a path separator somewhere in it. Any other entry is a
 /// `<source>:<pack>` name, so `"tasks.toml"` with no separator is an unknown
 /// pack, never a missing file.
@@ -46,24 +59,27 @@ fn is_path_entry(entry: &str) -> bool {
     entry.chars().any(std::path::is_separator)
 }
 
-/// Resolve one `extends` entry to its pack table, validating its shape.
+/// Resolve one `extends` entry to its pack tables, validating their shape.
 pub(super) fn resolve_pack(
     entry: &str,
     base_dir: &Path,
     scope: &PackScope<'_>,
-) -> Result<ResolvedPack, ConfigError> {
+) -> Result<ResolvedEntry, ConfigError> {
     if is_path_entry(entry) {
         let path = canonical(&base_dir.join(entry));
         if path.is_dir() {
             let dir = path.components().collect::<PathBuf>();
             refuse_ambiguous(&dir)?;
-            return resolve_dir_pack(&dir);
+            return resolve_dir(&dir);
         }
         let (table, text) = read_pack_file(&path, None)?;
-        Ok(ResolvedPack {
-            origin: PackOrigin::Path(path),
-            table,
-            text,
+        Ok(ResolvedEntry {
+            packs: vec![ResolvedPack {
+                origin: PackOrigin::Path(path),
+                table,
+                text,
+            }],
+            chunk_dir: None,
         })
     } else {
         if let Some((source, pack)) = entry.split_once(':')
@@ -71,7 +87,7 @@ pub(super) fn resolve_pack(
             && scope.project
             && scope.sources.declares(source)
         {
-            return resolve_cached(entry, source, pack, scope);
+            return resolve_cached(entry, source, pack, scope).map(single);
         }
         let text = embedded_text(entry, scope)?;
         let table: toml::Table = toml::from_str(text).map_err(|error| ConfigError::ParseIn {
@@ -79,12 +95,72 @@ pub(super) fn resolve_pack(
             error,
         })?;
         validate_pack_shape(&table, entry)?;
-        Ok(ResolvedPack {
+        Ok(single(ResolvedPack {
             origin: PackOrigin::Embedded(entry.to_owned()),
             table,
             text: text.to_owned(),
-        })
+        }))
     }
+}
+
+/// One pack as the whole entry, never a chunk folder.
+fn single(pack: ResolvedPack) -> ResolvedEntry {
+    ResolvedEntry {
+        packs: vec![pack],
+        chunk_dir: None,
+    }
+}
+
+/// Resolve the directory at `dir`: its `pack.toml` when it holds one, else
+/// one pack per `*.toml` chunk.
+fn resolve_dir(dir: &Path) -> Result<ResolvedEntry, ConfigError> {
+    if dir.join(PACK_FILE).is_file() {
+        return resolve_dir_pack(dir).map(single);
+    }
+    resolve_chunk_dir(dir)
+}
+
+/// Resolve the chunk folder at `dir`: one [`PackOrigin::Path`] pack per
+/// `*.toml` file directly in it, sorted bytewise by file name and
+/// case-sensitive, so `A.toml` comes before `a.toml`. A folder holding none
+/// errors rather than silently adding nothing.
+fn resolve_chunk_dir(dir: &Path) -> Result<ResolvedEntry, ConfigError> {
+    let empty = || {
+        ConfigError::invalid(format!(
+            "extends: pack directory holds no packs: {}",
+            crate::config::quote(&crate::display_path(dir))
+        ))
+    };
+    let entries = std::fs::read_dir(dir).map_err(|error| {
+        ConfigError::invalid(format!(
+            "extends: cannot read pack directory: {}: {error}",
+            crate::config::quote(&crate::display_path(dir))
+        ))
+    })?;
+    let mut files: Vec<PathBuf> = entries
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.is_file() && path.extension() == Some(std::ffi::OsStr::new("toml")))
+        .collect();
+    files.sort_by(|left, right| left.file_name().cmp(&right.file_name()));
+    if files.is_empty() {
+        return Err(empty());
+    }
+    let packs = files
+        .into_iter()
+        .map(|file| {
+            let (table, text) = read_pack_file(&file, None)?;
+            Ok(ResolvedPack {
+                origin: PackOrigin::Path(file),
+                table,
+                text,
+            })
+        })
+        .collect::<Result<_, ConfigError>>()?;
+    Ok(ResolvedEntry {
+        packs,
+        chunk_dir: Some(dir.to_path_buf()),
+    })
 }
 
 /// `path` absolute and free of `..` and symlinks, so two entries naming one

@@ -59,7 +59,7 @@ fn a_directory_pack_may_sit_outside_the_project() {
 }
 
 #[test]
-fn a_directory_with_no_pack_toml_is_a_missing_pack() {
+fn a_directory_with_no_pack_toml_and_no_chunk_is_refused_by_name() {
     let (_tmp, project) = tree(&[]);
     std::fs::create_dir_all(project.join("team")).unwrap();
 
@@ -68,8 +68,8 @@ fn a_directory_with_no_pack_toml_is_a_missing_pack() {
     assert_eq!(
         err.to_string(),
         format!(
-            "invalid config: extends: pack not found: '{}'",
-            project.join("team").join("pack.toml").display()
+            "invalid config: extends: pack directory holds no packs: '{}'",
+            project.join("team").display()
         )
     );
 }
@@ -80,6 +80,18 @@ fn a_toml_file_beside_a_same_named_directory_is_ambiguous() {
         ("project/team/pack.toml", RULE),
         ("project/team.toml", RULE),
     ]);
+
+    let err = merge_project(&project, "extends = [\"./team\"]\n").unwrap_err();
+
+    let rendered = err.to_string();
+    assert!(rendered.contains("ambiguous"), "{rendered}");
+    assert!(rendered.contains(&project.join("team").display().to_string()));
+    assert!(rendered.contains(&project.join("team.toml").display().to_string()));
+}
+
+#[test]
+fn a_chunk_folder_beside_a_same_named_toml_is_ambiguous() {
+    let (_tmp, project) = tree(&[("project/team/a.toml", RULE), ("project/team.toml", RULE)]);
 
     let err = merge_project(&project, "extends = [\"./team\"]\n").unwrap_err();
 

@@ -160,13 +160,30 @@ In CI, run `mt packs install && mt check`.
 
 = A pack in a directory
 
-A pack with files needs a folder. Name the folder in `extends`, and
-`mt` reads `pack.toml` inside it. The folder's `templates/` joins
-`[templates] dirs` behind your own directories, so `mt add -t feat` finds a
-template the pack provides, and a template of yours with the same name wins.
+A folder named in `extends` is one pack or a set of chunks. A folder with
+`pack.toml` inside is one pack, and `mt` reads that file. Its `templates/`
+joins `[templates] dirs` behind your own directories, so `mt add -t feat` finds
+a template the pack provides, and a template of yours with the same name wins.
 `mt templates` lists both:
 
 #terminal("packs-dir")
+
+A folder without `pack.toml` is a set of chunks: every `*.toml` file directly
+in it, one pack each, read in bytewise file name order. The order is
+case-sensitive, so `A.toml` folds before `a.toml`. Adding a chunk means
+dropping a file in the folder, while `config.toml` keeps the same `extends`
+line. A chunk sets its parameter defaults in its own `[params]`, so `with`
+refuses the folder by name, even when the folder holds one chunk. The folder's
+files resolve from the folder, as a pack's do:
+
+#terminal("packs-dir-chunks")
+
+A `pack.toml` takes the folder over and ignores its other `*.toml` files.
+Only a `pack.toml` folder provides `templates/`. A chunk folder doesn't add a
+template directory. `mt` refuses a folder holding neither `pack.toml` nor a
+`*.toml`, naming it:
+
+#terminal("packs-dir-empty")
 
 The folder can sit anywhere, inside the project or not. When two packs include
 a template with one name, the pack of the later layer wins, and within a layer

@@ -7,8 +7,9 @@
 //! A pack is a config-syntax fragment. `<source>:<pack>` resolves to one
 //! compiled into the binary ([`EMBEDDED_PACKS`], under `mindtape`) or to one
 //! in a declared source's tree in the cache. A path (anything with a path
-//! separator) resolves to a TOML file, or to a directory holding `pack.toml`,
-//! relative to the layer that names it. Before any layer folds,
+//! separator) resolves to a TOML file, to a directory holding `pack.toml`, or
+//! to a chunk folder holding one pack per `*.toml`, relative to the layer that
+//! names it. Before any layer folds,
 //! [`crate::config::pack_sources::for_layers`] reads the project's
 //! `[pack-sources]` and checks them against `.mindtape/packs.lock`, and only
 //! the project layer may reference a pack in one. After the merge,
@@ -238,16 +239,27 @@ fn fold_layer_packs(
 ) -> Result<PackLayer, ConfigError> {
     let mut packs = PackLayer::default();
     for entry in extends {
-        let mut pack = resolve_pack(&entry.pack, base_dir, scope)?;
-        if let Some(dir) = pack.origin.root() {
-            rebase_dict_paths(&mut pack.table, dir, &pack.origin)?;
+        let resolved = resolve_pack(&entry.pack, base_dir, scope)?;
+        if let Some(dir) = &resolved.chunk_dir
+            && entry.with_present
+        {
+            return Err(ConfigError::invalid(format!(
+                "extends: with needs a pack, and {} is a chunk directory",
+                crate::config::quote(&crate::display_path(dir))
+            ))
+            .with_hint("set each chunk's defaults in its own [params]"));
         }
-        let params = apply_params(&mut pack.table, &entry.with, &pack.origin.label())?;
-        packs.keep_params(pack.origin.clone(), params);
-        let origin = RuleOrigin::Pack(pack.origin.clone());
-        take_rule_arrays(&mut pack.table, &pack.text, &origin, accumulators);
-        packs.keep_text(pack.origin.clone(), pack.text);
-        packs.add(pack.origin, pack.table, layer)?;
+        for mut pack in resolved.packs {
+            if let Some(dir) = pack.origin.root() {
+                rebase_dict_paths(&mut pack.table, dir, &pack.origin)?;
+            }
+            let params = apply_params(&mut pack.table, &entry.with, &pack.origin.label())?;
+            packs.keep_params(pack.origin.clone(), params);
+            let origin = RuleOrigin::Pack(pack.origin.clone());
+            take_rule_arrays(&mut pack.table, &pack.text, &origin, accumulators);
+            packs.keep_text(pack.origin.clone(), pack.text);
+            packs.add(pack.origin, pack.table, layer)?;
+        }
     }
     Ok(packs)
 }

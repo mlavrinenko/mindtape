@@ -39,6 +39,9 @@ pub(crate) struct ExtendsEntry {
     pub(crate) pack: String,
     /// The entry's `with` table.
     pub(crate) with: toml::Table,
+    /// Whether the entry writes `with`, even an empty table. A chunk folder
+    /// refuses any entry that does.
+    pub(crate) with_present: bool,
 }
 
 /// Read a layer's `extends`, each entry a pack name or a `{ pack, with }`
@@ -63,6 +66,7 @@ fn extends_entry(item: &toml::Value) -> Result<ExtendsEntry, ConfigError> {
             return Ok(ExtendsEntry {
                 pack: pack.clone(),
                 with: toml::Table::new(),
+                with_present: false,
             });
         }
         toml::Value::Table(table) => table,
@@ -89,6 +93,7 @@ fn extends_entry(item: &toml::Value) -> Result<ExtendsEntry, ConfigError> {
     Ok(ExtendsEntry {
         pack: pack.to_owned(),
         with,
+        with_present: table.contains_key("with"),
     })
 }
 

@@ -293,7 +293,7 @@ groups:
       crates/mindtape-cli/src/cmd/templates.rs: 6e8c52badca48f0e8c138409d4a668dfe31a9949ff84d234402c980972d9ac75
     dependents:
       www/content/cli/templates.typ: 6f1d595f2659842c21b477788099e47ccb8095d1cbd9c056dffe08c15f5b3dd6
-      www/content/packs.typ: 1b7fc20b15d53fcee311325f76352c9b2791f51700703f696d5f3a2cd06e3d9e
+      www/content/packs.typ: 7280addebca5947000cc134ff3afc8fc75d31753f37ede5d8859cb9a8f3f63de
       www/content/templates.typ: a7eb6ef85cd547aa8e1eec95ee0499de9f3322299b1928b889d0166db658cc12
       www/utils/cli-notes.typ: 3c55f8332f34ed6cbb32403fb31db759220f5179befa497ac16ba87fc3d40b27
   config-floor-docs:
@@ -368,12 +368,12 @@ groups:
       crates/mindtape/src/dicts/dev-verbs.txt: 1d44018123133b9cd533d473d9f9df0f24a44131e77961178424f7311782d648
       crates/mindtape/src/dicts/verbs.txt: 7c9d5759ba342228e958c3cfb20f0e1ab7ca64b2610c3efaeb766f9eb85a9162
     dependents:
-      nix/dev/vale-styles.nix: 067f8733c68801bd50fec716d70b954bde36f225ae1350bae874c794c4b35bd4
-      skills/mindtape/references/filters.md: 758ed2ac1d6ade5e9ed00202034e5682e302e18a0a1124026f5450ea52a16e9c
+      nix/dev/vale-styles.nix: 29e99a1a3a59dbb1d7629fe039249566a9f9da0641fdfb7b4bb7ff4faf7826d8
+      skills/mindtape/references/filters.md: 98de30e7e238004852a14feaba4e04217b28b1f910d7a3098bce306dee55af56
       www/content/filters.typ: 6beb20ef5c8bca82a1eef5f494c922fb16097fc72085db4971d1ed40a04f8fad
       www/content/named-sets.typ: 3d894cf988608a1621cf1b7472318638fc82f18ea9ceafca4b08d5e48bb52b3d
-      www/content/packs.typ: 1b7fc20b15d53fcee311325f76352c9b2791f51700703f696d5f3a2cd06e3d9e
-      www/content/start-titles-with-a-verb.typ: 2a23361986efcae08b47744e2e9a2e39da542a09d7276bc5809c8ebdef8e147b
+      www/content/packs.typ: 7280addebca5947000cc134ff3afc8fc75d31753f37ede5d8859cb9a8f3f63de
+      www/content/start-titles-with-a-verb.typ: c55ba88ff5645a2eb6c99b9957f6908cf5389e807b89693e1e844dfba70cd802
   doc-gate-scripts-docs:
     source:
       .just/scripts/_doc-blocks-lib.sh: 7c591401e110c13de133e257df6323eb1f0bb6c386c457b3d711f37e6125050a

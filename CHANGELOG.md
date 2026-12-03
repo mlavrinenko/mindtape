@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A folder in `extends` may hold a set of packs.** A directory without
+  `pack.toml` reads every `*.toml` file directly in it as one pack, sorted
+  bytewise by file name in a case-sensitive order. A `pack.toml` still makes
+  the folder one pack and hides the others. An empty folder refuses by name.
+  A chunk folder doesn't add `templates/`, and `with` refuses it because each
+  chunk sets its own `[params]` defaults.
+
 - **A project retires a field its tasks keep.** `[tasks.retired] fields` lists
   names no open task may write. A terminal task that still writes one loads, and
   the loader drops the value, so the canonical record, the emitter and a rule

@@ -57,6 +57,27 @@ cp "$REPO/examples/api-service/.mindtape/templates/task.typ" "$dirpack/team/temp
 capture packs-dir "$dirpack" 'find team -type f'
 capture packs-dir "$dirpack" 'mt templates'
 
+# A folder without `pack.toml` is a chunk folder: one pack per `*.toml` file,
+# folded in bytewise file-name order. `config.toml` keeps one `extends` line.
+chunks=
+capture_scratch chunks
+mkdir -p "$chunks/.mindtape/config.d"
+printf 'extends = ["./.mindtape/config.d"]\n' >"$chunks/.mindtape/config.toml"
+printf '[[tasks.rules]]\nname = "has-owner"\nassert = "has(assignee)"\n' \
+  >"$chunks/.mindtape/config.d/a.toml"
+printf '[[tasks.rules]]\nname = "has-title"\nassert = "has(title)"\n' \
+  >"$chunks/.mindtape/config.d/b.toml"
+capture packs-dir-chunks "$chunks" 'find .mindtape/config.d -type f | sort'
+capture packs-dir-chunks "$chunks" \
+  "mt config show --json | jq -c '[.config.tasks.rules[].name]'"
+
+# A chunk folder with no `*.toml` file refuses, naming the folder.
+empty=
+capture_scratch empty
+mkdir -p "$empty/.mindtape/config.d"
+printf 'extends = ["./.mindtape/config.d"]\n' >"$empty/.mindtape/config.toml"
+capture --exit 1 --expect 'pack directory holds no packs' packs-dir-empty "$empty" 'mt check'
+
 # A pack's param() call, written in with the project's `with` value.
 params=
 capture_scratch params

@@ -6,14 +6,34 @@
 //! and `super::tests` provides it.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
+use std::path::{Path, PathBuf};
+
 use super::tests::layer;
 use super::tests_merge::merge_packs;
 use super::{merge_layers_with_packs, merge_layers_with_packs_using};
 use crate::config::layers::LayerSource;
 use crate::config::pack_registry::{PackOrigin, RuleOrigin};
 use crate::config::packs_toml::read_array;
-use crate::test_support::tempdir;
-use crate::test_support::write_file;
+use crate::test_support::{tempdir, tempdir_with_files, write_file};
+
+/// A tempdir holding `files`, and its `project` directory.
+fn project_with(files: &[(&str, &str)]) -> (tempfile::TempDir, PathBuf) {
+    let tmp = tempdir_with_files(files);
+    let project = tmp.path().join("project");
+    std::fs::create_dir_all(&project).unwrap();
+    (tmp, project)
+}
+
+/// The merge of one project layer at `project`, extending `./.mindtape/config.d`
+/// and carrying `own` as its keys.
+fn merge_config_dir(
+    project: &Path,
+    own: &str,
+) -> Result<super::PackMerge, crate::config::ConfigError> {
+    let source = LayerSource::Project(project.join(".mindtape").join("config.toml"));
+    let text = format!("extends = [\"./.mindtape/config.d\"]\n\n{own}");
+    merge_layers_with_packs(&[layer(source, &text)], project, None)
+}
 
 /// The error `extends`-ing one pack, `name` holding `text`, from the
 /// embedded layer gives.
@@ -259,6 +279,212 @@ fn a_syntax_error_in_an_embedded_pack_names_the_pack() {
         err.to_string()
             .starts_with("parse error in pack mindtape:broken: "),
         "{err}"
+    );
+}
+
+#[test]
+fn chunks_fold_in_bytewise_name_order_and_a_same_named_rule_resolves_there() {
+    let files = [
+        (
+            "project/.mindtape/config.d/A.toml",
+            "[[tasks.rules]]\nname = \"shared\"\nassert = 'status == \"wip\"'\nmessage = \"upper\"\n\n[[tasks.rules]]\nname = \"from-upper\"\nassert = 'status == \"wip\"'\n",
+        ),
+        (
+            "project/.mindtape/config.d/a.toml",
+            "[[tasks.rules]]\nname = \"shared\"\nassert = 'status == \"wip\"'\nmessage = \"lower\"\n",
+        ),
+        (
+            "project/.mindtape/config.d/b.toml",
+            "[[tasks.rules]]\nname = \"from-last\"\nassert = 'status == \"wip\"'\n",
+        ),
+    ];
+    let (_tmp, project) = project_with(&files);
+
+    let merged = merge_config_dir(&project, "").unwrap();
+
+    let rules = read_array(&merged.table, &["tasks", "rules"]);
+    let named: Vec<(&str, Option<&str>)> = rules
+        .iter()
+        .map(|rule| {
+            (
+                rule.get("name").and_then(toml::Value::as_str).unwrap(),
+                rule.get("message").and_then(toml::Value::as_str),
+            )
+        })
+        .collect();
+    assert_eq!(
+        named,
+        [
+            ("shared", Some("lower")),
+            ("from-upper", None),
+            ("from-last", None)
+        ],
+        "A.toml folds before a.toml, so its same-named rule loses"
+    );
+    assert_eq!(
+        merged.rule_origins[0].origin,
+        RuleOrigin::Pack(PackOrigin::Path(project.join(".mindtape/config.d/a.toml"))),
+    );
+}
+
+#[test]
+fn with_on_a_one_chunk_folder_is_refused_by_name() {
+    let files = [(
+        "project/.mindtape/config.d/only.toml",
+        "[params]\nmax = 2\n",
+    )];
+    let (_tmp, project) = project_with(&files);
+    let source = LayerSource::Project(project.join(".mindtape").join("config.toml"));
+    let text = "extends = [{ pack = \"./.mindtape/config.d\", with = { max = 1 } }]\n";
+
+    let err = merge_layers_with_packs(&[layer(source, text)], &project, None).unwrap_err();
+
+    assert_eq!(
+        err.to_string(),
+        format!(
+            "invalid config: extends: with needs a pack, and '{}' is a chunk directory",
+            project.join(".mindtape/config.d").display()
+        )
+    );
+}
+
+#[test]
+fn an_empty_with_table_on_a_chunk_folder_is_refused_by_name() {
+    let files = [("project/.mindtape/config.d/only.toml", "")];
+    let (_tmp, project) = project_with(&files);
+    let source = LayerSource::Project(project.join(".mindtape").join("config.toml"));
+    let text = "extends = [{ pack = \"./.mindtape/config.d\", with = {} }]\n";
+
+    let err = merge_layers_with_packs(&[layer(source, text)], &project, None).unwrap_err();
+
+    assert_eq!(
+        err.to_string(),
+        format!(
+            "invalid config: extends: with needs a pack, and '{}' is a chunk directory",
+            project.join(".mindtape/config.d").display()
+        )
+    );
+}
+
+#[test]
+fn a_one_chunk_folder_loads_without_with() {
+    let files = [(
+        "project/.mindtape/config.d/only.toml",
+        "[[tasks.rules]]\nname = \"only\"\nassert = 'status == \"wip\"'\n",
+    )];
+    let (_tmp, project) = project_with(&files);
+
+    let merged = merge_config_dir(&project, "").unwrap();
+
+    assert_eq!(read_array(&merged.table, &["tasks", "rules"]).len(), 1);
+    assert_eq!(
+        merged.rule_origins[0].origin,
+        RuleOrigin::Pack(PackOrigin::Path(
+            project.join(".mindtape/config.d/only.toml")
+        )),
+    );
+}
+
+#[test]
+fn a_pack_toml_takes_the_folder_over() {
+    let files = [
+        (
+            "project/.mindtape/config.d/pack.toml",
+            "[[tasks.rules]]\nname = \"from-pack\"\nassert = 'status == \"wip\"'\n",
+        ),
+        (
+            "project/.mindtape/config.d/chunk.toml",
+            "[[tasks.rules]]\nname = \"from-chunk\"\nassert = 'status == \"wip\"'\n",
+        ),
+    ];
+    let (_tmp, project) = project_with(&files);
+
+    let merged = merge_config_dir(&project, "").unwrap();
+
+    let rules = read_array(&merged.table, &["tasks", "rules"]);
+    assert_eq!(rules.len(), 1);
+    assert_eq!(
+        rules[0].get("name").and_then(toml::Value::as_str),
+        Some("from-pack")
+    );
+    assert_eq!(
+        merged.rule_origins[0].origin,
+        RuleOrigin::Pack(PackOrigin::Dir(project.join(".mindtape/config.d"))),
+    );
+}
+
+#[test]
+fn an_empty_chunk_folder_is_refused_by_name() {
+    let (_tmp, project) = project_with(&[]);
+    std::fs::create_dir_all(project.join(".mindtape/config.d")).unwrap();
+
+    let err = merge_config_dir(&project, "").unwrap_err();
+
+    assert_eq!(
+        err.to_string(),
+        format!(
+            "invalid config: extends: pack directory holds no packs: '{}'",
+            project.join(".mindtape/config.d").display()
+        )
+    );
+}
+
+#[test]
+fn a_chunk_declaring_a_denied_key_errors_by_file() {
+    let files = [("project/.mindtape/config.d/bad.toml", "extends = []\n")];
+    let (_tmp, project) = project_with(&files);
+
+    let err = merge_config_dir(&project, "").unwrap_err();
+
+    let rendered = err.to_string();
+    let bad = project.join(".mindtape/config.d/bad.toml");
+    assert!(rendered.contains(&bad.display().to_string()), "{rendered}");
+    assert!(rendered.contains("may not declare"), "{rendered}");
+}
+
+#[test]
+fn two_chunks_setting_one_key_differently_conflict_unless_the_layer_settles_it() {
+    let files = [
+        (
+            "project/.mindtape/config.d/a.toml",
+            "[tasks.priority]\nframework = \"ice\"\n",
+        ),
+        (
+            "project/.mindtape/config.d/b.toml",
+            "[tasks.priority]\nframework = \"rice\"\n",
+        ),
+    ];
+    let (_tmp, project) = project_with(&files);
+
+    let err = merge_config_dir(&project, "").unwrap_err();
+    let rendered = err.to_string();
+    assert!(rendered.contains("set different values"), "{rendered}");
+    for chunk in ["a.toml", "b.toml"] {
+        let path = project.join(".mindtape/config.d").join(chunk);
+        assert!(rendered.contains(&path.display().to_string()), "{rendered}");
+    }
+
+    let merged = merge_config_dir(&project, "[tasks.priority]\nframework = \"rice\"\n").unwrap();
+    assert_eq!(
+        merged.table["tasks"]["priority"]["framework"].as_str(),
+        Some("rice")
+    );
+}
+
+#[test]
+fn a_chunk_folders_templates_do_not_join_template_dirs() {
+    let files = [
+        ("project/.mindtape/config.d/a.toml", ""),
+        ("project/.mindtape/config.d/templates/feat.typ", ""),
+    ];
+    let (_tmp, project) = project_with(&files);
+
+    let merged = merge_config_dir(&project, "").unwrap();
+
+    assert!(
+        merged.table.get("templates").is_none(),
+        "{:?}",
+        merged.table
     );
 }
 
