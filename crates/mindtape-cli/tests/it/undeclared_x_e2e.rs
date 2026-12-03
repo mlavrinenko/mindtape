@@ -71,6 +71,41 @@ fn a_declared_x_field_checks() {
     assert!(ok, "{text}");
 }
 
+/// A template that is not a task call passes the field door. There is no
+/// argument to refuse, and the command later reports that it does not find a
+/// task call.
+#[test]
+fn add_describes_a_template_with_no_task_call() {
+    let dir = project_with_template_and_config("[tasks]\nroots = [\"tasks\"]\n", "= Just prose\n");
+    let (ok, text) = run_text(dir.path(), &["add", "--describe"]);
+    assert!(!ok, "{text}");
+    assert!(
+        text.contains("no task.with(…) call found in source"),
+        "{text}"
+    );
+    assert!(!text.contains("x-field"), "{text}");
+}
+
+/// The add path refuses a template that writes an undeclared `x-` argument by
+/// name before it fills, and names the table to declare.
+#[test]
+fn add_refuses_a_named_undeclared_x_field_in_the_template() {
+    let dir = project_with_template_and_config(
+        "[tasks]\nroots = [\"tasks\"]\n",
+        &template("#show: task.with(\n  title: slot(\"title\"),\n  x-nope: \"a\",\n)\n"),
+    );
+    let stderr = failed(
+        dir.path(),
+        &["add", "--describe"],
+        "a template writing an undeclared x-field",
+    );
+    assert!(
+        stderr.contains("the template writes an undeclared x-field"),
+        "{stderr}"
+    );
+    assert!(stderr.contains("[tasks.fields.x-nope]"), "{stderr}");
+}
+
 /// A task that carries the undeclared name through a spread fails `mt check`
 /// with the declaration wording, not Typst's raw `unexpected argument`.
 #[test]
