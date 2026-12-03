@@ -469,7 +469,7 @@ new task file, such as `stem = "{slug}.task-{yy}{mm}{dd}"`. If it's unset,
   [The occurrence number, bare or zero-padded to `N` digits.],
 
   [`{<field>}`],
-  [The value `mt add` reads for a field your config declares, such as `{kind}` or `{x-team}`.],
+  [The value `mt add` reads for a field your config declares, such as `{x-kind}` or `{x-team}`.],
 )
 
 A name the config doesn't declare draws a refusal that lists every name a

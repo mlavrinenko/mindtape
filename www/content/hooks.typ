@@ -225,7 +225,7 @@ the template `mt add` used, and the name must be a known template. A bare
 config errors. An empty `when` fires on every add.
 
 `dir` is a project-root-relative template. `{template}` expands to the template
-name, and `{title}`, `{priority}`, `{difficulty}`, `{kind}`, `{assignee}`,
+name, and `{title}`, `{priority}`, `{difficulty}`, `{assignee}`,
 `{due}`, `{start}` and any declared `x-` field of a scalar type expand to the
 task's fields, after the action's `set` and `append`. `{date}`, `{date:FMT}`, `{yy}`, `{mm}` and `{dd}` expand to the date,
 in the same #link(u("/config/#task-file-names"))[format as `[tasks.naming] stem`].

@@ -442,9 +442,6 @@
   } else if type(v) == int or type(v) == float { str(v) } else { none }
 }
 
-// A kind pill, if set.
-#let _kind-pill(k) = if type(k) == str and k != "" { _pill(k) } else { none }
-
 // One `count(...)` query as text: `grep fn \w+ in src/**`, `glob docs/*` or
 // `ast-grep rust parse_task($$$ARGS) in crates/**`.
 #let _fmt-query(q) = if type(q) != dictionary { _scalar(q) } else if (
@@ -658,7 +655,6 @@
   let pills = (
     _status-pill(status),
     _priority-pill(m.at("priority", default: none)),
-    _kind-pill(m.at("kind", default: none)),
   ).filter(p => p != none)
   if pills.len() > 0 { block(below: 0.5em, pills.join(h(0.4em))) }
 

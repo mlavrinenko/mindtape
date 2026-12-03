@@ -165,7 +165,7 @@ block.
 
 `mt check` checks everything else against the project's config: the
 #link(u("/statuses/"))[status legend], the priority and difficulty scales,
-`kind`, required fields, links, recurrence and the type of every value. It
+required fields, links, recurrence and the type of every value. It
 states the field and shows where the wrong value is, such as `tags[1]`.
 
 = Configuration

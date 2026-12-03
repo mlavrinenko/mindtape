@@ -223,9 +223,9 @@ that a cleanup task closes in the commit that runs `mt rm` on other tasks,
 though that commit stages nothing but task files. `records_other` is the
 record correction's escape: a task whose only work is one line of another
 task's record starts and closes in the commit that edits it. The rule also
-lets a task of `kind: "milestone"` close alone, because a milestone ends
+lets a task of `x-kind: "milestone"` close alone, because a milestone ends
 through its leaves and has no work of its own. A task with no work at all
-still needs `kind: "decision"` or `kind: "milestone"`, and the refusal names
+still needs `x-kind: "decision"` or `x-kind: "milestone"`, and the refusal names
 both.
 
 A breach names the rule, then the task. Here `mt done` changed the task

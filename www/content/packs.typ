@@ -325,7 +325,7 @@ way.
 backlog uses. Each open task has four sections in order: `AS-IS`, `TO-BE`,
 Changes and Out of scope. A `fix` adds Environment, a `feat` or a `decision`
 adds Alternatives, a `docs` task adds Source of truth, and a task tagged
-`stateful` adds Rollback. The pack also declares the `kind` field the rules
+`stateful` adds Rollback. The pack also declares the `x-kind` field the rules
 read, with `feat`, `fix`, `refactor`, `docs`, `test`, `dev`, `decision` and
 `milestone`. It requires the field of an open task and rejects a comment in a
 task file. The `statefulness` and `examples` parameters, both off, gate the

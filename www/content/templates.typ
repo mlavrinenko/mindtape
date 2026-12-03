@@ -65,7 +65,7 @@ arguments:
   [The value's kind. #slot-kinds.kinds.map(k => [#raw(k.name) is #slot-kind-notes.at(k.name)]).join([, ], last: [ or ]).],
 
   [`choices`],
-  [The values a `choice` or `multichoice` slot accepts, each written as the literal it is: `(1, 2, 3)` for numbers, `(true, false)` for booleans, `("a", "b")` for text, and a `YYYY-MM-DD` string for a date. A filled slot writes the matched literal. A number then stays a number. If a slot is a whole field value, as in `kind: slot("kind", example: "test")`, and has no `choices` of its own, it takes the field's allowed values: `enum` from `[tasks.fields.kind]`, `allowed` from `[tasks.assignee]`. A field that holds a list makes the slot a `multichoice`.],
+  [The values a `choice` or `multichoice` slot accepts, each written as the literal it is: `(1, 2, 3)` for numbers, `(true, false)` for booleans, `("a", "b")` for text, and a `YYYY-MM-DD` string for a date. A filled slot writes the matched literal. A number then stays a number. If a slot is a whole field value, as in `x-kind: slot("x-kind", example: "test")`, and has no `choices` of its own, it takes the field's allowed values: `enum` from `[tasks.fields.x-kind]`, `allowed` from `[tasks.assignee]`. A field that holds a list makes the slot a `multichoice`.],
 
   [`default`], [The value used when nothing fills the slot.],
   [`example`],
@@ -226,7 +226,7 @@ A token may also set a field the template has no slot for.
 `--set tags+=bug` appends to the tags the template already writes, or to a
 `tags` slot's `default`, or inserts the list when the template writes none.
 These are the fields `mt set` writes: `title`,
-`priority`, `difficulty`, `kind`, `assignee`, `waits-on`, `tags`, `due` and
+`priority`, `difficulty`, `assignee`, `waits-on`, `tags`, `due` and
 `start`, plus every `x-<ns>` field the project declares with a scalar or a list
 type. A dotted path into a record reaches one leaf, so `--set
 x-goals.product.effect=helps` files the record with that leaf set. `mt add`
@@ -235,7 +235,7 @@ whose hint points at the hand edit. `dir` is not a field: `mt add --set dir=…`
 refuses and points at `--dir`.
 
 When the template fills a field through a whole-value slot under another name,
-as in `kind: slot("type")` or `x-machine: slot("machine")`, a token or flag
+as in `x-kind: slot("type")` or `x-machine: slot("machine")`, a token or flag
 naming the field fills that slot. The slot name and the field name count as one
 field, so `mt add` refuses a direct flag plus a `--set` token for either
 spelling. A positional title fills an aliased title slot the same way, and the
@@ -273,7 +273,7 @@ earlier one, and `null` clears it.
 - `id`: a new UUID, only when `[tasks.id] format` is `uuid-v4` or `uuid-v7`.
   Otherwise the file name is the task's identity.
 - Required fields the template leaves out. If the config requires
-  `priority`, `difficulty`, `kind`, `assignee`, `estimate` or an `x-<ns>`
+  `priority`, `difficulty`, `assignee`, `estimate` or an `x-<ns>`
   field and the template doesn't set it, `mt add` adds a slot for it. A
   project that sets `[tasks.estimate] required = false`, as this repo and
   `examples/api-service` do, doesn't get an estimate slot. The slot
@@ -298,9 +298,9 @@ pick up #link(u("/derived-tags/"))[derived tags]. `mt` removed `--into` and
 (write `<name>-2.typ`).
 
 `[tasks.naming] stem` sets the pattern the file name comes from, such as
-`stem = "{kind}-{slug}"`. A pattern resolves `{slug}`, `{date}`, `{date:FMT}`,
+`stem = "{x-kind}-{slug}"`. A pattern resolves `{slug}`, `{date}`, `{date:FMT}`,
 `{yy}`, `{mm}`, `{dd}`, `{n}` and `{n:0N}`. It also resolves any field your
-config declares: `{kind}` reads the `kind` value, and `{x-team}` reads
+config declares: `{x-kind}` reads the `x-kind` value, and `{x-team}` reads
 `x-team`. A name the config doesn't declare draws a refusal that lists every
 name a pattern may use. #link(u("/config/#task-file-names"))[Task file names]
 holds the full table.

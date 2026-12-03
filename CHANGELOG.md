@@ -395,9 +395,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The prelude drops `kind`.** `@local/mindtape:0.6.0` has no core `kind`, so a
   task writes `x-kind` and declares `[tasks.fields.x-kind]`. The loader reads a
-  retired non-`x-` name from the marker's `extras`, so a project that lists
-  `kind` in `[tasks.retired]` still loads a terminal task filed against the
-  archived 0.5.0 prelude and drops the value, while an open task fails with the
+  retired name from the marker's `fields` or `extras`. A 0.6.0 leftover lands
+  in `extras`, while the archived 0.5.0 snapshot keeps `kind` in `fields`, so a
+  project that lists `kind` in `[tasks.retired]` still loads a terminal task
+  filed against 0.5.0 and drops the value. An open task fails with the
   `x-kind` hint. `mt install` still writes every supported version, 0.2.0
   through 0.6.0.
 

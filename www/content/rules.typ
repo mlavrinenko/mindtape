@@ -56,7 +56,7 @@ assertion holds the folder layout a hook chooses:
 ```toml
 [[tasks.rules]]
 name = "fixes-live-in-their-dir"
-when = 'kind == "fix"'
+when = 'x-kind == "fix"'
 assert = 'dir == "tasks/fixes"'
 ```
 
@@ -157,7 +157,8 @@ line below is the breach on the task already in flight, reported against the
 #terminal("rules-wip-cap")
 
 The capped set can be any filter. The same rule then caps a view
-(`when = '@stuck'`), a #link(u("/priority/"))[priority band] or a `kind`.
+(`when = '@stuck'`), a #link(u("/priority/"))[priority band] or an `x-kind`
+value.
 
 = Derived fields
 

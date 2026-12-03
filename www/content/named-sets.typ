@@ -56,7 +56,7 @@ lists both. `mt config show --resolved` prints the `description`.
 
 `mt ls @name` applies the view's filter, sort and columns. Inside a larger
 expression, `@name` is just the view's filter, as in
-`mt ls '@waiting && kind == "feat"'`. If no
+`mt ls '@waiting && x-kind == "feat"'`. If no
 #link(u("/cli/ls/#conditional-rules"))[`[[ls.rules]]`] entry matches, a bare
 `mt ls` shows the view named `default`, or the one `[ls] default-view`
 names.

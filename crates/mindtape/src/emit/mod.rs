@@ -36,6 +36,7 @@ use std::collections::BTreeMap;
 use crate::date::parse_ymd;
 use crate::emit::status_value::status_value;
 use crate::estimate_queries::CountEstimate;
+use crate::loader::PRELUDE_VERSION;
 use crate::model::numeric::{InputValue, NumValue, format_num};
 use crate::model::{Status, Task};
 use crate::query::Query;
@@ -43,7 +44,9 @@ use crate::recur::{Recur, Rule};
 use format::{hval_to_typ, typ_array, typ_str};
 
 /// The prelude import every emitted task file ends its header with.
-const PRELUDE_IMPORT: &str = "#import \"@local/mindtape:0.6.0\": *\n";
+fn prelude_import() -> String {
+    format!("#import \"@local/mindtape:{PRELUDE_VERSION}\": *\n")
+}
 
 /// Serialize `task` to a full task-file source: one `#import "<path>": *` per
 /// entry of `imports` in order, then the `@local/mindtape` import, then
@@ -61,7 +64,7 @@ pub fn emit_task_with(task: &Task, imports: &[String]) -> String {
         out.push_str(&typ_str(import));
         out.push_str(": *\n");
     }
-    out.push_str(PRELUDE_IMPORT);
+    out.push_str(&prelude_import());
     out.push_str("\n#show: task.with(\n");
     for field in &fields {
         out.push_str("  ");

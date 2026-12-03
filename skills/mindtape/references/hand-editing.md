@@ -17,7 +17,7 @@ one. Link a task's file path when you name it to a person.
 | To change | Run |
 |-----------|-----|
 | `links:` | `mt link`, one typed edge at a time or from an adjacency map. It checks the kind, the target and the note rule before it writes. |
-| `title`, `priority` (the raw number), `difficulty`, `kind`, `assignee`, `waits-on`, `tags`, `due`, `start`, and each `x-<ns>` field the config declares | `mt set <task> <field>=<value>`. It validates before it writes. |
+| `title`, `priority` (the raw number), `difficulty`, `assignee`, `waits-on`, `tags`, `due`, `start`, and each `x-<ns>` field the config declares | `mt set <task> <field>=<value>`. It validates before it writes. |
 | One leaf of an `x-<ns>` record | `mt set <task> <path>=<value>`, as in `mt set 7tw x-goals.product.effect=helps`. It rewrites that value and leaves the rest of the literal as written. |
 | Status | `mt <status> <task>` |
 
@@ -30,7 +30,7 @@ A task file is Typst. Edit the fields inside `task.with(...)`:
   status: wip(2026, 6, 28)[started investigation],  // (name, y, m, d)[note]
   priority: 6,                          // raw int, or a call like ice(...)
   difficulty: 3,
-  kind: "bug",                          // enum from config
+  x-kind: "bug",                        // declared enum from config
   assignee: "ada",                      // actor working it, config-bounded
   estimate: (hours: 4),                 // optional unit dict
   links: depends-on("other-task.typ"),  // path from this file to the target

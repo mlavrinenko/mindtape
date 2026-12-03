@@ -14,8 +14,6 @@
     such as `ice(...)`. See #link(u("/priority/"))[Priority].],
   "difficulty": [A number on the difficulty scale, or a framework call, as for
     `priority`.],
-  "kind": [One of the kinds the project's config lists, such as
-    `"feature"`.],
   "assignee": [Who is working on the task, as a string. The project can limit
     the names.],
   "estimate": [A dictionary of units to amounts: `(days: 1, hours: 2)`. `mt`

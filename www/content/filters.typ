@@ -96,8 +96,8 @@ The left side of a comparison is a field or a count. The right side is a
 literal, `now()`, another field or a count. Two numbers compare as numbers.
 
 A field the task doesn't have is unequal to every value and orders against
-none. `kind != "bug"` matches a task with no `kind`, while `kind == "bug"` and
-`kind < "bug"` don't, so `==` and `!=` split the backlog in two with nothing
+none. `x-kind != "bug"` matches a task with no `x-kind`, while `x-kind == "bug"` and
+`x-kind < "bug"` don't, so `==` and `!=` split the backlog in two with nothing
 left over. `miss(field)` selects the tasks without the field.
 
 `!` flips the answer after the comparison, so `!(field <= 2)` isn't

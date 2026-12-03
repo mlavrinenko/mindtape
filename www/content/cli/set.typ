@@ -3,7 +3,7 @@
 #show: cli-page.with("set")
 
 `mt set` writes the core fields with an unambiguous literal: `title`,
-`priority`, `difficulty`, `kind`, `assignee`, `waits-on`, `tags`, `due` and
+`priority`, `difficulty`, `assignee`, `waits-on`, `tags`, `due` and
 `start`. It writes each `x-<ns>` field the project declares in
 `[tasks.fields]` too, and `mt set --help` lists every field your project can
 set. A record field takes one leaf at a time: `mt set 7tw

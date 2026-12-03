@@ -34,7 +34,7 @@ on an open dependency, and `mt ls blocked` tells you which one:
 A milestone groups tasks and stays open until they're done, and it can span
 sessions. It has a cap of its own. The `one-milestone` rule uses
 `count()` to count the milestones in `wip`, and fails when there's more than
-one. `one-task` does the same for every other task, one with no `kind`
+one. `one-task` does the same for every other task, one with no `x-kind`
 included, because a missing field equals no value. Every command that writes
 a task checks the rules first. #link(u("/rules/"))[Rules] covers
 work-in-progress caps, and #link(u("/filters/"))[Filter language] covers
