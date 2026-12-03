@@ -2883,6 +2883,7 @@ dependencies = [
  "evalexpr",
  "globset",
  "iai-callgrind",
+ "jiff",
  "jsonschema",
  "regex",
  "rrule",

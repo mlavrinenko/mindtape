@@ -40,28 +40,6 @@ fn mt(dir: &Path) -> assert_cmd::Command {
     support::mt(dir)
 }
 
-/// `mt ls '<filter>' --json` task ids, with `env` set on the child process
-/// only (never mutates the parent test process's real environment).
-fn ls_ids(dir: &Path, filter: &str, env: &[(&str, &str)]) -> Vec<String> {
-    let mut cmd = mt(dir);
-    cmd.args(["ls", filter, "--json"]);
-    for (key, value) in env {
-        cmd.env(key, value);
-    }
-    let output = cmd.assert().success().get_output().stdout.clone();
-    let parsed: serde_json::Value = serde_json::from_slice(&output).unwrap();
-    // `mt ls --json` wraps the task array in an `{"tasks": [...], "applied":
-    // {...}}` envelope (`truth/tasks/2026-07/conditional-ls-rules.typ`).
-    parsed
-        .get("tasks")
-        .and_then(serde_json::Value::as_array)
-        .unwrap()
-        .iter()
-        .filter_map(|task| task.get("id").and_then(serde_json::Value::as_str))
-        .map(ToOwned::to_owned)
-        .collect()
-}
-
 /// File `name` with `env` set on the child only, and read back the date `mt`
 /// stamped into its `proposed(...)` status, normalised to `YYYY-MM-DD` so two
 /// stamps compare as dates rather than as raw Typst arguments.
@@ -134,18 +112,18 @@ fn mindtape_now_drives_the_now_filter() {
     let dir = scaffold();
 
     // Pinned before the due date: not yet overdue.
-    let before = ls_ids(dir.path(), "due < now()", &[("MINDTAPE_NOW", "2026-07-01")]);
+    let before = support::ls_ids(dir.path(), "due < now()", &[("MINDTAPE_NOW", "2026-07-01")]);
     assert!(before.is_empty(), "{before:?}");
 
     // Pinned after the due date: overdue.
-    let after = ls_ids(dir.path(), "due < now()", &[("MINDTAPE_NOW", "2026-07-11")]);
+    let after = support::ls_ids(dir.path(), "due < now()", &[("MINDTAPE_NOW", "2026-07-11")]);
     assert_eq!(after, vec!["wire-oauth"]);
 }
 
 #[test]
 fn mindtape_now_rfc3339_timestamp_truncates_to_its_date() {
     let dir = scaffold();
-    let ids = ls_ids(
+    let ids = support::ls_ids(
         dir.path(),
         "due < now()",
         &[("MINDTAPE_NOW", "2026-07-11T23:59:59Z")],
@@ -159,10 +137,10 @@ fn mindtape_now_drives_the_stale_filter() {
 
     // Status dated 2026-06-01, no `reviewed:`: `stale(30)` trips once "today"
     // is more than 30 days past that.
-    let fresh = ls_ids(dir.path(), "stale(30)", &[("MINDTAPE_NOW", "2026-06-15")]);
+    let fresh = support::ls_ids(dir.path(), "stale(30)", &[("MINDTAPE_NOW", "2026-06-15")]);
     assert!(fresh.is_empty(), "{fresh:?}");
 
-    let stale = ls_ids(dir.path(), "stale(30)", &[("MINDTAPE_NOW", "2026-08-01")]);
+    let stale = support::ls_ids(dir.path(), "stale(30)", &[("MINDTAPE_NOW", "2026-08-01")]);
     assert_eq!(stale, vec!["wire-oauth"]);
 }
 

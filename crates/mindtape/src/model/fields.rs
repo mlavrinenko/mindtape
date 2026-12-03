@@ -154,6 +154,10 @@ pub const FIELDS: &[FieldDef] = &[
         get: |task, _config| opt_str(task.reviewed.clone()),
     },
     FieldDef {
+        name: "modified",
+        get: |task, _config| opt_str(task.modified.clone()),
+    },
+    FieldDef {
         name: "path",
         get: |task, _config| FieldValue::Str(task.file_key()),
     },

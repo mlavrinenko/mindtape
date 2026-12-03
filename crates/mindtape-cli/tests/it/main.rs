@@ -106,6 +106,7 @@ mod ls_set_e2e;
 mod ls_touches_e2e;
 mod ls_why_e2e;
 mod misc_error_format_e2e;
+mod modified_e2e;
 mod mv_e2e;
 mod open_questions_e2e;
 mod packs;

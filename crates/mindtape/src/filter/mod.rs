@@ -480,3 +480,7 @@ mod tests;
 #[cfg(test)]
 #[path = "derived_tests.rs"]
 mod derived_tests;
+
+#[cfg(test)]
+#[path = "modified_tests.rs"]
+mod modified_tests;

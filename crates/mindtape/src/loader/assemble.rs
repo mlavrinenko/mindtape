@@ -51,6 +51,16 @@ pub(super) fn assemble_task(
     task
 }
 
+/// Stamp the task's `modified` from the file's metadata. A warm cache hit and
+/// a cold eval both call this, so the two agree. A file with no readable mtime
+/// leaves the field `None`.
+pub(super) fn stamp_modified(task: &mut Task, file: &Path) {
+    task.modified = std::fs::metadata(file)
+        .and_then(|meta| meta.modified())
+        .ok()
+        .and_then(crate::date::iso_datetime_of);
+}
+
 /// The markers [`assemble_task`] builds a task from: the `mindtape.task` marker
 /// that makes the file a task, and every other marker the body emitted, in
 /// document order. They travel together because [`assemble_task`] needs both,

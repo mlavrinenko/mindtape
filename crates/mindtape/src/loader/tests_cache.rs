@@ -75,6 +75,32 @@ fn assert_served_from_cache(root: &Path) {
     assert_eq!(load_title(root), "FROM-CACHE");
 }
 
+/// The cache stores the marker, not the mtime, so a warm hit re-stats the
+/// file: a touch after the cold load carries the new time.
+#[test]
+fn a_warm_hit_reads_the_files_current_mtime() {
+    let dir = setup();
+    let first = warm_build(dir.path());
+    let before = first.tasks[0]
+        .modified
+        .clone()
+        .expect("a file on disk has an mtime");
+
+    let file = dir.path().join("tasks/build.typ");
+    let handle = std::fs::File::options().write(true).open(&file).unwrap();
+    handle
+        .set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000))
+        .unwrap();
+
+    let second = load_project(dir.path(), &Config::default());
+    let after = second.tasks[0]
+        .modified
+        .clone()
+        .expect("a file on disk has an mtime");
+    assert_ne!(before, after, "the warm hit must re-stat the file");
+    assert_eq!(after.len(), 19, "{after}");
+}
+
 #[test]
 fn warm_load_serves_cache_and_skips_eval() {
     let dir = setup();

@@ -57,6 +57,7 @@ fn bare_task_fields_are_missing() {
         "due",
         "start",
         "reviewed",
+        "modified",
         "assignee",
     ] {
         assert!(

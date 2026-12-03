@@ -35,9 +35,9 @@ pub use merge_driver::{merge_branches, run_driver, text_merge_conflicts};
 pub use run::{
     add, add_and_read, add_then_done, add_then_ls_and_check, add_wired_json, allow,
     assert_check_fails, assert_exists, assert_exists_because, assert_fails, assert_stderr,
-    check_ok, failed, flip, flip_done, json, listed, ok, ok_stdin, parts, parts_of, refusal,
-    refusal_parts, run, run_at, run_ok, run_stderr, run_text, shown, stderr_of, stdout, stdout_of,
-    text_of,
+    check_ok, failed, flip, flip_done, json, listed, ls_ids, ok, ok_stdin, parts, parts_of,
+    refusal, refusal_parts, run, run_at, run_ok, run_stderr, run_text, shown, stderr_of, stdout,
+    stdout_of, text_of,
 };
 #[cfg(unix)]
 pub use shell::{checkout, shell};

@@ -253,6 +253,7 @@ pub fn bare_task(id: &str) -> Task {
         due: None,
         start: None,
         reviewed: None,
+        modified: None,
         recur: None,
         extras: BTreeMap::new(),
         derived: BTreeMap::new(),

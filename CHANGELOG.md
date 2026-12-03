@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A filter reads a task file's modification time.** `modified` holds the
+  file's mtime as a local ISO timestamp, `YYYY-MM-DDTHH:MM:SS`, so
+  `terminal && modified >= now()` is today's closes and
+  `modified >= ago("1 day") && modified < now()` is yesterday's. `ago("...")`
+  reads a calendar interval (`"1 month"`, `"1 year"`) as a date and a clock
+  interval (`"3 hours"`) as a timestamp. `--sort modified` orders by the time.
+  A warm cache hit re-stats the file, and a task read from a commit state has
+  no `modified`.
+
 - **A folder in `extends` may hold a set of packs.** A directory without
   `pack.toml` reads every `*.toml` file directly in it as one pack, sorted
   bytewise by file name in a case-sensitive order. A `pack.toml` still makes

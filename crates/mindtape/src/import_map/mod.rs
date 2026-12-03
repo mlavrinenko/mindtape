@@ -103,6 +103,7 @@ pub fn map_canonical(canonical: &CanonicalTask, config: &Config, opts: &MapOptio
         due: canonical.due.clone(),
         start: canonical.start.clone(),
         reviewed: canonical.reviewed.clone(),
+        modified: None,
         recur: canonical.recur.as_ref().map(CanonicalRecur::to_recur),
         extras,
         derived: std::collections::BTreeMap::new(),

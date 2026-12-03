@@ -10,7 +10,7 @@ use crate::model::{Status, Task};
 use crate::parse_config;
 use crate::test_support::{noted_edge, set_kind};
 
-fn sample() -> Task {
+pub(super) fn sample() -> Task {
     Task {
         id: "add-auth".to_owned(),
         file: "tasks/add-auth.typ".into(),
@@ -38,6 +38,7 @@ fn sample() -> Task {
         due: Some("2026-07-01".to_owned()),
         start: None,
         reviewed: None,
+        modified: None,
         recur: None,
         extras: BTreeMap::from([(
             "x-kind".to_owned(),
@@ -52,7 +53,7 @@ fn sample() -> Task {
     }
 }
 
-fn hit(expr: &str, task: &Task) -> bool {
+pub(super) fn hit(expr: &str, task: &Task) -> bool {
     let filter = Filter::parse(expr).unwrap();
     filter.matches(task, &Config::default()).unwrap()
 }

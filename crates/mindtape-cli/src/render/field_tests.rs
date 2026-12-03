@@ -315,6 +315,7 @@ fn stub_task() -> Task {
         due: None,
         start: None,
         reviewed: None,
+        modified: None,
         recur: None,
         extras: Default::default(),
         derived: Default::default(),

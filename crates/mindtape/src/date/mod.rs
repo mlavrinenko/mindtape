@@ -6,7 +6,9 @@
 //! 01:00 on the 29th carries the 29th, whatever the offset. Only
 //! [`local_epoch_days`] knows about zones. Everything downstream is a plain
 //! `YYYY-MM-DD` civil date with no offset attached, and every comparison is
-//! date-to-date within that one calendar.
+//! date-to-date within that one calendar. A file's modification time is the
+//! one timestamp: `YYYY-MM-DDTHH:MM:SS` on the same local clock, so its date
+//! prefix still orders it against `now()`.
 //!
 //! "Today" is pinnable for reproducible output (see
 //! `truth/tasks/2026-07/pinnable-clock-for-reproducible-output.typ`).
@@ -42,6 +44,79 @@ pub fn today_ymd() -> (i32, u8, u8) {
 pub fn days_ago_iso(count: u64) -> String {
     let (year, month, day) = epoch_days_to_ymd(today_epoch_days().saturating_sub(count));
     format!("{year:04}-{month:02}-{day:02}")
+}
+
+/// The local timestamp of `time` as `YYYY-MM-DDTHH:MM:SS`, the form a filter
+/// compares against `now()` and a timestamp literal. `None` before the Unix
+/// epoch, where a task file's mtime has no meaning.
+#[must_use]
+pub fn iso_datetime_of(time: std::time::SystemTime) -> Option<String> {
+    let at: chrono::DateTime<chrono::Local> = time.into();
+    if at.timestamp() < 0 {
+        return None;
+    }
+    Some(local_iso_datetime(&at))
+}
+
+/// The local timestamp of `at` in its own timezone, `YYYY-MM-DDTHH:MM:SS`.
+/// Generic over the zone so a unit test can pin a fixed offset without
+/// mutating `$TZ`.
+fn local_iso_datetime<Tz: chrono::TimeZone>(at: &chrono::DateTime<Tz>) -> String {
+    at.naive_local().format("%Y-%m-%dT%H:%M:%S").to_string()
+}
+
+/// The local date or timestamp `spec` before the current instant, as a filter
+/// compares it.
+///
+/// A span of calendar units (`days`, `weeks`, `months`, `years`) resolves to
+/// the local date that many units before today, `YYYY-MM-DD`, so
+/// `modified >= ago("1 day") && modified < now()` is yesterday. A span with a
+/// clock unit (`hours`, `minutes`, `seconds`) resolves to the local timestamp
+/// that long before the current instant, `YYYY-MM-DDTHH:MM:SS`, so
+/// `modified >= ago("3 hours")` is the last three hours. `jiff` parses the span
+/// and does the calendar arithmetic.
+///
+/// # Errors
+/// Returns a message when `spec` is not a positive span `jiff` parses, or when
+/// the subtraction leaves the representable range.
+pub fn ago_iso(spec: &str) -> Result<String, String> {
+    let today: jiff::civil::Date = today_iso()
+        .parse()
+        .map_err(|_| "today is not a date".to_owned())?;
+    ago_iso_at(spec, today, &jiff::Zoned::now())
+}
+
+/// [`ago_iso`] against an injected today and current instant, so a unit test
+/// can pin both.
+fn ago_iso_at(spec: &str, today: jiff::civil::Date, now: &jiff::Zoned) -> Result<String, String> {
+    let span: jiff::Span = spec.parse().map_err(|err| {
+        format!("ago() takes a duration like \"1 day\" or \"3 hours\", not '{spec}': {err}")
+    })?;
+    if span.is_negative() {
+        return Err(format!("ago() takes a positive duration, not '{spec}'"));
+    }
+    if has_clock_unit(&span) {
+        let then = now
+            .checked_sub(span)
+            .map_err(|_| format!("ago() can't subtract '{spec}' from the current instant"))?;
+        Ok(then.strftime("%Y-%m-%dT%H:%M:%S").to_string())
+    } else {
+        let then = today
+            .checked_sub(span)
+            .map_err(|_| format!("ago() can't subtract '{spec}' from today"))?;
+        Ok(then.to_string())
+    }
+}
+
+/// Whether `span` carries a clock unit, which makes `ago()` resolve to an
+/// instant rather than a calendar date.
+fn has_clock_unit(span: &jiff::Span) -> bool {
+    span.get_hours() != 0
+        || span.get_minutes() != 0
+        || span.get_seconds() != 0
+        || span.get_milliseconds() != 0
+        || span.get_microseconds() != 0
+        || span.get_nanoseconds() != 0
 }
 
 /// Today, as days since the Unix epoch: the process's pinned override if

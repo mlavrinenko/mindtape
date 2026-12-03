@@ -394,20 +394,20 @@ groups:
       crates/mindtape/src/filter/compare.rs: 6ae65f575e48ca77564c11d3c7026c4520485bb2a5aac903de3331545643faf4
       crates/mindtape/src/filter/eval.rs: 6139381649bf42385e177800f0dd3688ebbca911285f4352f80f05ebfa0208f7
       crates/mindtape/src/filter/links.rs: c038f3656e2df37f03ed14c9752bb68c5ffbfafb9ffc9395f5e65bbf20a37c39
-      crates/mindtape/src/filter/mod.rs: 49763cb82914df75d4b96c71ba6935390c97df75b04301fc75e3ca7f83f960fd
+      crates/mindtape/src/filter/mod.rs: 7cb3dfd3662ff8d77d5e6a07e272edfef4f5fb3d214b8c1ed14bd092c9af2be1
       crates/mindtape/src/filter/predicates.rs: bc16bb51fbf00706a44f5d3e4bca01ec11c1c413546de16f0fe2b5830a36fa34
       crates/mindtape/src/filter/strings.rs: 1a98654b8a6738b38efa68c211608a483c624aef97007cf7c7b35ba0ec44036b
       crates/mindtape/src/filter/views.rs: 0ea8fb660b977206e584c56bd0ef810d4ad5068f12e3831a3b727d011e22aab6
     dependents:
-      skills/mindtape/references/filters.md: 98de30e7e238004852a14feaba4e04217b28b1f910d7a3098bce306dee55af56
-      www/content/filters.typ: 6beb20ef5c8bca82a1eef5f494c922fb16097fc72085db4971d1ed40a04f8fad
+      skills/mindtape/references/filters.md: 37e40d5c3e4539a656695d8dfd15ed563fef91c49446ea2bf31b67ef78ee5e97
+      www/content/filters.typ: 7cb0867c98d030a5d991d7eb3b7d886da0a23b587b1bca809ff80318bcaea57c
   filter-fields-docs:
     source:
-      crates/mindtape/src/model/fields.rs: e7b175338770b8af48c4797a2d3be771efdff203fa3aa4abb08d36a708592d14
+      crates/mindtape/src/model/fields.rs: b9f5602707efda47bdffdfd20d123c9fbb6ac1b91cf3e50487e3a94b99e8e5c1
     dependents:
-      skills/mindtape/references/filters.md: 98de30e7e238004852a14feaba4e04217b28b1f910d7a3098bce306dee55af56
+      skills/mindtape/references/filters.md: 37e40d5c3e4539a656695d8dfd15ed563fef91c49446ea2bf31b67ef78ee5e97
       www/content/cli/ls.typ: ae822069fecb357d56539c83f33b9edcfe6db27725778c78380415e1a22d6fa6
-      www/utils/filter-field-notes.typ: 06bb90d87458992e42f1ebb469c566ab257c6fe996dd50b85ae1d1386e4f5fd2
+      www/utils/filter-field-notes.typ: 8e07e44d3a8f6fbe4fe44ea6a9abf93c4f8882dbbe30c0b9a7b246dbab96c27a
   flow-preset-docs:
     source:
       crates/mindtape-cli/src/cmd/init/presets/flow/config.toml: 1a77ed26065cfd4053e8946af8ba2747002196693798ceca76e477cf4bd5cada

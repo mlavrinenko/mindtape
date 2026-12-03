@@ -28,6 +28,12 @@ chrono = { version = "0.4", default-features = false, features = [
   "std",
   "clock",
 ] }
+# Calendar-aware intervals for `ago("1 month")` in a filter
+# (`crates/mindtape/src/date/mod.rs`). Already in the tree transitively under
+# `env_logger`/`gix-date`, so this edge adds no crate to the build. The default
+# features read the machine's local zone, the same one `chrono` reads for
+# `now()`.
+jiff = "0.2"
 # The `rrule(...)` escape hatch's expander (`crates/mindtape/src/recur/rrule.rs`).
 # Every build carries it, so a calendar rule works in the binary a user
 # installs. It adds chrono-tz to the build.

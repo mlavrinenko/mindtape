@@ -24,6 +24,11 @@ first N rows after the sort, and `mt ls @view` uses one of the views that
   `ice(...)` compares as its score.
 - `due`, `start`, `reviewed` and `status.date` are ISO dates and compare as
   strings. `now()` on the right side is today: `due < now()`.
+- `modified` is the task file's mtime as a local timestamp,
+  `YYYY-MM-DDTHH:MM:SS`. `modified >= now()` is today, and
+  `modified >= ago("1 day") && modified < now()` is yesterday. `ago("...")`
+  reads a calendar interval (`"1 month"`) as a date and a clock interval
+  (`"3 hours"`) as a timestamp.
 - `status.name` is the same value as `status`. `status.note` is the status
   note, and `status.index` is the status's 0-based position in the legend.
 - `path` is the task file's path from the project root, with `/` separators.

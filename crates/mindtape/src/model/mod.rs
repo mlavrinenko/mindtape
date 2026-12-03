@@ -170,6 +170,11 @@ pub struct Task {
     pub start: Option<String>,
     /// Last re-affirmation date, `YYYY-MM-DD`.
     pub reviewed: Option<String>,
+    /// The task file's modification time as a local ISO timestamp,
+    /// `YYYY-MM-DDTHH:MM:SS`. The loader stamps it from the file's metadata on
+    /// both a cold eval and a warm cache hit. `None` when the task has no file
+    /// on disk: a commit state, a candidate, or a record `mt import` built.
+    pub modified: Option<String>,
     /// Recurrence rule + policy (`every()`/`rrule()`), when the task recurs.
     /// Advanced only by an explicit `mt recur`, see [`crate::recur`].
     pub recur: Option<crate::recur::Recur>,
@@ -286,6 +291,7 @@ impl Task {
             due: field_str(fields, "due", &mut errors),
             start: field_str(fields, "start", &mut errors),
             reviewed: field_str(fields, "reviewed", &mut errors),
+            modified: None,
             recur,
             extras,
             derived: BTreeMap::new(),

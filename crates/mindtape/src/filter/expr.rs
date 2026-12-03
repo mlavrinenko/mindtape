@@ -279,25 +279,38 @@ pub(crate) fn compare_ordering(
     }
 }
 
-/// Resolve a comparison-side node that may be `now()` (today's ISO date) or a
-/// literal. The code rejects any other function name at this position. This is
-/// the filter language's narrower "field == `literal-or-now()`" grammar. The
-/// condition language resolves its comparison sides differently (either side
-/// may be a value-producing call), so it does not use this helper.
+/// Resolve a comparison-side node that may be a date call (`now()`, today's
+/// ISO date, or `ago("1 day")`, the local date or timestamp that span before
+/// the current instant) or a literal. The code rejects any other function name
+/// at this position. This is the filter language's narrower "field ==
+/// `literal-or-date()`" grammar. The condition language resolves its comparison
+/// sides differently (either side may be a value-producing call), so it does
+/// not use this helper.
 ///
 /// # Errors
-/// Returns a message if `node` is neither `now()` nor a literal.
+/// Returns a message if `node` is neither a date call nor a literal.
 pub(crate) fn resolve_now_or_literal(node: &Node<DefaultNumericTypes>) -> Result<String, String> {
     let node = unwrap_root(node);
     if let Operator::FunctionIdentifier { identifier } = node.operator() {
         return match identifier.as_str() {
             "now" => Ok(crate::date::today_iso()),
+            "ago" => ago(node.children()),
             other => Err(format!(
-                "'{other}(...)' can't be a comparison value; only 'now()' can"
+                "'{other}(...)' can't be a comparison value; only 'now()' and 'ago()' can"
             )),
         };
     }
     extract_literal(node)
+}
+
+/// `ago("1 day")`: the local date or timestamp that span before the current
+/// instant.
+fn ago(children: &[Node<DefaultNumericTypes>]) -> Result<String, String> {
+    let [arg] = call_args(children)[..] else {
+        return Err("ago() takes one duration, like \"1 day\" or \"3 hours\"".to_owned());
+    };
+    let spec = extract_literal(arg)?;
+    crate::date::ago_iso(&spec)
 }
 
 #[cfg(test)]

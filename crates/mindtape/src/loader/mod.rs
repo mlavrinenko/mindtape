@@ -65,7 +65,7 @@ use crate::model::task_spans::TaskCallSpans;
 use crate::slash_path;
 use crate::task_source::{TaskPath, TaskSource};
 
-use assemble::{LoadItem, assemble_task, item_at};
+use assemble::{LoadItem, assemble_task, item_at, stamp_modified};
 
 // The persistent task cache is a loader implementation detail with no public
 // API, so it lives as a private submodule here rather than on the crate's
@@ -294,9 +294,11 @@ fn replay(
     if let CachedOutcome::Marker(marker) = cached {
         let body = source.unwrap_or_default();
         match apply_field_policy(&item.rel, &marker, &spans, config) {
-            Ok(marker) => outcome
-                .tasks
-                .push(assemble_task(item, &marker, &markers, body, spans)),
+            Ok(marker) => {
+                let mut task = assemble_task(item, &marker, &markers, body, spans);
+                stamp_modified(&mut task, &item.file);
+                outcome.tasks.push(task);
+            }
             Err(error) => outcome.errors.push(error),
         }
     }
@@ -424,13 +426,12 @@ fn record_miss(
             }
             if let Some(marker) = marker {
                 match apply_field_policy(&miss.item.rel, marker, &spans, ctx.config) {
-                    Ok(marker) => outcome.tasks.push(assemble_task(
-                        miss.item,
-                        &marker,
-                        &markers,
-                        &miss.source,
-                        spans,
-                    )),
+                    Ok(marker) => {
+                        let mut task =
+                            assemble_task(miss.item, &marker, &markers, &miss.source, spans);
+                        stamp_modified(&mut task, &miss.item.file);
+                        outcome.tasks.push(task);
+                    }
                     Err(error) => outcome.errors.push(error),
                 }
             }

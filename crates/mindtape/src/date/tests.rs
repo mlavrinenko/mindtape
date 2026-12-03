@@ -1,10 +1,12 @@
+#![allow(clippy::unwrap_used)]
+
 use chrono::TimeZone as _;
 
 use super::DATE_TOKENS;
 
 use super::{
-    days_ago_iso, days_from_civil, epoch_days_to_ymd, format_iso, local_epoch_days,
-    today_epoch_days, today_iso, today_ymd,
+    ago_iso_at, days_ago_iso, days_from_civil, epoch_days_to_ymd, format_iso, iso_datetime_of,
+    local_epoch_days, local_iso_datetime, today_epoch_days, today_iso, today_ymd,
 };
 
 /// 2026-07-28T22:00:00Z, the instant the deciding task records: still the 28th
@@ -34,6 +36,95 @@ fn local_epoch_days_reads_the_offsets_own_calendar_date() {
         local_epoch_days(&instant.with_timezone(&west)),
         u64::try_from(days_from_civil(2026, 7, 28)).expect("after the epoch")
     );
+}
+
+/// The timestamp reads the same offset-aware wall clock the date does: one
+/// instant, three hours east and five hours west, is two different local
+/// timestamps.
+#[test]
+fn local_iso_datetime_reads_the_offsets_own_wall_clock() {
+    let instant = late_july_evening_utc();
+    let east = chrono::FixedOffset::east_opt(3 * 3600).expect("+03:00 is a valid offset");
+    let west = chrono::FixedOffset::west_opt(5 * 3600).expect("-05:00 is a valid offset");
+
+    assert_eq!(
+        local_iso_datetime(&instant.with_timezone(&east)),
+        "2026-07-29T01:00:00"
+    );
+    assert_eq!(
+        local_iso_datetime(&instant.with_timezone(&west)),
+        "2026-07-28T17:00:00"
+    );
+}
+
+/// A post-epoch instant formats as the 19-character `YYYY-MM-DDTHH:MM:SS`
+/// shape a filter compares lexicographically.
+#[test]
+fn iso_datetime_of_formats_a_post_epoch_instant() {
+    let time = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_787_000_000);
+    let formatted = iso_datetime_of(time).expect("after the epoch");
+    assert_eq!(formatted.len(), 19, "{formatted}");
+    assert_eq!(&formatted[4..5], "-");
+    assert_eq!(&formatted[10..11], "T");
+}
+
+/// A file mtime before 1970 has no meaning here. The field stays absent.
+#[test]
+fn iso_datetime_of_refuses_a_pre_epoch_instant() {
+    let time = std::time::UNIX_EPOCH - std::time::Duration::from_secs(1);
+    assert_eq!(iso_datetime_of(time), None);
+}
+
+/// A fixed local instant for the `ago()` tests: 2026-12-15T14:32:07Z.
+fn fixed_now() -> jiff::Zoned {
+    jiff::civil::date(2026, 12, 15)
+        .at(14, 32, 7, 0)
+        .in_tz("UTC")
+        .expect("UTC is a valid zone")
+}
+
+/// A calendar-only span resolves to a date, so `ago("1 day")` is yesterday's
+/// calendar day, not a rolling 24 hours.
+#[test]
+fn ago_reads_a_calendar_span_as_a_date() {
+    let now = fixed_now();
+    let today = now.date();
+    assert_eq!(ago_iso_at("1 day", today, &now).unwrap(), "2026-12-14");
+    assert_eq!(ago_iso_at("2 weeks", today, &now).unwrap(), "2026-12-01");
+    assert_eq!(ago_iso_at("1 month", today, &now).unwrap(), "2026-11-15");
+    assert_eq!(ago_iso_at("1 year", today, &now).unwrap(), "2025-12-15");
+}
+
+/// A span with a clock unit resolves to a timestamp, so `ago("3 hours")` is
+/// the exact instant three hours back.
+#[test]
+fn ago_reads_a_clock_span_as_a_timestamp() {
+    let now = fixed_now();
+    let today = now.date();
+    assert_eq!(
+        ago_iso_at("3 hours", today, &now).unwrap(),
+        "2026-12-15T11:32:07"
+    );
+    assert_eq!(
+        ago_iso_at("90 minutes", today, &now).unwrap(),
+        "2026-12-15T13:02:07"
+    );
+}
+
+/// `ago()` is a look-back, so a negative span is a mistake rather than a
+/// future date.
+#[test]
+fn ago_refuses_a_negative_span() {
+    let now = fixed_now();
+    assert!(ago_iso_at("-1 day", now.date(), &now).is_err());
+}
+
+/// A span `jiff` cannot parse names the input in the refusal.
+#[test]
+fn ago_refuses_a_span_it_cannot_parse() {
+    let now = fixed_now();
+    let err = ago_iso_at("soon", now.date(), &now).unwrap_err();
+    assert!(err.contains("soon"), "{err}");
 }
 
 /// UTC is just the zero-offset case of the same conversion.

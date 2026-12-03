@@ -136,6 +136,26 @@ pub fn json(dir: &Path, args: &[&str]) -> serde_json::Value {
     serde_json::from_str(&stdout(dir, args)).unwrap()
 }
 
+/// `mt ls '<filter>' --json` task ids, with `env` set on the child process
+/// only.
+pub fn ls_ids(dir: &Path, filter: &str, env: &[(&str, &str)]) -> Vec<String> {
+    let mut cmd = mt(dir);
+    cmd.args(["ls", filter, "--json"]);
+    for (key, value) in env {
+        cmd.env(key, value);
+    }
+    let output = cmd.assert().success().get_output().stdout.clone();
+    let parsed: serde_json::Value = serde_json::from_slice(&output).unwrap();
+    parsed
+        .get("tasks")
+        .and_then(serde_json::Value::as_array)
+        .unwrap()
+        .iter()
+        .filter_map(|task| task.get("id").and_then(serde_json::Value::as_str))
+        .map(ToOwned::to_owned)
+        .collect()
+}
+
 /// Run `mt` in `dir`, assert it succeeds, and return its stdout. This is
 /// [`run_ok`] for the tests that assert on what the run printed rather than only
 /// that it succeeded.

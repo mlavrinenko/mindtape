@@ -23,13 +23,12 @@ fn ls_stderr_with_pack(config: &str, pack: Option<&str>) -> String {
 
 #[test]
 fn a_bad_view_sort_is_reported_at_its_line() {
-    let stderr =
-        ls_stderr("[tasks]\nroots = [\"tasks\"]\n\n[views.broken]\nsort = [\"nofield\"]\n");
+    let stderr = ls_stderr("[tasks]\nroots = [\"tasks\"]\n\n[views.broken]\nsort = [\"zzz\"]\n");
 
     assert_eq!(
         stderr,
         support::shown(
-            "error: .mindtape/config.toml:5: views.broken.sort: unknown sort field: 'nofield'\n",
+            "error: .mindtape/config.toml:5: views.broken.sort: unknown sort field: 'zzz'\n",
             &[".mindtape/config.toml"]
         )
     );

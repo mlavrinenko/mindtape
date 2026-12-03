@@ -147,6 +147,9 @@ fn round_trips_the_batch_field_for_field_including_body() {
         // Likewise `spans`: a property of the file the loader read, not
         // of the record the import schema carries.
         actual.spans = expected.spans.clone();
+        // And `modified`: the loader stats the file it just wrote, not a
+        // field the import schema carries.
+        actual.modified.clone_from(&expected.modified);
         actual.links.sort_by_key(link_sort_key);
 
         let mut expected = expected.clone();

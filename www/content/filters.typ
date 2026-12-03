@@ -93,7 +93,8 @@ parentheses group:
 #terminal("filters-operators")
 
 The left side of a comparison is a field or a count. The right side is a
-literal, `now()`, another field or a count. Two numbers compare as numbers.
+literal, `now()`, `ago("...")`, another field or a count. Two numbers compare
+as numbers.
 
 A field the task doesn't have is unequal to every value and orders against
 none. `x-kind != "bug"` matches a task with no `x-kind`, while `x-kind == "bug"` and
@@ -106,9 +107,12 @@ filter lets them through:
 
 #terminal("filters-missing")
 
-`now()` is today's date. `stale()`, `now()` and the overdue marker read the
-same date, which `MINDTAPE_NOW` pins (see
-#link(u("/config/"))[Environment variables]).
+`now()` is today's date. `ago("1 day")` is the date one calendar day before
+today, so `modified >= ago("1 day") && modified < now()` is yesterday. A span
+with hours, minutes or seconds resolves to a timestamp instead, so
+`modified >= ago("3 hours")` is the last three hours. `stale()`, `now()`,
+`ago()`'s calendar part and the overdue marker read the same date, which
+`MINDTAPE_NOW` pins (see #link(u("/config/"))[Environment variables]).
 
 = Functions
 

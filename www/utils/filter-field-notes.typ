@@ -28,6 +28,7 @@
   "due": [ISO dates, compared as text, as in `due < now()`.],
   "start": [ISO dates, compared as text, as in `due < now()`.],
   "reviewed": [ISO dates, compared as text, as in `due < now()`.],
+  "modified": [The task file's modification time as a local ISO timestamp, `YYYY-MM-DDTHH:MM:SS`. `modified >= now()` is today, `modified >= ago("1 day") && modified < now()` is yesterday, and a timestamp literal pins an exact instant.],
   "path": [The task file's path from the project root, with `/` on every platform.],
   "dir": [The folder part of `path`, from the project root with `/` on every platform. Empty only for a task at the project root itself.],
   "depth": [How many folders deep the file sits under its root, 0 in the root itself.],

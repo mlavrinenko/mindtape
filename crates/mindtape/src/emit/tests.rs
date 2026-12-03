@@ -123,6 +123,9 @@ pub(super) fn assert_round_trips_with(
     // And `answers`: the loader asks each `waits-on` checker now, which says
     // nothing about what the file holds.
     reloaded.answers.clone_from(&task.answers);
+    // And `modified`: the loader stats the file it just wrote, which says
+    // nothing about what the file holds.
+    reloaded.modified.clone_from(&task.modified);
     reloaded.links.sort_by_key(link_sort_key);
 
     let mut expected = task.clone();
