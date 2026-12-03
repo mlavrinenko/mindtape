@@ -66,6 +66,11 @@
 //! `now()` evaluates to today's ISO date string (`YYYY-MM-DD`) and may appear
 //! on the right-hand side of a comparison: `start <= now()`, `due < now()`.
 //!
+//! `date(<value>)` is the date part of a date or timestamp field or literal,
+//! `YYYY-MM-DD`. `date(modified) == status.date` then matches a task whose
+//! file changed on the day the status records. A value that is neither is an
+//! error naming `date()`.
+//!
 //! Dependency-aware predicates `ready` and `blocked` answer "what can start
 //! " over the whole loaded set (see [`Readiness`]). They take no argument and
 //! accept a bare spelling (`ready`) or a call (`ready()`). The `terminal`
@@ -484,3 +489,7 @@ mod derived_tests;
 #[cfg(test)]
 #[path = "modified_tests.rs"]
 mod modified_tests;
+
+#[cfg(test)]
+#[path = "date_tests.rs"]
+mod date_tests;

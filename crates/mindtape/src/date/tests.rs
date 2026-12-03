@@ -5,8 +5,8 @@ use chrono::TimeZone as _;
 use super::DATE_TOKENS;
 
 use super::{
-    ago_iso_at, days_ago_iso, days_from_civil, epoch_days_to_ymd, format_iso, iso_datetime_of,
-    local_epoch_days, local_iso_datetime, today_epoch_days, today_iso, today_ymd,
+    ago_iso_at, date_part, days_ago_iso, days_from_civil, epoch_days_to_ymd, format_iso,
+    iso_datetime_of, local_epoch_days, local_iso_datetime, today_epoch_days, today_iso, today_ymd,
 };
 
 /// 2026-07-28T22:00:00Z, the instant the deciding task records: still the 28th
@@ -299,4 +299,20 @@ fn days_from_civil_february() {
     // The >= mutant misroutes month=2 into the m - 3 arm, producing
     // u64 underflow (panic or wrapped garbage).
     assert_eq!(days_from_civil(1970, 2, 1), 31);
+}
+
+/// A date is its own date part, a timestamp truncates to its date, and
+/// anything else has none.
+#[test]
+fn date_part_reads_a_date_or_a_timestamp() {
+    for (value, expected) in [
+        ("2026-12-03", Some("2026-12-03")),
+        ("2026-12-03T14:32:07", Some("2026-12-03")),
+        ("2026-12-03T00:00:00", Some("2026-12-03")),
+        ("wip", None),
+        ("2026-13-03", None),
+        ("", None),
+    ] {
+        assert_eq!(date_part(value).as_deref(), expected, "{value}");
+    }
 }

@@ -1,7 +1,7 @@
 //! The comparison arm of the filter walk, split out of `filter/mod.rs`
 //! (file-size gate). It resolves each side (a field, a `changed()` or `count()`
-//! count, a literal or `now()`) and orders the two under the missing-field
-//! rule.
+//! count, a `date()` date, a literal or `now()`) and orders the two under the
+//! missing-field rule.
 
 use std::borrow::Cow;
 
@@ -105,8 +105,8 @@ pub(crate) fn check_statuses(
 }
 
 /// A comparison side that resolves on the task rather than appearing in the
-/// source: a field, a `changed()` count, or a `count()` count. `None` for a
-/// literal or `now()`.
+/// source: a field, a `changed()` count, a `count()` count, or a `date()`
+/// date. `None` for a literal or `now()`.
 fn operand(node: &Node<DefaultNumericTypes>, ctx: &Ctx) -> Result<Option<FieldValue>, FilterError> {
     let node = unwrap_root(node);
     match node.operator() {
@@ -115,6 +115,9 @@ fn operand(node: &Node<DefaultNumericTypes>, ctx: &Ctx) -> Result<Option<FieldVa
         }
         Operator::FunctionIdentifier { identifier } if identifier == "old" => {
             crate::filter::strings::old_value(node.children(), ctx.old, ctx.config).map(Some)
+        }
+        Operator::FunctionIdentifier { identifier } if identifier == "date" => {
+            date_value(node.children(), ctx).map(Some)
         }
         Operator::FunctionIdentifier { identifier } if identifier == "changed" => {
             changed_count(node.children(), ctx.config, ctx.dry)
@@ -132,6 +135,44 @@ fn operand(node: &Node<DefaultNumericTypes>, ctx: &Ctx) -> Result<Option<FieldVa
                 .map(|total| Some(FieldValue::Num(total)))
         }
         _ => Ok(None),
+    }
+}
+
+/// `date(<value>)`: the date part of a field or literal, `YYYY-MM-DD`. A
+/// timestamp (`YYYY-MM-DDTHH:MM:SS`) truncates to its date.
+/// `date(modified) == status.date` then matches a task whose file changed on
+/// the day the status records. A missing field stays missing, and the
+/// missing-field rule applies to it as it does to the field itself.
+fn date_value(
+    children: &[Node<DefaultNumericTypes>],
+    ctx: &Ctx,
+) -> Result<FieldValue, FilterError> {
+    let [arg] = call_args(children)[..] else {
+        return Err(FilterError::call(
+            "date() takes one field or date",
+            "date(modified) == status.date",
+        ));
+    };
+    let value = match operand(arg, ctx)? {
+        Some(value) => value,
+        None => FieldValue::Str(
+            extract_literal(arg).map_err(|err| FilterError::Invalid(format!("date(): {err}")))?,
+        ),
+    };
+    match value {
+        FieldValue::Missing => Ok(FieldValue::Missing),
+        FieldValue::Str(text) => crate::date::date_part(&text)
+            .map(FieldValue::Str)
+            .ok_or_else(|| {
+                FilterError::call(
+                    format!("date() reads a date or a timestamp, not '{text}'"),
+                    "date(modified) == status.date",
+                )
+            }),
+        _ => Err(FilterError::call(
+            "date() reads a date or a timestamp",
+            "date(modified) == status.date",
+        )),
     }
 }
 

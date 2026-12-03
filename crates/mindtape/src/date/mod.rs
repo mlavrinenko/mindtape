@@ -8,7 +8,8 @@
 //! `YYYY-MM-DD` civil date with no offset attached, and every comparison is
 //! date-to-date within that one calendar. A file's modification time is the
 //! one timestamp: `YYYY-MM-DDTHH:MM:SS` on the same local clock, so its date
-//! prefix still orders it against `now()`.
+//! prefix still orders it against `now()`, and [`date_part`] reads that prefix
+//! as a date.
 //!
 //! "Today" is pinnable for reproducible output (see
 //! `truth/tasks/2026-07/pinnable-clock-for-reproducible-output.typ`).
@@ -63,6 +64,20 @@ pub fn iso_datetime_of(time: std::time::SystemTime) -> Option<String> {
 /// mutating `$TZ`.
 fn local_iso_datetime<Tz: chrono::TimeZone>(at: &chrono::DateTime<Tz>) -> String {
     at.naive_local().format("%Y-%m-%dT%H:%M:%S").to_string()
+}
+
+/// The date part of an ISO date or timestamp: `2026-12-03` for both
+/// `2026-12-03` and `2026-12-03T14:32:07`. `None` for a value that is neither,
+/// so a caller can refuse it by name.
+#[must_use]
+pub fn date_part(value: &str) -> Option<String> {
+    if let Ok(at) = value.parse::<jiff::civil::DateTime>() {
+        return Some(at.date().to_string());
+    }
+    value
+        .parse::<jiff::civil::Date>()
+        .ok()
+        .map(|date| date.to_string())
 }
 
 /// The local date or timestamp `spec` before the current instant, as a filter

@@ -61,7 +61,7 @@ macro_rules! non_boolean {
 /// and [`function`] dispatch through it, [`Filter::names_term`] reads its
 /// names, and `mt _cli --json` carries it so the docs gate can check that
 /// each name has documentation.
-pub(crate) const FUNCTIONS: [FilterFunction; 21] = [
+pub(crate) const FUNCTIONS: [FilterFunction; 22] = [
     word("ready", exactly(0), |_, ctx| {
         Ok(ctx.readiness.is_ready(ctx.task))
     }),
@@ -155,6 +155,13 @@ pub(crate) const FUNCTIONS: [FilterFunction; 21] = [
         exactly(1),
         "old() gives a value, not a condition",
         "old(\"kind\") == \"feat\""
+    ),
+    non_boolean!(
+        word,
+        "date",
+        exactly(1),
+        "date() gives a value, not a condition",
+        "date(modified) == status.date"
     ),
     word("stale", exactly(1), |args, ctx| {
         let count_str = single_literal(args, "stale")?;

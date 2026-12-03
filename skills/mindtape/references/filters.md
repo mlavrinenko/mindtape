@@ -28,7 +28,9 @@ first N rows after the sort, and `mt ls @view` uses one of the views that
   `YYYY-MM-DDTHH:MM:SS`. `modified >= now()` is today, and
   `modified >= ago("1 day") && modified < now()` is yesterday. `ago("...")`
   reads a calendar interval (`"1 month"`) as a date and a clock interval
-  (`"3 hours"`) as a timestamp.
+  (`"3 hours"`) as a timestamp. `date(modified)` is its date part, so
+  `date(modified) == status.date` matches a task closed on the day its file
+  changed.
 - `status.name` is the same value as `status`. `status.note` is the status
   note, and `status.index` is the status's 0-based position in the legend.
 - `path` is the task file's path from the project root, with `/` separators.

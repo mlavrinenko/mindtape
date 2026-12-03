@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A filter reads the date part of a timestamp.** `date(modified)` is the
+  task file's mtime as `YYYY-MM-DD`, so `date(modified) == status.date`
+  matches a task whose file changed on the day the status records. A literal
+  works too: `date("2026-12-03T14:32:07")` is `2026-12-03`. A value that is
+  neither a date nor a timestamp is an error naming `date()`.
+
 - **A filter reads a task file's modification time.** `modified` holds the
   file's mtime as a local ISO timestamp, `YYYY-MM-DDTHH:MM:SS`, so
   `terminal && modified >= now()` is today's closes and

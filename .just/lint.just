@@ -32,10 +32,11 @@ size:
 # The baseline keys a clone by a fingerprint of its raw tokens, so an edit
 # inside an old clone makes it new. .config/jscpd.json, which jscpd reads from
 # the repo root on every run here, skips declaration lines: `mod` lines with
-# their attributes, `use` items and `("name", include_str!("..."))` registry
-# entries. A list of those has no helper to extract, and one more line must not
-# change a fingerprint. A skipped token also ends a clone that straddled it, so
-# a new pattern re-mints the baseline once.
+# their attributes, `use` items, `("name", include_str!("..."))` registry
+# entries and `non_boolean!(...)` ones. A list of those has no helper to
+# extract, and one more line must not change a fingerprint. A skipped token
+# also ends a clone that straddled it, so a new pattern re-mints the baseline
+# once.
 #
 # The dry gate owns the clones at 50 tokens and up, renamed or similar. The
 # repeats gate below owns the exact tokens from 15 to 49, where a pasted setup

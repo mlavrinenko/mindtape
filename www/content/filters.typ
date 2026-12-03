@@ -170,6 +170,12 @@ with hours, minutes or seconds resolves to a timestamp instead, so
     globs. A count, so it appears in a comparison.],
 
   [`count(expr)`], [How many loaded tasks match the expression. A count too.],
+
+  [`date(value)`],
+  [The date part of a date or timestamp field or literal, `YYYY-MM-DD`, so
+    `date(modified) == status.date` matches a task whose file changed on the
+    day the status records. A value that is neither is an error naming
+    `date()`.],
 )
 
 #commands("filters-functions")
