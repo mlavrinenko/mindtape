@@ -11,7 +11,7 @@
   difficulty: 2,
   tags: ("mt", "docs", "stateless"),
   assignee: "agent",
-  status: wip(2026, 12, 3),
+  status: done(2026, 12, 3),
 )
 
 == AS-IS

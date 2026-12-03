@@ -55,7 +55,7 @@ const PASSING: &str = "\
 + #Helps(adopter, to: read-tasks-at-a-glance)[because a newcomer reads the block in 30 seconds].
 + #Helps(adopter, to: guide-the-implementer)[because the implementer knows where to start].
 + #Hinders(maintainer, from: keep-changes-safe)[because a hand-merged marker slips past the gate].
-+ #Neutral(run-checks-at-the-write, keep-the-engine-agnostic, adopt-in-one-line, beat-markdown, keep-plain-files, explain-itself, match-docs-to-code).
++ #Neutral(run-checks-at-the-write, keep-the-engine-agnostic, adopt-in-one-line, beat-markdown, keep-plain-files, explain-itself, match-docs-to-code, break-rather-than-hoard).
 
 #metadata((note: \"not a goal\"))
 ";
@@ -67,7 +67,7 @@ const COMPLETE: &str = "\
 
 + #Helps(adopter, to: read-tasks-at-a-glance)[because a newcomer reads the block in 30 seconds].
 + #Hinders(maintainer, from: keep-changes-safe)[because a hand-merged marker slips past the gate].
-+ #Neutral(guide-the-implementer, run-checks-at-the-write, keep-the-engine-agnostic, adopt-in-one-line, beat-markdown, keep-plain-files, explain-itself, match-docs-to-code).
++ #Neutral(guide-the-implementer, run-checks-at-the-write, keep-the-engine-agnostic, adopt-in-one-line, beat-markdown, keep-plain-files, explain-itself, match-docs-to-code, break-rather-than-hoard).
 ";
 
 /// The task source a case files: the prelude, the goal DSL, a `wip` task, then
