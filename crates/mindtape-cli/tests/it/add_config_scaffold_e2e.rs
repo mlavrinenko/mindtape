@@ -185,7 +185,7 @@ const PRODUCTION_TEMPLATE: &str = include_str!("../../../../.mindtape/templates/
 /// every goal once, with one helps. The filed task then clears the goal check.
 const PRODUCTION_GOALS: &str = "== Goals\n\n\
     + #Helps(adopter, to: guide-the-implementer)[because the production template carries one goal block].\n\
-    + #Neutral(read-tasks-at-a-glance, run-checks-at-the-write, keep-the-engine-agnostic, adopt-in-one-line, beat-markdown, keep-plain-files, explain-itself, keep-changes-safe, match-docs-to-code).";
+    + #Neutral(read-tasks-at-a-glance, run-checks-at-the-write, keep-the-engine-agnostic, adopt-in-one-line, beat-markdown, keep-plain-files, explain-itself, keep-changes-safe, match-docs-to-code, break-rather-than-hoard).";
 
 /// Mirrors a project's `[tasks.estimate]`: required on every non-terminal
 /// task, capped at 5 `src-files` by a rule, no minimum, and an example that

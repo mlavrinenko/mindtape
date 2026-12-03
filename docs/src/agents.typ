@@ -6,7 +6,7 @@
 //
 // Crate names come from www/generated/crate-map.json. The render fails on a
 // crate with no role, an unknown dependency or a missing page.
-#import "lib.typ": doc-title, fact, just, mindtape, num-word
+#import "lib.typ": doc-title, fact, mindtape, num-word
 #import "/truth/goals.typ": goals as product-goals
 #import "/truth/process-goals.typ": goals as process-goals
 
@@ -37,20 +37,20 @@
 #doc-title[#mindtape: AI Agent Context]
 
 \@CONTRIBUTING.md says how work happens here. This file says what #mindtape is
-and where each part lives. Fork with #just.fork(), land with #just.land().
+and where its parts live.
 
 = Overview
 
 #mindtape is a file-based task tracker. Each task is one Typst file
-(`#show: task.with(...)`), named by its stem. Every `mt` command evaluates the
-task files under its roots through the Typst compiler crates, with no daemon or
-database. A content-hash cache in `.mindtape/cache/` skips unchanged files.
+(`#show: task.with(...)`), named by its stem. `mt` evaluates the task files
+under its roots through the Typst compiler crates, with no daemon or database.
+A content-hash cache in `.mindtape/cache/` skips unchanged files.
 
 = Naming
 
 A user-facing name is a design decision. Bring a new key, flag, command, status,
-tag or field to the product owner with the alternatives and a recommendation
-before you write it.
+tag or field to the product owner with alternatives and a recommendation before
+you write it.
 
 = Goals
 
@@ -66,23 +66,21 @@ before you write it.
 - `lib/prelude.typ`: the `@local/mindtape` package, which defines the task
   DSL.
 - `crates/mindtape/src/loader/preludes/`: a snapshot of each prelude
-  version this binary reads, `0.2.0` through `0.6.0`.
+  version the binary reads, `0.2.0` through `0.6.0`.
 - `truth/tasks/`: #mindtape's own backlog, a folder per month plus a
   `swept/` inbox, read with the in-tree `lib/`.
 - `truth/*.typ`: the goals above, the goal DSL and the names a task writes.
 - `www/content/*.typ` and `docs/src/*.typ`: the docs site and the sources of
-  README.md, AGENTS.md, CONTRIBUTING.md, SKILL.md and the deep dives.
+  README.md, CONTRIBUTING.md, SKILL.md and the deep dives.
 - `skills/mindtape/`: the agent skill for driving `mt`, with references and
   evals.
-- `examples/`: one fixture per docs page. `api-service` is a sample backlog,
+- `examples/`: one fixture per page. `api-service` a sample backlog,
   `minimal` the smallest config, `dsl` the task quoted on the DSL page,
-  `nix-adopter` a flake taking `mt` into its dev shell.
+  `nix-adopter` a flake with `mt` in its dev shell.
 
-Before writing about a feature, read its `www/content/` page:
-#page-src("dsl") for task fields, edge kinds and `recur`,
-#page-src("templates") for `mt add` and slots, #page-src("hooks"),
-#page-src("derived-tags"), #page-src("priority"), #page-src("filters") and
-#page-src("config").
+Before writing about a feature, read its `www/content/` page: #page-src("dsl")
+for task fields, edge kinds and `recur`, #page-src("templates") for `mt add` and
+slots, then the other feature pages.
 
 = Workspace
 
@@ -112,8 +110,8 @@ The workspace has a virtual root manifest and
 )
 
 The Typst plumbing comes from #num-word(crate-map.at("substrate").len()) crates.io
-dependencies at the versions `Cargo.lock` pins. Every task field passes through
-`HVal`, from `typst_world::value`.
+dependencies pinned in `Cargo.lock`. Every task field passes through `HVal` from
+`typst_world::value`.
 
 #for c in crate-map.at("substrate") [
   - #raw(c.name): #substrate-roles.at(c.name)
@@ -126,18 +124,18 @@ dependencies at the versions `Cargo.lock` pins. Every task field passes through
 - #dep("evalexpr") parses the filter language, and #mindtape evaluates the
   parsed tree itself.
 - #dep("clap") for the CLI, #dep("serde") and #dep("toml") for config,
-  #dep("serde_json") and #dep("csv") for output, and a hand-rolled table
-  renderer in `crates/mindtape-cli/src/render/`.
+  #dep("serde_json") and #dep("csv") for output, and a table renderer in
+  `crates/mindtape-cli/src/render/`.
 
-`schema/output/` holds the committed schema of every `--json` output, generated
-from the Rust types. When an output's structure changes, bump its version and
-run `mt schema --write`. The gates run `mt schema --check`.
+`schema/output/` holds the schema of every `--json` output, generated from the
+Rust types. When an output changes shape, bump its version and run
+`mt schema --write`. The gates run `mt schema --check`.
 
 = Task definition language (lib/prelude.typ)
 
-`mt add` writes a task file. `mt` commands change it. `mt config show --resolved`
-prints this repo's shape. An open task imports `truth/prelude/2/lib.typ`, rates
-every goal under `== Goals` after `Dogfood` with `#Helps`, `#Hinders` or
-`#Neutral`, and opens `AS-IS` on one plain line carrying the essence, then the
-steps. Edit only the body, a framework priority or `estimate`, then run
-`mt check`.
+`mt add` writes a task file, and `mt` changes it.
+`mt config show --resolved` prints this repo's shape. An open task imports
+`truth/prelude/2/lib.typ`, rates every goal under `== Goals` after `Dogfood`
+with `#Helps`, `#Hinders` or `#Neutral`, and opens `AS-IS` with the essence on
+one plain line, then the steps. Edit only the body, a framework priority or
+`estimate`, then run `mt check`.

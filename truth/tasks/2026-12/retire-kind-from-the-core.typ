@@ -62,4 +62,5 @@ Revert the child commits in reverse order. The core and the pack name `kind` aga
 == Goals
 
 + #Helps(adopter, to: adopt-in-one-line)[a project declares its own fields, and the core names none].
++ #Helps(maintainer, to: break-rather-than-hoard)[a terminal task keeps a retired field, and an open task migrates].
 + #Neutral(read-tasks-at-a-glance, guide-the-implementer, run-checks-at-the-write, keep-the-engine-agnostic, keep-plain-files, beat-markdown, explain-itself, keep-changes-safe, match-docs-to-code).

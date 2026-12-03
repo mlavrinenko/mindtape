@@ -2,15 +2,15 @@
 
 # Mindtape: AI Agent Context
 
-@CONTRIBUTING.md says how work happens here. This file says what Mindtape is and where each part lives. Fork with `just fork`, land with `just land`.
+@CONTRIBUTING.md says how work happens here. This file says what Mindtape is and where its parts live.
 
 ## Overview
 
-Mindtape is a file-based task tracker. Each task is one Typst file (`#show: task.with(...)`), named by its stem. Every `mt` command evaluates the task files under its roots through the Typst compiler crates, with no daemon or database. A content-hash cache in `.mindtape/cache/` skips unchanged files.
+Mindtape is a file-based task tracker. Each task is one Typst file (`#show: task.with(...)`), named by its stem. `mt` evaluates the task files under its roots through the Typst compiler crates, with no daemon or database. A content-hash cache in `.mindtape/cache/` skips unchanged files.
 
 ## Naming
 
-A user-facing name is a design decision. Bring a new key, flag, command, status, tag or field to the product owner with the alternatives and a recommendation before you write it.
+A user-facing name is a design decision. Bring a new key, flag, command, status, tag or field to the product owner with alternatives and a recommendation before you write it.
 
 ## Goals
 
@@ -24,18 +24,19 @@ A user-facing name is a design decision. Bring a new key, flag, command, status,
 - The CLI explains itself: A newcomer in a fresh session, given a project and `mt` but no external documentation, can list, file and flip a task, and every refusal names the command that fixes it.
 - Changes stay safe: A change that breaks documented behavior fails `just check` before it can be committed, and every file fits its size cap.
 - Docs match the code: Every doc claim about the CLI, the config or the task DSL is generated from its source, or fails a gate once the two drift.
+- Break rather than hoard: Before 1.0, a clean core beats an old file: a rename updates every caller, an open task migrates, and only a terminal task keeps the old spelling, through `[tasks.retired]`.
 
 ## Repo map
 
 - `lib/prelude.typ`: the `@local/mindtape` package, which defines the task DSL.
-- `crates/mindtape/src/loader/preludes/`: a snapshot of each prelude version this binary reads, `0.2.0` through `0.6.0`.
+- `crates/mindtape/src/loader/preludes/`: a snapshot of each prelude version the binary reads, `0.2.0` through `0.6.0`.
 - `truth/tasks/`: Mindtape’s own backlog, a folder per month plus a `swept/` inbox, read with the in-tree `lib/`.
 - `truth/*.typ`: the goals above, the goal DSL and the names a task writes.
-- `www/content/*.typ` and `docs/src/*.typ`: the docs site and the sources of README.md, AGENTS.md, CONTRIBUTING.md, SKILL.md and the deep dives.
+- `www/content/*.typ` and `docs/src/*.typ`: the docs site and the sources of README.md, CONTRIBUTING.md, SKILL.md and the deep dives.
 - `skills/mindtape/`: the agent skill for driving `mt`, with references and evals.
-- `examples/`: one fixture per docs page. `api-service` is a sample backlog, `minimal` the smallest config, `dsl` the task quoted on the DSL page, `nix-adopter` a flake taking `mt` into its dev shell.
+- `examples/`: one fixture per page. `api-service` a sample backlog, `minimal` the smallest config, `dsl` the task quoted on the DSL page, `nix-adopter` a flake with `mt` in its dev shell.
 
-Before writing about a feature, read its `www/content/` page: `dsl.typ` for task fields, edge kinds and `recur`, `templates.typ` for `mt add` and slots, `hooks.typ`, `derived-tags.typ`, `priority.typ`, `filters.typ` and `config.typ`.
+Before writing about a feature, read its `www/content/` page: `dsl.typ` for task fields, edge kinds and `recur`, `templates.typ` for `mt add` and slots, then the other feature pages.
 
 ## Workspace
 
@@ -44,7 +45,7 @@ The workspace has a virtual root manifest and two crates:
 - `crates/mindtape`: the domain library: config, task model, filter language, validation and project loader, which speconaut depends on.
 - `crates/mindtape-cli`: the thin `mt` binary, on clap.
 
-The Typst plumbing comes from seven crates.io dependencies at the versions `Cargo.lock` pins. Every task field passes through `HVal`, from `typst_world::value`.
+The Typst plumbing comes from seven crates.io dependencies pinned in `Cargo.lock`. Every task field passes through `HVal` from `typst_world::value`.
 
 - `artifact-gate`: the rule engine behind `mt check`’s body header rules.
 - `swhid-mint`: mints the SWHID a tombstone records.
@@ -58,10 +59,10 @@ The Typst plumbing comes from seven crates.io dependencies at the versions `Carg
 
 - Typst runs eval-only through `typst-eval`: Mindtape never lays out a document.
 - `evalexpr` parses the filter language, and Mindtape evaluates the parsed tree itself.
-- `clap` for the CLI, `serde` and `toml` for config, `serde_json` and `csv` for output, and a hand-rolled table renderer in `crates/mindtape-cli/src/render/`.
+- `clap` for the CLI, `serde` and `toml` for config, `serde_json` and `csv` for output, and a table renderer in `crates/mindtape-cli/src/render/`.
 
-`schema/output/` holds the committed schema of every `--json` output, generated from the Rust types. When an output’s structure changes, bump its version and run `mt schema --write`. The gates run `mt schema --check`.
+`schema/output/` holds the schema of every `--json` output, generated from the Rust types. When an output changes shape, bump its version and run `mt schema --write`. The gates run `mt schema --check`.
 
 ## Task definition language (lib/prelude.typ)
 
-`mt add` writes a task file. `mt` commands change it. `mt config show --resolved` prints this repo’s shape. An open task imports `truth/prelude/2/lib.typ`, rates every goal under `== Goals` after `Dogfood` with `#Helps`, `#Hinders` or `#Neutral`, and opens `AS-IS` on one plain line carrying the essence, then the steps. Edit only the body, a framework priority or `estimate`, then run `mt check`.
+`mt add` writes a task file, and `mt` changes it. `mt config show --resolved` prints this repo’s shape. An open task imports `truth/prelude/2/lib.typ`, rates every goal under `== Goals` after `Dogfood` with `#Helps`, `#Hinders` or `#Neutral`, and opens `AS-IS` with the essence on one plain line, then the steps. Edit only the body, a framework priority or `estimate`, then run `mt check`.

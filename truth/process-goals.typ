@@ -32,4 +32,10 @@
     title: "Docs match the code",
     acid-test: [Every doc claim about the CLI, the config or the task DSL is generated from its source, or fails a gate once the two drift.],
   ),
+  break-rather-than-hoard: goal(
+    to: "break rather than hoard",
+    from: "breaking rather than hoarding",
+    title: "Break rather than hoard",
+    acid-test: [Before 1.0, a clean core beats an old file: a rename updates every caller, an open task migrates, and only a terminal task keeps the old spelling, through `[tasks.retired]`.],
+  ),
 )

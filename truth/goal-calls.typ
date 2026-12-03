@@ -25,3 +25,4 @@
 // How this repo builds Mindtape.
 #let keep-changes-safe = process-goals.keep-changes-safe
 #let match-docs-to-code = process-goals.match-docs-to-code
+#let break-rather-than-hoard = process-goals.break-rather-than-hoard

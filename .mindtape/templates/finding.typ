@@ -140,6 +140,6 @@ A finding records one fact about one path, with the evidence that shows it.
   == Goals
 
   + #Helps(adopter, to: guide-the-implementer)[because one template slot carries the whole goal block].
-  + #Neutral(read-tasks-at-a-glance, run-checks-at-the-write, keep-the-engine-agnostic, adopt-in-one-line, beat-markdown, keep-plain-files, explain-itself, keep-changes-safe, match-docs-to-code).
+  + #Neutral(read-tasks-at-a-glance, run-checks-at-the-write, keep-the-engine-agnostic, adopt-in-one-line, beat-markdown, keep-plain-files, explain-itself, keep-changes-safe, match-docs-to-code, break-rather-than-hoard).
   ```,
 )

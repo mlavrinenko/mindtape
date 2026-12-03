@@ -11,7 +11,7 @@
   difficulty: 2,
   tags: ("mt", "docs", "stateless"),
   assignee: "agent",
-  status: proposed(2026, 12, 1),
+  status: wip(2026, 12, 3),
 )
 
 == AS-IS
@@ -63,4 +63,5 @@ The product owner ruled pre-1.0, and picked the name `break-rather-than-hoard`. 
 == Goals
 
 + #Helps(maintainer, to: match-docs-to-code)[a session settles a compatibility question without asking].
++ #Helps(maintainer, to: break-rather-than-hoard)[the ruling gives an old spelling one home].
 + #Neutral(read-tasks-at-a-glance, guide-the-implementer, run-checks-at-the-write, keep-the-engine-agnostic, adopt-in-one-line, beat-markdown, keep-plain-files, explain-itself, keep-changes-safe).
