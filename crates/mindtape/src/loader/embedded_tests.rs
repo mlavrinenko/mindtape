@@ -275,8 +275,9 @@ fn the_archived_0_5_0_snapshot_is_immutable_and_keeps_kind() {
 const ARCHIVED_0_5_0_SHA256: &str =
     "22dd2cd7a9d2f58604bf0bf3cb3daa98f2913e5d093ac7ac3919ee47af31eadb";
 
-/// The 0.6.0 prelude knows no core `kind`: a task writes `x-kind`, or a
-/// project retires the name so a leftover one reaches the loader in `extras`.
+/// The 0.6.0 prelude doesn't know a core `kind`. A task writes `x-kind`, or a
+/// project retires the name. A leftover one then reaches the loader in
+/// `extras`.
 #[test]
 fn the_current_snapshot_drops_the_kind_core_parameter() {
     assert!(

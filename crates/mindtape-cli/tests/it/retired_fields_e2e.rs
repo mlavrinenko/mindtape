@@ -121,7 +121,7 @@ fn a_0_5_0_terminal_task_that_writes_kind_still_loads() {
     assert!(row.pointer("/extras/kind").is_none(), "{row}");
 }
 
-/// The 0.5.0 route reaches the retirement door too: an open task fails with
+/// The 0.5.0 route reaches the retirement door too. An open task fails with
 /// the `x-kind` hint rather than an unknown-slot refusal.
 #[test]
 fn a_0_5_0_open_task_that_writes_kind_is_refused() {

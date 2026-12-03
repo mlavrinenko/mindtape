@@ -47,8 +47,9 @@ pub(super) struct ResolvedEntry {
     /// The entry's packs, in fold order: one for a file, a `pack.toml` folder
     /// or a named pack, and one per `*.toml` file for a chunk folder.
     pub(super) packs: Vec<ResolvedPack>,
-    /// The folder a chunk entry names: a directory without `pack.toml` that
-    /// holds at least one `*.toml` file. `None` for every other entry.
+    /// The folder a chunk entry names, which is a directory without
+    /// `pack.toml` that holds at least one `*.toml` file. `None` for every
+    /// other entry.
     pub(super) chunk_dir: Option<PathBuf>,
 }
 
@@ -122,8 +123,8 @@ fn resolve_dir(dir: &Path) -> Result<ResolvedEntry, ConfigError> {
 
 /// Resolve the chunk folder at `dir`: one [`PackOrigin::Path`] pack per
 /// `*.toml` file directly in it, sorted bytewise by file name and
-/// case-sensitive, so `A.toml` comes before `a.toml`. A folder holding none
-/// errors rather than silently adding nothing.
+/// case-sensitive, so `A.toml` comes before `a.toml`. An empty folder errors
+/// rather than passing silently.
 fn resolve_chunk_dir(dir: &Path) -> Result<ResolvedEntry, ConfigError> {
     let empty = || {
         ConfigError::invalid(format!(

@@ -8,8 +8,8 @@
 //! compiled into the binary ([`EMBEDDED_PACKS`], under `mindtape`) or to one
 //! in a declared source's tree in the cache. A path (anything with a path
 //! separator) resolves to a TOML file, to a directory holding `pack.toml`, or
-//! to a chunk folder holding one pack per `*.toml`, relative to the layer that
-//! names it. Before any layer folds,
+//! to a chunk folder holding one pack per `*.toml`. It resolves relative to
+//! the layer that names it. Before any layer folds,
 //! [`crate::config::pack_sources::for_layers`] reads the project's
 //! `[pack-sources]` and checks them against `.mindtape/packs.lock`, and only
 //! the project layer may reference a pack in one. After the merge,

@@ -1,6 +1,6 @@
 //! `[tasks.retired]` over the real preludes. The prelude accepts a retired
 //! name, and the loader drops it on a terminal task and refuses it on an open
-//! one. A 0.6.0 marker carries a retired non-`x-` name in `extras`; a 0.5.0
+//! one. A 0.6.0 marker carries a retired non-`x-` name in `extras`. A 0.5.0
 //! marker carries `kind` in `fields`. Both reach the same rule, and a cache hit
 //! applies it again.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
@@ -80,9 +80,9 @@ fn a_null_retired_extra_counts_as_written() {
     );
 }
 
-/// The 0.6.0 prelude names no core `kind`, so a task that still writes the old
-/// name sends it to `extras`. A terminal task loads and loses it there; an
-/// open task fails with the `x-kind` hint.
+/// The 0.6.0 prelude does not treat `kind` as a core parameter. A task that
+/// still writes the old name sends it to `extras`. A terminal task loads and
+/// loses it there. An open task fails with the `x-kind` hint.
 #[test]
 fn a_retired_kind_lands_in_extras_on_the_0_6_0_prelude() {
     let terminal = crate::typst_task!("(title: \"T\", status: done(2026, 6, 1), kind: \"fix\")\n");
@@ -101,7 +101,7 @@ fn a_retired_kind_lands_in_extras_on_the_0_6_0_prelude() {
     assert_eq!(error.hints, ["write `x-kind` instead, or close the task"]);
 }
 
-/// The 0.5.0 snapshot still declares `kind`, so its marker carries the name in
+/// The 0.5.0 snapshot still declares `kind`. Its marker carries the name in
 /// `fields`. The loader reads that set too: the terminal task loads, and the
 /// open one takes the same retirement refusal rather than an unknown slot.
 #[test]
