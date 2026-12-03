@@ -65,7 +65,7 @@ impl Hint {
     }
 
     /// A next step in words and the bare name it ends in:
-    /// `hint: run mt fix to rewrite it to @local/mindtape:0.5.0`.
+    /// `hint: run mt fix to rewrite it to @local/mindtape:0.6.0`.
     pub(crate) fn naming(text: &'static str, name: impl Into<String>) -> Self {
         Self(Shape::Naming(text, name.into()))
     }

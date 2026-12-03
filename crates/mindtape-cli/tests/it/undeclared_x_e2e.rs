@@ -12,7 +12,7 @@ const DECLARED: &str = "[tasks]\nroots = [\"tasks\"]\n[tasks.fields.x-team]\ntyp
 
 /// A task file writing `x-team`.
 fn team_task() -> String {
-    "#import \"@local/mindtape:0.5.0\": *\n\n\
+    "#import \"@local/mindtape:0.6.0\": *\n\n\
      #show: task.with(\n  title: \"Team\",\n  status: wip(2026, 6, 1),\n  x-team: \"alpha\",\n)\n"
         .to_owned()
 }
@@ -114,7 +114,7 @@ fn check_refuses_a_spread_undeclared_x_field() {
     write_file(
         dir.path(),
         "tasks/spread.typ",
-        "#import \"@local/mindtape:0.5.0\": *\n\n\
+        "#import \"@local/mindtape:0.6.0\": *\n\n\
          #let extra = (x-team: \"a\")\n\
          #show: task.with(\n  title: \"Spread\",\n  ..extra,\n)\n",
     );
@@ -126,7 +126,7 @@ fn check_refuses_a_spread_undeclared_x_field() {
 
 /// A template with the prelude import and `body`.
 fn template(body: &str) -> String {
-    format!("#import \"@local/mindtape:0.5.0\": *\n\n{body}")
+    format!("#import \"@local/mindtape:0.6.0\": *\n\n{body}")
 }
 
 /// A multi-line dictionary spread reaches the declaration door on the rendered
@@ -188,7 +188,7 @@ fn eval_outside_a_project_names_the_declaration() {
     write_file(
         dir.path(),
         "loose.typ",
-        "#import \"@local/mindtape:0.5.0\": *\n\n\
+        "#import \"@local/mindtape:0.6.0\": *\n\n\
          #show: task.with(title: \"Loose\", x-nope: \"a\")\n",
     );
     let stderr = failed(
@@ -274,7 +274,7 @@ fn a_helper_argument_keeps_typst_wording() {
     write_file(
         dir.path(),
         "tasks/helper.typ",
-        "#import \"@local/mindtape:0.5.0\": *\n\n\
+        "#import \"@local/mindtape:0.6.0\": *\n\n\
          #let helper(body) = body\n\
          #show: task.with(\n  title: \"Helper\",\n  x-team: helper(none, x-team: \"a\"),\n)\n",
     );

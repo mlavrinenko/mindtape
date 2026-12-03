@@ -8,7 +8,7 @@
 use super::tests::{lib_config, setup, write_pkg};
 use super::{LoadOutcome, load_project, prelude_snapshot};
 use crate::config::Config;
-use crate::test_support::{PRELUDE, write_file};
+use crate::test_support::{PRELUDE, task_kind, write_file};
 
 /// `lib_config` with each name declared as a string field.
 fn declared_config(names: &[&str]) -> Config {
@@ -22,10 +22,10 @@ fn declared_config(names: &[&str]) -> Config {
     config
 }
 
-/// Load one file authored against the real 0.5.0 prelude, pinned from `lib/`.
+/// Load one file authored against the real 0.6.0 prelude, pinned from `lib/`.
 fn load(source: &str, config: &Config) -> (tempfile::TempDir, LoadOutcome) {
     let dir = setup();
-    write_pkg(dir.path(), "lib", "mindtape", "0.5.0", PRELUDE);
+    write_pkg(dir.path(), "lib", "mindtape", "0.6.0", PRELUDE);
     write_file(dir.path(), "tasks/t.typ", source);
     let outcome = load_project(dir.path(), config);
     (dir, outcome)
@@ -38,6 +38,17 @@ fn a_declared_extra_loads() {
     assert_eq!(outcome.errors, Vec::new());
     let task = outcome.tasks.first().unwrap();
     assert!(task.extras.contains_key("x-team"), "{:?}", task.extras);
+}
+
+/// `x-kind` is the field that replaced the prelude's old core `kind`. On the
+/// 0.6.0 prelude it takes the ordinary declared path and reaches `extras`.
+#[test]
+fn a_declared_x_kind_loads() {
+    let source = crate::typst_task!("(title: \"T\", x-kind: \"fix\")\n");
+    let (_dir, outcome) = load(source, &declared_config(&["x-kind"]));
+    assert_eq!(outcome.errors, Vec::new());
+    let task = outcome.tasks.first().unwrap();
+    assert_eq!(task_kind(task), Some("fix"));
 }
 
 /// The refusal names `[tasks.fields]` and the spelling to add, at the
@@ -115,7 +126,7 @@ fn an_old_prelude_marker_with_an_undeclared_extra_is_refused() {
 #[test]
 fn a_cache_replay_applies_the_declared_rule() {
     let dir = setup();
-    write_pkg(dir.path(), "lib", "mindtape", "0.5.0", PRELUDE);
+    write_pkg(dir.path(), "lib", "mindtape", "0.6.0", PRELUDE);
     write_file(
         dir.path(),
         "tasks/t.typ",

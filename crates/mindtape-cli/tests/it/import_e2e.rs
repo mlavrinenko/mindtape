@@ -158,7 +158,7 @@ fn imports_from_a_file_argument() {
 const HELPER: &str = "#let emphasize(body) = text(weight: \"bold\", body)\n";
 
 const HELPER_TASK: &str = "#import \"/truth/prelude/2/lib.typ\": *\n\
-     #import \"@local/mindtape:0.5.0\": *\n\n\
+     #import \"@local/mindtape:0.6.0\": *\n\n\
      #show: task.with(\n  title: \"Uses the helper\",\n  status: wip(2026, 6, 1),\n)\n\n\
      = Summary\n\n#emphasize[The project helper resolves.]\n";
 
@@ -181,7 +181,7 @@ const SHADOW: &str = "#let task(..) = [shadow]\n#let status(..) = [shadow]\n";
 /// A task authored with the module imported first. The prelude keeps `task`
 /// and `status`, and the file loads.
 const SHADOW_TASK: &str = "#import \"/helpers/shadow.typ\": *\n\
-     #import \"@local/mindtape:0.5.0\": *\n\n\
+     #import \"@local/mindtape:0.6.0\": *\n\n\
      #show: task.with(\n  title: \"Shadowed by a project helper\",\n  status: wip(2026, 6, 1),\n)\n";
 
 /// Run `mt import` in `dir` over `input`, requiring success.
@@ -214,7 +214,7 @@ fn rebuild(dir: &Path, stem: &str) -> String {
 fn assert_header(rebuilt: &str, project: &str) {
     let expected = [
         format!("#import \"{project}\": *"),
-        "#import \"@local/mindtape:0.5.0\": *".to_owned(),
+        "#import \"@local/mindtape:0.6.0\": *".to_owned(),
     ];
     assert_eq!(
         rebuilt

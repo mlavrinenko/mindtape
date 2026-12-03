@@ -43,7 +43,7 @@ use crate::recur::{Recur, Rule};
 use format::{hval_to_typ, typ_array, typ_str};
 
 /// The prelude import every emitted task file ends its header with.
-const PRELUDE_IMPORT: &str = "#import \"@local/mindtape:0.5.0\": *\n";
+const PRELUDE_IMPORT: &str = "#import \"@local/mindtape:0.6.0\": *\n";
 
 /// Serialize `task` to a full task-file source: one `#import "<path>": *` per
 /// entry of `imports` in order, then the `@local/mindtape` import, then

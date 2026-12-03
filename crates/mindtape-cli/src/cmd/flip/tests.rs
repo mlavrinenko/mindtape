@@ -216,7 +216,7 @@ fn flips_status_by_slug() {
 /// indentation `mt add` and a surgical edit can leave behind.
 fn drift_task(indent: &str) -> String {
     format!(
-        "#import \"@local/mindtape:0.5.0\": *\n#show: task.with(\n  \
+        "#import \"@local/mindtape:0.6.0\": *\n#show: task.with(\n  \
          title: \"Drifty\",\n  status: wip(2026, 6, 1),\n)\n\n== Summary\n\n{indent}drift line\n"
     )
 }

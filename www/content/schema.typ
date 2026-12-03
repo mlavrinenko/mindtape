@@ -131,6 +131,11 @@ are the vocabulary `mindtape:tasks` shares. A project that doesn't extend the
 pack declares its own values, as `examples/own-kind/` does with `feature` and
 `chore`.
 
+The 0.6.0 prelude drops the core `kind`, and the archived 0.5.0 snapshot
+still declares it. A project that keeps a terminal task filed against 0.5.0
+retires the name in `[tasks.retired]`, and the loader drops the value. An open
+task that still writes it fails with the hint to `x-kind`.
+
 = A record
 
 A task from `examples/round-trip/`:

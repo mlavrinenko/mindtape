@@ -136,9 +136,9 @@ variable.
 A task file imports the DSL as `@local/mindtape`, and Typst resolves a
 `@local` package from one directory per machine. `mt install` fills that
 directory with every prelude version `mt` reads, and `mt`, `typst` and
-tinymist all read it. This `mt` reads `0.2.0`, `0.3.0`, `0.4.0` and `0.5.0`,
-and the binary holds a copy of each. A task file then loads even where the directory
-has none of them. `mt` refuses an import at any other version at load, with
+tinymist all read it. This `mt` reads `0.2.0`, `0.3.0`, `0.4.0`, `0.5.0` and
+`0.6.0`, and the binary holds a copy of each. A task file then loads even where
+the directory has none of them. `mt` refuses an import at any other version at load, with
 the supported set and the hint that fits.
 
 #table(
@@ -594,4 +594,7 @@ task that still writes one keeps its file as written: `mt` drops the value from
 the task it builds, so a listing, an emit and a rule never see it. An open task
 that writes one fails, with a hint to the `x-` spelling that replaces it, and
 `mt add` refuses a template or a `--set` that writes one. The list cannot name
-a core field or a field `[tasks.fields]` declares.
+a core field or a field `[tasks.fields]` declares. The 0.6.0 prelude drops the
+old core `kind`, so a project that keeps a terminal task filed against 0.5.0
+lists `"kind"` here: the task loads and the loader drops the value, while an
+open task that still writes it fails with the `x-kind` hint.

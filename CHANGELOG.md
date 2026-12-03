@@ -390,8 +390,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the ordinary `x-` path carries the value in `extras`. `kind` leaves every
   canonical record, `mt ls --json`, `mt eval --json` and `mt import` alike,
   and the `ls` and `task` schemas move to version 2. Every template, example
-  and fixture writes `x-kind`, and the prelude keeps its `kind` argument until
-  the later prelude change lands.
+  and fixture writes `x-kind`, and the prelude drops its `kind` argument in
+  0.6.0 below.
+
+- **The prelude drops `kind`.** `@local/mindtape:0.6.0` has no core `kind`, so a
+  task writes `x-kind` and declares `[tasks.fields.x-kind]`. The loader reads a
+  retired non-`x-` name from the marker's `extras`, so a project that lists
+  `kind` in `[tasks.retired]` still loads a terminal task filed against the
+  archived 0.5.0 prelude and drops the value, while an open task fails with the
+  `x-kind` hint. `mt install` still writes every supported version, 0.2.0
+  through 0.6.0.
 
 - **The `mindtape:tasks` pack declares `x-kind`, not `kind`.** Its section,
   example and anchor rules now read `x-kind`, and every shipped template and

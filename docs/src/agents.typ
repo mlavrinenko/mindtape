@@ -66,7 +66,7 @@ before you write it.
 - `lib/prelude.typ`: the `@local/mindtape` package, which defines the task
   DSL.
 - `crates/mindtape/src/loader/preludes/`: a snapshot of each prelude
-  version this binary reads, `0.2.0` through `0.5.0`.
+  version this binary reads, `0.2.0` through `0.6.0`.
 - `truth/tasks/`: #mindtape's own backlog, a folder per month plus a
   `swept/` inbox, read with the in-tree `lib/`.
 - `truth/*.typ`: the goals above, the goal DSL and the names a task writes.

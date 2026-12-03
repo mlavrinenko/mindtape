@@ -94,12 +94,16 @@ fn the_supported_set_lists_every_snapshot_and_ends_at_the_current_version() {
 }
 
 #[test]
-fn the_supported_set_names_the_four_versions_this_release_reads() {
-    assert_eq!(PRELUDE_SUPPORTED, ["0.2.0", "0.3.0", "0.4.0", "0.5.0"]);
+fn the_supported_set_names_the_five_versions_this_release_reads() {
+    assert_eq!(
+        PRELUDE_SUPPORTED,
+        ["0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0"]
+    );
     assert!(prelude_supports("0.2.0"));
     assert!(prelude_supports("0.3.0"));
     assert!(prelude_supports("0.4.0"));
     assert!(prelude_supports("0.5.0"));
+    assert!(prelude_supports("0.6.0"));
     assert!(!prelude_supports("0.1.0"));
     assert!(!prelude_supports("99.99.99"));
     assert!(!prelude_supports("0.4"));
@@ -117,7 +121,10 @@ fn an_unsupported_prelude_names_the_version_and_the_supported_set() {
         Some("0.1.0"),
         "{message}"
     );
-    assert!(message.contains("0.2.0, 0.3.0, 0.4.0, 0.5.0"), "{message}");
+    assert!(
+        message.contains("0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0"),
+        "{message}"
+    );
 }
 
 /// The gate runs before any package directory. A working `0.1.0` install
@@ -207,12 +214,12 @@ fn the_archived_snapshot_checksum_normalizes_crlf() {
 const ARCHIVED_0_2_0_SHA256: &str =
     "e9bec1519fe6778cbfbdfb7d5897d616261661ecd529246faf4126b8050b7b10";
 
-/// The current snapshot carries the helper a 0.5.0 task authors.
+/// The current snapshot carries the helper a 0.6.0 task authors.
 #[test]
 fn the_current_snapshot_carries_the_ast_grep_helper() {
     assert!(
         PRELUDE.contains("#let ast_grep("),
-        "0.5.0 must ship `ast_grep`"
+        "0.6.0 must ship `ast_grep`"
     );
 }
 
@@ -233,7 +240,7 @@ fn the_current_snapshot_stays_core_only() {
         "#let neutral",
         "#let verdicts(",
     ] {
-        assert!(!PRELUDE.contains(helper), "0.5.0 must not ship `{helper}`");
+        assert!(!PRELUDE.contains(helper), "0.6.0 must not ship `{helper}`");
     }
 }
 
@@ -251,6 +258,36 @@ fn the_archived_0_3_0_snapshot_stays_without_ast_grep() {
 
 const ARCHIVED_0_3_0_SHA256: &str =
     "ca44a906e39cdec0215bbb0564fa19995123ad6a54e2c9466d714006b33dd67f";
+
+/// The 0.5.0 snapshot is the last prelude that names `kind` a core parameter.
+/// An old task that pins it carries `kind` in `fields`, which the loader's
+/// retirement rule still reads. A re-copy from a later `lib/` fails here.
+#[test]
+fn the_archived_0_5_0_snapshot_is_immutable_and_keeps_kind() {
+    let snapshot = prelude_snapshot("0.5.0").unwrap();
+    assert_eq!(snapshot_digest(snapshot.source), ARCHIVED_0_5_0_SHA256);
+    assert!(
+        snapshot.source.contains("  kind: none,"),
+        "0.5.0 must keep the `kind` parameter"
+    );
+}
+
+const ARCHIVED_0_5_0_SHA256: &str =
+    "22dd2cd7a9d2f58604bf0bf3cb3daa98f2913e5d093ac7ac3919ee47af31eadb";
+
+/// The 0.6.0 prelude knows no core `kind`: a task writes `x-kind`, or a
+/// project retires the name so a leftover one reaches the loader in `extras`.
+#[test]
+fn the_current_snapshot_drops_the_kind_core_parameter() {
+    assert!(
+        !PRELUDE.contains("  kind: none,"),
+        "0.6.0 must not declare `kind`"
+    );
+    assert!(
+        !PRELUDE.contains("    kind: kind,"),
+        "0.6.0 must not emit a core `kind` field"
+    );
+}
 
 /// The SHA-256 of a prelude snapshot with CRLF collapsed to LF.
 fn snapshot_digest(source: &str) -> String {

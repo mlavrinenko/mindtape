@@ -22,8 +22,18 @@ const RETIRED_WITH_X_KIND: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
     [tasks.fields.x-kind]\ntype = \"string\"\n\n\
     [tasks.retired]\nfields = [\"kind\"]\n";
 
-/// A task source at `status` that writes `kind`.
+/// A task source at `status` that writes `kind` against the current prelude.
 fn kind_task(title: &str, status: &str) -> String {
+    format!(
+        "#import \"@local/mindtape:{}\": *\n\n\
+         #show: task.with(\n  title: \"{title}\",\n  status: {status},\n  kind: \"fix\",\n)\n",
+        mindtape::PRELUDE_VERSION
+    )
+}
+
+/// A task source at `status` that writes `kind` against the archived 0.5.0
+/// prelude, where `kind` is still a core parameter.
+fn old_kind_task(title: &str, status: &str) -> String {
     format!(
         "#import \"@local/mindtape:0.5.0\": *\n\n\
          #show: task.with(\n  title: \"{title}\",\n  status: {status},\n  kind: \"fix\",\n)\n"
@@ -34,15 +44,19 @@ fn kind_task(title: &str, status: &str) -> String {
 /// name.
 fn x_kind_task(title: &str) -> String {
     format!(
-        "#import \"@local/mindtape:0.5.0\": *\n\n\
+        "#import \"@local/mindtape:{}\": *\n\n\
          #show: task.with(\n  title: \"{title}\",\n  status: proposed(2026, 6, 1),\n  \
-         x-kind: \"fix\",\n)\n"
+         x-kind: \"fix\",\n)\n",
+        mindtape::PRELUDE_VERSION
     )
 }
 
-/// A template with the prelude import and one retired name.
+/// A template with the current prelude import and one retired name.
 fn template(body: &str) -> String {
-    format!("#import \"@local/mindtape:0.5.0\": *\n\n{body}")
+    format!(
+        "#import \"@local/mindtape:{}\": *\n\n{body}",
+        mindtape::PRELUDE_VERSION
+    )
 }
 
 /// `mt config show --resolved` prints the retirement table the project wrote.
@@ -78,6 +92,44 @@ fn an_open_task_that_writes_a_retired_field_is_refused() {
         dir.path(),
         "tasks/open.typ",
         kind_task("Open", "wip(2026, 6, 1)"),
+    );
+    let (ok, text) = run_text(dir.path(), &["check"]);
+    assert!(!ok, "{text}");
+    assert!(
+        text.contains("retired field `kind` may only appear on a terminal task"),
+        "{text}"
+    );
+    assert!(
+        text.contains("write `x-kind` instead, or close the task"),
+        "{text}"
+    );
+}
+
+/// A 0.5.0 task keeps `kind` as a core parameter. A project that retires the
+/// name applies the same rule: the terminal file loads, and the loader drops
+/// the value before any reader sees it.
+#[test]
+fn a_0_5_0_terminal_task_that_writes_kind_still_loads() {
+    let dir = scaffold_project(RETIRED);
+    write_file(
+        dir.path(),
+        "tasks/closed.typ",
+        old_kind_task("Closed", "done(2026, 6, 1)"),
+    );
+    check_ok(dir.path());
+    let row = json(dir.path(), &["eval", "closed", "--json"]);
+    assert!(row.pointer("/extras/kind").is_none(), "{row}");
+}
+
+/// The 0.5.0 route reaches the retirement door too: an open task fails with
+/// the `x-kind` hint rather than an unknown-slot refusal.
+#[test]
+fn a_0_5_0_open_task_that_writes_kind_is_refused() {
+    let dir = scaffold_project(RETIRED);
+    write_file(
+        dir.path(),
+        "tasks/open.typ",
+        old_kind_task("Open", "wip(2026, 6, 1)"),
     );
     let (ok, text) = run_text(dir.path(), &["check"]);
     assert!(!ok, "{text}");

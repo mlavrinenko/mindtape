@@ -33,7 +33,7 @@ fn project(columns: &str) -> tempfile::TempDir {
     mindtape::test_support::write_file(
         dir.path(),
         "tasks/build-the-merge-driver.typ",
-        "#import \"@local/mindtape:0.5.0\": *\n\n\
+        "#import \"@local/mindtape:0.6.0\": *\n\n\
          #show: task.with(\n  title: \"Build the merge-driver\",\n  status: wip(2026, 6, 1),\n  \
          x-goals: (product: (readable-tasks: (effect: \"helps\")), process: (readable-tasks: (effect: \"slows\"))),\n)\n",
     );

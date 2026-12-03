@@ -48,7 +48,7 @@ fn config() -> String {
 /// A task holding `extras` as its `x-` fields.
 fn task(extras: &str) -> String {
     format!(
-        "#import \"@local/mindtape:0.5.0\": *\n\n#show: task.with(\n  \
+        "#import \"@local/mindtape:0.6.0\": *\n\n#show: task.with(\n  \
          title: \"T\",\n  status: proposed(2026, 1, 1),\n  {extras},\n)\n"
     )
 }

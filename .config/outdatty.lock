@@ -495,13 +495,13 @@ groups:
       docs/src/contributing/signal-sweep.typ: 1865cb451cd0302bf2f4f85ca200f0c515a6bd793c82ffcb986febe9d0bf287e
   prelude-docs:
     source:
-      lib/prelude.typ: de6fab82d89bfb6bfe907b8b1f7c42526e2dd6bff4b5c4ebe4703361d5f4351c
+      lib/prelude.typ: 0f0f017204aa860426f82d978ba7647eedc37e2aeffa4aed0a9c4b274a3a0a72
     dependents:
-      docs/src/agents.typ: e4afdc7a2ba186dfe8d93af1659d32030cc1bbe1fa49f54d9ff05d555c24369f
+      docs/src/agents.typ: cafe5b21a666f109dd6643772c55c7f09a0c3ad84ef3129acb2f6158de4eef6d
       docs/src/skill.typ: ec987418aed29834a8a1a68f64d26563a7ccc1f5008abff6fd18edd40c2ee51d
       skills/mindtape/references/add-slots.md: 795d0f33673ef38ab74685859c52790757001791718e81721f92b2a9dd38fcb6
-      www/content/concepts.typ: 8be18e5a56512c52e095d1ef6fdff1eb7e42821b41aa889bfe56c23f0ae254c2
-      www/content/dsl.typ: 27b752ba9593c599324e38ad2a9d0693d481d25ee47406a6611ad6a4c305a3fb
+      www/content/concepts.typ: 5a67cf5e67e21bf9a284cfc080de0acda6361971a0260ca7d81b9e21790aaa6a
+      www/content/dsl.typ: 9437481d48d8b44a50e2f08ae2272082ff5a4e7d7d5536435a01f73c9e8965e8
       www/content/index.typ: 51e40a79c361c7133e639b79c4a1e3d626cdea5fea1d1ab9ef71c69128451a5d
       www/content/links.typ: 0d27e778be846c07b2f32eb50ce8b14e77126b2a7cb16b7ad56efce11f270415
       www/content/priority.typ: 27395d87f11646468629f66f52ba49a10dc4b8f837df5235121948a7757dc149
@@ -612,14 +612,14 @@ groups:
       .mindtape/templates/fix.typ: 2bcb57fdbaef3f433ed1e267a0f7e0c7bd5776f8bd613c12f670d137653e799a
   typst-pkg-version:
     source:
-      lib/typst.toml: 5b930349900089ee77cc21d45b328281367e5387a0e62f102dbb77268c01d644
+      lib/typst.toml: 259c482153213482ba6edd2a644c714c46dbbaa6b4c4293bef73ff5e5aa560b9
     dependents:
       crates/mindtape-cli/src/cmd/init/presets/gated/templates/task.typ: c56fd7e1ebd978178f41ad9c70b8b5d90ecf075c19f02eb79170e3f167df3767
-      crates/mindtape/src/loader/embedded.rs: 1836f01e5249c9bb3b782e0fac3249e2f0300d13e0d745283049307a8833155f
-      crates/mindtape/src/test_support/fs.rs: 732fa6d6f2cdef6d462f576d6cee98ca3dae6a6cccfca9ab60eb7832e4dcfd5b
-      crates/mindtape/src/test_support/mod.rs: c77958567db3cf4d8b26e56c6d568e4381968118c7dd8f07cbfa89b8ca3abf33
-      docs/src/agents.typ: ed12743e7af30d75a0d26d1d1ef1170123c03b2d8c0fd53f29521d54aa1855ed
-      examples/api-service/tasks/throttle-failed-logins-per-ip.typ: c7545126a3a4946f36c0f9bb975113eba1d53d57fdff4db44db90b83906056df
+      crates/mindtape/src/loader/embedded.rs: f19caec2ab2f9b2ccb7cf7f13a0c23063af7dcb2c20fe02fbebafe9e65969ca0
+      crates/mindtape/src/test_support/fs.rs: fd907a4bd879c83580f9e81687bd1a266ef35b8d8284d17488a973beb12a7e27
+      crates/mindtape/src/test_support/mod.rs: 79a136b9a737411922f410412e55171ffdf9bdd36ce7fcdb3661c417818c9a03
+      docs/src/agents.typ: cafe5b21a666f109dd6643772c55c7f09a0c3ad84ef3129acb2f6158de4eef6d
+      examples/api-service/tasks/throttle-failed-logins-per-ip.typ: 5777ef86e53513a96076b22f6383ca44b6ebc4d28ac9ff9dcc726501a07acc8b
       examples/dsl/tasks/add-a-session-store.typ: 791b6e46a0eabd5d10d4f816df9be527cdb4b4949bb3cfdf8a92c56be16b8559
       examples/dsl/tasks/fix-the-login-redirect.typ: 72e729ce4fc689861619af4419de4776d73740f0bf93d33e0907f660f7f2e7d6
       examples/estimates/tasks/rename-the-status-glyphs.typ: 38e05ecf54bf20a0d61d2f98e83c37934a2623fb72018cbc65fcad9c8192116f
@@ -640,9 +640,9 @@ groups:
       examples/minimal/tasks/refactor-auth.typ: c468b2690d4f8311832a615628008dc1b16f4d947c1ae01806fcb5a2111e9fdc
       examples/minimal/tasks/setup-ci.typ: 5bd9858bf56f6b205c286de2030880ba0642c63e5db386483b44f6de20ad7fb4
       examples/minimal/tasks/write-docs.typ: 13cee4f54f9448f88cb5bc757a82073ed2d38e4efce54ea534e418daabf21cda
-      examples/named-sets/tasks/fix-the-refund-rounding.typ: af03ba6c75e49e057169d9444544ce59084c9a6cad217e57f0ff9c5b6cff0e55
-      examples/named-sets/tasks/retry-failed-invoice-payments.typ: 905167f5380cfe6b6be9c5a4ca6aaa5630305dc323f0ad9c0f847ddce618ebeb
-      examples/named-sets/tasks/rotate-the-signing-keys.typ: cd1e9a5d4eeee07aa48ba1d4c6d147b43b2b12260b92e148e8ee2dc86b3e8970
+      examples/named-sets/tasks/fix-the-refund-rounding.typ: 41af1eec80cc3089a9df57e2d879d4860a9bd2f9816205db1a76fa1a1fb7dc0a
+      examples/named-sets/tasks/retry-failed-invoice-payments.typ: f22a7cf3d9dea32f2f78f0f0ebb26ea9f091fef2302ac51870096d197f99fa43
+      examples/named-sets/tasks/rotate-the-signing-keys.typ: 7a99901342d88dd9027c6c3bc59f2115fdc2ea55d01a3b2c3039bf59a546c963
       examples/priority/tasks/add-rate-limits-to-the-public-api.typ: 9cefada01633d2e02ab5a333a3eeeee75759dee9c9bf31d64d6dbdac5da22cfb
       examples/priority/tasks/fix-the-signup-email-typo.typ: ae5b011bb9559803e2b920388a49300deeb0e617cf86bbf8354f0903fa20b744
       examples/priority/tasks/rename-the-billing-tables.typ: d638acdfab6a161a99eca239a39bf89af0d53314db47adab09b68e3a868367e2
@@ -653,9 +653,9 @@ groups:
       examples/recurring/tasks/standup-notes-2026-09-14.typ: 7d7ce36dac66fb4444c27aefc806f228c1ea9a2a8847c2c750ea1a39a5d79139
       examples/recurring/tasks/standup-notes-2026-09-15.typ: efdeecdeccc8313910ecba98cced8edfa029df09f664792c15a4a7384c76a988
       examples/recurring/tasks/weekly-backlog-grooming.typ: 108e8fba5542846761cc7133b5ac09dbc01a767be4df57d89237172a8d0b235e
-      examples/rules/tasks/add-csv-export.typ: 4fd592eb21c7a578dfbccc87b533a114fcb56e76311ad51fc4846cae94d1fcf9
+      examples/rules/tasks/add-csv-export.typ: d48efcf32a554d9d509742a2635b85fa80ec10faf3eefc94b067832f5c0306fa
       examples/rules/tasks/drop-the-v1-api.typ: 900176cd1caad6de5cd837c6665a2cebfbb505019bb24c27734d39e4f31d0bb2
-      examples/rules/tasks/fix-the-session-timeout.typ: 8f3c86eeb44d321a72e334f4d90815869f62f2a8f124c2a11043eb039c9bc832
+      examples/rules/tasks/fix-the-session-timeout.typ: 26d09a9bb50a72700c99faccd3a0d510114356c70ae9133745a29e7d86e26440
       examples/self-validating/tasks/export-report-as-csv.typ: c639ec4fbb3f3b98e327adabc645ea37b8d5eb0ee3e0b0862f31fb8bad01ae88
       examples/self-validating/tasks/ship-onboarding-checklist.typ: b3b2cc6c5a93202b854e3a82a360cdbf27c38c07a37223ee10c46a64e2cde017
       examples/statuses/tasks/add-a-dry-run-flag.typ: 9bde5fc1b75ecb9caa0943dac6d05c6ebe20ec25180eb175114f1b64516a125c
@@ -674,8 +674,8 @@ groups:
       examples/task-files/tasks/add-a-session-store.typ: 26a6fcf08909ed4d3fb5d879fbfe2e124f6719ce9a31db1f772b1503697b340d
       examples/task-files/tasks/fix-the-login-redirect.typ: 3c48c3d926cae5fcca6d50a43794e297c3dd8c525d6bdfc3d15c35027ac717b2
       examples/task-files/tasks/log-failed-logins.typ: 30d1a0f50122d56da2a3039c3f3987f34f044d06e09dc840a36fdbd537adcb73
-      www/content/config.typ: ca08ec9411434b8e710bcd1d73e294b88db09b6336dd711aa4fddbe926ea6c47
-      www/content/task-files.typ: d38cb17dfe06e63bc59a42aed2913ba7db2ec2d127cf25084c86a9ff6ac79a6a
+      www/content/config.typ: 947c99555c0b8ab96aeab351db609679b2973f94045573d957f8fa6b818417da
+      www/content/task-files.typ: 56ebeb4c7458d0c4254bc5e991e388b087c0e8c80f5a1e0ba55a2c76b53af0c3
   vale-docs:
     source:
       .config/vale-code.ini: ae583dc33e98d20a27a21836d8966b75dcbba160eb0dde601df40198c566abd3

@@ -1,12 +1,14 @@
-//! `[tasks.retired]` over the real prelude. The prelude accepts a retired name.
-//! The loader drops it on a terminal task and refuses it on an open one. A
-//! cache hit applies the same rule as a cold harvest.
+//! `[tasks.retired]` over the real preludes. The prelude accepts a retired
+//! name, and the loader drops it on a terminal task and refuses it on an open
+//! one. A 0.6.0 marker carries a retired non-`x-` name in `extras`; a 0.5.0
+//! marker carries `kind` in `fields`. Both reach the same rule, and a cache hit
+//! applies it again.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
 use super::tests::{lib_config, setup, write_pkg};
-use super::{LoadOutcome, load_project, prelude_snapshot};
+use super::{LoadOutcome, PRELUDE_VERSION, load_project, prelude_snapshot};
 use crate::config::Config;
-use crate::test_support::{PRELUDE, write_file};
+use crate::test_support::{PRELUDE, task_kind, write_file};
 
 /// `lib_config` with `fields` retired.
 fn retired_config(fields: &[&str]) -> Config {
@@ -15,10 +17,20 @@ fn retired_config(fields: &[&str]) -> Config {
     config
 }
 
-/// Load one file authored against the real 0.5.0 prelude, pinned from `lib/`.
+/// Load one file authored against the current prelude, pinned from `lib/`.
 fn load(source: &str, config: &Config) -> (tempfile::TempDir, LoadOutcome) {
     let dir = setup();
-    write_pkg(dir.path(), "lib", "mindtape", "0.5.0", PRELUDE);
+    write_pkg(dir.path(), "lib", "mindtape", PRELUDE_VERSION, PRELUDE);
+    write_file(dir.path(), "tasks/t.typ", source);
+    let outcome = load_project(dir.path(), config);
+    (dir, outcome)
+}
+
+/// Load one file authored against archived `version`, pinned from `lib/`.
+fn load_at(version: &str, source: &str, config: &Config) -> (tempfile::TempDir, LoadOutcome) {
+    let dir = setup();
+    let snapshot = prelude_snapshot(version).unwrap();
+    write_pkg(dir.path(), "lib", "mindtape", version, snapshot.source);
     write_file(dir.path(), "tasks/t.typ", source);
     let outcome = load_project(dir.path(), config);
     (dir, outcome)
@@ -28,7 +40,7 @@ fn load(source: &str, config: &Config) -> (tempfile::TempDir, LoadOutcome) {
 /// reaches `Task.extras`, so no listing, emit or rule sees it. The prelude
 /// accepts the non-core name from the `mindtape-retired` input.
 #[test]
-fn a_terminal_task_drops_a_retired_field() {
+fn a_terminal_task_drops_a_retired_extra() {
     let source = crate::typst_task!("(title: \"T\", status: done(2026, 6, 1), old: \"v\")\n");
     let (_dir, outcome) = load(source, &retired_config(&["old"]));
     assert_eq!(outcome.errors, Vec::new());
@@ -39,7 +51,7 @@ fn a_terminal_task_drops_a_retired_field() {
 /// An open task that writes the retired name fails, and the hint gives the
 /// `x-` spelling that replaces it.
 #[test]
-fn an_open_task_refuses_a_retired_field() {
+fn an_open_task_refuses_a_retired_extra() {
     let source = crate::typst_task!("(title: \"T\", status: wip(2026, 6, 1), old: \"v\")\n");
     let (_dir, outcome) = load(source, &retired_config(&["old"]));
     let error = outcome.errors.first().unwrap();
@@ -68,17 +80,43 @@ fn a_null_retired_extra_counts_as_written() {
     );
 }
 
-/// `kind` is the name the owner's example retires. It is still a prelude
-/// parameter today. The loader reads it from `fields`, not `extras`, and the
-/// rule is the same.
+/// The 0.6.0 prelude names no core `kind`, so a task that still writes the old
+/// name sends it to `extras`. A terminal task loads and loses it there; an
+/// open task fails with the `x-kind` hint.
 #[test]
-fn a_retired_kind_follows_the_same_rule() {
+fn a_retired_kind_lands_in_extras_on_the_0_6_0_prelude() {
     let terminal = crate::typst_task!("(title: \"T\", status: done(2026, 6, 1), kind: \"fix\")\n");
     let (_dir, outcome) = load(terminal, &retired_config(&["kind"]));
     assert_eq!(outcome.errors, Vec::new());
+    let task = outcome.tasks.first().unwrap();
+    assert!(!task.extras.contains_key("kind"), "{:?}", task.extras);
 
     let open = crate::typst_task!("(title: \"T\", status: wip(2026, 6, 1), kind: \"fix\")\n");
     let (_dir, outcome) = load(open, &retired_config(&["kind"]));
+    let error = outcome.errors.first().unwrap();
+    assert_eq!(
+        error.message,
+        "retired field `kind` may only appear on a terminal task"
+    );
+    assert_eq!(error.hints, ["write `x-kind` instead, or close the task"]);
+}
+
+/// The 0.5.0 snapshot still declares `kind`, so its marker carries the name in
+/// `fields`. The loader reads that set too: the terminal task loads, and the
+/// open one takes the same retirement refusal rather than an unknown slot.
+#[test]
+fn a_retired_kind_reaches_the_loader_from_the_0_5_0_fields() {
+    let terminal = "#import \"@local/mindtape:0.5.0\": *\n\
+                    #show: task.with(title: \"T\", status: done(2026, 6, 1), kind: \"fix\")\n";
+    let (_dir, outcome) = load_at("0.5.0", terminal, &retired_config(&["kind"]));
+    assert_eq!(outcome.errors, Vec::new());
+    let task = outcome.tasks.first().unwrap();
+    assert_eq!(task_kind(task), None);
+    assert!(!task.extras.contains_key("kind"), "{:?}", task.extras);
+
+    let open = "#import \"@local/mindtape:0.5.0\": *\n\
+                #show: task.with(title: \"T\", status: wip(2026, 6, 1), kind: \"fix\")\n";
+    let (_dir, outcome) = load_at("0.5.0", open, &retired_config(&["kind"]));
     let error = outcome.errors.first().unwrap();
     assert_eq!(
         error.message,
@@ -91,17 +129,9 @@ fn a_retired_kind_follows_the_same_rule() {
 /// applies the retirement list to that marker too.
 #[test]
 fn an_old_prelude_marker_follows_the_same_rule() {
-    let dir = setup();
-    let old = prelude_snapshot("0.4.0").unwrap();
-    write_pkg(dir.path(), "lib", "mindtape", "0.4.0", old.source);
-    write_file(
-        dir.path(),
-        "tasks/t.typ",
-        "#import \"@local/mindtape:0.4.0\": *\n\
-         #show: task.with(title: \"T\", status: done(2026, 6, 1), kind: \"fix\")\n",
-    );
-    let config = retired_config(&["kind"]);
-    let outcome = load_project(dir.path(), &config);
+    let source = "#import \"@local/mindtape:0.4.0\": *\n\
+                  #show: task.with(title: \"T\", status: done(2026, 6, 1), kind: \"fix\")\n";
+    let (_dir, outcome) = load_at("0.4.0", source, &retired_config(&["kind"]));
     assert_eq!(outcome.errors, Vec::new());
     assert_eq!(outcome.tasks.len(), 1);
 }
@@ -112,7 +142,7 @@ fn an_old_prelude_marker_follows_the_same_rule() {
 #[test]
 fn a_cache_hit_applies_the_retirement_rule() {
     let dir = setup();
-    write_pkg(dir.path(), "lib", "mindtape", "0.5.0", PRELUDE);
+    write_pkg(dir.path(), "lib", "mindtape", PRELUDE_VERSION, PRELUDE);
     write_file(
         dir.path(),
         "tasks/terminal.typ",

@@ -397,7 +397,7 @@ fn round_trips_a_body_that_calls_a_project_helper() {
 fn an_empty_import_list_writes_the_unchanged_file() {
     let mut task = wip_task("no-imports");
     task.body = "== Summary\n\nSome prose.".to_owned();
-    let expected = "#import \"@local/mindtape:0.5.0\": *\n\n\
+    let expected = "#import \"@local/mindtape:0.6.0\": *\n\n\
          #show: task.with(\n  title: \"no-imports\",\n  status: wip(2026, 6, 1),\n)\n\n\
          == Summary\n\nSome prose.\n";
     assert_eq!(emit_task_with(&task, &[]), expected);
@@ -418,7 +418,7 @@ fn emits_configured_imports_in_order_before_the_prelude() {
     );
     let expected = "#import \"/truth/prelude/2/lib.typ\": *\n\
          #import \"/helpers/labels.typ\": *\n\
-         #import \"@local/mindtape:0.5.0\": *\n\n\
+         #import \"@local/mindtape:0.6.0\": *\n\n\
          #show: task.with(\n";
     assert!(source.starts_with(expected), "{source}");
 }

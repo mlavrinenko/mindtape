@@ -5,8 +5,9 @@
 //   - shapes one task per file via `#show: task.with(...)`
 //   - emits one labeled metadata marker the Rust layer collects
 //   - enforces the extension discipline: any non-core slot must be `x-<ns>`
+//     or a name the project retired
 // The Rust layer, driven by `.mindtape/config.toml`, owns the rest:
-//   - the status legend, the numeric priority/difficulty scales, the kind enum,
+//   - the status legend, the numeric priority/difficulty scales,
 //     required-unless-terminal
 //   - identity (filename stem), the filter language
 // Keeping the prelude config-free means the same package serves every project.
@@ -787,7 +788,6 @@
   status: none,
   priority: none,
   difficulty: none,
-  kind: none,
   assignee: none,
   estimate: (:),
   links: (),
@@ -811,7 +811,6 @@
     status: status,
     priority: priority,
     difficulty: difficulty,
-    kind: kind,
     assignee: assignee,
     estimate: estimate,
     links: _flat-links(links),
