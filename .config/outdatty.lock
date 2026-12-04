@@ -319,11 +319,11 @@ groups:
       .just/scripts/_crap-ratchet-lib.sh: 036f97530e29528b525bac18393fa81616cb2c64be2f67799bec4ba61ee03b96
       .just/scripts/_lcov-stale-reason.sh: 192149aef8f91a98d4712271b183ed848a55969c1f6fb6d6ea3eb9b37ff3074a
       .just/scripts/cover.sh: d2594a71218ba6fe1ba8597846ae756196054625796eb90c4d4bf4c2dd93575d
-      .just/scripts/crap-baseline-check.sh: 3fb60e3d18198f1c56fd93fd6c76db776c5f11df113a61a19187338add0a16a1
-      .just/scripts/crap-baseline.sh: a37106b125ba298bf7db628a77eaa552393f28f6ef6b1dcf6991f5fbd939f175
+      .just/scripts/crap-baseline-check.sh: ea6321bc606a0e732f86542254bc88f8d6c6d4e2d9c22a53cae846f8dafb1495
+      .just/scripts/crap-baseline.sh: af4d16895a6d5211e7f380ea04098c8670d650cad5b6e555306343ab565e35b8
       .just/scripts/crap.sh: 039a500468a1fbecfec6214212645739f99cc02fdf5e14aeec5af61b7d73e52f
     dependents:
-      docs/src/contributing/coverage-crap.typ: 0dfdbd3b18326b67df5c6e49743183684befba2fc6a4eaa9eea808ac142ac4a2
+      docs/src/contributing/coverage-crap.typ: 65539e3bdc7d0041c4f7376ae5cab0040d59ddebc915104d88a803cee96c06a2
       docs/src/contributing/crap-baseline.typ: 07406188acce4909e9a893d47453e4b54547f0a98035e8ec37955420be958c61
   dev-shell-docs:
     source:
@@ -331,16 +331,16 @@ groups:
       .config/wt.toml: 42ef5556bc09dbab09afa42cbf04d8d090bd6519e1e22fcb34bf700e67591004
       .just/advisory.just: aba945d5469a9c6241742b71cc5dc883f3d746c62015347a7f3c501433220574
       .just/bench.just: 452301734ca0fc52c8cc901396e2d9bbc96985bd4f0cecb656f687bfcb140453
-      .just/crap.just: bbd5c5afd5c0949810cb7647c8dc495836f5b3ea3edd1d2ddba77703317caa6c
+      .just/crap.just: 76f4c1401a351afd26d0745916906ff602dc14dbb2d41ac7c107ae5a63889ec8
       .just/docs.just: 33a09c4cb10ec4eacf01f3dc0c15e270f0cd6a2b3c882b00bead013a70bc8b70
       .just/install.just: d5b6fa1381014bf12de6551f5356a832667bd0d107998cbe86c03ce7eee16989
-      .just/lint.just: 7e61b678084903856ec11238d6a03c270a0650cb54e5300181b12878203d5c78
+      .just/lint.just: 636f210d2139c23dfc6bad352b15a376c97397316572fe2da1bfb9e6594fe473
       .just/meta.just: 50f81441c79a969597f3538652bcd95391806d272137b9bb5ac16388ca8a45fe
       .just/mutants.just: 2fc963a8cf93ea6a7ddea17132d68ae6a349489af89a4a83455fdd99386dd6d0
       .just/outdatty.just: fb95f90850c8179bb3fba01a8ae90e2fe703c1c551cb8181892bd24b03f95866
       .just/scripts/check-examples.sh: 1283416f7290f69dba2e92506b14ec68ba68f069eab33d90a9aa62f0445d7953
       .just/scripts/clippy.sh: d586661b1bca816bcdf145d4fdd785125624d5b79e78f493b65811c66fb87df4
-      .just/scripts/dry-reasons.sh: 19303aece1984ca396bf9711775eb1d210c1bdf7d9be765dfd82e34e94b9374a
+      .just/scripts/dry-reasons.sh: 9d4fd7e54d91f97df09efd1e47f8f9ffe7309811fb6397d3da50392e2fd4e4e2
       .just/scripts/wt-carry-lcov.sh: 97a4ef31a342a808c516133529368b33c6f976f8fb0cf5c573902ff4d0229d28
       .just/session.just: 4ec3006fe2b7e0d475e4cde780ead2e19d61a90ca48847664a3ef03a80955a04
       Justfile: 6f761e47dcc09025245cdcc78cc663b961dbfd17cbe00e7533c0175548bacf75
@@ -351,14 +351,14 @@ groups:
       nix/dev/vale-grammars.nix: 85993191fcba292d43062397720bc1990089d62a986529daa3bd9936e1166738
       nix/dev/vale.nix: 86aa6e042b719684294a2533b6f2f7dcd0b1bdd53906e58ebacbe6bf0f285bac
     dependents:
-      docs/src/agents.typ: 00145250ff54485a9e402b48b11f1fd9dbd50f08671da6ab7d02bd00604fd2d7
+      docs/src/agents.typ: d6a15aaf065e7613cb063bc270346b649198f4d203c3b3b8e71f1b916aeb2ca8
       docs/src/contributing.typ: 82c354ae91e87196e9b9db0fac3a6510914ad339fe8ccc8029606d4930d2123b
-      docs/src/contributing/coverage-crap.typ: 0dfdbd3b18326b67df5c6e49743183684befba2fc6a4eaa9eea808ac142ac4a2
+      docs/src/contributing/coverage-crap.typ: 65539e3bdc7d0041c4f7376ae5cab0040d59ddebc915104d88a803cee96c06a2
       docs/src/contributing/crap-baseline.typ: 07406188acce4909e9a893d47453e4b54547f0a98035e8ec37955420be958c61
       docs/src/contributing/docs-site-build.typ: bbc87e30596652256cc4934241cff13c4604d4a0051f86174afa51c80930241f
       docs/src/contributing/documentation.typ: 6f8898dfc7d4af6266a25dbe1d7c1e52dcb2cc51fd77b71121536b7ce531b402
       docs/src/contributing/example-projects.typ: 952534459fb3f06fe43736e8949beffdc296319a3c8ad2a979587f2fcd887ca0
-      docs/src/contributing/gates.typ: 1e4aa90714f09aa53b0ffd900db73d860ce9477527605f88f96a911f2f62ea6a
+      docs/src/contributing/gates.typ: ca9c1a09ed48c32e3363e2f87ae69ab8562809dde8be2f0cfdb2b67deae0afb3
       docs/src/contributing/mutation-testing.typ: f36778b2af5e2af51105d606e374e4ff25e93adc2931244ec788b4d70902ba50
       docs/src/contributing/signal-sweep.typ: 3c4373901bfa452c8df97e4ea4fcba14d52a64e2507030cfe406eb2a494ba7f2
       docs/src/contributing/windows.typ: d19d7853f501ffaaf49f885c87f657d517d4e475f6683e532983c51441a47022
@@ -543,7 +543,7 @@ groups:
       .just/scripts/_typst-package.sh: 609f6706ec45b0f34c565c7bc2659b337538a27564f52082e64ff7a9c9562828
       .just/scripts/install-bin.sh: 026f51519b2810fb3c61a7b48985df28129f33f1dbb06ed42f23e66a1bddfbe3
       .just/scripts/install-lib.sh: 47c2d84d23750fd0a290331c7f3e58792b50bc761456ce743a011a6e4f0e107e
-      .just/scripts/repeats-gate.sh: 0ad7cc5af2875db674075c1a2cf3af796936f23a66c2763ae5b2207d4386af09
+      .just/scripts/repeats-gate.sh: af7251843b5b4a66283b3173e851c1c31b6aa83b4b989386466316351f72da2d
       .just/scripts/skill-evals-check.sh: 06fd8a3144ddba86d927a30d52aa701cb5f8d4728399cae6a04883dd45f0cf9a
       .just/scripts/smoke-flake.sh: fae58ed9ff16ca1b5835865e19f87cd18dc781460d67eb1177c0467cc946133a
       .just/scripts/uninstall-lib.sh: 37c4a93bd69f7192428ad440fb177e5341c255e4867b7e9389ea86c800d409c1

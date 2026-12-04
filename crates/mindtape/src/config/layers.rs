@@ -352,14 +352,19 @@ pub(crate) fn name_file(err: ConfigError, sources: &Sources, root: &Path) -> Con
             origin: crate::display_path(crate::relative_to(&config_path(root), root)),
             error,
         },
-        ConfigError::Invalid {
-            problems,
-            place: None,
-        } => {
-            let place = problems
-                .first()
-                .and_then(|problem| sources.place_of(&problem.text));
-            ConfigError::Invalid { problems, place }
+        ConfigError::Invalid { problems, places } => {
+            let places = problems
+                .iter()
+                .enumerate()
+                .map(|(index, problem)| {
+                    places
+                        .get(index)
+                        .cloned()
+                        .flatten()
+                        .or_else(|| sources.place_of(&problem.text))
+                })
+                .collect();
+            ConfigError::Invalid { problems, places }
         }
         other => other,
     }

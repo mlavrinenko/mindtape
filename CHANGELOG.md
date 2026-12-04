@@ -450,6 +450,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   key needs no second list. The collected view keeps printing what the layers
   declare.
 
+- **Every unknown config key carries its own file and line.** A config with
+  two stale keys now locates both, whatever order the merged table lists them
+  in, instead of locating only the first one it walks. A nested key and an
+  array entry keep their own place too.
+
 ### Changed
 
 - **The core names no field, and the canonical record drops `kind`.** A project

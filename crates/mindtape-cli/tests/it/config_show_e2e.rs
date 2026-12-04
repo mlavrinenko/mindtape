@@ -127,6 +127,27 @@ fn config_show_resolved_refuses_an_unknown_key() {
     );
 }
 
+/// Two unknown keys at different lines each print their own place, even when
+/// the merged table lists the later key first.
+#[test]
+fn config_show_resolved_locates_every_unknown_key() {
+    let dir = tempdir_with_config(
+        "[project]\ncode = \"demo\"\n\n[x]\nvalue = 1\n\n[taskz]\nroots = [\"tasks\"]\n",
+    );
+
+    let collected = support::stdout(dir.path(), &["config", "show"]);
+    assert!(collected.contains("[taskz]"), "{collected}");
+
+    let (_, stderr) = support::refusal_parts(dir.path(), &["config", "show", "--resolved"]);
+    assert_eq!(
+        stderr,
+        "error: .mindtape/config.toml:7: unknown key: `taskz`\n\
+         hint: did you mean tasks?\n\
+         error: .mindtape/config.toml:4: unknown key: `x`\n\
+         hint: the config schema has no `x`; declare a dictionary as `[dicts.x]`\n"
+    );
+}
+
 #[test]
 fn config_show_resolved_json_mirrors_the_toml() {
     let dir = tempdir_with_config(

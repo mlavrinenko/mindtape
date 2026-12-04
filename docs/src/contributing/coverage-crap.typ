@@ -107,6 +107,31 @@ reason for it.
 #link("docs/contributing/crap-baseline.md")[docs/contributing/crap-baseline.md]
 covers the baseline file.
 
+= Baseline orphans
+
+A baseline outlives the code it scored. Deleting a source file leaves its
+functions in `.config/crap-baseline.json`. Every gate still passes, because
+cargo-crap never reports a function the tree lacks.
+#just.crap-baseline-check() reads the git index and fails each entry whose
+`file` is not tracked. The refusal lists the file and
+#just.crap-baseline("--prune"), which drops those entries without a coverage
+run and keeps the committed order. The mint drops them too, so a delete
+followed by a re-mint cannot put one back. The matchers carry a positive
+control. A fixture holding one tracked file and one absent file must trip the
+same matcher, because a filter that finds nothing looks exactly like a clean
+baseline.
+
+The jscpd baselines collect the same dead metadata. A dry fingerprint that a
+fresh run does not produce explains a clone the current tree does not show. A
+repeats reason whose group the current report does not select is dead
+metadata, because the gate does not weigh that group. #just.lint-dry()
+rewrites a copy of the baseline in its one scan, so it sees both directions.
+A fingerprint the scan adds is a new clone and fails. A committed fingerprint
+the scan does not produce is stale and fails with #just.lint-dry-baseline()
+as the repair. That recipe rewrites the baseline and drops the reasons of the
+fingerprints it drops. #just.lint-repeats() fails a reason whose group the
+report does not select. #just.lint-repeats-baseline() prunes those reasons.
+
 = The staleness check
 
 A function in a file written after the lcov has no coverage record. With

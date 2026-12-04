@@ -230,7 +230,7 @@ fn refuse_outside_project(layer: &Layer, path: &Path, root: &Path) -> Result<(),
             Problem::new(message)
                 .hint("declare pack sources in the project's .mindtape/config.toml"),
         ],
-        place,
+        places: vec![place],
     })
 }
 

@@ -1087,13 +1087,16 @@ commands:
     inputs: [rust, crap-baseline, lcov, gates-meta, script-crap, script-lcov-stale-reason, script-crap-ratchet-lib, script-crap-ratchet-control]
 
   # The other half of the CRAP pair, and the half that is always correct: a
-  # static read of the committed baseline, refusing a machine-local path or an
-  # empty entry list. Two inputs and no `rust`, because a source edit does not
-  # change the verdict: the subject is the JSON file and not the code it
-  # scores. `gates-meta` is the dev shell jq comes from.
+  # static read of the committed baseline, refusing a machine-local path, an
+  # empty entry list, or an entry whose file the git index does not hold.
+  # `rust` is an input because the verdict reads the tracked file set: a
+  # deleted crate file changes it, and without the scope the rule would serve
+  # the pass it recorded before the deletion. A source edit re-runs a cheap
+  # JSON walk, which is the price of catching a stale entry. `gates-meta` is
+  # the dev shell jq and git come from.
   - name: just crap::baseline-check
     tags: [gate]
-    inputs: [crap-baseline, gates-meta, script-crap-baseline-check]
+    inputs: [rust, crap-baseline, gates-meta, script-crap-baseline-check]
 
   # Two hand-kept facts read from their source, and the self-test that checks
   # the reader: TOML_FMT_PATHS against `git ls-files` (so `toml-all`,

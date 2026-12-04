@@ -40,11 +40,13 @@ fn parse_in(err: ConfigError) -> (String, usize, String) {
 }
 
 fn place(err: ConfigError) -> (PathBuf, usize, String) {
-    let ConfigError::Invalid { problems, place } = err else {
+    let ConfigError::Invalid { problems, places } = err else {
         panic!("expected an invalid config, got {err}");
     };
     let message = problems[0].text.clone();
-    let place = place.unwrap_or_else(|| panic!("no place for {message}"));
+    let place = places[0]
+        .clone()
+        .unwrap_or_else(|| panic!("no place for {message}"));
     (place.file, place.line, message)
 }
 

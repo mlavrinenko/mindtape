@@ -92,7 +92,7 @@ fn a_refusal_sits_at_the_pack_file_and_line_of_its_key() {
         ".mindtape/config.toml",
         "extends = [\"./team.toml\"]\n",
     );
-    let Err(ConfigError::Invalid { problems, place }) =
+    let Err(ConfigError::Invalid { problems, places }) =
         load_config_layered_from(&project, Some(&home), None)
     else {
         panic!("an undeclared x-field must fail the load");
@@ -104,7 +104,7 @@ fn a_refusal_sits_at_the_pack_file_and_line_of_its_key() {
         "{problems:?}"
     );
     assert_eq!(
-        place,
+        places[0],
         Some(ConfigPlace {
             file: PathBuf::from("team.toml"),
             line: 6

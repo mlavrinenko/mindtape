@@ -3,7 +3,7 @@
 //! and words here.
 //!
 
-use mindtape::config::{ConfigError, ConfigPlace};
+use mindtape::config::ConfigError;
 use mindtape::recur::dates::RecurError;
 use mindtape::{
     ConditionError, DateOverrideError, DictMiss, FillError, FilterError, Location, RefError,
@@ -126,26 +126,57 @@ pub(super) fn config(err: &ConfigError) -> Diag {
         ConfigError::Io(source) => Diag::failed("can't read config").cause(source),
         ConfigError::Parse(error) => toml_error(error, None),
         ConfigError::ParseIn { origin, error } => toml_error(error, Some(origin)),
-        ConfigError::Invalid { problems, place } => invalid(problems, place.as_ref()),
+        ConfigError::Invalid { problems, places } => invalid(problems, places),
     }
 }
 
 /// A config that parsed but failed a check: one `error:` line per problem,
-/// each with the hints that belong to it. The first problem carries the place.
-fn invalid(problems: &[mindtape::Problem], place: Option<&ConfigPlace>) -> Diag {
+/// each with its own place and the hints that belong to it. `places` is index
+/// for index with `problems`.
+fn invalid(
+    problems: &[mindtape::Problem],
+    places: &[Option<mindtape::config::ConfigPlace>],
+) -> Diag {
     let mut diag = Diag::failed("");
-    if let Some(place) = place {
-        diag = diag.at(&place.file, place.line, None);
-    }
-    let mut rest = problems.iter();
-    if let Some(first) = rest.next() {
+    let mut rest = problems.iter().enumerate();
+    if let Some((index, first)) = rest.next() {
+        if let Some(place) = place_at(places, index) {
+            diag = diag.at(&place.file, place.line, None);
+        }
         diag = diag
             .reason(first.text.clone())
             .hints(Hint::for_problem(first));
     }
-    rest.fold(diag, |diag, problem| {
-        diag.problem(problem.text.clone(), Hint::for_problem(problem))
+    rest.fold(diag, |diag, (index, problem)| {
+        diag.problem(
+            placed_text(problem, place_at(places, index)),
+            Hint::for_problem(problem),
+        )
     })
+}
+
+/// The place `index` of `places`, when it has one.
+fn place_at(
+    places: &[Option<mindtape::config::ConfigPlace>],
+    index: usize,
+) -> Option<&mindtape::config::ConfigPlace> {
+    places.get(index)?.as_ref()
+}
+
+/// `problem`'s text led by `place`, for a problem past the first.
+fn placed_text(
+    problem: &mindtape::Problem,
+    place: Option<&mindtape::config::ConfigPlace>,
+) -> String {
+    match place {
+        Some(place) => format!(
+            "{}:{}: {}",
+            mindtape::display_path(&place.file),
+            place.line,
+            problem.text
+        ),
+        None => problem.text.clone(),
+    }
 }
 
 impl Diag {

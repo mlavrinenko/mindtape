@@ -39,10 +39,11 @@ prints it as TOML with every default filled in. `mt config show` alone prints
 just what the layers set, and `--origin` lists the files they came from (see
 #link(u("/cli/config/"))[`mt config`]).
 
-`--resolved` checks each key against the config schema first. A key the schema
-doesn't carry fails with its file, its line and the nearest known key, rather
-than printing a line `mt` ignores. The view without `--resolved` keeps
-printing what the layers declare.
+`--resolved` checks each key against the config schema first. Every key the
+schema doesn't carry fails at its own file and line, rather than printing a
+line `mt` ignores. Where a near match or the `[dicts.<name>]` spelling
+applies, the refusal hints it. The view without `--resolved` keeps printing
+what the layers declare.
 
 = Layers
 

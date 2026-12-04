@@ -36,8 +36,9 @@ pub enum ConfigError {
         /// The problems, in the order the checks found them, each with its own
         /// unknown name and next step.
         problems: Vec<Problem>,
-        /// Where the first problem's key sits, when a config file declares it.
-        place: Option<ConfigPlace>,
+        /// Each problem's place, index for index with [`Self::Invalid::problems`].
+        /// One per problem, so a refusal with two stale keys locates both.
+        places: Vec<Option<ConfigPlace>>,
     },
 }
 
@@ -54,10 +55,9 @@ impl ConfigError {
     /// A semantic failure not yet tied to a file.
     #[must_use]
     pub fn invalid(problem: impl Into<Problem>) -> Self {
-        Self::Invalid {
-            problems: problem.into().into_parts(),
-            place: None,
-        }
+        let problems = problem.into().into_parts();
+        let places = vec![None; problems.len()];
+        Self::Invalid { problems, places }
     }
 
     /// `self` with `next` as what to try next for its last problem, when it is

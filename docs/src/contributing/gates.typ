@@ -95,6 +95,27 @@ refreshes them itself: the `refresh-the-task-arms` hook in
 landed, whatever the status. The flip then records the arms' verdicts, and the
 commit that follows finds both records fresh.
 
+== Baselines outlive their code
+
+The CRAP and jscpd baselines name files and clones the tree can lose. Deleting
+a source file leaves `.config/crap-baseline.json` scoring its functions.
+cargo-crap never reports a function the tree lacks, and every gate stays green
+over the entry. #just.crap-baseline-check() reads the git index and fails an
+entry whose `file` is not tracked. The refusal lists the file and
+#just.crap-baseline("--prune"). `rust` is an input because a deletion changes
+the tracked file set. Without the scope, mmz would serve the pass it recorded
+before the deletion.
+
+The jscpd side has the same orphan. #just.lint-dry() rewrites a copy of
+`.config/jscpd-baseline.json` in its one scan and compares it with the
+committed file. A fingerprint the scan adds is a new clone and fails. A
+committed fingerprint the scan does not produce is stale and fails with
+#just.lint-dry-baseline() as the repair, which prunes the fingerprint and its
+reason. #just.lint-repeats() fails a reason whose group the current report
+does not select. #just.lint-repeats-baseline() prunes those reasons.
+#link("docs/contributing/coverage-crap.md")[docs/contributing/coverage-crap.md]
+argues the CRAP half.
+
 == The schema compatibility gate
 
 The schema arm is the one gate with no mmz record. It reads a git ref, which

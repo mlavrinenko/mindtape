@@ -75,8 +75,9 @@ pub(crate) struct UnknownKey {
     problem: Problem,
 }
 
-/// Refuse every key in `doc` outside the config schema's properties. The first
-/// problem takes the place of its key in the layer or pack that declared it.
+/// Refuse every key in `doc` outside the config schema's properties. Each
+/// problem takes the place of its own key in the layer or pack that declared
+/// it.
 ///
 /// # Errors
 /// Returns [`ConfigError::Invalid`] naming each unknown key. A key with a close
@@ -84,13 +85,16 @@ pub(crate) struct UnknownKey {
 /// match gets the `[dicts.<name>]` spelling.
 pub(crate) fn refuse_unknown(doc: &toml::Table, sources: &Provenance) -> Result<(), ConfigError> {
     let unknown = unknown_keys(doc);
-    let Some(first) = unknown.first() else {
+    if unknown.is_empty() {
         return Ok(());
-    };
-    let place = sources.place_of_key(&first.path);
+    }
+    let places = unknown
+        .iter()
+        .map(|key| sources.place_of_key(&key.path))
+        .collect();
     Err(ConfigError::Invalid {
         problems: unknown.into_iter().map(|key| key.problem).collect(),
-        place,
+        places,
     })
 }
 

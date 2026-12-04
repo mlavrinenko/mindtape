@@ -46,7 +46,10 @@
 #
 # The reasons are per group, not per pair. The baseline holds thousands of
 # pair fingerprints, and a reason per pair would be a file nobody reads. The
-# group is what the gate reports and what a maintainer decides about.
+# group is what the gate reports and what a maintainer decides about. A reason
+# whose group the report does not select is dead metadata, like a stale dry
+# fingerprint. The gate fails naming it, and `--mint` prunes it. One command
+# repairs the reasons file.
 set -eo pipefail
 
 BAR=100
@@ -154,10 +157,16 @@ jq --argjson bar "$BAR" -f "$report/select.jq" "$report/jscpd-report.json" >"$re
 # One JSON object per selected group, one line each.
 jq -c '.[]' "$report/classes.json" >"$report/classes.jsonl"
 
+# Every hash the report still selects. A reason for a hash outside this set
+# explains a group the current report does not select, and nothing can fail
+# against it. `--mint` prunes those reasons. The gate fails naming them.
+: >"$report/selected-hashes.txt"
+
 fail=0
 while IFS= read -r class; do
     fragment=$(jq -r '.fragment' <<<"$class")
     hash=$(printf '%s' "$fragment" | sha1sum | cut -c1-16)
+    printf '%s\n' "$hash" >>"$report/selected-hashes.txt"
     gain=$(jq -r '.gain' <<<"$class")
     copies=$(jq -r '.copies' <<<"$class")
     tokens=$(jq -r '.tokens' <<<"$class")
@@ -174,6 +183,34 @@ while IFS= read -r class; do
         fail=1
     fi
 done <"$report/classes.jsonl"
+
+if [ "$mint" -eq 1 ]; then
+    before=$(jq 'keys | length' "$REASONS")
+    jq -a --rawfile keep "$report/selected-hashes.txt" '
+        ($keep | split("\n") | map(select(length > 0))) as $keep
+        | with_entries(select(.key as $key | $keep | index($key)))
+    ' "$REASONS" >"$REASONS.tmp"
+    mv "$REASONS.tmp" "$REASONS"
+    after=$(jq 'keys | length' "$REASONS")
+    pruned=$((before - after))
+    if [ "$pruned" -gt 0 ]; then
+        echo "repeats-gate: pruned $pruned reasons for groups the report does not select"
+    fi
+else
+    orphan=$(comm -23 <(jq -r 'keys[]' "$REASONS" | sort) \
+        <(sort -u "$report/selected-hashes.txt"))
+    if [ -n "$orphan" ]; then
+        count=$(printf '%s\n' "$orphan" | wc -l)
+        if [ "$count" -eq 1 ]; then
+            echo "repeats: 1 reason names a group the current report does not select" >&2
+        else
+            echo "repeats: $count reasons name groups the current report does not select" >&2
+        fi
+        printf '%s\n' "$orphan" | sed 's/^/  /' >&2
+        echo "hint: prune them: \`just lint repeats-baseline\`" >&2
+        fail=1
+    fi
+fi
 
 if [ "$fail" -ne 0 ]; then
     if [ "$mint" -eq 1 ]; then

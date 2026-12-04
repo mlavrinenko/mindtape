@@ -23,9 +23,14 @@
 # actually good at (see truth/tasks/scan-the-tree-for-secrets-with-gitleaks.typ).
 #
 # Static, like check-doc-recipes.sh and script-scope-check.sh: it reads one
-# committed JSON file. It doesn't run a recipe body, doesn't mint anything,
-# and doesn't need lcov. This is the only CRAP-adjacent arm that is always
-# correct rather than skipping when coverage is stale.
+# committed JSON file and the git index. It doesn't run a recipe body, doesn't
+# mint anything, and doesn't need lcov. This is the only CRAP-adjacent arm that
+# is always correct rather than skipping when coverage is stale.
+#
+# Three failures: a missing or empty baseline, an entry whose file the index
+# does not hold, and an entry whose file path is machine-local. Each carries a
+# positive control, because a matcher that finds nothing looks exactly like a
+# clean baseline.
 set -eo pipefail
 
 baseline=.config/crap-baseline.json
@@ -42,6 +47,63 @@ fi
 count=$(jq '.entries | length' "$baseline")
 if [ "$count" -eq 0 ]; then
     echo "crap-baseline-check: $baseline scores no functions — the ratchet would pass anything" >&2
+    exit 1
+fi
+
+# The tracked files, as a jq object keyed by path. An entry for a file the
+# index does not hold scores nothing, and no gate that reads the code can
+# notice. cargo-crap never reports a function the tree lacks. The baseline
+# then keeps a dead function forever, and a later file of the same name
+# inherits an entry nobody re-scored. `git ls-files` reads the index, so a
+# deleted file is absent and a tracked one is present even when the working
+# tree lacks it.
+tracked=$(mktemp)
+trap 'rm -f "$tracked"' EXIT
+git ls-files -z | tr '\0' '\n' >"$tracked"
+
+# The file each entry names, when that file is not tracked. The check runs
+# over the committed baseline in `$count` entries. The `--rawfile` option gives
+# jq the one tracked set both the control and the real check read.
+# shellcheck disable=SC2016 # a jq program, whose $tracked is jq's rawfile
+absent_filter='
+  ($tracked | split("\n") | map(select(length > 0)) | INDEX(.)) as $known
+  | .entries[].file
+  | select($known[.] == null)
+'
+
+# Positive control, because a matcher that finds nothing reports a clean
+# baseline. One live file and one absent file trip the same filter the real
+# check runs. The live path is `Cargo.toml`, which every checkout tracks. The
+# absent path is a name that does not exist in the source tree. A control that
+# flags both or neither fails before it checks the real baseline.
+control='{"entries":[
+  {"file":"Cargo.toml"},
+  {"file":"crates/mindtape/src/config/__crap-baseline-check-control.rs"}
+]}'
+control_absent=$(jq -r --rawfile tracked "$tracked" "$absent_filter" <<<"$control" | sort -u)
+if [ "$control_absent" != "crates/mindtape/src/config/__crap-baseline-check-control.rs" ]; then
+    echo "crap-baseline-check: the absent-file check cannot separate a live file from a deleted one" >&2
+    echo "  it flagged: ${control_absent:-nothing} — fix the filter, not the fixture" >&2
+    exit 1
+fi
+
+absent=$(jq -r --rawfile tracked "$tracked" "$absent_filter" "$baseline" | sort -u)
+if [ -n "$absent" ]; then
+    n=$(wc -l <<<"$absent")
+    if [ "$n" -eq 1 ]; then
+        echo "error: crap-baseline-check: 1 entry names a file the tree no longer holds" >&2
+    else
+        echo "error: crap-baseline-check: $n entries name files the tree no longer holds" >&2
+    fi
+    head -5 <<<"$absent" | while IFS= read -r path; do
+        echo "  $path" >&2
+    done
+    [ "$n" -gt 5 ] && echo "  … and $((n - 5)) more" >&2
+    if [ "$n" -eq 1 ]; then
+        echo "hint: prune it: \`just crap::baseline --prune\`" >&2
+    else
+        echo "hint: prune them: \`just crap::baseline --prune\`" >&2
+    fi
     exit 1
 fi
 

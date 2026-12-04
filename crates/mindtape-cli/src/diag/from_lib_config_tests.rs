@@ -37,7 +37,7 @@ fn a_list_alone_is_one_hint() {
         problems: vec![
             Problem::new("extends: unknown pack: 'x'").with(Unknown::among("x", ["a", "b"])),
         ],
-        place: None,
+        places: vec![None],
     };
     assert_eq!(
         plain(&super::from_lib::config(&err)),
@@ -60,15 +60,17 @@ fn toml_error(source: &str) -> toml::de::Error {
     toml::from_str::<toml::Value>(source).unwrap_err()
 }
 
-/// The config error `problems` make, at line `line` of the project config.
+/// The config error `problems` make, the first at line `line` of the project
+/// config.
 fn invalid_at(problems: Vec<Problem>, line: usize) -> ConfigError {
-    ConfigError::Invalid {
-        problems,
-        place: Some(mindtape::config::ConfigPlace {
+    let mut places = vec![None; problems.len()];
+    if let Some(first) = places.first_mut() {
+        *first = Some(mindtape::config::ConfigPlace {
             file: ".mindtape/config.toml".into(),
             line,
-        }),
+        });
     }
+    ConfigError::Invalid { problems, places }
 }
 
 #[test]
@@ -114,6 +116,36 @@ fn an_invalid_config_names_its_line_and_turns_a_near_match_into_a_hint() {
             "error: .mindtape/config.toml:3: extends: unknown pack: 'x'\n\
          hint: did you mean y?\nhint: use one of: y, z\n\
          error: ls.sort: bad\n"
+        )
+    );
+}
+
+/// Every problem carries its own place, so a config that fails twice at two
+/// lines locates both, in the problems' order rather than the file's.
+#[test]
+fn each_problem_prints_its_own_place() {
+    let problems = vec![
+        Problem::new("unknown key: `taskz`").with(Unknown::near("taskz", &["tasks"])),
+        Problem::new("unknown key: `x`")
+            .hint("the config schema has no `x`; declare a dictionary as `[dicts.x]`"),
+    ];
+    let places = vec![
+        Some(mindtape::config::ConfigPlace {
+            file: ".mindtape/config.toml".into(),
+            line: 7,
+        }),
+        Some(mindtape::config::ConfigPlace {
+            file: ".mindtape/config.toml".into(),
+            line: 4,
+        }),
+    ];
+    assert_eq!(
+        plain(&Diag::from(ConfigError::Invalid { problems, places })),
+        shown(
+            "error: .mindtape/config.toml:7: unknown key: `taskz`\n\
+             hint: did you mean tasks?\n\
+             error: .mindtape/config.toml:4: unknown key: `x`\n\
+             hint: the config schema has no `x`; declare a dictionary as `[dicts.x]`\n"
         )
     );
 }

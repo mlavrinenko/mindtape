@@ -56,14 +56,14 @@ size:
 # versions before it runs the detector. A shell on another jscpd re-enters the
 # dev shell; a deliberate bump re-mints the baseline.
 
-DRY_FLAGS := "--no-tips -f rust -k 50 --ignore-identifiers --ignore-literals --similarity=0.8 --ignore '**/tests/it/main.rs' --baseline .config/jscpd-baseline.json"
+DRY_FLAGS := "--no-tips -f rust -k 50 --ignore-identifiers --ignore-literals --similarity=0.8 --ignore '**/tests/it/main.rs'"
 
 # Fix a finding by extracting a shared helper, not by shuffling tokens until the
 # detector stops matching. `--fail-on-new-clones 0` fails on a clone the
 # baseline lacks; the report still lists every clone, so read the new ones by
 # their fingerprint against `.config/jscpd-baseline.json`.
 
-[doc("Copy-paste gate: fail on a duplicated Rust block the baseline lacks")]
+[doc("Copy-paste gate: fail on a new or stale fingerprint, and on a baseline entry with no reason")]
 [group("gate")]
 [script]
 dry:
@@ -85,16 +85,24 @@ dry:
         echo "hint: re-enter the dev shell: \`direnv reload\`" >&2
         exit 1
     fi
-    jscpd {{ DRY_FLAGS }} --fail-on-new-clones 0 -r ai crates
-    bash .just/scripts/dry-reasons.sh
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    cp "$baseline" "$tmp/baseline.json"
+    jscpd {{ DRY_FLAGS }} --baseline "$tmp/baseline.json" --update-baseline \
+        -r json -o "$tmp/report" crates
+    bash .just/scripts/dry-reasons.sh "$tmp/baseline.json" "$tmp/report/jscpd-report.json"
 
-[doc("Re-mint .config/jscpd-baseline.json and require a reason for each tolerated clone")]
+[doc("Re-mint .config/jscpd-baseline.json, prune stale entries and reasons, and require a reason for each tolerated clone")]
 [script]
 dry-baseline:
-    jscpd {{ DRY_FLAGS }} --update-baseline -r silent crates
+    jscpd {{ DRY_FLAGS }} --baseline .config/jscpd-baseline.json --update-baseline -r silent crates
     version=$(jscpd --version | awk '{print $NF}')
     jq --arg v "$version" '{version, jscpd: $v, fingerprints}' .config/jscpd-baseline.json > .config/jscpd-baseline.json.tmp
     mv .config/jscpd-baseline.json.tmp .config/jscpd-baseline.json
+    jq -a --slurpfile baseline .config/jscpd-baseline.json '
+        with_entries(select(.key as $key | ($baseline[0].fingerprints | has($key))))
+    ' .config/jscpd-baseline-reasons.json > .config/jscpd-baseline-reasons.json.tmp
+    mv .config/jscpd-baseline-reasons.json.tmp .config/jscpd-baseline-reasons.json
     bash .just/scripts/dry-reasons.sh
 
 # The short-repeat gate reads jscpd's native `duplicates` pairs at 15 tokens,

@@ -15,9 +15,10 @@ CRAP_EXCLUDES := "--exclude **/main.rs --exclude **/ls/interactive/tui.rs --excl
 check:
     bash .just/scripts/crap.sh all {{ CRAP_EXCLUDES }}
 
-[doc("Re-mint .config/crap-baseline.json after a new function or complexity rise")]
-baseline:
-    bash .just/scripts/crap-baseline.sh {{ CRAP_EXCLUDES }}
+[arg('PRUNE', long='prune', value='--prune', help='drop entries whose file the git index no longer holds, without a coverage run')]
+[doc("Re-mint .config/crap-baseline.json after a new function or complexity rise; --prune drops entries for deleted files")]
+baseline $PRUNE='':
+    bash .just/scripts/crap-baseline.sh {{ CRAP_EXCLUDES }} {{ PRUNE }}
 
 [doc("Fail if the CRAP baseline is empty or carries machine-local paths")]
 [group("gate")]

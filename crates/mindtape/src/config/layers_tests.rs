@@ -389,12 +389,16 @@ fn a_project_error_other_than_the_merged_one_is_not_borrowed() {
 
 // --- reserved roots and template dirs: working-tree loads only ---
 
-/// The place an invalid-config error carries.
+/// The place an invalid-config error carries on its first problem.
 fn place(err: crate::config::ConfigError) -> crate::config::ConfigPlace {
-    let crate::config::ConfigError::Invalid { place, .. } = err else {
+    let crate::config::ConfigError::Invalid { places, .. } = err else {
         panic!("expected an invalid config, got {err}");
     };
-    place.unwrap_or_else(|| panic!("the error names no place"))
+    places
+        .into_iter()
+        .next()
+        .flatten()
+        .unwrap_or_else(|| panic!("the error names no place"))
 }
 
 /// A reserved root in the project's own config fails the working-tree load,
