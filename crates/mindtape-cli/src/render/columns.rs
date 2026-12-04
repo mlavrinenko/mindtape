@@ -51,7 +51,6 @@ pub enum ColumnId {
     Ready,
     Priority,
     Due,
-    Assignee,
     Title,
     Why,
     Children,
@@ -68,23 +67,25 @@ pub enum ColumnId {
 /// the output is a captured table. Appending it after `Title` cannot disturb
 /// the built-in look of an unconfigured `mt ls` on a terminal.
 ///
-/// `Assignee` sits with the other short scalars, before the flex `Title`, not
-/// tacked on at the end like `File`. When it renders at all, the rows disagree
-/// about it, and that is metadata to read alongside status and priority, not a
-/// trailing path.
-const BUILTIN: [ColumnId; 11] = [
+/// A project that declares `x-assignee` gets that column after `Due`, with the
+/// other short scalars and before the flex `Title`. When it renders at all, the
+/// rows disagree about it, and that is metadata to read alongside status and
+/// priority, not a trailing path.
+const BUILTIN: [ColumnId; 10] = [
     ColumnId::StemHash,
     ColumnId::Status,
     ColumnId::Ready,
     ColumnId::Priority,
     ColumnId::Due,
-    ColumnId::Assignee,
     ColumnId::Title,
     ColumnId::Why,
     ColumnId::Children,
     ColumnId::Progress,
     ColumnId::File,
 ];
+
+/// The declared field whose column keeps the old core `assignee` position.
+const X_ASSIGNEE: &str = "x-assignee";
 
 /// The render order for one run: [`BUILTIN`] with the `x-` fields
 /// `[tasks.fields]` declares inserted before `File`.
@@ -99,6 +100,13 @@ pub fn order(config: &Config) -> Vec<ColumnId> {
     let file = order.pop();
     order.extend(declared(config));
     order.extend(file);
+    if config.tasks.declares(X_ASSIGNEE) {
+        let after_due = order
+            .iter()
+            .position(|col| *col == ColumnId::Due)
+            .map_or(order.len(), |at| at + 1);
+        order.insert(after_due, ColumnId::Extra(X_ASSIGNEE.to_owned()));
+    }
     order
 }
 
@@ -126,7 +134,6 @@ impl ColumnId {
             ColumnId::Ready => "ready",
             ColumnId::Priority => "priority",
             ColumnId::Due => "due",
-            ColumnId::Assignee => "assignee",
             ColumnId::Title => "title",
             ColumnId::Why => "why",
             ColumnId::Children => "children",
@@ -168,7 +175,6 @@ impl ColumnId {
             ColumnId::Ready => ready_cell(readiness.state(task), config),
             ColumnId::Priority => priority_cell(task, config),
             ColumnId::Due => due_cell(task, config),
-            ColumnId::Assignee => plain(task.assignee.clone().unwrap_or_default()),
             ColumnId::Title => plain(task.title.clone()),
             ColumnId::Why => plain(waits_on(readiness.blockers(task))),
             ColumnId::Children => plain(children_text(task)),

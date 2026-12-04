@@ -8,7 +8,7 @@ use mindtape::RequiredSlot;
 
 use super::report_injected;
 
-fn injected() -> Vec<RequiredSlot> {
+fn injected() -> Vec<RequiredSlot<'static>> {
     vec![RequiredSlot {
         field: "x-kind".to_owned(),
         config_path: "[tasks.fields.x-kind]".to_owned(),

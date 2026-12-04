@@ -66,8 +66,8 @@ pub(crate) fn field<'a>(fields: Option<&'a HVal>, key: &str) -> Option<&'a HVal>
         .filter(|value| !value.is_null())
 }
 
-/// A scalar string field (`title`, `kind`, `assignee`, the date slots),
-/// reported against its own name when it holds anything else.
+/// A scalar string field (`title`, the date slots), reported against its own
+/// name when it holds anything else.
 pub(crate) fn field_str(
     fields: Option<&HVal>,
     key: &str,

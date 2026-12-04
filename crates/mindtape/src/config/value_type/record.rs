@@ -195,12 +195,12 @@ impl Record {
     /// The record's own keywords into `out`, the schema [`Shape::to_schema`]
     /// builds. A record whose schema wrote no `additionalProperties` writes
     /// none. The schema then reads back as its author wrote it.
-    pub(super) fn write_map(&self, out: &mut Map<String, Value>) {
+    pub(super) fn write_map(&self, out: &mut Map<String, Value>, config: bool) {
         if !self.properties.is_empty() {
             let properties: Map<String, Value> = self
                 .properties
                 .iter()
-                .map(|(name, shape)| (name.clone(), shape.to_schema()))
+                .map(|(name, shape)| (name.clone(), shape.build_schema(config)))
                 .collect();
             out.insert("properties".to_owned(), Value::Object(properties));
         }
@@ -213,16 +213,19 @@ impl Record {
             out.insert("required".to_owned(), Value::Array(names));
         }
         if self.written {
-            out.insert("additionalProperties".to_owned(), self.additional_schema());
+            out.insert(
+                "additionalProperties".to_owned(),
+                self.additional_schema(config),
+            );
         }
     }
 
     /// The `additionalProperties` value as the JSON Schema it came from.
-    fn additional_schema(&self) -> Value {
+    fn additional_schema(&self, config: bool) -> Value {
         match &self.additional {
             Additional::Closed => Value::Bool(false),
             Additional::Open => Value::Bool(true),
-            Additional::Shape(shape) => shape.to_schema(),
+            Additional::Shape(shape) => shape.build_schema(config),
         }
     }
 }

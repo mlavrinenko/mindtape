@@ -8,18 +8,31 @@ use std::collections::BTreeMap;
 use crate::config::parse_config;
 use crate::config::value_type::Shape;
 
-use super::{RequiredSlot, required_core_slots, takes_choice};
+use super::{required_core_slots, takes_choice};
 
-/// The slot each `field` yields under `toml`, by field name.
-fn slot_for(toml: &str, field: &str) -> RequiredSlot {
-    let config = parse_config(toml).unwrap();
-    required_core_slots(&config, None)
-        .into_iter()
-        .find(|slot| slot.field == field)
-        .unwrap()
+/// The parts of a slot these tests inspect, copied out so the config the slot
+/// borrows can drop inside [`slot_for`].
+struct SlotView {
+    config_path: String,
+    call: String,
+    env: Option<String>,
 }
 
-fn example_of(slot: &RequiredSlot) -> Option<String> {
+/// The slot each `field` yields under `toml`, by field name.
+fn slot_for(toml: &str, field: &str) -> SlotView {
+    let config = parse_config(toml).unwrap();
+    let slot = required_core_slots(&config, None)
+        .into_iter()
+        .find(|slot| slot.field == field)
+        .unwrap();
+    SlotView {
+        config_path: slot.config_path.clone(),
+        call: slot.call.clone(),
+        env: slot.env.map(ToOwned::to_owned),
+    }
+}
+
+fn example_of(slot: &SlotView) -> Option<String> {
     let call = format!("#f({})", slot.call);
     let specs = crate::template::discover_slots(&call);
     assert_eq!(specs.len(), 1, "{}", slot.call);
@@ -41,7 +54,11 @@ fn a_spliced_slot_shows_its_configured_example_and_invents_none() {
             "[tasks.fields.x-team]\nrequired = true\n",
             "\"core\"",
         ),
-        ("assignee", "[tasks.assignee]\nrequired = true\n", "\"ada\""),
+        (
+            "x-assignee",
+            "[tasks.fields.x-assignee]\ntype = \"string\"\nrequired = true\n",
+            "\"ada\"",
+        ),
         ("priority", "[tasks.priority]\nrequired = true\n", "4"),
         ("difficulty", "[tasks.difficulty]\nrequired = true\n", "1.5"),
         (
@@ -53,7 +70,7 @@ fn a_spliced_slot_shows_its_configured_example_and_invents_none() {
     let examples = [
         ("x-kind", "examples = [\"fix\"]"),
         ("x-team", "examples = [\"core\"]"),
-        ("assignee", "example = \"ada\""),
+        ("x-assignee", "examples = [\"ada\"]"),
         ("priority", "example = 4"),
         ("difficulty", "example = 1.5"),
         ("estimate", "example = { src-files = 2 }"),
@@ -186,11 +203,37 @@ fn a_union_takes_its_scalar_branch_s_kind() {
     );
 }
 
+/// A required declared field carries the environment variable its config
+/// names into the slot, so `mt add` reads it and names it in the fill note.
+#[test]
+fn a_declared_field_carries_its_config_env_into_the_slot() {
+    let slot = slot_for(
+        "[tasks.fields.x-machine]\ntype = \"string\"\nrequired = true\nenv = \"MINDTAPE_PRINCIPAL\"\n",
+        "x-machine",
+    );
+    assert_eq!(slot.env.as_deref(), Some("MINDTAPE_PRINCIPAL"));
+    assert_eq!(slot.config_path, "[tasks.fields.x-machine]");
+    assert!(
+        slot.call.contains(r#"env: "MINDTAPE_PRINCIPAL""#),
+        "{}",
+        slot.call
+    );
+}
+
+/// An optional declared field has no slot, so its `env` fills nothing.
+#[test]
+fn an_optional_declared_field_with_env_yields_no_slot() {
+    let config =
+        parse_config("[tasks.fields.x-machine]\ntype = \"string\"\nenv = \"MINDTAPE_PRINCIPAL\"\n")
+            .unwrap();
+    assert!(required_core_slots(&config, None).is_empty());
+}
+
 #[test]
 fn an_assignee_slot_keeps_its_choices_and_environment() {
     let slot = slot_for(
-        "[tasks.assignee]\nallowed = [\"max\", \"agent\"]\nrequired = \"!terminal\"\n",
-        "assignee",
+        "[tasks.fields.x-assignee]\ntype = { type = \"string\", enum = [\"max\", \"agent\"] }\nrequired = \"!terminal\"\nenv = \"MINDTAPE_PRINCIPAL\"\n",
+        "x-assignee",
     );
     assert!(
         slot.call.contains("choices: (\"max\", \"agent\")"),

@@ -171,6 +171,6 @@ fn a_semantic_failure_keeps_its_hint() {
     };
     assert_eq!(
         problems[0].hint.as_deref(),
-        Some("`x-machine` is declared `type = { type = \"string\", enum = [\"alpha\"] }`")
+        Some("add `enum = [\"@dicts.<name>\"]` to [tasks.fields.x-machine]")
     );
 }

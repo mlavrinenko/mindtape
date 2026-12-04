@@ -5,7 +5,7 @@
   status: todo(2026, 7, 1),
   x-kind: "feat",
   priority: 5,
-  assignee: "lin",
+  x-assignee: "lin",
   x-acceptance: ("the export matches the table on screen, column for column",),
 )
 

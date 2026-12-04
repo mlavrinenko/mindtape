@@ -25,64 +25,12 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use serde_json::{Map, Value};
+use serde_json::Value;
 use typst_harvest::HVal;
 
 use super::atoms::{Atom, Atoms, quoted};
+use super::constraints::Constraints;
 use super::record::Record;
-use crate::config::field_literal::FieldLiteral;
-
-/// The keywords a [`Shape`] carries that the eight reads never look at: the
-/// constraints the validator enforces and the annotations a reader sees.
-///
-/// A `const` sits in the map as the one-element `enum` it means.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct Constraints(BTreeMap<String, Value>);
-
-impl Constraints {
-    /// Whether the shape carries no keyword at all.
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.0.is_empty()
-    }
-
-    /// `keyword` set to `value`.
-    pub fn insert(&mut self, keyword: impl Into<String>, value: Value) {
-        self.0.insert(keyword.into(), value);
-    }
-
-    /// The values `enum` holds, as the literals a field's `type` spells. Empty
-    /// when the shape writes no `enum`, and an entry that is not a string, a
-    /// number or a boolean drops out, since a config cannot spell it.
-    #[must_use]
-    pub fn enum_literals(&self) -> Vec<FieldLiteral> {
-        let Some(Value::Array(items)) = self.0.get("enum") else {
-            return Vec::new();
-        };
-        items.iter().filter_map(literal).collect()
-    }
-
-    /// Every keyword and its value, in name order.
-    pub fn iter(&self) -> impl Iterator<Item = (&str, &Value)> {
-        self.0
-            .iter()
-            .map(|(keyword, value)| (keyword.as_str(), value))
-    }
-
-    /// Every keyword as `name = value`, in name order.
-    fn spelled(&self) -> Vec<String> {
-        self.iter()
-            .map(|(keyword, value)| format!("{keyword} = {}", toml_value(value)))
-            .collect()
-    }
-
-    /// Every keyword into `out`, the schema [`Shape::to_schema`] builds.
-    pub(super) fn write_map(&self, out: &mut Map<String, Value>) {
-        for (keyword, value) in self.iter() {
-            out.insert(keyword.to_owned(), value.clone());
-        }
-    }
-}
 
 /// The keyword a union writes, which decides how many branches a value meets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -159,7 +107,7 @@ impl Shape {
     }
 
     /// The keywords this shape carries, for a writer. Config load expands an
-    /// `@<dict>` entry of `enum` through this.
+    /// `@dicts.<name>` entry of `enum` through this.
     pub const fn constraints_mut(&mut self) -> &mut Constraints {
         match self {
             Self::Ref(inner, _) => inner.constraints_mut(),
@@ -255,6 +203,42 @@ impl Shape {
             Self::Union(branches, ..) => branches.iter().find(|branch| branch.is_scalar()),
             Self::Record(..) => None,
         }
+    }
+
+    /// The dictionaries the shape's `enum` references, in order. Empty when the
+    /// shape doesn't write a reference. It reads the same `enum` the load
+    /// expands. A list reads its element type. A union reads its own `enum`.
+    #[must_use]
+    pub fn dicts(&self) -> Vec<&str> {
+        self.enum_holder().constraints().dicts()
+    }
+
+    /// The shape that carries the `enum` the field enforces. A union's own
+    /// list is here when it writes one. Otherwise this is the entry type, and
+    /// a record with no entry type is itself.
+    #[must_use]
+    pub(crate) fn enum_holder(&self) -> &Self {
+        if self.writes_own_enum() {
+            self
+        } else {
+            self.entry_type().unwrap_or(self)
+        }
+    }
+
+    /// [`Shape::enum_holder`], for a writer that expands the list.
+    pub(crate) fn enum_holder_mut(&mut self) -> &mut Constraints {
+        if self.writes_own_enum() {
+            self.constraints_mut()
+        } else {
+            self.entry_constraints_mut()
+        }
+    }
+
+    /// Whether a union's own `enum` is the list the field enforces. Only a
+    /// union carries one beside the branch that reads a text entry. Another
+    /// shape's `enum` belongs to the entry its reader descends to.
+    fn writes_own_enum(&self) -> bool {
+        matches!(self.resolved(), Self::Union(..)) && !self.constraints().enum_literals().is_empty()
     }
 
     /// `text` read as one entry of this shape, or `None` when the shape takes
@@ -407,20 +391,6 @@ impl fmt::Display for Shape {
     }
 }
 
-/// One `enum` entry as the literal it spells, or `None` for a value a config
-/// cannot write.
-fn literal(value: &Value) -> Option<FieldLiteral> {
-    match value {
-        Value::String(text) => Some(FieldLiteral::Str(text.clone())),
-        Value::Bool(flag) => Some(FieldLiteral::Bool(*flag)),
-        Value::Number(num) => match num.as_i64() {
-            Some(int) => Some(FieldLiteral::Int(int)),
-            None => num.as_f64().map(FieldLiteral::Float),
-        },
-        Value::Null | Value::Array(_) | Value::Object(_) => None,
-    }
-}
-
 /// `parts` as a TOML inline table.
 pub(super) fn inline(parts: &[String]) -> String {
     format!("{{ {} }}", parts.join(", "))
@@ -437,7 +407,7 @@ pub(super) fn toml_key(name: &str) -> String {
 
 /// `value` as TOML inline syntax: a table for an object, an array for a list,
 /// and the JSON spelling of a scalar otherwise.
-fn toml_value(value: &Value) -> String {
+pub(super) fn toml_value(value: &Value) -> String {
     match value {
         Value::Object(entries) => {
             let parts: Vec<String> = entries

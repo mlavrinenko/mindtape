@@ -140,7 +140,7 @@ pub fn git_commit_all(dir: &Path) {
 pub fn install_lib(dir: &Path) {
     let pkg = dir
         .join(super::DATA_HOME)
-        .join("typst/packages/local/mindtape/0.6.0");
+        .join("typst/packages/local/mindtape/0.7.0");
     mindtape::test_support::write_package(&pkg, PRELUDE);
     std::fs::create_dir_all(dir.join("tasks")).unwrap();
 }

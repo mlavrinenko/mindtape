@@ -7,6 +7,7 @@
 //! supported yet, and a list is
 //! `type = { type = "array", items = "string" }`.
 
+use crate::config::dict_ref::{self, DictRef};
 use crate::config::field_literal::FieldLiteral;
 use crate::config::tasks::{FieldConfig, TasksConfig};
 use crate::config::value_type::{Atom, Shape};
@@ -16,11 +17,10 @@ use crate::problem::Problem;
 
 /// Core fields that carry their own `[tasks.<name>]` table, which a
 /// `[tasks.fields.<name>]` entry would shadow without effect.
-const OWN_TABLE_FIELDS: [&str; 9] = [
+const OWN_TABLE_FIELDS: [&str; 8] = [
     "status",
     "priority",
     "difficulty",
-    "assignee",
     "estimate",
     "tags",
     "id",
@@ -89,6 +89,7 @@ fn field_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
         out.push(problem);
     }
     out.extend(retired_problems(name, field));
+    out.extend(reference_problems(name, field));
     out.extend(literal_problems(name, field));
     out
 }
@@ -154,6 +155,7 @@ fn literal_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
     };
     literals(field)
         .into_iter()
+        .filter(|(key, literal)| *key != enum_key(ty) || !is_reference(literal))
         .filter(|(_, literal)| canonical_text(ty, literal).is_none())
         .map(|(key, literal)| {
             Problem::new(format!(
@@ -162,6 +164,32 @@ fn literal_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
             ))
         })
         .collect()
+}
+
+/// The refusal of an `@<name>` entry: the canonical spelling is
+/// `@dicts.<name>`.
+fn reference_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
+    let ty = field.ty.ty();
+    let label = format!("tasks.fields.{name}.{}", enum_key(ty));
+    ty.enum_holder()
+        .constraints()
+        .enum_literals()
+        .into_iter()
+        .filter_map(|literal| match literal {
+            FieldLiteral::Str(text) => match dict_ref::read(&text) {
+                DictRef::Bare(name) => Some(dict_ref::bare_problem(&label, name)),
+                DictRef::Value | DictRef::Dict(_) => None,
+            },
+            FieldLiteral::Int(_) | FieldLiteral::Float(_) | FieldLiteral::Bool(_) => None,
+        })
+        .collect()
+}
+
+/// Whether a literal references a dictionary. The loader expands a reference
+/// before this check reads the list. A reference that reaches here comes from a
+/// config parsed without a root, and its values are not literals yet.
+fn is_reference(literal: &FieldLiteral) -> bool {
+    !matches!(literal.dict_ref(), DictRef::Value)
 }
 
 /// One refusal per literal key the field writes, led by the key and followed by
@@ -202,8 +230,7 @@ pub(crate) fn enum_key(ty: &Shape) -> &'static str {
 fn literals(field: &FieldConfig) -> Vec<(&'static str, FieldLiteral)> {
     let ty = field.ty.ty();
     let mut out: Vec<(&'static str, FieldLiteral)> = ty
-        .entry_type()
-        .unwrap_or(ty)
+        .enum_holder()
         .constraints()
         .enum_literals()
         .into_iter()

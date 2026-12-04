@@ -101,9 +101,10 @@ list joined with commas, and a `string` as written. A task with no value for
 the field leaves the cell blank, as a built-in column's is.
 
 The built-in expressions: `slug#` and `title` are `true`. `status`, `priority`
-and `due` are `nonempty()`. `assignee` is `contested()`, so it shows when the
-rows have different assignees. `ready` is `blocked()`. Naming the `assignee`
-column doesn't show it. Set `[ls.columns.assignee] when = 'true'` for that.
+and `due` are `nonempty()`. `x-assignee` is `contested()`, so it shows when a
+project declares the field and the rows disagree about it. `ready` is
+`blocked()`. Naming the `x-assignee` column doesn't show it. Set
+`[ls.columns.x-assignee] when = 'true'` for that.
 
 `why`, `children` and `progress` are `named()`, so they show only when you ask
 for them. `why` lists the unfinished blocking targets each task waits on, with

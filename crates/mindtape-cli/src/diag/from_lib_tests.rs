@@ -153,6 +153,52 @@ fn a_filter_error_is_a_usage_error_naming_the_filter() {
     assert_eq!(plain(&git), "error: can't read git: changed(): no repo\n");
 }
 
+/// A removed field and a dictionary property refusal each name the next step.
+/// That step is the property read that replaces `role`, the dictionary's
+/// properties, or the `enum` reference a field needs to read one.
+#[test]
+fn a_removed_field_and_a_property_refusal_name_the_next_step() {
+    let role = Diag::from(FilterError::UnknownField("role".to_owned()));
+    assert_eq!(
+        plain(&role),
+        "error: unknown field: 'role'\n\
+         hint: read the property through the field: has(x-assignee.roles, \"maintainer\")\n"
+    );
+    let assignee = Diag::from(FilterError::UnknownField("assignee".to_owned()));
+    assert_eq!(
+        plain(&assignee),
+        "error: unknown field: 'assignee'\n\
+         hint: use x-assignee instead; declare it in [tasks.fields.x-assignee]\n"
+    );
+    let property = filter(
+        FilterError::UnknownProperty {
+            name: "x-assignee.nope".to_owned(),
+            dictionary: "actors".to_owned(),
+            property: "nope".to_owned(),
+            known: vec!["kind".to_owned(), "roles".to_owned()],
+        },
+        Some("has(x-assignee.nope)"),
+    );
+    assert_eq!(
+        plain(&property),
+        "error: unknown field: 'x-assignee.nope' in filter 'has(x-assignee.nope)': \
+         `actors` has no such property\n\
+         hint: use one of: kind, roles\n"
+    );
+    let no_dictionary = filter(
+        FilterError::NoDictionary {
+            name: "x-machine.kind".to_owned(),
+            root: "x-machine".to_owned(),
+        },
+        Some("has(x-machine.kind)"),
+    );
+    assert_eq!(
+        plain(&no_dictionary),
+        "error: unknown field: 'x-machine.kind' in filter 'has(x-machine.kind)'\n\
+         hint: add `enum = [\"@dicts.<name>\"]` to [tasks.fields.x-machine]\n"
+    );
+}
+
 /// The quoting hint quotes the unknown name only where the user's own
 /// expression compares it with a field, and never inside a string.
 #[test]

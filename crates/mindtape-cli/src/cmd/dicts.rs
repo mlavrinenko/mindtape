@@ -1,9 +1,9 @@
 //! `mt dicts`: list the project's dictionaries (`[dicts]` and the built-ins),
-//! or the entries of one, as `in_dict()` and `@<dict>` read them.
+//! or the items of one, as `in_dict()` and `@dicts.<name>` read them.
 
 use std::collections::BTreeMap;
 
-use mindtape::{Dict, DictSource, Dicts, Unknown};
+use mindtape::{Dict, DictItem, DictSource, DictValue, Dicts, Unknown};
 use serde::Serialize;
 
 use crate::cmd::schema::{DICT, DICTS};
@@ -14,7 +14,7 @@ use crate::util;
 /// Arguments for `mt dicts`.
 #[derive(Debug, clap::Args)]
 pub struct DictsArgs {
-    /// List this dictionary's entries instead of the dictionaries.
+    /// List this dictionary's items instead of the dictionaries.
     pub name: Option<String>,
 
     /// Print JSON.
@@ -50,9 +50,47 @@ pub fn run(args: &DictsArgs) -> Result<()> {
             serde_json::to_string_pretty(&Envelope::new(DICT, detail_json(name, dict)))?
         );
     } else {
-        dict.entries().for_each(|entry| println!("{entry}"));
+        print!("{}", render_items(dict));
     }
     Ok(())
+}
+
+/// Each item's value, padded, then its properties as aligned `name=value`
+/// columns. A dictionary with no properties prints one value per line, as it
+/// always has.
+fn render_items(dict: &Dict) -> String {
+    let items: Vec<(&str, &DictItem)> = dict.items().collect();
+    let value_width = items
+        .iter()
+        .map(|(value, _)| value.len())
+        .max()
+        .unwrap_or(0);
+    let mut widths: BTreeMap<&str, usize> = BTreeMap::new();
+    for (_, item) in &items {
+        for (name, value) in item.properties() {
+            let cell = format!("{name}={value}");
+            widths
+                .entry(name.as_str())
+                .and_modify(|width| *width = (*width).max(cell.len()))
+                .or_insert(cell.len());
+        }
+    }
+    let mut out = String::new();
+    for (value, item) in items {
+        if item.is_plain() {
+            out.push_str(value);
+        } else {
+            let mut line = format!("{value:<value_width$}  ");
+            for (name, property) in item.properties() {
+                let cell = format!("{name}={property}");
+                let width = widths.get(name.as_str()).copied().unwrap_or(cell.len());
+                line.push_str(&format!("{cell:<width$}  "));
+            }
+            out.push_str(line.trim_end());
+        }
+        out.push('\n');
+    }
+    out
 }
 
 /// Each line holds a dictionary's name, padded, then its count, case and
@@ -90,7 +128,7 @@ fn source(dict: &Dict) -> String {
     }
 }
 
-/// The object `mt dicts --json` prints: every dictionary's case, entry count
+/// The object `mt dicts --json` prints: every dictionary's case, item count
 /// and source.
 #[derive(Debug, Serialize, schemars::JsonSchema)]
 pub struct DictsPayload {
@@ -98,30 +136,39 @@ pub struct DictsPayload {
     pub dicts: BTreeMap<String, DictSummaryJson>,
 }
 
-/// One dictionary's case, entry count and source.
+/// One dictionary's case, item count and source.
 #[derive(Debug, Serialize, schemars::JsonSchema)]
 pub struct DictSummaryJson {
     /// `fold` or `exact`.
     pub case: String,
-    /// How many entries it resolved to.
+    /// How many items it resolved to.
     pub count: usize,
-    /// `inline`, or `include` when it unions in other dictionaries.
+    /// `inline`, or `include` when it merges in other dictionaries.
     pub source: String,
     /// The dictionaries it unions in, empty for an `inline` one.
     pub include: Vec<String>,
 }
 
-/// The object `mt dicts <name> --json` prints: one dictionary.
+/// The object `mt dicts <name> --json` prints: one dictionary and its items.
 #[derive(Debug, Serialize, schemars::JsonSchema)]
 pub struct DictDetailJson {
     /// The dictionary's name.
     pub name: String,
     /// `fold` or `exact`.
     pub case: String,
-    /// How many entries it resolved to.
+    /// How many items it resolved to.
     pub count: usize,
-    /// Its entries, as stored and sorted.
-    pub entries: Vec<String>,
+    /// Its items, sorted by value.
+    pub items: Vec<DictItemJson>,
+}
+
+/// One dictionary item, with its value and properties.
+#[derive(Debug, Serialize, schemars::JsonSchema)]
+pub struct DictItemJson {
+    /// The item's value, lowercased under `fold`.
+    pub value: String,
+    /// Its properties, by name.
+    pub properties: BTreeMap<String, DictValue>,
 }
 
 /// Each dictionary's name mapped to its case, entry count and source.
@@ -142,13 +189,19 @@ fn list_json(dicts: &Dicts) -> DictsPayload {
     }
 }
 
-/// One dictionary with its entries, as `in_dict()` compares them.
+/// One dictionary with its items, as `in_dict()` compares them.
 fn detail_json(name: &str, dict: &Dict) -> DictDetailJson {
     DictDetailJson {
         name: name.to_owned(),
         case: case(dict).to_owned(),
         count: dict.len(),
-        entries: dict.entries().map(ToOwned::to_owned).collect(),
+        items: dict
+            .items()
+            .map(|(value, item)| DictItemJson {
+                value: value.to_owned(),
+                properties: item.properties().clone(),
+            })
+            .collect(),
     }
 }
 

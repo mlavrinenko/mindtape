@@ -32,7 +32,7 @@ pub const LIB_ENTRY: &str = "\n[[typst.local-packages]]\nname = \"mindtape\"\npa
 /// # Panics
 /// Panics if writing the package files fails, a test-harness bug.
 pub fn write_package(pkg: &Path, prelude: &str) {
-    write_package_version(pkg, "0.6.0", prelude);
+    write_package_version(pkg, "0.7.0", prelude);
 }
 
 /// [`write_package`] at `version`, for a test that needs a version this build

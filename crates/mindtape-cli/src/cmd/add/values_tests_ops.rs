@@ -261,3 +261,16 @@ fn appending_to_a_non_list_value_starts_a_list() {
     crate::cmd::add::values_ops::append_item(&mut value, "b");
     assert_eq!(value, list(&["b"]));
 }
+
+/// A retired field points at the declared `x-` replacement in `mt add`'s refusal.
+#[test]
+fn a_retired_field_points_at_the_declared_replacement() {
+    let config = mindtape::parse_config(
+        "[tasks.retired]\nfields = [\"assignee\"]\n\n\
+         [tasks.fields.x-assignee]\ntype = \"string\"\n",
+    )
+    .unwrap();
+    let err = refuse(&[("assignee", "agent")], &config);
+    assert!(err.contains("field is retired: 'assignee'"), "{err}");
+    assert!(err.contains("use x-assignee instead"), "{err}");
+}

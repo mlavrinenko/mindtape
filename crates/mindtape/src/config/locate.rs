@@ -173,6 +173,13 @@ impl Sources {
         if !key.chars().all(is_key_char) {
             return None;
         }
+        self.place_of_key(key)
+    }
+
+    /// The place of `key`, a dotted path such as `tasks.rules[2].assert`, in
+    /// the highest-precedence file that declares it. `None` when no file
+    /// declares every step of the path.
+    pub(crate) fn place_of_key(&self, key: &str) -> Option<ConfigPlace> {
         if let Some((slot, rest)) = self.rule_slot(key) {
             let item = self.items.get(slot.source?)?;
             let local = format!("{}[{}]{rest}", slot.array, slot.local?);

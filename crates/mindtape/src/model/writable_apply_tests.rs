@@ -71,7 +71,6 @@ fn apply_sets_and_appends_the_task_fields() {
 
     for (field, op) in [
         set("title", "Renamed"),
-        set("assignee", "ada"),
         set("priority", "8"),
         set("difficulty", "2.5"),
         set("due", "2026-12-01"),
@@ -89,7 +88,6 @@ fn apply_sets_and_appends_the_task_fields() {
     }
 
     assert_eq!(task.title, "Renamed");
-    assert_eq!(task.assignee.as_deref(), Some("ada"));
     assert_eq!(task.priority, Some(NumValue::Num(8.0)));
     assert_eq!(task.difficulty, Some(NumValue::Num(2.5)));
     assert_eq!(task.due.as_deref(), Some("2026-12-01"));

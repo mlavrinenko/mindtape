@@ -61,11 +61,26 @@ pub(super) fn parse_records(source: &str, raw: &str) -> Result<Vec<CanonicalTask
         .into_iter()
         .enumerate()
         .map(|(idx, item)| {
+            refuse_removed_assignee(&item, idx).map_err(|diag| diag.at_file(place))?;
             serde_json::from_value(migrate_legacy_kind(item)).map_err(|err| {
                 Diag::verbatim(Kind::Failed, format!("record #{}: {err}", idx + 1)).at_file(place)
             })
         })
         .collect()
+}
+
+/// Refuse a canonical record that still carries the removed core `assignee`
+/// key, naming the declared field that replaces it.
+///
+/// # Errors
+/// A usage error for the first record that names `assignee`.
+fn refuse_removed_assignee(item: &Value, idx: usize) -> Result<(), Diag> {
+    if item.get("assignee").is_none() {
+        return Ok(());
+    }
+    Err(Diag::usage("record names a removed field")
+        .value(format!("assignee (record #{})", idx + 1))
+        .hint(Hint::library("write it under extras.x-assignee")))
 }
 
 /// Move a schema-v1 record's top-level `kind` under `extras.x-kind`. The core
@@ -148,6 +163,18 @@ mod tests {
     fn a_record_without_kind_is_unchanged() {
         let value = migrated(r#"[{"title":"Solo","extras":{}}]"#);
         assert_eq!(x_kind_of(&value), None);
+    }
+
+    #[test]
+    fn a_record_naming_assignee_is_refused_with_the_replacement() {
+        let err = parse_records(
+            "t.json",
+            r#"[{"title":"Solo","assignee":"agent","extras":{}}]"#,
+        )
+        .expect_err("the removed field is refused");
+        let text = crate::diag::plain(&err);
+        assert!(text.contains("record names a removed field"), "{text}");
+        assert!(text.contains("write it under extras.x-assignee"), "{text}");
     }
 
     #[test]

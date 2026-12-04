@@ -1,7 +1,8 @@
-//! End-to-end tests for the env-backed `assignee` slot `add` splices in when
-//! `[tasks.assignee] required` holds. `--describe` surfaces it, `--set` fills
-//! it, `$MINDTAPE_PRINCIPAL` fills it silently, and an unset or out-of-list
-//! principal fails loudly instead of writing an empty or wrong worker.
+//! End-to-end tests for the env-backed `x-assignee` slot `add` splices in when
+//! `[tasks.fields.x-assignee] required` holds. `--describe` surfaces it,
+//! `--set` fills it, `$MINDTAPE_PRINCIPAL` fills it silently, and an unset or
+//! out-of-list principal fails loudly instead of writing an empty or wrong
+//! worker.
 #![allow(
     clippy::unwrap_used,
     clippy::disallowed_methods,
@@ -12,14 +13,11 @@ use std::path::Path;
 
 use crate::support;
 
-/// A config that requires `[tasks.assignee]` with an allowed list. The
-/// barebones template omits assignee, so `add` must splice in a choice slot
-/// backed by `$MINDTAPE_PRINCIPAL`. The allowed names come from declared
-/// actors, as the actors registry requires.
+/// A config that requires `[tasks.fields.x-assignee]` with an allowed list.
+/// The barebones template omits the field, so `add` must splice in a choice
+/// slot backed by `$MINDTAPE_PRINCIPAL`.
 const ASSIGNEE_REQUIRED_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
-     [tasks.assignee]\nallowed = [\"ada\", \"lin\"]\nrequired = true\n\
-     [[actors]]\nname = \"ada\"\nkind = \"human\"\n\
-     [[actors]]\nname = \"lin\"\nkind = \"human\"\n";
+     [tasks.fields.x-assignee]\ntype = { type = \"string\", enum = [\"ada\", \"lin\"] }\nrequired = true\nenv = \"MINDTAPE_PRINCIPAL\"\nnoun = \"assignee\"\n";
 
 fn describe_slot_names(dir: &Path) -> Vec<String> {
     let output = support::mt(dir)
@@ -42,17 +40,17 @@ fn describe_slot_names(dir: &Path) -> Vec<String> {
 fn injects_config_required_assignee_slot() {
     let dir = support::scaffold_project(ASSIGNEE_REQUIRED_CONFIG);
 
-    // `--describe` surfaces the spliced-in assignee slot as a choice.
+    // `--describe` surfaces the spliced-in x-assignee slot as a choice.
     let names = describe_slot_names(dir.path());
-    assert!(names.iter().any(|n| n == "assignee"), "{names:?}");
+    assert!(names.iter().any(|n| n == "x-assignee"), "{names:?}");
 
     // Filling it writes a valid task.
     let written = support::add_and_read(
         dir.path(),
         "with-assignee",
-        &["--set", "title=T", "--set", "assignee=ada"],
+        &["--set", "title=T", "--set", "x-assignee=ada"],
     );
-    assert!(written.contains("assignee: \"ada\""), "{written}");
+    assert!(written.contains("x-assignee: \"ada\""), "{written}");
     assert!(!written.contains("slot("), "slots must be gone: {written}");
 
     support::check_ok(dir.path());
@@ -76,7 +74,7 @@ fn principal_env_fills_required_assignee_silently() {
         .assert()
         .success();
     let written = std::fs::read_to_string(dir.path().join("tasks/env-ada.typ")).unwrap();
-    assert!(written.contains("assignee: \"ada\""), "{written}");
+    assert!(written.contains("x-assignee: \"ada\""), "{written}");
     assert!(!written.contains("slot("), "slots must be gone: {written}");
 
     support::check_ok(dir.path());

@@ -87,7 +87,6 @@ pub fn map_canonical(canonical: &CanonicalTask, config: &Config, opts: &MapOptio
         status,
         priority,
         difficulty,
-        assignee: canonical.assignee.clone(),
         estimate: canonical.estimate.clone(),
         estimate_counts,
         links,

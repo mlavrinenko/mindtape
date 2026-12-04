@@ -329,22 +329,30 @@ fn json_exposes_links_as_task_kind_note() {
 
 #[test]
 fn csv_assignee_column_appears_on_a_mixed_listing() {
-    // `assignee` renders off the same `resolve_order` the table uses, so the
+    // `x-assignee` renders off the same `resolve_order` the table uses, so the
     // hidden case is already pinned by every other csv test here (`sample()`
-    // carries no assignee, and each asserts the exact header line). What is
+    // carries no x-assignee, and each asserts the exact header line). What is
     // only reachable through CSV is the raw cell: the actor name verbatim,
     // not the table's styled `CellSpec`.
+    let config = mindtape::parse_config("[tasks.fields.x-assignee]\ntype = \"string\"\n").unwrap();
     let mut a = sample();
-    a.assignee = Some("agent".to_owned());
+    a.extras.insert(
+        "x-assignee".to_owned(),
+        typst_harvest::HVal::Str("agent".to_owned()),
+    );
     let mut b = sample();
     b.id = "t2".to_owned();
     b.file = "tasks/t2.typ".into();
-    b.assignee = Some("max".to_owned());
-    let out = render(&[a, b], OutputFormat::Csv, TestCtx::default().ctx(), None).unwrap();
+    b.extras.insert(
+        "x-assignee".to_owned(),
+        typst_harvest::HVal::Str("max".to_owned()),
+    );
+    let fixture = TestCtx::with_config(config);
+    let out = render(&[a, b], OutputFormat::Csv, fixture.ctx(), None).unwrap();
     let mut lines = out.lines();
     assert_eq!(
         lines.next().unwrap(),
-        "id,status,priority,due,assignee,title"
+        "id,status,priority,due,x-assignee,title"
     );
     assert_eq!(lines.next().unwrap(), "t1,wip,8,2026-07-01,agent,Build");
     assert_eq!(lines.next().unwrap(), "t2,wip,8,2026-07-01,max,Build");

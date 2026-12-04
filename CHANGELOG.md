@@ -9,6 +9,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A declared field fills from an environment variable.** `env` in
+  `[tasks.fields.<name>]` names the variable a required field's `mt add` slot
+  reads when the caller doesn't set a value, and the fill note names the table
+  and the variable. An optional field has no slot, so `env` has no effect
+  there.
+
+- **A filter reads a dictionary item's property.** A declared `x-<ns>` field
+  whose `enum` references `@dicts.<name>` reads one of the item's properties
+  through a dotted name. `x-assignee.kind == "human"` compares a scalar, and
+  `has(x-assignee.roles, "maintainer")` tests a list property. A list property
+  never equals a literal, and a list field reads each item's property, so
+  `has(x-reviewers.roles, "maintainer")` matches when any item holds the role.
+  A property the dictionary does not carry fails the config load and lists the
+  properties it has. A dotted name on a field whose `enum` references no
+  dictionary fails with a hint to `enum = ["@dicts.<name>"]`.
+
+- **An enum sources its values from a dictionary.** `enum = ["@dicts.actors"]`
+  expands to the `actors` dictionary's values at config load, and the field's
+  shape keeps the reference beside the expanded list. `mt config show
+  --resolved` prints the reference on `enum` and the values on a `values` line.
+  A literal beside a reference keeps its place, and two references union their
+  values in order and drop repeats. `@<name>` is refused with a hint to
+  `@dicts.<name>`, and an unknown name lists the known dictionaries.
+  `[tasks.tags] allowed` takes the same reference.
+
+- **A dictionary item holds properties.** A `[dicts.<name>]` item is now a
+  value with properties, and `path` reads a `.toml` file of `[[items]]`
+  records beside the `.txt` file of one value per line it already read. A
+  property is a string, a number, a boolean or a list of strings. `include`
+  merges items by value: the including dictionary's properties win, and an
+  included property it does not set survives. Every item in one dictionary
+  carries the same shape, and a mismatch reports the item, the property and
+  both types. `value` is reserved, and `case` lowercases the value alone.
+  `mt dicts <name>` prints each item's value and properties, and `--json`
+  carries `value` and `properties` under `schema/output/dict/2.schema.json`.
+
 - **A filter reads the date part of a timestamp.** `date(modified)` is the
   task file's mtime as `YYYY-MM-DD`, so `date(modified) == status.date`
   matches a task whose file changed on the day the status records. A literal
@@ -405,6 +441,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   naming the file, the line and the marker. A doc that must quote one takes
   the scanner's `ignore` array.
 
+### Fixed
+
+- **`mt config show --resolved` checks the resolved config against the
+  schema.** A key the config schema doesn't carry now fails at its file and
+  line, with the nearest known key as a hint, rather than printing a line `mt`
+  ignores. The check reads the same schema `mt schema` writes, so a new config
+  key needs no second list. The collected view keeps printing what the layers
+  declare.
+
 ### Changed
 
 - **The core names no field, and the canonical record drops `kind`.** A project
@@ -422,7 +467,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   project that lists `kind` in `[tasks.retired]` still loads a terminal task
   filed against 0.5.0 and drops the value. An open task fails with the
   `x-kind` hint. `mt install` still writes every supported version, 0.2.0
-  through 0.6.0.
+  through 0.7.0.
+
+- **The core drops `assignee`; a project declares `x-assignee`.** The field was
+  the last one the core carried that a project could declare, with a
+  `[tasks.assignee]` table beside the general `[tasks.fields]` path. `assignee`
+  leaves `CORE_FIELDS` and `Task`, and the value travels in `extras` as
+  `x-assignee`. A project declares `[tasks.fields.x-assignee]`, its enum may
+  reference a `[dicts]` entry, and `[tasks.retired] fields = ["assignee"]`
+  keeps the old spelling on a terminal task. A filter, `--columns`, `--sort`,
+  `mt set`, `--set`, `--assignee`, an add hook, an import map and an open task
+  file that still name `assignee` each fail with a hint to `x-assignee`. The
+  `ls`, `task`, `eval` and `set-ls` schemas move to version 3 and
+  `config-show` to version 6.
+
+- **The prelude drops `assignee`.** `@local/mindtape:0.7.0` has no core
+  `assignee`, so a task writes `x-assignee` and declares it. `mt install`
+  writes every supported version, 0.2.0 through 0.7.0, and a task pinned at
+  0.6.0 still reads.
 
 - **The `mindtape:tasks` pack declares `x-kind`, not `kind`.** Its section,
   example and anchor rules now read `x-kind`, and every shipped template and
@@ -639,6 +701,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   will be deprecated in a later release.
 
 ### Removed
+
+- **The `[[actors]]` and `[[roles]]` registry.** A project's own vocabulary
+  lives in `[dicts.<name>]`: `x-assignee` reads `@dicts.actors`, and
+  `has(x-assignee.roles, "maintainer")` reads a role property. A config that
+  still declares either array is refused by `mt config show --resolved` with
+  the file, the line, the unknown key and the dictionary spelling, and `mt ls`
+  refuses it too. The core carries no `Actor`, `ActorKind`, `Role` or
+  `roles_of`. `schema/output/config-show/7.schema.json` drops both keys, and
+  `config-show/6` stays for the shape it printed before.
+
+- **The `role` filter field.** Read a dictionary item's property through the
+  field instead: `has(x-assignee.roles, "maintainer")` replaces
+  `role == "maintainer"`. A filter that names `role` fails with that hint, and
+  no `has_role()` function replaces it.
 
 - **`mt add --kind` and the `mt templates` kind column retire.** A field the
   project declares is the only spelling now, so `mt add --set x-kind=fix`

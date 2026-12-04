@@ -100,7 +100,7 @@ impl Descriptor<'_> {
     }
 
     /// The refusal of a value the field's type does not accept, with where the
-    /// type comes from. `assignee` and `tags` have no `type` key to name.
+    /// type comes from. `tags` has no `type` key to name.
     ///
     /// A record the project closes reports the key it doesn't declare rather
     /// than the value.

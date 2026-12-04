@@ -5,6 +5,7 @@
 
 use serde_json::{Map, Value};
 
+use super::constraints::RESOLVED_ENUM;
 use super::parse::structural;
 use crate::config::schema_subset::{ALLOWED, refusal};
 use crate::problem::Problem;
@@ -88,7 +89,7 @@ pub(super) fn unknown_format(format: &str, at: &str) -> Problem {
 /// through [`walk`](super::parse::walk).
 pub(super) fn refuse_unknown(entries: &Map<String, Value>, at: &str) -> Result<(), Problem> {
     for (keyword, value) in entries {
-        if !ALLOWED.contains(&keyword.as_str()) {
+        if keyword != RESOLVED_ENUM && !ALLOWED.contains(&keyword.as_str()) {
             return Err(refusal(keyword, &format!("{at}/{keyword}")));
         }
         if keyword == "propertyNames"

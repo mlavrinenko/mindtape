@@ -60,10 +60,10 @@ fn an_unparseable_when_names_the_column() {
 /// never-true `when` look identical.
 #[test]
 fn a_task_field_in_a_when_fails_at_load() {
-    let ls = ls_with_when("assignee", r#"status == "wip""#);
+    let ls = ls_with_when("title", r#"status == "wip""#);
     let problems = validate_ls_columns(&ls, &BTreeMap::new());
     let msg = only(&problems);
-    assert!(msg.contains("ls.columns.assignee.when"), "{msg}");
+    assert!(msg.contains("ls.columns.title.when"), "{msg}");
 }
 
 /// `Condition` reads an empty expression as the always-matching one. A blank

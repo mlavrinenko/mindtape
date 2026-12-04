@@ -42,7 +42,7 @@ fn effective_config_json_round_trips_to_same_shape_as_toml() {
         json_value["$schema"]
             .as_str()
             .unwrap_or_default()
-            .ends_with("/config-show/5.schema.json"),
+            .ends_with("/config-show/7.schema.json"),
         "{json_value}"
     );
     // Round the merged table back through the same typed `Config`
@@ -74,6 +74,58 @@ fn effective_config_surfaces_the_dicts_section() {
     // comparison above: the rendered document has to carry enough for a reader
     // to rebuild the same dictionary, not merely the same spec table.
     assert!(reparsed.compiled_dicts().contains("verbs", "Add"));
+}
+
+/// `--resolved`'s refusal of `config`, as the CLI prints it.
+fn resolved_refusal(config: &str) -> String {
+    let dir = tempdir_with_config(config);
+    let err = render_effective(dir.path(), false, true).unwrap_err();
+    crate::diag::plain(&err)
+}
+
+/// `--resolved` checks the merged document against the config schema. A key
+/// the schema doesn't carry fails at its line, with the nearest known key.
+#[test]
+fn resolved_refuses_an_unknown_key_at_its_line() {
+    assert_eq!(
+        resolved_refusal("[taskz]\nroots = [\"tasks\"]\n"),
+        "error: .mindtape/config.toml:1: unknown key: `taskz`\nhint: did you mean tasks?\n"
+    );
+}
+
+/// A top-level key with no near match points at the dictionary spelling, where
+/// a project's own vocabulary belongs.
+#[test]
+fn resolved_hints_the_dictionary_for_a_remote_unknown_key() {
+    assert_eq!(
+        resolved_refusal("[zzz]\nvalue = 1\n"),
+        "error: .mindtape/config.toml:1: unknown key: `zzz`\n\
+         hint: the config schema has no `zzz`; declare a dictionary as `[dicts.zzz]`\n"
+    );
+}
+
+/// The check refuses only unknown keys, and a section the schema carries still
+/// resolves.
+#[test]
+fn resolved_accepts_a_known_key() {
+    let dir = tempdir_with_config(
+        "[project]\ncode = \"demo\"\n\n[tasks]\nroots = [\"tasks\"]\n\n\
+         [dicts.verbs]\nvalues = [\"add\"]\n\n[ls]\nhyperlinks = \"never\"\n",
+    );
+
+    let text = render_effective(dir.path(), false, true).unwrap();
+    assert!(text.contains("code = \"demo\""), "{text}");
+    assert!(text.contains("[dicts.verbs]"), "{text}");
+}
+
+/// The collected view stays out of the check: it prints what the layers
+/// declare, an unknown key included.
+#[test]
+fn collected_view_still_prints_an_unknown_key() {
+    let dir = tempdir_with_config("[taskz]\nroots = [\"tasks\"]\n");
+
+    let text = render_effective(dir.path(), false, false).unwrap();
+    assert!(text.contains("[taskz]"), "{text}");
 }
 
 #[test]

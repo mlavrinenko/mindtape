@@ -91,7 +91,7 @@ pub struct WritableField {
 /// field the project declares.
 #[derive(Debug, Clone)]
 pub enum Writable {
-    /// A core field, one of the eight the task emitter writes.
+    /// A core field, one of the seven the task emitter writes.
     Core(&'static WritableField),
     /// A declared `x-` field.
     Extra(ExtraField),
@@ -273,10 +273,6 @@ pub const WRITABLE: &[WritableField] = &[
     WritableField {
         name: "difficulty",
         shape: Shape::Num,
-    },
-    WritableField {
-        name: "assignee",
-        shape: Shape::Text,
     },
     WritableField {
         name: "waits-on",

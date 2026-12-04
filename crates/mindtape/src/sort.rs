@@ -130,6 +130,13 @@ fn unknown_sort_field(field: &str) -> Problem {
 /// does not declare names the table to add, since no core field can be a
 /// useful suggestion for it.
 fn unknown_sort_field_with(field: &str, config: &Config) -> Problem {
+    if field == "assignee" && config.tasks.declares("x-assignee") {
+        return Problem::new(format!(
+            "unknown sort field: {}",
+            crate::config::quote(field)
+        ))
+        .hint("use x-assignee instead");
+    }
     if field.starts_with("x-") {
         let root = field.split_once('.').map_or(field, |(root, _)| root);
         if !config.tasks.fields.contains_key(root) {

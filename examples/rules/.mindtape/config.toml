@@ -6,8 +6,7 @@
 # required fields, `[[tasks.rules]]` in both shapes, a work-in-progress cap,
 # an ast-grep collector, the two body rule families, the review-comment policy
 # and two commit rules,
-# which /commit-rules/ runs against a git copy of this project. The actor
-# registry is here because the required assignee needs one. Its three tasks
+# which /commit-rules/ runs against a git copy of this project. Its three tasks
 # and its task template satisfy every rule here, so `just check-examples`
 # proves each one loads and holds. www/generate.sh runs the refused writes
 # against a copy.
@@ -44,21 +43,23 @@ terminal = true
 [tasks.fields.x-acceptance]
 type = { type = "array", items = "string" }
 
+# docs:slice rules/required
 [tasks.fields.x-kind]
 type = { type = "string", enum = ["feat", "bug"] }
 required = "!terminal"
 
-# docs:slice rules/required
+[tasks.fields.x-assignee]
+type = { type = "string", enum = ["ada", "lin"] }
+required = "!terminal"
+examples = ["lin"]
+noun = "assignee"
+
 [tasks.priority]
 required = "!terminal"
 
 [tasks.estimate]
 units = ["hours"]
 required = 'x-kind == "bug"'
-
-[tasks.assignee]
-allowed = ["ada", "lin"]
-required = "!terminal"
 # docs:end
 
 # The ast-grep collector is valid and empty: this fixture has no Rust source
@@ -187,19 +188,4 @@ scope = "tip"
 assert = '!(status == "wip")'
 message = "run `mt done <stem>` and commit it with the task's last work"
 severity = "error"
-# docs:end
-
-# The registry `[tasks.assignee] allowed` names. /config/ quotes it.
-# docs:slice config/actors
-[[roles]]
-name = "reviewer"
-
-[[actors]]
-name = "ada"
-kind = "human"
-roles = ["reviewer"]
-
-[[actors]]
-name = "lin"
-kind = "llm"
 # docs:end

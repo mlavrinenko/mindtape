@@ -76,6 +76,16 @@ sample backend project's backlog:
   [An extension field `[tasks.fields]` declares. Text, a number or a boolean compares like any field, and the declared `type` decides which of the three it reads as. A list equals nothing, so use `has(field, value)` to read it, and it sorts by its joined text. A dict takes only `has()` and `miss()`. A dotted name reads a leaf of a declared record, as in `x-goals.product.effect`. An undeclared `x-` name fails: the task file, a filter, a sort, a column and `mt set` all refuse it, and the message names `[tasks.fields]`.],
 )
 
+When a field's `enum` references a dictionary, a dotted name reads one of the
+item's properties. `x-assignee.kind` is the `kind` property of the item the
+task's `x-assignee` names, and `x-assignee.kind == "human"` compares it. A list
+property takes `has()`. `has(x-assignee.roles, "maintainer")` matches when the
+item holds the role, and `x-assignee.roles == "maintainer"` is false. A list
+field reads the property of every item: `has(x-reviewers.roles, "maintainer")`
+matches when any item holds the role. An unknown property fails the config load
+and lists the dictionary's properties. A dotted name on a field whose `enum`
+references no dictionary fails with a hint to `enum = ["@dicts.<name>"]`.
+
 A field name may contain `-` between two letters or digits, as in
 `estimate.src-files` and `x-goals`. Any other `-` is a minus sign. If you set
 `[tasks.estimate] units`, a filter may use only those units.

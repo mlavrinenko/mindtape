@@ -178,16 +178,16 @@ fn a_field_without_values_or_a_source_without_task_with_is_unchanged() {
     }
 }
 
-/// `[tasks.assignee]` and `[tasks.tags]` write plain strings. Their allowed
-/// values reach a choice as string literals. A list field makes it a
+/// `[tasks.fields.x-assignee]` and `[tasks.tags]` write plain strings. Their
+/// allowed values reach a choice as string literals. A list field makes it a
 /// multi-choice, and a slot of another kind keeps its own spec.
 #[test]
-fn an_assignee_or_tags_slot_offers_its_allowed_values() {
+fn an_x_assignee_or_tags_slot_offers_its_allowed_values() {
     let cases: [InheritedCase; 3] = [
         (
-            "[tasks.assignee]\nallowed = [\"ada\", \"lin\"]\n",
-            r#"#show: task.with(assignee: slot("assignee"))"#,
-            "assignee",
+            "[tasks.fields.x-assignee]\ntype = { type = \"string\", enum = [\"ada\", \"lin\"] }\n",
+            r#"#show: task.with(x-assignee: slot("x-assignee"))"#,
+            "x-assignee",
             SlotKind::Choice,
             Some(vec![
                 FieldLiteral::Str("ada".to_owned()),

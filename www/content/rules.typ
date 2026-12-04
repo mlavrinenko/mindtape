@@ -65,7 +65,8 @@ assert = 'dir == "tasks/fixes"'
 `required` takes `true`, `false`, or a #link(u("/filters/"))[filter
   expression]. With an expression, the expression requires the field on exactly
 the tasks it matches. You can set it on `[tasks.priority]`, `[tasks.difficulty]`,
-`[tasks.estimate]`, `[tasks.assignee]` and each `[tasks.fields.<name>]`:
+`[tasks.estimate]` and each `[tasks.fields.<name>]`, including a project's
+`x-assignee`:
 
 #raw(
   render-slices(
@@ -73,7 +74,7 @@ the tasks it matches. You can set it on `[tasks.priority]`, `[tasks.difficulty]`
     (
       (
         "required",
-        "required while open; an estimate on bugs only; a known assignee",
+        "required while open; an estimate on bugs only; a known x-assignee",
       ),
     ),
     comment: "#",

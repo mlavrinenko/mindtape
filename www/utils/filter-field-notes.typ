@@ -5,10 +5,9 @@
 // `[tasks.fields]` declaration, so a note here never says whether its field
 // sorts.
 //
-// A key that isn't in that list, such as `role` or `tags`, is a filter-only
-// field, and the page says it doesn't sort. A field in the list with no note
-// here fails the page build. Consecutive fields with the same note share a
-// row.
+// A key that isn't in that list, such as `tags`, is a filter-only field, and
+// the page says it doesn't sort. A field in the list with no note here fails
+// the page build. Consecutive fields with the same note share a row.
 
 #import "site.typ": u
 
@@ -21,10 +20,10 @@
   "priority": [Numbers. A #link(u("/priority/"))[framework] priority reads as its score.],
   "difficulty": [Numbers. A #link(u("/priority/"))[framework] difficulty reads as its score.],
   "x-kind": [Text. A #link(u("/config/"))[declared field], whose values `[tasks.fields.x-kind]` sets.],
+  "x-assignee": [Text. A #link(u("/config/"))[declared field], whose value names a project actor the config declares.],
   "x-goals": [The goal ratings a milestone records, keyed by goal name, as in `x-goals.product.effect`.],
   "title": [Text.],
   "id": [Text.],
-  "assignee": [Text.],
   "due": [ISO dates, compared as text, as in `due < now()`.],
   "start": [ISO dates, compared as text, as in `due < now()`.],
   "reviewed": [ISO dates, compared as text, as in `due < now()`.],
@@ -32,7 +31,7 @@
   "path": [The task file's path from the project root, with `/` on every platform.],
   "dir": [The folder part of `path`, from the project root with `/` on every platform. Empty only for a task at the project root itself.],
   "depth": [How many folders deep the file sits under its root, 0 in the root itself.],
-  "role": [Matches when the assignee has that role in `[[actors]]`.],
+
   "topo": [The task's place in the dependency graph, described below.],
   "blocks": [The task's place in the dependency graph, described below.],
   "children": [The number of #link(u("/links/"))[`parent`] children.],

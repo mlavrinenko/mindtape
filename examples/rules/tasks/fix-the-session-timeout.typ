@@ -5,7 +5,7 @@
   status: wip(2026, 7, 2),
   x-kind: "bug",
   priority: 8,
-  assignee: "ada",
+  x-assignee: "ada",
   estimate: (hours: 4),
   x-acceptance: (
     "a session idle for 30 minutes signs out",

@@ -409,17 +409,13 @@ fn a_declared_field_cannot_be_retired() {
 }
 
 #[test]
-fn a_filter_naming_a_path_the_declared_type_lacks_fails_the_load() {
+fn a_filter_naming_a_property_without_a_dictionary_fails_the_load() {
     let toml = format!("{MACHINE}[views.mine]\nfilter = 'x-machine.leaf == \"alpha\"'\n");
     let problem = parse_config(&toml).unwrap().validate().unwrap_err();
     assert!(problem.text.contains("x-machine.leaf"), "{problem}");
-    assert!(
-        problem.text.contains("is not a field of `x-machine`"),
-        "{problem}"
-    );
     assert_eq!(
         problem.hint.as_deref(),
-        Some("`x-machine` is declared `type = { type = \"string\", enum = [\"alpha\"] }`")
+        Some("add `enum = [\"@dicts.<name>\"]` to [tasks.fields.x-machine]")
     );
 }
 

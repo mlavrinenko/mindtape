@@ -5,7 +5,7 @@ use crate::filter::{DictMiss, Filter, FilterError};
 use crate::model::Task;
 use crate::parse_config;
 
-/// A task with a two-word title and no assignee, the missing-field arm every
+/// A task with a two-word title and no due date, the missing-field arm every
 /// one of these functions has to answer.
 fn titled(title: &str) -> Task {
     Task {
@@ -93,13 +93,13 @@ fn a_word_index_past_the_end_is_a_non_match() {
 #[test]
 fn a_missing_field_is_a_non_match_not_an_error() {
     let cfg = Config::default();
-    let task = titled("Add auth"); // no assignee
+    let task = titled("Add auth"); // no due date
     assert!(!hit(
-        "in_dict(\"mindtape-verbs\", word(assignee, 1))",
+        "in_dict(\"mindtape-verbs\", word(start, 1))",
         &task,
         &cfg
     ));
-    assert!(!hit("matches(assignee, \"\")", &task, &cfg));
+    assert!(!hit("matches(start, \"\")", &task, &cfg));
 }
 
 /// A token with no alphanumeric character trims to nothing, which reads the

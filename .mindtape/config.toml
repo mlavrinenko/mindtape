@@ -9,7 +9,7 @@
 # (`mindtape:flow`), ICE priority (`mindtape:ice`), the WIP caps, the size
 # budget, tweaks and the commit rules. What stays local is only what is true
 # of THIS repo: the goal block (the `give-every-goal-verdict` rule, below), the
-# tag list, the actors, the path sets and the close gate.
+# tag list, the actor dictionary, the path sets and the close gate.
 # docs:slice packs/extends
 extends = [
   { pack = "mindtape:tasks", with = { statefulness = true, examples = true } },
@@ -54,6 +54,34 @@ collect = []
 # write the name at all: an `x-` field must be declared here or retired.
 [tasks.fields.x-goals]
 type = { type = "object", additionalProperties = true }
+
+# Who is working the task. The only distinction this backlog needs is
+# human-vs-model: `max` holds the work no agent can finish — a render loaded in
+# a browser, a decision the maintainer owns — and `agent` holds everything
+# else. Which MODEL takes an agent task is the reader's routing policy, read off
+# `difficulty`, which is why one `agent` actor is enough and no vendor or model
+# name belongs here either.
+#
+# `required = "!terminal"` mirrors priority/difficulty/estimate: an open task
+# says who is working it, a closed one is exempt, so finishing work never means
+# backfilling a name onto history. The allowed names come from `[dicts.actors]`,
+# so a misspelling cannot reach a task; `[tasks.retired]` lets a terminal task
+# keep the old core `assignee:` spelling while an open one must migrate.
+#
+# No template declares `x-assignee`, so `mt add` splices in a choice slot over
+# these two names backed by `$MINDTAPE_PRINCIPAL`. Unset, the variable is an
+# unknown actor rather than a default: an interactive add prompts, and a
+# non-interactive one fails naming the slot. That is deliberate — the harness
+# that guesses here is the harness that silently files the human's work as the
+# agent's. Agents pass `--set x-assignee=agent` (and `--set x-assignee=max`
+# when they are filing work FOR the maintainer, which the sweep templates
+# hardcode because a swept finding is agent work by construction).
+[tasks.fields.x-assignee]
+type = { type = "string", enum = ["@dicts.actors"] }
+required = "!terminal"
+examples = ["agent"]
+env = "MINDTAPE_PRINCIPAL"
+noun = "assignee"
 
 # The task packs cap a section's word count. Count prose here, so a quoted
 # command or a code listing does not spend the budget the cap is about; a rule
@@ -237,30 +265,11 @@ allowed = [
   "tweak",
 ]
 
-# Who is working the task. The only distinction this backlog needs is
-# human-vs-model: `max` holds the work no agent can finish — a render loaded in
-# a browser, a decision the maintainer owns — and `agent` holds everything
-# else. Which MODEL takes an agent task is the reader's routing policy, read off
-# `difficulty`, which is why one `agent` actor is enough and no vendor or model
-# name belongs here either.
-#
-# `required = "!terminal"` mirrors priority/difficulty/estimate: an open task
-# says who is working it, a closed one is exempt, so finishing work never means
-# backfilling a name onto history. `allowed` is checked against the `[[actors]]`
-# registry at the bottom of this file, so a misspelling cannot reach a task.
-#
-# No template declares `assignee`, so `mt add` splices in a choice slot over
-# these two names backed by `$MINDTAPE_PRINCIPAL`. Unset, the variable is an
-# unknown actor rather than a default: an interactive add prompts, and a
-# non-interactive one fails naming the slot. That is deliberate — the harness
-# that guesses here is the harness that silently files the human's work as the
-# agent's. Agents pass `--set assignee=agent` (and `--set assignee=max` when
-# they are filing work FOR the maintainer, which the sweep templates hardcode
-# because a swept finding is agent work by construction).
-[tasks.assignee]
-allowed = ["max", "agent"]
-required = "!terminal"
-example = "agent"
+[tasks.retired]
+fields = ["assignee"]
+
+[dicts.actors]
+path = ".mindtape/actors.toml"
 
 # The default `mt ls` listing is inherited from the embedded floor's
 # `[views.default]` view. Redeclare `[views.default]` here to add a
@@ -350,18 +359,18 @@ description = "Open findings from the last `just advisory ask-refactoring` sweep
 # The two working lists: `mt ls @owner` is what the maintainer still has to do
 # by hand, `mt ls @agent` is what an agent can pick up. Both are `!terminal`
 # because the question either answers is "what is left", not "what happened" —
-# the closed history is `mt ls 'assignee == "max"'`.
+# the closed history is `mt ls 'x-assignee == "max"'`.
 #
-# The view names are handles, not a claim about the field: `assignee` says who
+# The view names are handles, not a claim about the field: `x-assignee` says who
 # works a task, never who owns it, so the actor is named `max` and only the
 # LISTING is called `owner`.
 [views.owner]
-filter = 'assignee == "max" && !terminal'
+filter = 'x-assignee == "max" && !terminal'
 sort = ["priority:desc"]
 description = "Open tasks waiting on the maintainer"
 
 [views.agent]
-filter = 'assignee == "agent" && !terminal'
+filter = 'x-assignee == "agent" && !terminal'
 sort = ["priority:desc"]
 description = "Open tasks an agent can take"
 
@@ -499,22 +508,3 @@ comments = false
 # The policy is one condition, so a project that wants the old behavior
 # everywhere deletes this line, and one that wants it nowhere writes `false`.
 verify-when = "!tty() || !stdin_tty()"
-
-# The project's actors and roles: who works tasks, and under which hats.
-# Identity-only — a role carries no payload; what a role can do lives in each
-# harness's own config, keyed by role name by convention.
-#
-# The vocabulary `[tasks.assignee] allowed` points into. `agent` holds no role:
-# a role here would have to mean the same thing for every model that ever runs
-# in this repo, and the per-task routing signal is `difficulty`.
-[[roles]]
-name = "maintainer"
-
-[[actors]]
-name = "max"
-kind = "human"
-roles = ["maintainer"]
-
-[[actors]]
-name = "agent"
-kind = "llm"

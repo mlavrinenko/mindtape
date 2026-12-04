@@ -82,10 +82,8 @@ default = "bug"
 required = true
 examples = ["bug"]
 
-[tasks.assignee]
-allowed = ["agent"]
-required = 'status == "wip"'
-example = "agent"
+[tasks.fields.x-assignee]
+type = { type = "string", enum = ["@dicts.actors"] }
 
 [tasks.estimate]
 units = ["hours"]
@@ -184,14 +182,6 @@ actions = [
 when = "true"
 actions = [{ run = ["bash", "-c", "exit 0"] }]
 
-[[actors]]
-name = "agent"
-kind = "llm"
-roles = ["maintainer"]
-
-[[roles]]
-name = "maintainer"
-
 [[typst.local-packages]]
 name = "extra"
 path = "lib/extra"
@@ -206,6 +196,9 @@ description = "work in progress"
 values = ["add", "wire"]
 include = ["mindtape-verbs"]
 case = "exact"
+
+[dicts.actors]
+values = ["agent", "max"]
 
 [ls]
 default-view = "default"
@@ -238,6 +231,43 @@ fn a_rule_with_no_severity_prints_the_level_it_reports_at() {
 
     let resolved = render_effective(dir.path(), false, true).unwrap();
     assert_eq!(levels(&resolved), 1, "{resolved}");
+}
+
+/// The resolved view refuses `[[actors]]` and `[[roles]]` as unknown keys,
+/// naming the file, the line and the dictionary to declare.
+#[test]
+fn the_resolved_view_refuses_the_actor_registry() {
+    for (table, key) in [
+        ("[[actors]]\nname = \"agent\"\nkind = \"llm\"\n", "actors"),
+        ("[[roles]]\nname = \"maintainer\"\n", "roles"),
+    ] {
+        let dir = tempdir_with_config(table);
+        let text = crate::diag::plain(&render_effective(dir.path(), false, true).unwrap_err());
+        let expected = format!(
+            "error: .mindtape/config.toml:1: unknown key: `{key}`\n\
+             hint: the config schema has no `{key}`; declare a dictionary as `[dicts.{key}]`\n"
+        );
+        assert_eq!(text, expected);
+    }
+}
+
+/// A clean dictionary-backed config still resolves, with its dictionary and no
+/// registry in the output.
+#[test]
+fn a_dictionary_backed_config_resolves() {
+    let dir = tempdir_with_config(
+        "[dicts.actors]\nvalues = [\"agent\", \"max\"]\n\n\
+         [tasks.fields.x-assignee]\ntype = { type = \"string\", enum = [\"@dicts.actors\"] }\n",
+    );
+    let text = render_effective(dir.path(), false, true).unwrap();
+    assert!(
+        text.contains("[dicts.actors]") && text.contains("enum = [\"@dicts.actors\"]"),
+        "{text}"
+    );
+    assert!(
+        !text.contains("[[actors]]") && !text.contains("[[roles]]"),
+        "{text}"
+    );
 }
 
 #[test]
@@ -341,6 +371,8 @@ fn a_pack_declared_collector_and_dict_print_the_files_they_resolve_to() {
     }
 }
 
+/// The `values` a dictionary reference resolves to read back through both
+/// views. `RICH_CONFIG` carries one such field.
 #[test]
 fn the_resolved_json_mirrors_the_resolved_toml() {
     let dir = rich_project();

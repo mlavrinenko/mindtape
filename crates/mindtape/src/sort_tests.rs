@@ -30,6 +30,9 @@ max = 9
 
 [tasks.fields.x-kind]
 type = "string"
+
+[tasks.fields.x-assignee]
+type = "string"
 "#,
     )
     .unwrap()
@@ -134,10 +137,8 @@ fn validate_sort_spec_accepts_every_registry_field_and_ready() {
 }
 
 #[test]
-fn validate_sort_spec_rejects_the_filter_only_role_field() {
-    // `role` resolves through the `[[actors]]` registry at read time and has
-    // no value a comparator could order, so it stays out of the sort
-    // vocabulary even though it is a filter field.
+fn validate_sort_spec_rejects_the_removed_role_field() {
+    // `role` left the filter language, so it is no sort field either.
     assert!(validate_sort_spec("role").is_err());
 }
 
@@ -397,4 +398,13 @@ fn a_sort_path_the_declared_type_lacks_is_refused() {
     assert!(!super::is_sort_field_with("x-undeclared.leaf", &cfg));
     assert!(super::validate_sort_spec_with("x-machine.leaf", &cfg).is_err());
     assert!(super::validate_sort_spec_with("x-undeclared.leaf", &cfg).is_err());
+}
+
+/// The core dropped `assignee`. A sort on it points at the declared replacement
+/// instead of the core-field list.
+#[test]
+fn an_assignee_sort_points_at_the_declared_x_replacement() {
+    let problem = super::unknown_sort_field_with("assignee", &config());
+    assert!(problem.text.contains("assignee"), "{}", problem.text);
+    assert_eq!(problem.hint.as_deref(), Some("use x-assignee instead"));
 }

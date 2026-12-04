@@ -55,7 +55,7 @@ fn config_show_json_wraps_the_merged_table() {
         value["$schema"]
             .as_str()
             .unwrap_or_default()
-            .ends_with("/config-show/5.schema.json"),
+            .ends_with("/config-show/7.schema.json"),
         "{value}"
     );
     assert_eq!(value["config"]["project"]["code"], "demo");
@@ -108,6 +108,25 @@ fn config_show_resolved_prints_the_level_a_rule_reports_at() {
     assert_eq!(resolved.matches("\nseverity = ").count(), 1, "{resolved}");
 }
 
+/// `--resolved` checks the merged document against the config schema first.
+/// An unknown key fails at its line, with the nearest known key. The collected
+/// view keeps printing what the layers declare, an unknown key included.
+#[test]
+fn config_show_resolved_refuses_an_unknown_key() {
+    let dir = tempdir_with_config("[taskz]\nroots = [\"tasks\"]\n");
+
+    assert!(
+        support::stdout(dir.path(), &["config", "show"]).contains("[taskz]"),
+        "the collected view keeps printing the key"
+    );
+
+    let stderr = support::refusal(dir.path(), &["config", "show", "--resolved"]);
+    assert_eq!(
+        stderr,
+        "error: .mindtape/config.toml:1: unknown key: `taskz`\nhint: did you mean tasks?\n"
+    );
+}
+
 #[test]
 fn config_show_resolved_json_mirrors_the_toml() {
     let dir = tempdir_with_config(
@@ -118,7 +137,7 @@ fn config_show_resolved_json_mirrors_the_toml() {
     let text = support::stdout(dir.path(), &["config", "show", "--resolved", "--json"]);
     let value: serde_json::Value = serde_json::from_str(&text).unwrap();
 
-    support::assert_schema_at(&value, "config-show", 5);
+    support::assert_schema_at(&value, "config-show", 7);
     assert_eq!(value["config"]["project"]["code"], "demo");
     assert_eq!(value["config"]["format"]["enabled"], true);
     assert_eq!(
@@ -148,6 +167,84 @@ fn config_show_resolved_output_round_trips_as_a_config() {
     let second = support::stdout(rebuilt.path(), &["config", "show", "--resolved"]);
 
     assert_eq!(first, second);
+}
+
+/// A field's `enum` sourced from a dictionary keeps the reference on `enum`
+/// and prints the expanded values on `values`, in both views.
+#[test]
+fn config_show_resolved_prints_a_dictionary_reference_beside_its_values() {
+    let dir = tempdir_with_config(
+        "[dicts.actors]\nvalues = [\"agent\", \"max\"]\n\n\
+         [tasks.fields.x-assignee]\ntype = { type = \"string\", enum = [\"@dicts.actors\"] }\n",
+    );
+
+    let text = support::stdout(dir.path(), &["config", "show", "--resolved"]);
+    assert!(text.contains("enum = [\"@dicts.actors\"]"), "{text}");
+    assert!(text.contains("values = [\"agent\", \"max\"]"), "{text}");
+
+    let json = support::stdout(dir.path(), &["config", "show", "--resolved", "--json"]);
+    let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(
+        value["config"]["tasks"]["fields"]["x-assignee"]["type"],
+        serde_json::json!({
+            "type": "string",
+            "enum": ["@dicts.actors"],
+            "values": ["agent", "max"],
+        }),
+        "{value}"
+    );
+}
+
+/// A project built from the resolved output of a dictionary reference
+/// reproduces it byte for byte.
+#[test]
+fn a_dictionary_reference_resolves_to_itself() {
+    let dir = tempdir_with_config(
+        "[dicts.actors]\nvalues = [\"agent\", \"max\"]\n\n\
+         [tasks.fields.x-assignee]\ntype = { type = \"string\", enum = [\"@dicts.actors\"] }\n",
+    );
+
+    let first = support::stdout(dir.path(), &["config", "show", "--resolved"]);
+    let rebuilt = tempdir_with_config(&first);
+    let second = support::stdout(rebuilt.path(), &["config", "show", "--resolved"]);
+    assert_eq!(first, second);
+}
+
+/// `values` is the resolved view's expanded list, not another spelling for
+/// `enum` that silently wins over the list beside it.
+#[test]
+fn an_authored_values_key_is_refused() {
+    let dir = tempdir_with_config(
+        "[tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"bug\"], values = [\"feat\"] }\n",
+    );
+
+    let stderr = support::failed(
+        dir.path(),
+        &["config", "show", "--resolved"],
+        "an authored values key must be refused",
+    );
+    assert!(stderr.contains("`values` is the expanded list"), "{stderr}");
+}
+
+/// `mt` refuses a bare `@<name>` entry with the canonical spelling as the next
+/// step.
+#[test]
+fn a_bare_dictionary_reference_is_refused() {
+    let dir = tempdir_with_config(
+        "[dicts.actors]\nvalues = [\"agent\"]\n\n\
+         [tasks.fields.x-assignee]\ntype = { type = \"string\", enum = [\"@actors\"] }\n",
+    );
+
+    let stderr = support::failed(
+        dir.path(),
+        &["config", "show", "--resolved"],
+        "the bare spelling must be refused",
+    );
+    assert!(
+        stderr.contains("'@actors' is not a dictionary reference"),
+        "{stderr}"
+    );
+    assert!(stderr.contains("hint: write `@dicts.actors`"), "{stderr}");
 }
 
 #[test]

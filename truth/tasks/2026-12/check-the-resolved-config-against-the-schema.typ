@@ -10,8 +10,8 @@
   ),
   difficulty: 2,
   tags: ("mt", "stateful"),
-  assignee: "agent",
-  status: proposed(2026, 12, 4),
+  x-assignee: "agent",
+  status: done(2026, 12, 4),
 )
 
 == AS-IS

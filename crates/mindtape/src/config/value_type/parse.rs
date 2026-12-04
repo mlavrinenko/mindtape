@@ -19,6 +19,7 @@ use super::refusals::{
     shorthand_only, union_of_shapes, unknown_format, unknown_type,
 };
 use super::{Additional, Atom, Atoms, Constraints, Record, Shape, union};
+use crate::config::dict_ref;
 use crate::config::schema_subset::ALLOWED;
 use crate::problem::Problem;
 
@@ -72,10 +73,22 @@ impl Shape {
         walk(&normalize(schema, "#")?, "#", base, &mut seen)
     }
 
-    /// The shape as the JSON Schema it came from, the form a config writes
-    /// back.
+    /// The shape as the JSON Schema a config writes back: a dictionary
+    /// reference keeps its `enum`, and the expanded list follows as `values`.
     #[must_use]
     pub fn to_schema(&self) -> Value {
+        self.build_schema(true)
+    }
+
+    /// The shape as the validator reads it: `enum` holds the list the loader
+    /// expanded from any dictionary reference.
+    pub(crate) fn to_validation_schema(&self) -> Value {
+        self.build_schema(false)
+    }
+
+    /// The shape as a JSON Schema, with `enum` as the validator reads it or as
+    /// the resolved view prints it.
+    pub(super) fn build_schema(&self, config: bool) -> Value {
         let mut out = Map::new();
         match self {
             Self::Atom(atoms, constraints) => {
@@ -83,28 +96,41 @@ impl Shape {
                 if let Some(format) = atoms.format() {
                     out.insert("format".to_owned(), Value::String(format.to_owned()));
                 }
-                constraints.write_map(&mut out);
+                write_constraints(constraints, &mut out, config);
             }
             Self::List(items, constraints) => {
                 out.insert("type".to_owned(), Value::String("array".to_owned()));
-                out.insert("items".to_owned(), items.to_schema());
-                constraints.write_map(&mut out);
+                out.insert("items".to_owned(), items.build_schema(config));
+                write_constraints(constraints, &mut out, config);
             }
             Self::Record(record, constraints) => {
                 out.insert("type".to_owned(), Value::String("object".to_owned()));
-                record.write_map(&mut out);
-                constraints.write_map(&mut out);
+                record.write_map(&mut out, config);
+                write_constraints(constraints, &mut out, config);
             }
             Self::Ref(_, reference) => {
                 out.insert("$ref".to_owned(), Value::String(reference.clone()));
             }
             Self::Union(branches, kind, constraints) => {
-                let branches: Vec<Value> = branches.iter().map(Self::to_schema).collect();
+                let branches: Vec<Value> = branches
+                    .iter()
+                    .map(|branch| branch.build_schema(config))
+                    .collect();
                 out.insert(kind.keyword().to_owned(), Value::Array(branches));
-                constraints.write_map(&mut out);
+                write_constraints(constraints, &mut out, config);
             }
         }
         Value::Object(out)
+    }
+}
+
+/// Write `constraints` into `out`, as the validator reads them or as the
+/// resolved view prints them.
+fn write_constraints(constraints: &Constraints, out: &mut Map<String, Value>, config: bool) {
+    if config {
+        constraints.write_config_map(out);
+    } else {
+        constraints.write_map(out);
     }
 }
 
@@ -354,7 +380,43 @@ pub(super) fn carry(
         }
         carry_one(constraints, "enum", &Value::Array(vec![value.clone()]), at)?;
     }
-    Ok(())
+    carry_values(entries, constraints, at)
+}
+
+/// Read the `values` the resolved view writes beside a dictionary reference.
+/// Any other `values` would let an authored key override the `enum` beside it.
+fn carry_values(
+    entries: &Map<String, Value>,
+    constraints: &mut Constraints,
+    at: &str,
+) -> Result<(), Problem> {
+    let Some(value) = entries.get(super::constraints::RESOLVED_ENUM) else {
+        return Ok(());
+    };
+    if !has_dict_ref(entries) {
+        return Err(Problem::new(format!(
+            "{at}/{}: `{}` is the expanded list `mt config show --resolved` prints",
+            super::constraints::RESOLVED_ENUM,
+            super::constraints::RESOLVED_ENUM
+        ))
+        .hint("write the values as `enum`, or reference a dictionary with `@dicts.<name>`"));
+    }
+    constraints.carry_resolved(value, entries.get("enum"), at)
+}
+
+/// Whether `entries` writes an `enum` holding a `@dicts.<name>` reference: the
+/// only table where the resolved view writes `values`. Reading any other
+/// `values` back would make an authored key override the `enum` beside it.
+fn has_dict_ref(entries: &Map<String, Value>) -> bool {
+    entries
+        .get("enum")
+        .and_then(Value::as_array)
+        .is_some_and(|items| {
+            items.iter().any(|item| {
+                item.as_str()
+                    .is_some_and(|text| text.starts_with(dict_ref::PREFIX))
+            })
+        })
 }
 
 /// One keyword into `constraints`, refusing a `null` the subset doesn't carry.

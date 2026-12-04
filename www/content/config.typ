@@ -20,7 +20,7 @@
 #let slices = checked-slices(
   json("../generated/config-config.json"),
   "config-config",
-  ("local-packages", "actors"),
+  ("local-packages",),
 )
 #let rule-slices = json("../generated/rules-config.json").slices
 
@@ -38,6 +38,11 @@ built into `mt`. To see what `mt` ends up with, `mt config show --resolved`
 prints it as TOML with every default filled in. `mt config show` alone prints
 just what the layers set, and `--origin` lists the files they came from (see
 #link(u("/cli/config/"))[`mt config`]).
+
+`--resolved` checks each key against the config schema first. A key the schema
+doesn't carry fails with its file, its line and the nearest known key, rather
+than printing a line `mt` ignores. The view without `--resolved` keeps
+printing what the layers declare.
 
 = Layers
 
@@ -114,7 +119,7 @@ prints it after the rule's name, so phrase it as the action to take.
   [Selects the project, like `-w`. See #link(u("/agents/"))[For AI agents].],
 
   [`MINDTAPE_PRINCIPAL`],
-  [Fills a required assignee in `mt add`. See Actors below.],
+  [Fills a required `x-assignee` in `mt add` when the project's `[tasks.fields.x-assignee]` declares `env`. See Extension fields below.],
 )
 
 The `MINDTAPE_` directory variables work on every platform. The platform's
@@ -136,8 +141,8 @@ variable.
 A task file imports the DSL as `@local/mindtape`, and Typst resolves a
 `@local` package from one directory per machine. `mt install` fills that
 directory with every prelude version `mt` reads, and `mt`, `typst` and
-tinymist all read it. This `mt` reads `0.2.0`, `0.3.0`, `0.4.0`, `0.5.0` and
-`0.6.0`, and the binary holds a copy of each. A task file then loads even where
+tinymist all read it. This `mt` reads `0.2.0`, `0.3.0`, `0.4.0`, `0.5.0`,
+`0.6.0` and `0.7.0`, and the binary holds a copy of each. A task file then loads even where
 the directory has none of them. `mt` refuses an import at any other version at load, with
 the supported set and the hint that fits.
 
@@ -255,7 +260,6 @@ leaves out.
   ("tasks.fields", "[tasks.fields.<name>]"),
   ("tasks.retired", "[tasks.retired]"),
   ("tasks.schema", "[tasks.schema]"),
-  ("tasks.assignee", "[tasks.assignee]"),
   ("tasks.body.headers", "[tasks.body.headers]"),
   ("tasks.body.content", "[tasks.body.content]"),
   ("tasks.derive-tags", "[tasks.derive-tags]"),
@@ -270,8 +274,6 @@ leaves out.
   ("pack-sources", "[pack-sources.<name>]"),
   ("tasks.comments", "[tasks.comments]"),
   ("tasks.links", "[[tasks.links.kinds]]"),
-  ("actors", "[[actors]]"),
-  ("roles", "[[roles]]"),
   ("ls", "[ls]"),
   ("rm", "[rm]"),
   ("retire", "[retire]"),
@@ -417,36 +419,6 @@ sizes work that way sets `[tasks.estimate] required = false`. An estimate
 stays optional, and #link(u("/split-oversized-tasks/"))[Split oversized tasks]
 shows the rule.
 
-= Actors
-
-`[[actors]]` lists who works on tasks, people and language models, and
-`[[roles]]` lists the roles they can hold. A role is only a name. If a harness
-gives a role tools or instructions, it keeps them in its own config, keyed by
-the role's name.
-
-#raw(
-  render-slices(
-    slices,
-    (("actors", "one reviewer, one model"),),
-    comment: "#",
-  ),
-  lang: "toml",
-  block: true,
-)
-
-`kind` is `human` or `llm`. Actor names and role names must be unique and
-not empty, and an actor may hold only declared roles. A task's `assignee:`
-names the actor working on it. If you set `[tasks.assignee] allowed`, each
-name in it must be a declared actor. In a filter, `assignee == "ada"` compares the
-name, and `role == "reviewer"` reads the assignee's roles from this list (see
-#link(u("/filters/"))[Filter language]).
-
-When a project requires an assignee, `mt add` asks for it in a
-#link(u("/templates/"))[slot] that `MINDTAPE_PRINCIPAL` fills, so a harness
-that sets the variable files tasks without a prompt. With the variable unset,
-an interactive `mt add` prompts, and a non-interactive one fails and reports
-the slot.
-
 = Task file names
 
 `[tasks.naming] stem` is the pattern `mt add` and `mt recur` use to name a
@@ -513,8 +485,11 @@ the word a refusal uses for one of the `enum` values. Set `noun = "machine"`
 and a bad value reads "`alpa` is not an allowed machine". `examples` lists the
 values `mt add` shows in a required field's slot, and the first one fills it.
 `default` is the value that slot fills in when the template and the caller both
-leave the field empty. A declared field takes one string unless its `type` says
-otherwise. `type` is a JSON Schema, the same one a collector's `returns` spells:
+leave the field empty. `env` names the environment variable that slot reads
+when the caller doesn't set a value, such as `MINDTAPE_PRINCIPAL`, and the
+fill note references the table and the variable. An optional field has no slot, so
+`env` has no effect there. A declared field takes one string unless its `type`
+says otherwise. `type` is a JSON Schema, the same one a collector's `returns` spells:
 `"number"`, `{ type = "array", items = "string" }` for a list, or
 `{ type = "object", properties = { effect = "string" }, required = ["effect"] }`
 for a record. `mt check` refuses a value of the wrong type, and a value that
@@ -550,6 +525,16 @@ reads it: the list must equal one of the listed values. `mt add` offers a
 required one as a #link(u("/templates/"))[slot]. A
 #link(u("/filters/"))[filter] reads the value only while the field stays
 declared.
+
+An `enum` may read a dictionary. Write `@dicts.<name>` as an entry, and `mt`
+expands it to the values of `[dicts.<name>]` at config load. `mt config show
+--resolved` keeps the reference on the `enum` line and prints the expanded list
+on a `values` line beside it. The view derives `values`, and the config writes
+`enum`. A literal beside a reference keeps its place, and two references union
+their values in order and drop repeats. `[tasks.tags] allowed` takes the same
+reference. An unknown name lists the known dictionaries and suggests the
+nearest one, and `mt` refuses a bare `@<name>` with a hint to the canonical
+spelling.
 
 A record's leaf takes its rule from a schema keyword. `additionalProperties`
 decides what a record does with a key it doesn't declare. Three levels answer in

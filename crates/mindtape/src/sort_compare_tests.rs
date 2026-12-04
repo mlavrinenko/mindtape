@@ -311,14 +311,16 @@ fn sort_by_specs_orders_by_depth() {
 }
 
 #[test]
-fn sort_by_specs_orders_by_assignee_ascending() {
+fn sort_by_specs_orders_by_x_assignee_ascending() {
     let cfg = config();
     let mut zed = bare_task("a-zed");
-    zed.assignee = Some("zed".to_owned());
+    zed.extras
+        .insert("x-assignee".to_owned(), HVal::Str("zed".to_owned()));
     let mut ada = bare_task("a-ada");
-    ada.assignee = Some("ada".to_owned());
+    ada.extras
+        .insert("x-assignee".to_owned(), HVal::Str("ada".to_owned()));
     assert_eq!(
-        ids_by(vec![zed, ada], "assignee", &cfg),
+        ids_by(vec![zed, ada], "x-assignee", &cfg),
         vec!["a-ada", "a-zed"]
     );
 }

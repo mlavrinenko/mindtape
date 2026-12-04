@@ -13,6 +13,8 @@
 //! values. The committed `schema/config.schema.json` is exactly this output,
 //! gate-checked for drift by `tests`.
 
+use std::sync::OnceLock;
+
 use schemars::{Schema, json_schema};
 
 use crate::body::content::{WordCount, WordSpec};
@@ -38,13 +40,21 @@ pub const SCHEMA_URL: &str =
 #[must_use]
 pub fn config_schema_json() -> String {
     stamped_schema_json(
-        schemars::schema_for!(crate::config::Config),
+        config_schema().clone(),
         SCHEMA_URL,
         "Mindtape project configuration",
         "Schema for `.mindtape/config.toml`, the per-project Mindtape \
          configuration. Every section is optional; an omitted section takes \
          the shipped defaults.",
     )
+}
+
+/// The schema [`config_schema_json`] stamps, generated once. The resolved
+/// view's key check ([`crate::config::resolved`]) reads this same document,
+/// so a new config key reaches both with no second list.
+pub(crate) fn config_schema() -> &'static Schema {
+    static SCHEMA: OnceLock<Schema> = OnceLock::new();
+    SCHEMA.get_or_init(|| schemars::schema_for!(crate::config::Config))
 }
 
 /// `schema` with its `$id`, `title` and `description` set, as pretty-printed

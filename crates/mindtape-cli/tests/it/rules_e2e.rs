@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 use crate::support;
 use support::scaffold_project;
-const KIND: &str = "[tasks]\nroots = [\"tasks\"]\n[tasks.fields.x-kind]\ntype = \"string\"";
+const KIND: &str = "[tasks]\nroots = [\"tasks\"]\n[tasks.fields.x-kind]\ntype = \"string\"\n[tasks.fields.x-assignee]\ntype = \"string\"";
 
 /// The four task paths every expected message in this file names.
 const SHOWN: &[&str] = &[
@@ -276,7 +276,7 @@ fn mt_flip_refuses_a_write_that_breaches_an_error_rule() {
     // until the flip that closes it — the gate is the write, not the history.
     let rule = "[[tasks.rules]]\n\
                 name = \"closed-work-is-owned\"\n\
-                assert = '!terminal || assignee == \"ada\"'\n\
+                assert = '!terminal || x-assignee == \"ada\"'\n\
                 severity = \"error\"\n";
     let dir = project(rule, "Refactor the loader");
     support::check_ok(dir.path());

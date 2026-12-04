@@ -44,8 +44,8 @@ fn a_derive_without_a_field_is_refused_and_an_explicit_set_wins() {
     for (field, explicit, refused) in [
         (None, BTreeSet::new(), true),
         (
-            Some("assignee".to_owned()),
-            BTreeSet::from(["assignee".to_owned()]),
+            Some("title".to_owned()),
+            BTreeSet::from(["title".to_owned()]),
             false,
         ),
     ] {
@@ -85,7 +85,7 @@ fn a_derived_value_must_fit_its_field() {
     assert!(matches!(list.shape(&config), Some(Shape::List(..))));
     assert_eq!(field_value(&list, &HVal::Int(1), &config), None);
 
-    let assignee = core("assignee");
+    let assignee = core("title");
     for (value, expected) in [
         (
             HVal::Str("bug".to_owned()),
@@ -127,7 +127,7 @@ fn dir_macros_read_the_template_and_scalars() {
         ("template", Some("task")),
         ("x-kind", None),
         ("x-machine", Some("alpha")),
-        ("assignee", None),
+        ("priority", None),
         ("tags", None),
         ("x-owners", None),
         ("x-nope", None),
@@ -260,4 +260,14 @@ fn a_derived_write_error_names_the_hook_and_the_call() {
          note: derived by: 'add.typ:classify'\n",
     );
     assert_eq!(diag.kind(), Kind::Failed);
+}
+
+/// A hook action that sets a removed core field points at its declared `x-`
+/// replacement.
+#[test]
+fn an_unknown_hook_field_points_at_its_declared_replacement() {
+    let config = mindtape::parse_config("[tasks.fields.x-assignee]\ntype = \"string\"\n").unwrap();
+    let err = field("assignee", "fixes", &config).unwrap_err();
+    let text = crate::diag::plain(&err);
+    assert!(text.contains("use x-assignee instead"), "{text}");
 }

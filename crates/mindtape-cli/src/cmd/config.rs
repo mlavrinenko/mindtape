@@ -148,18 +148,23 @@ pub(crate) fn render_effective(root: &Path, json: bool, resolved: bool) -> Resul
 /// it reports at. `extends`, `disable` and `pack-sources` are absent, because
 /// they say how the layers combine rather than what the config does.
 ///
+/// The load checks every key against the schema `mt schema` writes before it
+/// prints, and an unknown key fails here instead of printing as a line with no
+/// effect. The error reports the file, the line and the key.
+///
 /// A path a pack declared prints as it resolves, relative to `root`. The
 /// document then reads back as the same config. The declared text would
 /// re-point at the project root, since a pack's paths resolve from the pack's
 /// own directory.
 ///
 /// # Errors
-/// Returns an error if the config fails to load or to serialize. A [`Config`]
-/// always serializes as a table.
+/// Returns an error if the config fails to load or to serialize, or a key the
+/// config schema carries no property for. A [`Config`] always serializes as a
+/// table.
 ///
 /// [`Config`]: mindtape::Config
 fn resolved_table(root: &Path) -> Result<toml::Table> {
-    let mut config = mindtape::load_config(root)?;
+    let mut config = mindtape::load_config_checked(root)?;
     rewrite_pack_paths(&mut config, root);
     Ok(toml::Value::try_from(&config)?
         .as_table()

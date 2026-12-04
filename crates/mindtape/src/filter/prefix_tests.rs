@@ -58,8 +58,8 @@ fn starts_with_reads_text_only_fields_as_contains_does() {
 
 #[test]
 fn starts_with_reads_a_missing_value_as_no_match() {
-    let task = sample(); // assignee is None
-    assert!(!hit("starts_with(\"ada\", assignee)", &task));
+    let task = sample(); // reviewed is None
+    assert!(!hit("starts_with(\"ada\", reviewed)", &task));
 }
 
 #[test]

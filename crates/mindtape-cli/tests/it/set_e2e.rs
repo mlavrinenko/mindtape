@@ -19,6 +19,7 @@ use crate::support;
 const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
 [tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\n\n\
 [tasks.fields.x-kind]\ntype = \"string\"\n\n\
+[tasks.fields.x-assignee]\ntype = \"string\"\n\n\
 [[tasks.status]]\nvalue = \"wip\"\n\n\
 [[tasks.status]]\nvalue = \"done\"\nterminal = true\n\n\
 [[tasks.waits]]\nname = \"ci\"\nrun = [\"true\"]\n";
@@ -76,8 +77,8 @@ fn writes_a_scalar_field_of_each_shape() {
     let written = set_ok(dir.path(), "due=2026-07-01");
     assert!(written.contains("due: on(2026, 7, 1)"), "{written}");
 
-    let written = set_ok(dir.path(), "assignee=ada");
-    assert!(written.contains("assignee: \"ada\""), "{written}");
+    let written = set_ok(dir.path(), "x-assignee=ada");
+    assert!(written.contains("x-assignee: \"ada\""), "{written}");
 
     // The whole point of writing through `mt`: what lands still validates.
     support::check_ok(dir.path());
@@ -290,7 +291,7 @@ fn every_writable_field_can_be_set() {
         ("priority=7", "priority: 7"),
         ("difficulty=3", "difficulty: 3"),
         ("x-kind=feat", "x-kind: \"feat\""),
-        ("assignee=ada", "assignee: \"ada\""),
+        ("x-assignee=ada", "x-assignee: \"ada\""),
         ("waits-on=ci:abc", "waits-on: (\"ci:abc\",)"),
         ("tags+=auth", "tags: (\"backend\", \"auth\")"),
         ("due=2026-07-01", "due: on(2026, 7, 1)"),

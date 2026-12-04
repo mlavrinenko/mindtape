@@ -10,6 +10,7 @@ use mindtape::{
     Severity, SlotKind, Unknown, Violation, WritableError,
 };
 
+use super::filter_diag::filter;
 use super::{Command, Diag, Hint, Note};
 
 impl From<mindtape::config::hooks::HookError> for Diag {
@@ -87,74 +88,6 @@ impl From<DateOverrideError> for Diag {
                     "set it to YYYY-MM-DD or an RFC 3339 timestamp, or unset it",
                 )),
         }
-    }
-}
-
-/// A filter that failed to parse or evaluate. `expr` is the user's filter,
-/// quoted in the message. Pass it whenever the call site has it.
-pub(crate) fn filter(err: FilterError, expr: Option<&str>) -> Diag {
-    let in_filter = |diag: Diag| match expr {
-        Some(expr) => diag.context("in filter", expr),
-        None => diag,
-    };
-    let of_filter = |diag: Diag| match expr {
-        Some(expr) => diag.value(expr),
-        None => diag,
-    };
-    match err {
-        FilterError::Parse(reason) => of_filter(Diag::usage("can't parse filter")).reason(reason),
-        FilterError::Unsupported(reason) => {
-            of_filter(Diag::usage("unsupported in filter")).reason(reason)
-        }
-        FilterError::Invalid(reason) => of_filter(Diag::usage("invalid filter")).reason(reason),
-        FilterError::Call { problem, example } => of_filter(Diag::usage("invalid filter"))
-            .reason(problem)
-            .hint(Hint::example(example)),
-        FilterError::UnknownFunction { name, nearest } => {
-            let diag = in_filter(Diag::usage("unknown function").value(name));
-            match nearest {
-                Some(nearest) => diag.hint(Hint::did_you_mean(format!("{nearest}()"))),
-                None => diag,
-            }
-        }
-        FilterError::UnknownField(name) => quote_hint(
-            in_filter(Diag::usage("unknown field").value(&name)),
-            expr,
-            &name,
-        ),
-        FilterError::UndeclaredXField { name, root } => Diag::usage("undeclared x-field")
-            .value(name)
-            .reason(format!("declare it in [tasks.fields.{root}]")),
-        FilterError::UnknownStatus { value, unknown } => in_filter(
-            Diag::usage("unknown status")
-                .value(value)
-                .unknown(Some(&unknown)),
-        ),
-        FilterError::UnknownView(name) => in_filter(Diag::usage("unknown view").value(name)),
-        FilterError::UnknownDict { name, unknown } => in_filter(
-            Diag::usage("unknown dict")
-                .value(name)
-                .unknown(Some(&unknown)),
-        ),
-        FilterError::UnknownPathSet { name, unknown } => in_filter(
-            Diag::usage("unknown path set")
-                .value(format!("@{name}"))
-                .reason(format!("declare it as [dicts.{name}]"))
-                .unknown(Some(&unknown)),
-        ),
-        FilterError::Git { call, reason } => {
-            Diag::failed("can't read git").reason(format!("{call}(): {reason}"))
-        }
-    }
-}
-
-/// `diag` with the filter rebuilt with `name` quoted as text as its hint, when
-/// `expr` compares `name` with a field: `status == wip` means `status == "wip"`.
-fn quote_hint(diag: Diag, expr: Option<&str>, name: &str) -> Diag {
-    let quoted = expr.and_then(|expr| super::quoting::quoted_form(expr, name));
-    match quoted {
-        Some(quoted) => diag.hint(Hint::as_in("to match text, quote it", quoted)),
-        None => diag,
     }
 }
 

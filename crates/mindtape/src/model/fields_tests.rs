@@ -58,7 +58,6 @@ fn bare_task_fields_are_missing() {
         "start",
         "reviewed",
         "modified",
-        "assignee",
     ] {
         assert!(
             matches!((get(name).unwrap().get)(&task, &cfg), FieldValue::Missing),
@@ -93,15 +92,10 @@ fn depth_resolves_numeric() {
 }
 
 #[test]
-fn assignee_and_reviewed_resolve_as_strings() {
+fn reviewed_resolves_as_a_string() {
     let cfg = config();
     let mut task = bare_task("t");
-    task.assignee = Some("ada".to_owned());
     task.reviewed = Some("2026-08-01".to_owned());
-    assert!(matches!(
-        (get("assignee").unwrap().get)(&task, &cfg),
-        FieldValue::Str(s) if s == "ada"
-    ));
     assert!(matches!(
         (get("reviewed").unwrap().get)(&task, &cfg),
         FieldValue::Str(s) if s == "2026-08-01"

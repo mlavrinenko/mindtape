@@ -32,13 +32,13 @@ terminal = true
 
 # docs:slice named-sets/allow-lists
 [tasks.tags]
-allowed = ["@areas", "security"]
+allowed = ["@dicts.areas", "security"]
 
 [tasks.fields.x-kind]
-type = { type = "string", enum = ["@kinds"] }
+type = { type = "string", enum = ["@dicts.kinds"] }
 
 [tasks.fields.x-team]
-type = { type = "string", enum = ["@teams"] }
+type = { type = "string", enum = ["@dicts.teams"] }
 required = "!terminal"
 # docs:end
 
@@ -79,6 +79,11 @@ case = "fold"
 # docs:slice named-sets/dict-kinds
 [dicts.kinds]
 values = ["feat", "fix", "chore"]
+# docs:end
+
+# docs:slice named-sets/dict-actors
+[dicts.actors]
+path = "actors.toml"
 # docs:end
 
 # docs:slice named-sets/dict-teams

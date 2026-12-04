@@ -387,7 +387,6 @@ fn csv_value(id: &ColumnId, task: &Task, ctx: RenderCtx<'_>) -> String {
         ColumnId::Ready => ready_text(readiness.state(task)).to_owned(),
         ColumnId::Priority => priority_display(task.priority.as_ref(), config),
         ColumnId::Due => task.due.clone().unwrap_or_default(),
-        ColumnId::Assignee => task.assignee.clone().unwrap_or_default(),
         ColumnId::Title => task.title.clone(),
         ColumnId::Why => mindtape::waits_on(readiness.blockers(task)),
         ColumnId::Children => task.children.to_string(),

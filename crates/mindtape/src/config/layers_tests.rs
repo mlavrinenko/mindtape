@@ -231,17 +231,17 @@ fn an_unreadable_dict_path_fails_the_load() {
     assert!(rendered.contains("missing.txt"), "{rendered}");
 }
 
-// --- `@<dict>` references in `[tasks.tags] allowed` / `[tasks.fields.<name>]
+// --- `@dicts.<name>` references in `[tasks.tags] allowed` / `[tasks.fields.<name>]
 // values` ---
 
-/// A `@<dict>` entry expands to that dictionary's entries, in the dictionary's
+/// A `@dicts.<name>` entry expands to that dictionary's entries, in the dictionary's
 /// own (alphabetical) order rather than declaration order, so a downstream
 /// reader of `tasks.tags.allowed` never sees the sigil.
 #[test]
 fn a_dict_ref_in_tags_allowed_expands_to_the_dict_s_entries() {
     let config = loaded(
         "[dicts.areas]\nvalues = [\"frontend\", \"backend\"]\n\n\
-         [tasks.tags]\nallowed = [\"@areas\", \"swept\"]\n",
+         [tasks.tags]\nallowed = [\"@dicts.areas\", \"swept\"]\n",
     );
     assert_eq!(config.tasks.tags.allowed, ["backend", "frontend", "swept"]);
 }
@@ -251,7 +251,7 @@ fn a_dict_ref_in_tags_allowed_expands_to_the_dict_s_entries() {
 fn a_dict_ref_in_field_enum_expands_to_the_dict_s_entries() {
     let config = loaded(
         "[dicts.kinds]\nvalues = [\"chore\", \"bug\"]\n\n\
-         [tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"@kinds\"] }\n",
+         [tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"@dicts.kinds\"] }\n",
     );
     assert_eq!(
         config.tasks.fields["x-kind"]
@@ -266,26 +266,26 @@ fn a_dict_ref_in_field_enum_expands_to_the_dict_s_entries() {
     );
 }
 
-/// A list may mix literal entries and `@<dict>` references. The result is their
+/// A list may mix literal entries and `@dicts.<name>` references. The result is their
 /// union in declaration order, deduplicated (first occurrence wins). The literal
-/// `"backend"` here is already contributed by `@areas`.
+/// `"backend"` here is already contributed by `@dicts.areas`.
 #[test]
 fn a_mixed_list_unions_literals_and_dict_refs_in_order_deduped() {
     let config = loaded(
         "[dicts.areas]\nvalues = [\"frontend\", \"backend\"]\n\n\
-         [tasks.tags]\nallowed = [\"swept\", \"@areas\", \"backend\"]\n",
+         [tasks.tags]\nallowed = [\"swept\", \"@dicts.areas\", \"backend\"]\n",
     );
     assert_eq!(config.tasks.tags.allowed, ["swept", "backend", "frontend"]);
 }
 
-/// An unknown `@<dict>` reference fails the load, naming the offending list
+/// An unknown `@dicts.<name>` reference fails the load, naming the offending list
 /// and offering a nearest-match suggestion, the same treatment an unknown
 /// `include` target gets.
 #[test]
 fn an_unknown_dict_ref_fails_the_load_with_a_suggestion() {
     let (_tmp, home, project) = project_with_config(
         "[dicts.areas]\nvalues = [\"backend\"]\n\n\
-         [tasks.tags]\nallowed = [\"@ares\"]\n",
+         [tasks.tags]\nallowed = [\"@dicts.ares\"]\n",
     );
 
     let err = super::load_config_layered_from(&project, Some(&home), None).unwrap_err();
@@ -305,7 +305,8 @@ fn an_unknown_dict_ref_fails_the_load_with_a_suggestion() {
 /// load exactly like a misspelled dict name. There is no escape.
 #[test]
 fn a_literal_at_prefixed_entry_with_no_matching_dict_fails_the_load() {
-    let (_tmp, home, project) = project_with_config("[tasks.tags]\nallowed = [\"@urgent\"]\n");
+    let (_tmp, home, project) =
+        project_with_config("[tasks.tags]\nallowed = [\"@dicts.urgent\"]\n");
 
     let err = super::load_config_layered_from(&project, Some(&home), None).unwrap_err();
     assert!(err.to_string().contains("unknown dict: 'urgent'"), "{err}");

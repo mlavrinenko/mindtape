@@ -217,7 +217,6 @@ fn current_raw_and_current_literal_read_what_the_task_holds() {
             "tags",
             Some(RawValue::List(vec!["a".to_owned(), "b".to_owned()])),
         ),
-        ("assignee", None),
     ] {
         assert_eq!(current_raw(writable_field(name), &task), expected, "{name}");
     }
@@ -226,7 +225,6 @@ fn current_raw_and_current_literal_read_what_the_task_holds() {
         ("due", Some("on(2026, 3, 4)")),
         ("priority", Some("\"high\"")),
         ("tags", Some("(\"a\", \"b\")")),
-        ("assignee", None),
     ] {
         assert_eq!(
             current_literal(writable_field(name), &task).as_deref(),

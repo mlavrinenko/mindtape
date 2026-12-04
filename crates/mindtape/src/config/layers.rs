@@ -68,7 +68,7 @@ pub fn discover_layers(root: &Path, home: Option<&Path>) -> Vec<Layer> {
 
 /// [`discover_layers`] with the XDG global config dir injected, so tests can
 /// point it at a tempdir instead of depending on the real environment.
-fn discover_layers_with_xdg(
+pub(crate) fn discover_layers_with_xdg(
     root: &Path,
     home: Option<&Path>,
     xdg_config_dir: Option<&Path>,
@@ -159,7 +159,7 @@ fn dir_layers(root: &Path, home: Option<&Path>) -> Vec<Layer> {
 /// Returns [`ConfigError`] if any layer or pack fails to parse, an `extends`
 /// pack does not resolve, or a `disable` name is not a known rule. The error
 /// already carries its file.
-fn merge_doc(
+pub(crate) fn merge_doc(
     layers: &[Layer],
     root: &Path,
     pack_cache: Option<&Path>,
@@ -176,11 +176,11 @@ fn merge_doc(
 }
 
 /// [`merge_doc`]'s result.
-struct MergedDoc {
-    table: toml::Table,
-    rule_origins: Vec<RuleOriginEntry>,
-    collector_origins: Vec<RuleOriginEntry>,
-    sources: Sources,
+pub(crate) struct MergedDoc {
+    pub(crate) table: toml::Table,
+    pub(crate) rule_origins: Vec<RuleOriginEntry>,
+    pub(crate) collector_origins: Vec<RuleOriginEntry>,
+    pub(crate) sources: Sources,
 }
 
 /// [`merge_doc`], then deserialize and run semantic validation: the shared tail
@@ -206,11 +206,11 @@ struct MergedDoc {
 /// `[dicts]` section is still refused, by the first pass that can see it.
 ///
 /// [`crate::config::tasks::expand_dict_refs`] runs right after, for the same
-/// reason. A `@<dict>` reference in `[tasks.tags] allowed` or
-/// `[tasks.fields.<name>] values` needs the compiled dictionaries to resolve
-/// against. It also needs to have resolved before `validate` ever sees a bare
-/// `@name` instead of the set it names. `validate` does not itself read either
-/// list, but every command downstream of a successful load does.
+/// reason. A `@dicts.<name>` reference in `[tasks.tags] allowed` or
+/// `[tasks.fields.<name>] type`'s `enum` needs the compiled dictionaries to
+/// resolve against. It also needs to have resolved before `validate` ever sees
+/// a bare `@name` instead of the set it names. `validate` does not itself read
+/// either list, but every command downstream of a successful load does.
 ///
 /// An error comes back naming the layer, ancestor `defaults.toml` or pack that
 /// holds its key.
@@ -237,7 +237,7 @@ fn build_config(
 }
 
 /// The typed half of [`build_config`], its errors not yet placed.
-fn build_typed(
+pub(crate) fn build_typed(
     doc: toml::Table,
     origins: (Vec<RuleOriginEntry>, Vec<RuleOriginEntry>),
     layers: &[Layer],
@@ -251,7 +251,7 @@ fn build_typed(
     config.provenance = sources.clone();
     // Root-aware, because a `$ref` in a field's `type` resolves against the
     // directory of the file that declared the field, and a deserializer never
-    // sees one. Runs before `expand_dict_refs`, so an `@<dict>` entry the
+    // sees one. Runs before `expand_dict_refs`, so an `@dicts.<name>` entry the
     // referenced file writes expands like one the config writes. The project's
     // `[tasks.schema] additional-properties` applies here too, because a
     // deserializer never sees that either.
@@ -346,7 +346,7 @@ pub fn merged_config_table(root: &Path) -> Result<toml::Table, ConfigError> {
 
 /// `err` with the file it is about: a TOML error of the project's own config
 /// names that file, and a semantic failure gets the line of its key.
-fn name_file(err: ConfigError, sources: &Sources, root: &Path) -> ConfigError {
+pub(crate) fn name_file(err: ConfigError, sources: &Sources, root: &Path) -> ConfigError {
     match err {
         ConfigError::Parse(error) if error.span().is_some() => ConfigError::ParseIn {
             origin: crate::display_path(crate::relative_to(&config_path(root), root)),

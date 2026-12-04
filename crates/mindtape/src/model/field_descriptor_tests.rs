@@ -161,21 +161,23 @@ fn a_record_leaf_of_the_wrong_type_reports_the_leaf() {
     assert_eq!(drawn.first().unwrap().leaf.as_deref(), Some("a"));
 }
 
-/// `assignee` and `tags` have no `type` key. Their refusal specifies the type
-/// alone.
+/// `tags` has no `type` key. Its refusal specifies the type alone.
 #[test]
 fn a_core_field_refusal_carries_no_type_hint() {
-    let config = parse_config("[tasks.assignee]\nallowed = [\"ada\"]\n").unwrap();
-    let assignee = descriptors(&config)
+    let config = parse_config("[tasks.tags]\nallowed = [\"ada\"]\n").unwrap();
+    let tags = descriptors(&config)
         .into_iter()
-        .find(|field| field.name == "assignee")
+        .find(|field| field.name == "tags")
         .unwrap();
     let task = Task {
-        assignee: Some("grace".to_owned()),
+        tags: vec!["grace".to_owned()],
         ..Task::default()
     };
-    let drawn = assignee.breaches(&task, &HVal::Int(3));
-    assert_eq!(drawn.first().unwrap().problem.text, "takes a string, got 3");
+    let drawn = tags.breaches(&task, &HVal::Int(3));
+    assert_eq!(
+        drawn.first().unwrap().problem.text,
+        "takes a list of strings, got 3"
+    );
     assert_eq!(drawn.first().unwrap().problem.hint, None);
 }
 
@@ -234,17 +236,12 @@ fn a_parsed_entry_and_a_built_one_read_the_same_noun() {
     assert_eq!(FieldConfig::default().noun, "value");
 }
 
-/// `assignee` and `tags` keep their own nouns and their own hint, whatever
-/// `[tasks.fields]` does.
+/// `tags` keeps its own noun and its own hint, whatever `[tasks.fields]` does.
 #[test]
 fn a_core_field_keeps_its_own_noun_and_hint() {
-    let config =
-        parse_config("[tasks.assignee]\nallowed = [\"ada\"]\n\n[tasks.tags]\nallowed = [\"mt\"]\n")
-            .unwrap();
+    let config = parse_config("[tasks.tags]\nallowed = [\"mt\"]\n").unwrap();
     let drawn = descriptors(&config);
-    let assignee = drawn.iter().find(|field| field.name == "assignee").unwrap();
     let tags = drawn.iter().find(|field| field.name == "tags").unwrap();
-    assert_eq!((assignee.noun, assignee.hint), ("assignee", false));
     assert_eq!((tags.noun, tags.hint), ("tag", true));
 }
 

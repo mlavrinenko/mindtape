@@ -14,6 +14,7 @@ use crate::model::Task;
 use crate::model::marker::ShapeError;
 use crate::model::numeric::NumValue;
 use crate::test_support::{ice_priority, set_kind, valued_field};
+use typst_harvest::HVal;
 
 /// Validates one task of `status`, built by `task()` then edited by `edit`,
 /// against `config()`.
@@ -280,39 +281,45 @@ fn kind_disallowed_value_flags() {
 
 fn assignee_config() -> Config {
     let mut cfg = config();
-    cfg.tasks.assignee.allowed = vec!["ada".into(), "lin".into()];
-    cfg.tasks.assignee.required = Requirement::Expr("!terminal".to_owned());
+    let mut field = valued_field(Shape::atom(Atom::String), &["ada", "lin"]);
+    field.required = Requirement::Expr("!terminal".to_owned());
+    cfg.tasks.fields.insert("x-assignee".into(), field);
     cfg
 }
 
 #[test]
 fn assignee_missing_required_flags_on_non_terminal() {
     let mut t = task("a", "wip");
-    t.assignee = None;
+    t.extras.remove("x-assignee");
     let violations = validate(&[t], &assignee_config());
-    assert!(flags(&violations, "assignee", "missing"), "{violations:?}");
+    assert!(
+        flags(&violations, "x-assignee", "missing"),
+        "{violations:?}"
+    );
 }
 
 #[test]
 fn assignee_missing_required_skips_on_terminal() {
     let mut t = task("a", "done");
-    t.assignee = None;
-    assert!(!on_field(&validate(&[t], &assignee_config()), "assignee"));
+    t.extras.remove("x-assignee");
+    assert!(!on_field(&validate(&[t], &assignee_config()), "x-assignee"));
 }
 
 #[test]
 fn assignee_allowed_value_passes() {
     let mut t = task("a", "wip");
-    t.assignee = Some("ada".into());
-    assert!(!on_field(&validate(&[t], &assignee_config()), "assignee"));
+    t.extras
+        .insert("x-assignee".into(), HVal::Str("ada".into()));
+    assert!(!on_field(&validate(&[t], &assignee_config()), "x-assignee"));
 }
 
 #[test]
 fn assignee_disallowed_value_flags() {
     let mut t = task("a", "wip");
-    t.assignee = Some("eve".into());
+    t.extras
+        .insert("x-assignee".into(), HVal::Str("eve".into()));
     let violations = validate(&[t], &assignee_config());
-    assert!(flags(&violations, "assignee", "eve"), "{violations:?}");
+    assert!(flags(&violations, "x-assignee", "eve"), "{violations:?}");
 }
 
 #[test]

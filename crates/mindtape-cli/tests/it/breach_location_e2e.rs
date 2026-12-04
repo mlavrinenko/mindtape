@@ -56,7 +56,7 @@ fn eval_warning(source: &str) -> String {
 fn a_syntax_error_is_reported_at_its_line() {
     let text = eval_warning(mindtape::typst_task!(
         "(\n  status: wip(2026, 6, 1),\n  \
-         title: \"Set up CI\"\n  assignee: \"ada\",\n)\n"
+         title: \"Set up CI\"\n  x-assignee: \"ada\",\n)\n"
     ));
     assert!(
         text.contains(&support::shown(

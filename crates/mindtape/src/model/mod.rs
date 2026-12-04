@@ -3,6 +3,7 @@
 //! # Files
 //!
 //! - `canonical.rs`: the canonical task-JSON schema shared by `mt ls --json` and `mt import`.
+//! - `dict_field.rs`: reading a dictionary item's property through a declared field.
 //! - `field_descriptor.rs`: one descriptor per described field and its allowed values.
 //! - `field_refusal.rs`: the refusal a field's rules give, in `mt`'s voice.
 //! - `fields.rs`: the registry of fields comparable in a filter or a `--sort` spec.
@@ -17,6 +18,7 @@
 //! - `writable_render.rs`: a writable value as a Typst literal, and a field's current value.
 
 pub mod canonical;
+pub(crate) mod dict_field;
 pub(crate) mod field_descriptor;
 pub(crate) mod field_refusal;
 pub(crate) mod fields;
@@ -44,12 +46,11 @@ use crate::model::numeric::NumValue;
 /// Every marker field the core owns, as `Task::from_marker` reads them. The
 /// list rejects a core field because the core reads that name itself. A retired
 /// name is one the core leaves to `extras`.
-pub(crate) const CORE_FIELDS: [&str; 14] = [
+pub(crate) const CORE_FIELDS: [&str; 13] = [
     "title",
     "status",
     "priority",
     "difficulty",
-    "assignee",
     "estimate",
     "links",
     "waits-on",
@@ -107,10 +108,6 @@ pub struct Task {
     /// Difficulty as a numeric-field value (a point on the scale or an anchor
     /// label).
     pub difficulty: Option<NumValue>,
-    /// The actor currently working the task. Orthogonal to status, and not
-    /// ownership. Plain free text until a project constrains it through
-    /// `[tasks.assignee]` (allowed list) or the actors registry.
-    pub assignee: Option<String>,
     /// Estimate as an opaque `unit -> quantity` map (such as
     /// `{days: 5, hours: 5}` or `{points: 8}`). Units are free labels, never
     /// converted or compared.
@@ -275,7 +272,6 @@ impl Task {
             status: parse_status(field(fields, "status"), &mut errors),
             priority: parse_num_value(field(fields, "priority"), "priority", &mut errors),
             difficulty: parse_num_value(field(fields, "difficulty"), "difficulty", &mut errors),
-            assignee: field_str(fields, "assignee", &mut errors).filter(|s| !s.is_empty()),
             estimate,
             estimate_counts,
             links,

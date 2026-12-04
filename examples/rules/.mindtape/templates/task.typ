@@ -8,7 +8,7 @@
   ),
   x-kind: slot("kind", prompt: "feat or bug", example: "feat"),
   priority: slot("priority", kind: "int", prompt: "0-9", example: 5),
-  assignee: slot("assignee", prompt: "ada or lin", example: "lin"),
+  x-assignee: slot("x-assignee", prompt: "ada or lin", example: "lin"),
   estimate: slot(
     "estimate",
     kind: "raw",

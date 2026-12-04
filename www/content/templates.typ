@@ -65,7 +65,7 @@ arguments:
   [The value's kind. #slot-kinds.kinds.map(k => [#raw(k.name) is #slot-kind-notes.at(k.name)]).join([, ], last: [ or ]).],
 
   [`choices`],
-  [The values a `choice` or `multichoice` slot accepts, each written as the literal it is: `(1, 2, 3)` for numbers, `(true, false)` for booleans, `("a", "b")` for text, and a `YYYY-MM-DD` string for a date. A filled slot writes the matched literal. A number then stays a number. If a slot is a whole field value, as in `x-kind: slot("x-kind", example: "test")`, and has no `choices` of its own, it takes the field's allowed values: `enum` from `[tasks.fields.x-kind]`, `allowed` from `[tasks.assignee]`. A field that holds a list makes the slot a `multichoice`.],
+  [The values a `choice` or `multichoice` slot accepts, each written as the literal it is: `(1, 2, 3)` for numbers, `(true, false)` for booleans, `("a", "b")` for text, and a `YYYY-MM-DD` string for a date. A filled slot writes the matched literal. A number then stays a number. If a slot is a whole field value, as in `x-kind: slot("x-kind", example: "test")`, and has no `choices` of its own, it takes the field's allowed values: the `enum` inside `[tasks.fields.<name>]` `type`, or `allowed` from `[tasks.tags]`. A field that holds a list makes the slot a `multichoice`.],
 
   [`default`], [The value used when nothing fills the slot.],
   [`example`],
@@ -153,8 +153,8 @@ A slot with neither an `example` nor a `default` leaves the field empty.
 template. When
 `mt add` adds a slot for a required field, the slot's example comes from
 config: the `examples` key of `[tasks.fields.<name>]`, the `example` key of
-`[tasks.assignee]`, `[tasks.estimate]`, `[tasks.priority]` or
-`[tasks.difficulty]`, else the field's `default`. If a required field has
+`[tasks.estimate]`, `[tasks.priority]` or `[tasks.difficulty]`, else the
+field's `default`. If a required field has
 neither, nothing can fill the slot, and `mt check` names the table that should
 have the key. A field whose `type` is a list takes a list, and an estimate
 takes a table such as `{ days = 1 }`. A framework input keeps the example its
@@ -226,9 +226,9 @@ A token may also set a field the template has no slot for.
 `--set tags+=bug` appends to the tags the template already writes, or to a
 `tags` slot's `default`, or inserts the list when the template writes none.
 These are the fields `mt set` writes: `title`,
-`priority`, `difficulty`, `assignee`, `waits-on`, `tags`, `due` and
+`priority`, `difficulty`, `waits-on`, `tags`, `due` and
 `start`, plus every `x-<ns>` field the project declares with a scalar or a list
-type. A dotted path into a record reaches one leaf, so `--set
+type, such as `x-assignee`. A dotted path into a record reaches one leaf, so `--set
 x-goals.product.effect=helps` files the record with that leaf set. `mt add`
 refuses a `+=` on a single-valued field, and it refuses a whole record field,
 whose hint points at the hand edit. `dir` is not a field: `mt add --set dir=…`
@@ -241,10 +241,11 @@ field, so `mt add` refuses a direct flag plus a `--set` token for either
 spelling. A positional title fills an aliased title slot the same way, and the
 file stem still comes from the title.
 
-The scalar fields also have direct flags: `--due`, `--start`, `--assignee`,
+The scalar fields also have direct flags: `--due`, `--start`,
 `--priority` and `--difficulty`. Each is an alias for
 `--set <field>=<value>`, so it appears in `mt add --help`. `mt add` refuses a
-field named with both a flag and a `--set` token.
+field named with both a flag and a `--set` token. The removed `--assignee`
+refuses with a hint to `--set x-assignee=<name>`.
 
 = Values from a file
 
@@ -273,13 +274,14 @@ earlier one, and `null` clears it.
 - `id`: a new UUID, only when `[tasks.id] format` is `uuid-v4` or `uuid-v7`.
   Otherwise the file name is the task's identity.
 - Required fields the template leaves out. If the config requires
-  `priority`, `difficulty`, `assignee`, `estimate` or an `x-<ns>`
-  field and the template doesn't set it, `mt add` adds a slot for it. A
-  project that sets `[tasks.estimate] required = false`, as this repo and
-  `examples/api-service` do, doesn't get an estimate slot. The slot
-  shows up in `--describe` and the editor. The `assignee` slot reads the
-  `MINDTAPE_PRINCIPAL` environment variable. When a requirement depends only
-  on the status, `mt add` checks it against the status it files the task at.
+  `priority`, `difficulty`, `estimate` or an `x-<ns>`
+  field such as `x-assignee` and the template doesn't set it, `mt add` adds a
+  slot for it. A project that sets `[tasks.estimate] required = false`, as this
+  repo and `examples/api-service` do, doesn't get an estimate slot. The slot
+  shows up in `--describe` and the editor. A required declared field reads the
+  variable its `[tasks.fields.<name>]` `env` names, as this repo's
+  `x-assignee` reads `MINDTAPE_PRINCIPAL`. When a requirement depends only on
+  the status, `mt add` checks it against the status it files the task at.
   So `--status done` doesn't add a slot for a field with `required = "!terminal"`.
   If the priority must come from a framework, you get one slot per framework
   input, as #link(u("/priority/"))[Priority] describes.

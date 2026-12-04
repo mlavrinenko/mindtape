@@ -225,23 +225,38 @@ fn row_hyperlink_targets_honours_a_custom_template() {
 }
 
 #[test]
-fn assignee_is_not_flex() {
-    assert!(!ColumnId::Assignee.is_flex());
+fn x_assignee_is_not_flex() {
+    assert!(!assignee_column().is_flex());
 }
 
-/// A task carrying `assignee` (`None` leaves it unset).
+/// The floor plus a declared `x-assignee` string field.
+fn assignee_config() -> Config {
+    mindtape::parse_config("[tasks.fields.x-assignee]\ntype = \"string\"\n").unwrap()
+}
+
+/// The `x-assignee` column a project that declares the field gets.
+fn assignee_column() -> ColumnId {
+    ColumnId::Extra("x-assignee".to_owned())
+}
+
+/// A task carrying `x-assignee` (`None` leaves it unset).
 fn assigned(id: &str, who: Option<&str>) -> Task {
     let mut task = bare_task(id);
-    task.assignee = who.map(str::to_owned);
+    if let Some(who) = who {
+        task.extras.insert(
+            "x-assignee".to_owned(),
+            typst_harvest::HVal::Str(who.to_owned()),
+        );
+    }
     task
 }
 
-/// Whether the floor renders the `assignee` column across a two-row listing
+/// Whether the floor renders the `x-assignee` column across a two-row listing
 /// with these assignees, under the built-in (non-explicit) order.
 fn assignee_shows(a: Option<&str>, b: Option<&str>) -> bool {
     let (a, b) = (assigned("a", a), assigned("b", b));
     shows(
-        &ColumnId::Assignee,
+        &assignee_column(),
         &rows(&[("1a", &a), ("2b", &b)]),
         &Readiness::default(),
         false,
@@ -257,17 +272,17 @@ fn assignee_order(config: &Config, a: &str, b: &str) -> Vec<ColumnId> {
     order_for(config, &rows(&[("1a", &a), ("2b", &b)]), readiness)
 }
 
-/// Whether that order keeps the `assignee` column.
+/// Whether that order keeps the `x-assignee` column.
 fn assignee_rendered(config: &Config, a: &str, b: &str) -> bool {
-    assignee_order(config, a, b).contains(&ColumnId::Assignee)
+    assignee_order(config, a, b).contains(&assignee_column())
 }
 
-/// The floor with `[ls.columns.assignee] when` replaced. A scalar replaces
+/// The floor with `[ls.columns.x-assignee] when` replaced. A scalar replaces
 /// wholesale across config layers, so one line overrides it.
 fn assignee_when(when: &str) -> Config {
-    let mut config = floor_config();
+    let mut config = assignee_config();
     config.ls.columns.insert(
-        "assignee".to_owned(),
+        "x-assignee".to_owned(),
         mindtape::ColumnConfig {
             when: Some(when.to_owned()),
             ..mindtape::ColumnConfig::default()
@@ -279,14 +294,14 @@ fn assignee_when(when: &str) -> Config {
 #[test]
 fn assignee_cell_is_blank_when_unset() {
     let task = assigned("t", None);
-    let cell = ColumnId::Assignee.cell("1c", &task, TestCtx::default().ctx());
+    let cell = assignee_column().cell("1c", &task, TestCtx::default().ctx());
     assert_eq!(cell.text, "");
 }
 
 #[test]
 fn assignee_cell_renders_the_actor_name() {
     let task = assigned("t", Some("agent"));
-    let cell = ColumnId::Assignee.cell("1c", &task, TestCtx::default().ctx());
+    let cell = assignee_column().cell("1c", &task, TestCtx::default().ctx());
     assert_eq!(cell.text, "agent");
 }
 
@@ -336,7 +351,7 @@ fn assignee_hidden_on_a_single_row() {
     let task = assigned("t", Some("agent"));
     assert!(
         !shows(
-            &ColumnId::Assignee,
+            &assignee_column(),
             &rows(&[("1c", &task)]),
             &Readiness::default(),
             false
@@ -348,26 +363,26 @@ fn assignee_hidden_on_a_single_row() {
 #[test]
 fn bare_ls_shows_assignee_on_a_mixed_listing() {
     assert!(
-        assignee_rendered(&floor_config(), "agent", "max"),
-        "assignee must appear under the built-in order once the rows disagree"
+        assignee_rendered(&assignee_config(), "agent", "max"),
+        "x-assignee must appear under the built-in order once the rows disagree"
     );
 }
 
 #[test]
 fn bare_ls_hides_assignee_on_a_single_actor_listing() {
     assert!(
-        !assignee_rendered(&floor_config(), "agent", "agent"),
+        !assignee_rendered(&assignee_config(), "agent", "agent"),
         "mt ls @agent must not grow a column repeating one name on every row"
     );
 }
 
 #[test]
 fn assignee_renders_between_due_and_title() {
-    let order = assignee_order(&floor_config(), "agent", "max");
+    let order = assignee_order(&assignee_config(), "agent", "max");
     let at = |id: ColumnId| order.iter().position(|c| *c == id);
     assert!(
-        at(ColumnId::Assignee) < at(ColumnId::Title),
-        "assignee is a short scalar and belongs before the flex title column"
+        at(assignee_column()) < at(ColumnId::Title),
+        "x-assignee is a short scalar and belongs before the flex title column"
     );
 }
 
@@ -375,12 +390,12 @@ fn assignee_renders_between_due_and_title() {
 fn explicit_columns_order_still_defers_to_the_contested_rule() {
     // Naming a column does not override its `when` — the same way an
     // explicitly listed `priority` stays hidden when no task scores one.
-    // `[ls.columns.assignee] when = 'true'` is the override.
-    let mut config = floor_config();
-    config.ls.columns_order = vec!["title".to_owned(), "assignee".to_owned()];
+    // `[ls.columns.x-assignee] when = 'true'` is the override.
+    let mut config = assignee_config();
+    config.ls.columns_order = vec!["title".to_owned(), "x-assignee".to_owned()];
     assert!(
         !assignee_rendered(&config, "agent", "agent"),
-        "an uncontested assignee stays hidden even when named in columns-order"
+        "an uncontested x-assignee stays hidden even when named in columns-order"
     );
 }
 
@@ -388,7 +403,7 @@ fn explicit_columns_order_still_defers_to_the_contested_rule() {
 fn when_true_forces_assignee_on_an_uncontested_listing() {
     assert!(
         assignee_rendered(&assignee_when("true"), "agent", "agent"),
-        "when = 'true' must force assignee on despite an uncontested listing"
+        "when = 'true' must force x-assignee on despite an uncontested listing"
     );
 }
 

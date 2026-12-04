@@ -145,7 +145,7 @@ fn old_status_is_checked_against_the_legend() {
 fn old_on_an_unset_field_is_missing() {
     let config = parse_config("").unwrap();
     let task = titled("Fix the login");
-    let filter = Filter::parse(r#"old("assignee") != "ada""#).unwrap();
+    let filter = Filter::parse(r#"old("due") != "ada""#).unwrap();
     assert!(
         filter
             .matches_add(&task, &task, &config, &crate::Readiness::empty())
@@ -204,7 +204,7 @@ fn old_reads_a_text_only_field_and_a_missing_field_in_string_position() {
             .unwrap()
     );
 
-    let missing = Filter::parse(r#"matches(old("assignee"), "^ada$")"#).unwrap();
+    let missing = Filter::parse(r#"matches(old("reviewed"), "^ada$")"#).unwrap();
     assert!(
         !missing
             .matches_add(&task, &task, &config, &crate::Readiness::empty())

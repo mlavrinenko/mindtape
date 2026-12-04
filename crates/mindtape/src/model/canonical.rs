@@ -17,7 +17,6 @@
 //! | `status`        | authored | `{name, date, note}`, null when unset               |
 //! | `priority`      | authored | see below                                           |
 //! | `difficulty`    | authored | number, label string, or framework-name fallback    |
-//! | `assignee`      | authored |                                                      |
 //! | `estimate`      | authored | opaque `unit -> quantity` map, `count(...)` units resolved |
 //! | `estimate_counts` | authored | `count(...)` units as `{count, queries, problem}`, import reads `count`, `queries` |
 //! | `links`         | authored | `[{task, kind, note}]`                              |
@@ -86,8 +85,6 @@ pub struct CanonicalTask {
     pub priority: Option<CanonicalPriority>,
     /// Difficulty: a bare number or label string.
     pub difficulty: Option<CanonicalNum>,
-    /// The actor currently working the task.
-    pub assignee: Option<String>,
     /// Opaque `unit -> quantity` estimate map.
     #[serde(default)]
     pub estimate: BTreeMap<String, f64>,
@@ -336,7 +333,6 @@ impl CanonicalTask {
             status: task.status.as_ref().map(canonical_status),
             priority: priority_to_canonical(task.priority.as_ref(), config),
             difficulty: num_to_canonical(task.difficulty.as_ref()),
-            assignee: task.assignee.clone(),
             estimate: task.estimate.clone(),
             estimate_counts: task
                 .estimate_counts

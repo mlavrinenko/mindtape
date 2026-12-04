@@ -683,13 +683,6 @@
       ("status", _status-detail(status)),
       ("priority", _priority-detail(m.at("priority", default: none))),
       ("difficulty", _num-field(m.at("difficulty", default: none))),
-      (
-        "assignee",
-        if type(m.at("assignee", default: none)) == str
-          and m.at("assignee", default: "") != "" {
-          text(m.at("assignee", default: ""))
-        } else { none },
-      ),
       ("estimate", _fmt-estimate(m.at("estimate", default: (:)))),
       ("due", _fmt-date(m.at("due", default: none))),
       ("start", _fmt-date(m.at("start", default: none))),
@@ -784,7 +777,6 @@
   status: none,
   priority: none,
   difficulty: none,
-  assignee: none,
   estimate: (:),
   links: (),
   waits-on: (),
@@ -807,7 +799,6 @@
     status: status,
     priority: priority,
     difficulty: difficulty,
-    assignee: assignee,
     estimate: estimate,
     links: _flat-links(links),
     waits-on: waits-on,

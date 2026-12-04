@@ -48,8 +48,6 @@ fn the_schema_tags_every_expression_key_with_its_language() {
         ("on.rm.*.actions.*.list", true),
         ("on.rm.*.when", true),
         ("rm.default-filter", true),
-        ("tasks.assignee.required", true),
-        ("tasks.assignee.values-when", true),
         ("tasks.body.content.rules.*.when", true),
         ("tasks.body.headers.rules.*.when", true),
         ("tasks.collectors.*.when", true),

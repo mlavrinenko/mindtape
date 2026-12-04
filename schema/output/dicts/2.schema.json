@@ -1,14 +1,14 @@
 {
   "$defs": {
     "DictSummaryJson": {
-      "description": "One dictionary's case, entry count and source.",
+      "description": "One dictionary's case, item count and source.",
       "properties": {
         "case": {
           "description": "`fold` or `exact`.",
           "type": "string"
         },
         "count": {
-          "description": "How many entries it resolved to.",
+          "description": "How many items it resolved to.",
           "format": "uint",
           "minimum": 0,
           "type": "integer"
@@ -21,7 +21,7 @@
           "type": "array"
         },
         "source": {
-          "description": "`inline`, or `include` when it unions in other dictionaries.",
+          "description": "`inline`, or `include` when it merges in other dictionaries.",
           "type": "string"
         }
       },
@@ -36,7 +36,7 @@
   },
   "$id": "https://raw.githubusercontent.com/mlavrinenko/mindtape/main/schema/output/dicts/2.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "The object `mt dicts --json` prints: each dictionary's case, entry count and source, by name.",
+  "description": "The object `mt dicts --json` prints: each dictionary's case, item count and source, by name.",
   "properties": {
     "$schema": {
       "description": "The URL of the schema this object conforms to.",

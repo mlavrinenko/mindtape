@@ -76,17 +76,18 @@ pub use config::layers::{
     merged_config_table,
 };
 pub use config::pack_registry::{PackOrigin, RuleOrigin, RuleOriginEntry};
+pub use config::resolved::load_config_checked;
 pub use config::schema::{SCHEMA_URL, config_schema_json};
 pub use config::{
-    Actor, ActorKind, AddConfig, AssigneeConfig, AstGrepFields, AstGrepQuery, Atom, BUILTIN_PREFIX,
-    Collector, CollectorQuery, CollectorSpec, ColumnConfig, Config, ConfigError, DeclaredType,
-    DeriveConfig, DeriveTags, Dict, DictCase, DictSource, DictSpec, Dicts, EstimateConfig, Facet,
+    AddConfig, AstGrepFields, AstGrepQuery, Atom, BUILTIN_PREFIX, Collector, CollectorQuery,
+    CollectorSpec, ColumnConfig, Config, ConfigError, DeclaredType, DeriveConfig, DeriveTags, Dict,
+    DictCase, DictItem, DictSource, DictSpec, DictValue, Dicts, EstimateConfig, Facet,
     FallbackSeverity, FormatConfig, GoConfig, HyperlinkChoice, ImportView, InteractiveMode,
     LS_COLUMNS, LocalPackage, LsRule, PriorityConfig, ReadyConfig, RegexQuery, RetireConfig,
-    RmConfig, RmStrategy, Role, RootConfig, RootSpec, SectionSpec, TemplatesConfig, TypstConfig,
+    RmConfig, RmStrategy, RootConfig, RootSpec, SectionSpec, TemplatesConfig, TypstConfig,
     TypstQuery, ViewSpec, builtin_dict_names, column_names, compile_dicts, config_path,
     embedded_defaults, is_column, load_config, parse_config, parse_import_view, returns_of,
-    roles_of, unknown_column, validate_dicts, validate_views,
+    unknown_column, validate_dicts, validate_views,
 };
 pub use config::{KeyOrigin, ParamOrigin};
 pub use date::pin::{DateOverrideError, init_pinned_today};

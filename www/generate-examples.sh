@@ -148,6 +148,7 @@ CONFIG_SOURCES=(
   ".mindtape/config.toml"
   "examples/api-service/.mindtape/config.toml"
   "examples/named-sets/.mindtape/config.toml"
+  "examples/named-sets/actors.toml"
   "examples/priority/.mindtape/config.toml"
   "examples/estimates/.mindtape/config.toml"
   "examples/links/.mindtape/config.toml"

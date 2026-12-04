@@ -1,0 +1,9 @@
+[[items]]
+value = "max"
+kind = "human"
+roles = ["maintainer"]
+
+[[items]]
+value = "agent"
+kind = "llm"
+roles = []

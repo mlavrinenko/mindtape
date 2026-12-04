@@ -58,7 +58,7 @@ mod target;
 mod title;
 use notes::report_injected;
 pub(crate) use target::minted_stem;
-pub(crate) use target::{dest_dir, refuse_legacy, warn_if_outside_roots};
+pub(crate) use target::{dest_dir, refuse_assignee, refuse_legacy, warn_if_outside_roots};
 use target::{output_stem, resolve_dir, resolve_outcome};
 
 /// Arguments for `mt add`.
@@ -125,8 +125,8 @@ pub struct AddArgs {
     #[arg(long, value_name = "VALUE")]
     pub difficulty: Option<String>,
 
-    /// Who is working on the task.
-    #[arg(long, value_name = "NAME")]
+    /// Removed. Use `--set x-assignee=<name>`.
+    #[arg(long, hide = true, value_name = "NAME")]
     pub assignee: Option<String>,
 
     /// The due date, as YYYY-MM-DD.
@@ -239,6 +239,7 @@ fn print_describe(
 /// the target identity collides, or the file write fails.
 pub fn run(args: &AddArgs) -> Result<()> {
     refuse_legacy(args.into.as_ref(), args.to.as_ref())?;
+    refuse_assignee(args.assignee.as_ref())?;
     let project = util::open()?;
     let config = &project.config;
 

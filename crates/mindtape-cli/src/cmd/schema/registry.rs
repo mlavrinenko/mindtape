@@ -25,13 +25,13 @@ use mindtape::CanonicalTask;
 /// `mt ls --json`.
 pub const LS: SchemaId = SchemaId {
     name: "ls",
-    version: 2,
+    version: 3,
 };
 
 /// One task record, as `mt ls --json` prints it and `mt import` reads it.
 pub const TASK: SchemaId = SchemaId {
     name: "task",
-    version: 2,
+    version: 3,
 };
 
 /// `mt check --json`.
@@ -67,7 +67,7 @@ pub const TEMPLATES: SchemaId = SchemaId {
 /// `mt eval --json`.
 pub const EVAL: SchemaId = SchemaId {
     name: "eval",
-    version: 2,
+    version: 3,
 };
 
 /// `mt add --json`.
@@ -109,7 +109,7 @@ pub const AT_SET: SchemaId = SchemaId {
 /// `mt @set ls --json`.
 pub const SET_LS: SchemaId = SchemaId {
     name: "set-ls",
-    version: 2,
+    version: 3,
 };
 
 /// `mt packs install --json`.
@@ -133,13 +133,13 @@ pub const DICTS: SchemaId = SchemaId {
 /// `mt dicts <name> --json`.
 pub const DICT: SchemaId = SchemaId {
     name: "dict",
-    version: 1,
+    version: 2,
 };
 
 /// `mt config show --json`.
 pub const CONFIG_SHOW: SchemaId = SchemaId {
     name: "config-show",
-    version: 5,
+    version: 7,
 };
 
 // jscpd:ignore-end
@@ -187,10 +187,9 @@ const DESCRIBE_TITLE: &str = "Mindtape template slots and add hooks";
 const DESCRIBE_DESCRIPTION: &str = "The object `mt add --describe=json` prints: the template's slots, each with its kind, default and choices, and the project's `[[on.add]]` hooks.";
 const DICTS_TITLE: &str = "Mindtape dictionaries";
 const DICTS_DESCRIPTION: &str =
-    "The object `mt dicts --json` prints: each dictionary's case, entry count and source, by name.";
+    "The object `mt dicts --json` prints: each dictionary's case, item count and source, by name.";
 const DICT_TITLE: &str = "Mindtape dictionary";
-const DICT_DESCRIPTION: &str =
-    "The object `mt dicts <name> --json` prints: one dictionary's name, case, count and entries.";
+const DICT_DESCRIPTION: &str = "The object `mt dicts <name> --json` prints: one dictionary's name, case, count, and its items with their values and properties.";
 const CONFIG_SHOW_TITLE: &str = "Mindtape effective config";
 const CONFIG_SHOW_DESCRIPTION: &str = "The object `mt config show --json` prints: the merged config under `config`, shaped as `.mindtape/config.toml`.";
 // jscpd:ignore-end

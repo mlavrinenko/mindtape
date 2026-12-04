@@ -12,15 +12,15 @@ use crate::support;
 const ALIASED: &str = mindtape::typst_task!(
     r#"(
   title: slot("headline"),
-  assignee: slot("owner"),
+  x-assignee: slot("owner"),
 )
 "#
 );
 
 const CLASSIFY: &str =
-    "[[on.add]]\nname = \"classify\"\nactions = [{ set = { assignee = \"hook\" } }]\n";
+    "[[on.add]]\nname = \"classify\"\nactions = [{ set = { x-assignee = \"hook\" } }]\n";
 
-/// A project whose default template names the title and assignee slots differently.
+/// A project whose default template names the title and x-assignee slots differently.
 fn aliased_project(extra: &str) -> tempfile::TempDir {
     let dir = project(extra);
     std::fs::write(dir.path().join(".mindtape/templates/task.typ"), ALIASED).unwrap();
@@ -28,25 +28,18 @@ fn aliased_project(extra: &str) -> tempfile::TempDir {
 }
 
 /// The explicit value under a slot alias owns the field, so the `classify`
-/// hook setting `assignee` keeps its hands off.
+/// hook setting `x-assignee` keeps its hands off.
 fn assert_assignee_owned(args: &[&str], path: &str) {
     let dir = aliased_project(CLASSIFY);
     let (_, stderr, ok) = add(dir.path(), args);
     assert!(ok, "{stderr}");
     assert!(
-        stderr.contains("assignee keeps the explicit value"),
+        stderr.contains("x-assignee keeps the explicit value"),
         "{stderr}"
     );
     let written = read(dir.path(), path);
-    assert!(written.contains("assignee: \"ada\""), "{written}");
-    assert!(!written.contains("assignee: \"hook\""), "{written}");
-}
-
-fn assert_refused(args: &[&str], needle: &str) {
-    let dir = aliased_project("");
-    let (_, stderr, ok) = add(dir.path(), args);
-    assert!(!ok, "{stderr}");
-    assert!(stderr.contains(needle), "{stderr}");
+    assert!(written.contains("x-assignee: \"ada\""), "{written}");
+    assert!(!written.contains("x-assignee: \"hook\""), "{written}");
 }
 
 fn assert_wrote(args: &[&str], path: &str, needle: &str) {
@@ -68,25 +61,15 @@ fn an_explicit_value_under_an_aliased_slot_owns_the_field() {
 #[test]
 fn a_flag_fills_an_aliased_slot_and_owns_it_from_a_hook() {
     assert_assignee_owned(
-        &["add", "--name", "flagged", "--assignee", "ada", "Flagged"],
-        "tasks/flagged.typ",
-    );
-}
-
-#[test]
-fn a_flag_and_its_aliased_set_refuse_two_spellings() {
-    assert_refused(
         &[
             "add",
             "--name",
-            "duplicate",
-            "--assignee",
-            "hook",
+            "flagged",
             "--set",
-            "owner=ada",
-            "Duplicate",
+            "x-assignee=ada",
+            "Flagged",
         ],
-        "the same field is set twice",
+        "tasks/flagged.typ",
     );
 }
 

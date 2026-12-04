@@ -5,27 +5,26 @@
 //!
 //! Field types that already outgrew this file live in their own sibling
 //! instead, and this file only references them. They are roots/derive-tags
-//! (`config/roots.rs`), the status legend (`config/status.rs`), assignee
-//! (`config/assignee.rs`), estimate (`config/estimate.rs`), naming
+//! (`config/roots.rs`), the status legend (`config/status.rs`), estimate
+//! (`config/estimate.rs`), naming
 //! (`crate::model::naming`), links (`crate::link`), and recur (`crate::recur`).
 //! The rest are rules (`rules/mod.rs`), comments (`config/comments.rs`), the
 //! tag allow-list (`config/tags.rs`), and the retired-field list
 //! (`config/retired.rs`). The literal a field's `enum`, `default` and
-//! `examples` write lives in `config/field_literal.rs`.
+//! `examples` write lives in `config/field_literal.rs`, and the `@dicts.<name>`
+//! expansion the field enum and the tag list share lives in
+//! `config/tasks_dict_refs.rs`.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 use std::path::{Component, Path};
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
-use serde_json::Value;
 
 use crate::body::content::ContentConfig;
 use crate::body::headers::HeadersConfig;
 use crate::config::collect::CollectorSpec;
-use crate::config::dicts::Dicts;
 use crate::config::estimate::EstimateConfig;
 use crate::config::field_literal::FieldLiteral;
-use crate::config::field_names::enum_key;
 use crate::config::priority::PriorityConfig;
 use crate::config::required::Requirement;
 use crate::config::retired::RetiredConfig;
@@ -33,11 +32,8 @@ use crate::config::roots::{DeriveConfig, RootSpec};
 use crate::config::serialize_labels;
 use crate::config::status::Legend;
 use crate::config::tags::TagsConfig;
-use crate::config::value_type::{DeclaredType, Shape};
-use crate::model::field_descriptor::canonical_text;
+use crate::config::value_type::DeclaredType;
 use crate::model::numeric::NumericField;
-use crate::problem::Problem;
-use crate::suggest::Unknown;
 
 /// Where tasks live and how the config constrains them.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, schemars::JsonSchema)]
@@ -70,8 +66,6 @@ pub struct TasksConfig {
     pub retired: RetiredConfig,
     /// How `mt` reads a record type that doesn't write `additionalProperties`.
     pub schema: crate::config::tasks_schema::SchemaConfig,
-    /// Which actors `assignee:` may name, and whether a task must carry one.
-    pub assignee: crate::config::assignee::AssigneeConfig,
     /// Allowed estimate units, and whether a task must carry an estimate.
     pub estimate: EstimateConfig,
     /// Tag allow-list, checked on open tasks only.
@@ -120,7 +114,6 @@ impl Default for TasksConfig {
             fields: BTreeMap::new(),
             retired: RetiredConfig::default(),
             schema: crate::config::tasks_schema::SchemaConfig::default(),
-            assignee: crate::config::assignee::AssigneeConfig::default(),
             estimate: EstimateConfig::default(),
             tags: TagsConfig::default(),
             body: TaskBodyConfig::default(),
@@ -237,6 +230,11 @@ pub struct FieldConfig {
     /// names this table.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub examples: Vec<FieldLiteral>,
+    /// The environment variable a required field's `mt add` slot reads when
+    /// the caller doesn't set a value. An optional field has no slot, so the
+    /// key has no effect there.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub env: Option<String>,
     /// The key that held the example before `examples` did. Read only so
     /// `validate_field_names` can refuse it with a hint, never serialized and
     /// never in the schema.
@@ -256,163 +254,28 @@ impl Default for FieldConfig {
             multiple: None,
             values: None,
             examples: Vec::new(),
+            env: None,
             example: None,
         }
     }
 }
 
-/// Expand every `@<dict>` reference in `[tasks.tags] allowed` and each
-/// `[tasks.fields.<name>] type`'s `enum` against `dicts`, in place. Run once, at
-/// config load (`crate::config::layers::build_config`), after `[dicts]`
-/// itself has compiled, never per task. Every downstream reader (validation,
-/// `mt add` slot completion, the generated schema) then sees a plain,
-/// already-resolved list, and each one works from that list alone.
-///
-/// A `@`-prefixed entry always names a dictionary, the same sigil `mt ls`
-/// reads as a view reference. A literal tag or field value that itself starts
-/// with `@` fails the load when it does not resolve, exactly like a misspelled
-/// dict name (see [`expand_list`]). A list may mix literal entries
-/// and `@<dict>` references freely. The result is their union in declaration
-/// order, deduplicated (first occurrence wins). A referenced dictionary
-/// contributes its own entries in the dictionary's own (alphabetical) order,
-/// since [`Dicts`] carries no declaration order of its own to preserve.
-///
-/// # Errors
-/// One message per unknown dictionary name referenced, each carrying a
-/// nearest-match suggestion, joined one per line.
-pub(crate) fn expand_dict_refs(tasks: &mut TasksConfig, dicts: &Dicts) -> Result<(), Problem> {
-    let mut problems = Vec::new();
-    if let Err(msg) = expand_list(&mut tasks.tags.allowed, None, dicts, "tasks.tags.allowed") {
-        problems.push(msg);
-    }
-    for (name, field) in &mut tasks.fields {
-        let ty = field.ty.ty().clone();
-        let label = format!("tasks.fields.{name}.{}", enum_key(&ty));
-        let mut values = ty.entry_type().unwrap_or(&ty).constraints().enum_literals();
-        if values.is_empty() {
-            continue;
-        }
-        if let Err(msg) = expand_list(&mut values, Some(&ty), dicts, &label) {
-            problems.push(msg);
-            continue;
-        }
-        let entries: Vec<Value> = values.iter().map(literal_value).collect();
-        field
-            .ty
-            .ty_mut()
-            .entry_constraints_mut()
-            .insert("enum", Value::Array(entries));
-    }
-    if problems.is_empty() {
-        Ok(())
-    } else {
-        Err(Problem::join(problems))
-    }
-}
+pub(crate) use super::tasks_dict_refs::expand_dict_refs;
+#[cfg(test)]
+pub(crate) use super::tasks_dict_refs::literal_value;
 
-/// One entry of an `enum`/`allowed` list, as [`expand_list`] reads it. The two
-/// lists differ only in what an entry is: a tag is text, and a field's value is
-/// the literal its `type` spells.
-trait ListEntry: Clone {
-    /// The dictionary an `@<dict>` entry references, or `None` for a literal.
-    fn dict_name(&self) -> Option<&str>;
-
-    /// The text two entries deduplicate by, or `None` when the entry cannot be
-    /// one of the list's values and so keeps its place.
-    fn key(&self, ty: Option<&Shape>) -> Option<String>;
-
-    /// The entry a dictionary's `value` becomes.
-    fn from_dict(value: &str) -> Self;
-}
-
-impl ListEntry for String {
-    fn dict_name(&self) -> Option<&str> {
-        self.strip_prefix('@')
+impl TasksConfig {
+    /// The dictionaries a declared field's `enum` references, in order. Empty
+    /// when `[tasks.fields]` doesn't declare the field or its `enum` doesn't
+    /// reference a dictionary. A filter reads a dotted name under such a field
+    /// as one of the item's properties.
+    #[must_use]
+    pub fn field_dicts(&self, name: &str) -> Vec<&str> {
+        self.fields
+            .get(crate::model::fields::root_of(name))
+            .map(|field| field.ty.ty().dicts())
+            .unwrap_or_default()
     }
-
-    fn key(&self, _ty: Option<&Shape>) -> Option<String> {
-        Some(self.clone())
-    }
-
-    fn from_dict(value: &str) -> Self {
-        value.to_owned()
-    }
-}
-
-impl ListEntry for FieldLiteral {
-    fn dict_name(&self) -> Option<&str> {
-        self.dict_ref()
-    }
-
-    fn key(&self, ty: Option<&Shape>) -> Option<String> {
-        canonical_text(ty?, self)
-    }
-
-    fn from_dict(value: &str) -> Self {
-        Self::Str(value.to_owned())
-    }
-}
-
-/// Expand one `enum`/`allowed` list in place against `dicts`. A `@<dict>`
-/// entry becomes that dictionary's entries, a literal entry stays as-is, and
-/// the result keeps the first occurrence of each value.
-/// `label` names the list in an error message (`tasks.tags.allowed`,
-/// `tasks.fields.x-kind.type.enum`), and `ty` is the field's type, which an
-/// `enum` entry reads and a tag list ignores.
-fn expand_list<T: ListEntry>(
-    list: &mut Vec<T>,
-    ty: Option<&Shape>,
-    dicts: &Dicts,
-    label: &str,
-) -> Result<(), Problem> {
-    let mut out = Vec::with_capacity(list.len());
-    let mut seen: HashSet<String> = HashSet::new();
-    let mut problems = Vec::new();
-    for entry in list.iter() {
-        let Some(name) = entry.dict_name() else {
-            if entry.key(ty).is_none_or(|key| seen.insert(key)) {
-                out.push(entry.clone());
-            }
-            continue;
-        };
-        let Some(dict) = dicts.get(name) else {
-            problems.push(unknown_dict(label, name, dicts));
-            continue;
-        };
-        for value in dict.entries() {
-            let entry = T::from_dict(value);
-            if entry.key(ty).is_none_or(|key| seen.insert(key)) {
-                out.push(entry);
-            }
-        }
-    }
-    if problems.is_empty() {
-        *list = out;
-        Ok(())
-    } else {
-        Err(Problem::join(problems))
-    }
-}
-
-/// One literal as the `enum` entry that spells it, the inverse of
-/// [`Constraints::enum_literals`](crate::config::value_type::Constraints::enum_literals).
-pub(crate) fn literal_value(literal: &FieldLiteral) -> Value {
-    match literal {
-        FieldLiteral::Str(text) => Value::String(text.clone()),
-        FieldLiteral::Int(num) => Value::from(*num),
-        FieldLiteral::Float(num) => Value::from(*num),
-        FieldLiteral::Bool(flag) => Value::Bool(*flag),
-    }
-}
-
-/// The problem an unknown `@<dict>` name draws, with the nearest known name.
-fn unknown_dict(label: &str, name: &str, dicts: &Dicts) -> Problem {
-    let known: Vec<String> = dicts.names().map(ToOwned::to_owned).collect();
-    Problem::new(format!(
-        "{label}: unknown dict: {}",
-        crate::config::quote(name)
-    ))
-    .with(Unknown::among(name, known.iter().map(String::as_str)))
 }
 
 /// The key every `emit-imports` refusal mentions.

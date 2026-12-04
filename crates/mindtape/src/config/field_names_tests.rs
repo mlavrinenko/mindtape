@@ -1,4 +1,4 @@
-#![allow(clippy::unwrap_used)]
+#![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
 use super::validate_field_names;
 use crate::config::field_literal::FieldLiteral;
@@ -220,6 +220,41 @@ fn a_literal_the_type_reads_passes() {
     for (name, field) in cases {
         assert!(texts(&tasks(name, field)).is_empty(), "{name}");
     }
+}
+
+/// `mt` refuses a bare `@<name>` `enum` entry with the canonical spelling as
+/// the next step.
+#[test]
+fn a_bare_dictionary_reference_is_refused() {
+    let field = valued_field(Shape::atom(Atom::String), &["@kinds"]);
+    let drawn = validate_field_names(&tasks("x-kind", field));
+    assert_eq!(drawn.len(), 1);
+    assert_eq!(
+        drawn[0].text,
+        "tasks.fields.x-kind.type.enum: '@kinds' is not a dictionary reference"
+    );
+    assert_eq!(drawn[0].hint.as_deref(), Some("write `@dicts.kinds`"));
+}
+
+/// The canonical spelling is a reference, not a literal. It passes here,
+/// because expansion resolves it before this check reads the list.
+#[test]
+fn a_canonical_dictionary_reference_is_not_read_as_a_literal() {
+    let string = valued_field(Shape::atom(Atom::String), &["@dicts.kinds"]);
+    assert!(texts(&tasks("x-kind", string)).is_empty());
+    let number = valued_field(Shape::atom(Atom::Number), &["@dicts.scores"]);
+    assert!(texts(&tasks("x-points", number)).is_empty());
+}
+
+/// An `@`-prefixed default is a literal, not a reference, and the type still
+/// reads it.
+#[test]
+fn an_at_prefixed_default_is_still_a_literal() {
+    let field = defaulted_field(Shape::atom(Atom::Number), "@foo");
+    assert_eq!(
+        texts(&tasks("x-points", field)),
+        ["tasks.fields.x-points.default: `@foo` is not a number"]
+    );
 }
 
 /// A record's values belong to its leaves. The three literal keys draw their

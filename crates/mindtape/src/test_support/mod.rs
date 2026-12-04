@@ -193,7 +193,7 @@ pub fn assert_schema_at(value: &serde_json::Value, name: &str, version: u32) {
 #[macro_export]
 macro_rules! typst_import {
     ($($part:literal),+) => {
-        concat!("#import \"@local/mindtape:0.6.0\": *\n", $($part),+)
+        concat!("#import \"@local/mindtape:0.7.0\": *\n", $($part),+)
     };
 }
 
@@ -237,7 +237,6 @@ pub fn bare_task(id: &str) -> Task {
         status: None,
         priority: None,
         difficulty: None,
-        assignee: None,
         estimate: BTreeMap::new(),
         estimate_counts: BTreeMap::new(),
         links: Vec::new(),

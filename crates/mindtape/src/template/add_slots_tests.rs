@@ -13,7 +13,7 @@ fn fields(config: &crate::config::Config) -> Vec<String> {
 }
 
 /// The single required slot a config yields, asserting there is exactly one.
-fn single(config: &crate::config::Config) -> RequiredSlot {
+fn single(config: &crate::config::Config) -> RequiredSlot<'_> {
     let mut slots = required_core_slots(config, None);
     assert_eq!(slots.len(), 1);
     slots.pop().unwrap()
@@ -207,27 +207,30 @@ fn required_estimate_yields_text_slot_with_unit_hint() {
 }
 
 #[test]
-fn order_is_priority_difficulty_assignee_estimate_x_kind() {
+fn order_is_priority_difficulty_estimate_x_assignee_x_kind() {
     let config = parse_config(
         "[tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
          [tasks.difficulty]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
          [tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"a\"] }\nrequired = true\n\
-         [tasks.assignee]\nrequired = true\n\
+         [tasks.fields.x-assignee]\ntype = \"string\"\nrequired = true\n\
          [tasks.estimate]\nrequired = true\n",
     )
     .unwrap();
     assert_eq!(
         fields(&config),
-        vec!["priority", "difficulty", "assignee", "estimate", "x-kind"]
+        vec!["priority", "difficulty", "estimate", "x-assignee", "x-kind"]
     );
 }
 
 #[test]
 fn required_assignee_yields_env_backed_plain_slot() {
-    let config = parse_config("[tasks.assignee]\nrequired = true\n").unwrap();
+    let config = parse_config(
+        "[tasks.fields.x-assignee]\ntype = \"string\"\nrequired = true\nenv = \"MINDTAPE_PRINCIPAL\"\n",
+    )
+    .unwrap();
     let slot = single(&config);
-    assert_eq!(slot.field, "assignee");
-    assert_eq!(slot.config_path, "[tasks.assignee]");
+    assert_eq!(slot.field, "x-assignee");
+    assert_eq!(slot.config_path, "[tasks.fields.x-assignee]");
     assert_eq!(slot.env, Some("MINDTAPE_PRINCIPAL"));
     assert_eq!(slot.default, None);
     assert!(
@@ -239,15 +242,15 @@ fn required_assignee_yields_env_backed_plain_slot() {
 }
 
 /// The `x-kind` slot carries its config default out, so a CLI can tell a
-/// default-filled value from a hand-supplied one. The env-backed assignee slot
-/// reports its environment, and the rest expose neither.
+/// default-filled value from a hand-supplied one. The env-backed `x-assignee`
+/// slot reports its environment, and the rest expose neither.
 #[test]
 fn required_slots_carry_their_resolution() {
     let config = parse_config(
         "[tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
          [tasks.difficulty]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
          [tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"feature\"] }\nrequired = true\ndefault = \"feature\"\n\
-         [tasks.assignee]\nrequired = true\n\
+         [tasks.fields.x-assignee]\ntype = \"string\"\nrequired = true\nenv = \"MINDTAPE_PRINCIPAL\"\n\
          [tasks.estimate]\nrequired = true\n",
     )
     .unwrap();
@@ -260,7 +263,7 @@ fn required_slots_carry_their_resolution() {
     };
     assert_eq!(slot("x-kind").default.as_deref(), Some("\"feature\""));
     assert_eq!(slot("x-kind").config_path, "[tasks.fields.x-kind]");
-    assert_eq!(slot("assignee").env, Some("MINDTAPE_PRINCIPAL"));
+    assert_eq!(slot("x-assignee").env, Some("MINDTAPE_PRINCIPAL"));
     for field in ["priority", "difficulty", "estimate"] {
         assert_eq!(slot(field).env, None, "{field}");
         assert_eq!(slot(field).default, None, "{field}");
@@ -272,10 +275,12 @@ fn required_slots_carry_their_resolution() {
 
 #[test]
 fn required_assignee_with_allowed_yields_choice_slot() {
-    let config =
-        parse_config("[tasks.assignee]\nrequired = true\nallowed = [\"ada\", \"lin\"]\n").unwrap();
+    let config = parse_config(
+        "[tasks.fields.x-assignee]\ntype = { type = \"string\", enum = [\"ada\", \"lin\"] }\nrequired = true\nenv = \"MINDTAPE_PRINCIPAL\"\n",
+    )
+    .unwrap();
     let slot = single(&config);
-    assert_eq!(slot.field, "assignee");
+    assert_eq!(slot.field, "x-assignee");
     assert!(slot.call.contains("kind: \"choice\""), "{}", slot.call);
     for actor in ["ada", "lin"] {
         assert!(slot.call.contains(&format!("\"{actor}\"")), "{}", slot.call);

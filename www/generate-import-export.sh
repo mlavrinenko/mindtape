@@ -58,7 +58,7 @@ mt ls '' --json > tasks.json
 EOF
 capture_lines round-trip-import "$NEW" <<'EOF'
 mt init --no-input
-printf '[tasks.fields.x-ops]\ntype = { type = "object", additionalProperties = true }\n' >> .mindtape/config.toml
+printf '[tasks.fields.x-ops]\ntype = { type = "object", additionalProperties = true }\n\n[tasks.fields.x-assignee]\ntype = "string"\n' >> .mindtape/config.toml
 mt import ../round-trip/tasks.json
 mt ls ''
 EOF

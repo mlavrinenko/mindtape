@@ -8,14 +8,17 @@
 //! field-name match, and they drifted. `assignee` and `reviewed` were
 //! comparable in a filter but silently unsortable.
 //!
-//! Three fields stay outside the generic comparator because their filter and
+//! Two fields stay outside the generic comparator because their filter and
 //! sort semantics differ rather than merely lacking an implementation.
-//! `status` and `ready` are two: a comparison reads the lifecycle name or the
+//! `status` and `ready`: a comparison reads the lifecycle name or the
 //! readiness predicate, and an ordering reads the legend position or the
-//! readiness rank. `role` is the third, a virtual, filter-only field with no
-//! `Task` field behind it (see `filter::role_field`). `sort.rs` special-cases
+//! readiness rank. `sort.rs` special-cases
 //! `status`/`ready`/`priority`/`difficulty` before falling back to this
 //! registry for everything else.
+//!
+//! A declared `x-<ns>` field whose `enum` references a dictionary reads an
+//! item's property through a dotted name, as in `x-assignee.roles`. See
+//! `crate::model::dict_field`.
 //!
 //! A filter addresses a field with fixed named parts as `field.property`, a
 //! dotted identifier it already parses and a `--sort` spec already carries, so
@@ -164,10 +167,6 @@ pub const FIELDS: &[FieldDef] = &[
     FieldDef {
         name: "dir",
         get: dir_field,
-    },
-    FieldDef {
-        name: "assignee",
-        get: |task, _config| opt_str(task.assignee.clone()),
     },
     FieldDef {
         name: "depth",
@@ -446,14 +445,12 @@ fn from_hval(value: &HVal) -> FieldValue {
 
 /// A task's value for one of the fields a
 /// [`crate::model::field_descriptor::Descriptor`] describes, as the marker held
-/// it. `assignee` reads as text, `tags` (authored and derived) as an array of
-/// text, `estimate` as a dict of its units, and a declared field as authored,
-/// walking a dotted name's record path. `None` for an unset `assignee` or field.
+/// it. `tags` (authored and derived) reads as an array of text, `estimate` as a
+/// dict of its units, and a declared field as authored, walking a dotted
+/// name's record path. `None` for an unset field.
 #[must_use]
 pub fn held(task: &Task, name: &str) -> Option<HVal> {
-    let text = |value: &Option<String>| value.clone().map(HVal::Str);
     match name {
-        "assignee" => text(&task.assignee),
         "tags" => Some(HVal::Array(
             task.all_tags().into_iter().map(HVal::Str).collect(),
         )),

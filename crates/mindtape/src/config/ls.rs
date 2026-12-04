@@ -20,25 +20,28 @@ use crate::problem::Problem;
 use crate::sort::validate_sort_spec_with;
 use crate::suggest::Unknown;
 
-/// Canonical `mt ls` column names, in built-in render order. This is the single
-/// validated vocabulary shared by `[ls.columns]` and `[ls] columns-order` (and
-/// any consumer). `slug#` is the stem hash column, `title` the flex column, and
-/// `file` (last) the task's source path. `file` is opt-in only, since its cell
-/// is never blank and `nonempty()` would pin it permanently visible. The floor
-/// gives it `named()` instead.
+/// Canonical `mt ls` column names, in built-in render order: the one validated
+/// vocabulary shared by `[ls.columns]`, `[ls] columns-order` and any consumer.
+/// `slug#` is the stem hash, `title` the flex column, and `file` (last) the
+/// source path, opt-in because its cell is never blank. The floor gives `file`
+/// `named()`.
 ///
-/// `assignee` joins the short scalars ahead of `title` on a third rule again:
-/// `contested()`, "do the rows disagree". The other two rules don't fit. The
-/// ordinary `nonempty()` test would pin a column onto `mt ls @agent` repeating
-/// one name down every row the filter already named. `file`'s `named()` would
-/// keep it off a mixed listing, which is the one place it says something.
-///
-/// All three live as one `when` expression per column in
-/// `crates/mindtape/src/config/defaults.toml`, not in Rust. See
-/// [`crate::config::ls_columns`].
+/// `x-assignee` uses `contested()`, "do the rows disagree": `nonempty()` would
+/// pin it onto `mt ls @agent`, and `named()` would keep it off a mixed listing.
+/// Each project declares the field, so one without it has no column to show.
+/// The `when` expressions live in `crates/mindtape/src/config/defaults.toml`.
 pub const LS_COLUMNS: [&str; 11] = [
-    "slug#", "status", "ready", "priority", "due", "assignee", "title", "why", "children",
-    "progress", "file",
+    "slug#",
+    "status",
+    "ready",
+    "priority",
+    "due",
+    "x-assignee",
+    "title",
+    "why",
+    "children",
+    "progress",
+    "file",
 ];
 
 /// Whether `name` names an `mt ls` column: a built-in [`LS_COLUMNS`] entry, a

@@ -22,6 +22,7 @@
   "669844a611631889": "a TOML fixture and its assertion; the rule text differs, so a helper would only move it into an argument",
   "6c34cb7008ed64ca": "a test function header; the names differ, so no helper removes it",
   "6f4c5276d61fd58b": "a test function header; the names differ, so no helper removes it",
+  "707294edb87aeeab": "an end-to-end setup: a scaffold directory and a refused `mt` call; the flags and title differ across tests, so a helper would only move them into arguments",
   "72358152b02f2ef7": "a call and its assertion; the call and message differ, so a helper would only move them into arguments",
   "7402314404d82c2f": "an assertion chain; the command and predicate differ, so a helper would only move them into arguments",
   "7574739d43deee79": "a TOML fixture and its assertion; the rule text differs, so a helper would only move it into an argument",

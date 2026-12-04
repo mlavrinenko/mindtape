@@ -22,7 +22,6 @@ pub(super) fn sample() -> Task {
         }),
         priority: Some(NumValue::Num(8.0)),
         difficulty: Some(NumValue::Num(6.0)),
-        assignee: None,
         estimate: BTreeMap::from([("hours".to_owned(), 8.0)]),
         estimate_counts: BTreeMap::new(),
         links: vec![noted_edge("other.typ", "related", "context")],
@@ -408,10 +407,6 @@ fn binary_op_with_wrong_arity_is_invalid_at_match_time() {
 // under the linecop limit).
 #[path = "dispatch_tests.rs"]
 mod dispatch;
-
-// The `assignee` / `role` registry-backed filter tests likewise.
-#[path = "actors_tests.rs"]
-mod actors;
 
 // `contains()`'s unified needle-first grammar (default haystack, explicit
 // fields, the retired `search()` / field-first orders) likewise.

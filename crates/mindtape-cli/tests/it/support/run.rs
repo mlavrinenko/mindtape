@@ -117,6 +117,14 @@ pub fn ok_stdin(dir: &Path, args: &[&str], stdin: &str) -> assert_cmd::assert::A
     mt(dir).args(args).write_stdin(stdin).assert().success()
 }
 
+/// `mt <args>` in `dir` with `stdin`, asserting it failed: the stderr, for the
+/// caller to match on. `why` names what the refusal proves.
+pub fn failed_stdin(dir: &Path, args: &[&str], stdin: &str, why: &str) -> String {
+    let output = mt(dir).args(args).write_stdin(stdin).output().unwrap();
+    assert!(!output.status.success(), "{why}: {output:?}");
+    String::from_utf8_lossy(&output.stderr).into_owned()
+}
+
 /// Assert `mt check` passes in `dir`: what a command wrote still validates.
 pub fn check_ok(dir: &Path) {
     run_ok(dir, &["check"]);
@@ -129,6 +137,19 @@ pub fn add_and_read(dir: &Path, name: &str, args: &[&str]) -> String {
     command.extend_from_slice(args);
     run_ok(dir, &command);
     std::fs::read_to_string(dir.join("tasks").join(format!("{name}.typ"))).unwrap()
+}
+
+/// Run `mt add --name <name> --set title=T` in `dir` with `env` set on the
+/// child alone, assert it succeeds, and return its stderr: the shape of a test
+/// that reads a fill note.
+pub fn add_stderr(dir: &Path, name: &str, env: &[(&str, &str)]) -> String {
+    let mut cmd = mt(dir);
+    cmd.args(["add", "--name", name, "--set", "title=T"]);
+    for (key, value) in env {
+        cmd.env(key, value);
+    }
+    let stderr = cmd.assert().success().get_output().stderr.clone();
+    String::from_utf8_lossy(&stderr).into_owned()
 }
 
 /// Run `mt` in `dir`, assert it succeeds, and parse its stdout as JSON.

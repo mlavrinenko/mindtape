@@ -156,14 +156,16 @@
   "dicts": (
     prose: [`mt dicts` lists every dictionary the project can read: its
       `[dicts.<name>]` sections and the built-ins `mt` provides. Each line gives
-      the name, the entry count it resolved to, whether a lookup folds case,
-      and where the entries come from. `inline` covers `values`, a `path` file
-      and a built-in. `include:` names the dictionaries it unions in, so a
-      dictionary built from both built-in word lists shows their count
-      together. `mt dicts <name>` prints one dictionary's entries, one per
-      line, after `mt` merges `include`, `values` and `path`. That's the list
-      a rule reading the dictionary accepts, and a `fold` dictionary prints it
-      lowercase.],
+      the name, the item count it resolved to, whether a lookup folds case,
+      and where the items come from. `inline` covers `values`, a `path` file
+      and a built-in. `include:` lists the dictionaries it merges. A
+      dictionary built from both built-in word lists then shows their count
+      together. `mt dicts <name>` prints one dictionary's items, one per line,
+      after `mt` merges `include`, `values` and `path`. Each line holds the
+      item's value and its properties as `name=value` columns, and a `fold`
+      dictionary prints the value lowercase. A dictionary with no properties
+      prints one value per line. That's the value list a rule reading the
+      dictionary accepts.],
     outputs: ("dicts",),
   ),
 

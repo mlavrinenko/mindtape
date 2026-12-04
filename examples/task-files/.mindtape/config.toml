@@ -41,3 +41,6 @@ value = "cancelled"
 glyph = "🚫"
 color = "magenta"
 terminal = true
+
+[tasks.fields.x-assignee]
+type = "string"

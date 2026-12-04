@@ -13,6 +13,9 @@ path = "../../lib"
 [tasks.fields.x-ops]
 type = { type = "object", additionalProperties = true }
 
+[tasks.fields.x-assignee]
+type = "string"
+
 [[tasks.roots]]
 path = "tasks"
 derive-tags = true

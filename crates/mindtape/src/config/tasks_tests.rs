@@ -124,7 +124,7 @@ fn a_dict_ref_in_a_field_s_enum_expands() {
         expanded(
             "x-kind",
             Shape::atom(Atom::String),
-            "@kinds",
+            "@dicts.kinds",
             "kinds",
             &["bug", "chore"]
         ),
@@ -135,7 +135,7 @@ fn a_dict_ref_in_a_field_s_enum_expands() {
     );
 }
 
-/// A list field's `enum` sits inside `items`, and a `@<dict>` entry there
+/// A list field's `enum` sits inside `items`, and a `@dicts.<name>` entry there
 /// expands the same way. The refusal quotes the key the project wrote.
 #[test]
 fn a_dict_ref_inside_items_expands() {
@@ -144,7 +144,7 @@ fn a_dict_ref_inside_items_expands() {
         expanded(
             "x-machine",
             machines.clone(),
-            "@machines",
+            "@dicts.machines",
             "machines",
             &["web-1", "db-1"]
         ),
@@ -153,7 +153,7 @@ fn a_dict_ref_inside_items_expands() {
             FieldLiteral::Str("web-1".into())
         ]
     );
-    let mut unknown = one_field("x-machine", enum_type(machines, &["@ghost"]));
+    let mut unknown = one_field("x-machine", enum_type(machines, &["@dicts.ghost"]));
     let err = expand_dict_refs(&mut unknown, &dicts(&[])).unwrap_err();
     assert!(
         err.contains("tasks.fields.x-machine.type.items.enum: unknown dict: 'ghost'"),
@@ -167,10 +167,10 @@ fn a_dict_ref_inside_items_expands() {
 fn unknown_refs_in_both_lists_are_joined_into_one_error() {
     let mut tasks = one_field(
         "x-kind",
-        enum_type(Shape::atom(Atom::String), &["@phantom"]),
+        enum_type(Shape::atom(Atom::String), &["@dicts.phantom"]),
     );
     tasks.tags = TagsConfig {
-        allowed: vec!["@ghost".to_owned()],
+        allowed: vec!["@dicts.ghost".to_owned()],
         ..TagsConfig::default()
     };
     let err = expand_dict_refs(&mut tasks, &dicts(&[])).unwrap_err();
@@ -277,12 +277,12 @@ fn a_values_list_dedups_by_canonical_text() {
     );
 }
 
-/// A `@<dict>` entry on a non-string field expands to string entries, which the
+/// A `@dicts.<name>` entry on a non-string field expands to string entries, which the
 /// type then reads. An entry that does not parse keeps its place, and the load
 /// check reports it rather than the expansion hiding it.
 #[test]
 fn a_dict_ref_on_a_number_field_expands_to_readable_entries() {
-    let mut tasks = points(&[FieldLiteral::Str("@scores".to_owned())]);
+    let mut tasks = points(&[FieldLiteral::Str("@dicts.scores".to_owned())]);
     expand_dict_refs(&mut tasks, &dicts(&[("scores", &["1", "2", "three"])])).unwrap();
     assert_eq!(
         enum_of(&tasks, "x-points"),

@@ -3,6 +3,7 @@
 use typst_harvest::HVal;
 
 use super::FieldLiteral;
+use crate::config::dict_ref::DictRef;
 
 /// Every variant reads back as the value it denotes, so a `values` entry and a
 /// task field meet as one `HVal`.
@@ -38,18 +39,25 @@ fn a_literal_displays_as_the_config_wrote_it() {
     }
 }
 
-/// Only a string entry can reference a dictionary, and only when it starts
-/// with the sigil.
+/// Only a string entry can reference a dictionary, and it reads the namespaced
+/// spelling or the old bare one.
 #[test]
 fn only_a_string_entry_names_a_dict() {
     assert_eq!(
-        FieldLiteral::Str("@kinds".to_owned()).dict_ref(),
-        Some("kinds")
+        FieldLiteral::Str("@dicts.kinds".to_owned()).dict_ref(),
+        DictRef::Dict("kinds")
     );
-    assert_eq!(FieldLiteral::Str("alpha".to_owned()).dict_ref(), None);
-    assert_eq!(FieldLiteral::Int(3).dict_ref(), None);
-    assert_eq!(FieldLiteral::Float(1.5).dict_ref(), None);
-    assert_eq!(FieldLiteral::Bool(true).dict_ref(), None);
+    assert_eq!(
+        FieldLiteral::Str("@kinds".to_owned()).dict_ref(),
+        DictRef::Bare("kinds")
+    );
+    assert_eq!(
+        FieldLiteral::Str("alpha".to_owned()).dict_ref(),
+        DictRef::Value
+    );
+    assert_eq!(FieldLiteral::Int(3).dict_ref(), DictRef::Value);
+    assert_eq!(FieldLiteral::Float(1.5).dict_ref(), DictRef::Value);
+    assert_eq!(FieldLiteral::Bool(true).dict_ref(), DictRef::Value);
 }
 
 /// The schema offers the three literals a config can write, and no fourth.

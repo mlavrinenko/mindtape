@@ -28,7 +28,7 @@ use mindtape::rules::typst::{self, TypstCall};
 use mindtape::{Config, Filter, FilterError, RawValue, Readiness, Task, today_ymd};
 use typst_harvest::HVal;
 
-use crate::diag::{Diag, Kind, Note, Result, emit_text};
+use crate::diag::{Diag, Hint, Kind, Note, Result, emit_text};
 
 /// The last `dir` the hook list chose, and every field an action wrote.
 #[derive(Debug, Default)]
@@ -232,8 +232,15 @@ fn apply_dir(dir: &DirValue, run: &Run<'_>, draft: &mut Task, outcome: &mut Outc
 
 /// The writable field an action names, or a clear refusal.
 fn field(name: &str, label: &str, config: &Config) -> Result<Writable> {
-    writable::get_in(name, config)
-        .ok_or_else(|| error(label, format!("an action names an unknown field: {name}")))
+    writable::get_in(name, config).ok_or_else(|| {
+        let replacement = format!("x-{name}");
+        let diag = error(label, format!("an action names an unknown field: {name}"));
+        if config.tasks.declares(&replacement) {
+            diag.hint(Hint::library(&format!("use {replacement} instead")))
+        } else {
+            diag
+        }
+    })
 }
 
 /// One hook's failure, prefixed with the hook's name or position.

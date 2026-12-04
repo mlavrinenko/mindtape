@@ -97,7 +97,7 @@ fn emit_list(name: &str, items: &[String]) -> Option<String> {
 }
 
 /// Every set field, in the fixed emission order: title, status, priority,
-/// difficulty, assignee, estimate, links, waits-on, tags, due/start/reviewed,
+/// difficulty, estimate, links, waits-on, tags, due/start/reviewed,
 /// recur, then the declared fields in their `BTreeMap` key order.
 fn emit_fields(task: &Task) -> Vec<String> {
     let mut fields = vec![format!("title: {}", typ_str(&task.title))];
@@ -109,9 +109,6 @@ fn emit_fields(task: &Task) -> Vec<String> {
     }
     if let Some(difficulty) = &task.difficulty {
         fields.push(emit_num_field("difficulty", difficulty));
-    }
-    if let Some(assignee) = &task.assignee {
-        fields.push(format!("assignee: {}", typ_str(assignee)));
     }
     if let Some(estimate) = emit_estimate(task) {
         fields.push(estimate);

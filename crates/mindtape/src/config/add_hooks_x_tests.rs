@@ -64,3 +64,18 @@ fn an_action_reaches_a_declared_x_field() {
         }
     }
 }
+
+/// A removed core field an action sets points at the declared `x-` replacement
+/// in the refusal.
+#[test]
+fn a_removed_hook_field_points_at_its_declared_replacement() {
+    let dir = tempdir();
+    let root = dir.path().to_path_buf();
+    let config = parse_config(
+        "[tasks.fields.x-assignee]\ntype = \"string\"\n\
+         [[on.add]]\nactions = [{ set = { assignee = \"agent\" } }]\n",
+    )
+    .unwrap();
+    let err = validate_add_hooks(&config, &root).unwrap_err();
+    assert!(err.contains("use x-assignee instead"), "{err}");
+}

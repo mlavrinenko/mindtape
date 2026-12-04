@@ -20,7 +20,7 @@
 # than what the config does, and `--resolved` omits them too. `format`, `ls`
 # and `typst` describe the writer, the listing and the compiler, not the
 # project's shape.
-def dropped: ["disable", "extends", "format", "ls", "pack-sources", "typst"];
+def dropped: ["actors", "disable", "extends", "format", "ls", "pack-sources", "roles", "typst"];
 
 # A rule with the command or commands that check it, and a label for the
 # unnamed case. Body rules and `[[tasks.rules]]` reach `mt add` and `mt flip`;
@@ -79,7 +79,6 @@ def priority($p):
 
 def report($c):
   {
-    actors: $c.actors,
     add: $c.add,
     commits: {
       trailer: $c.commits.trailer,
@@ -97,11 +96,9 @@ def report($c):
     project: $c.project,
     retire: $c.retire,
     rm: $c.rm,
-    roles: $c.roles,
     tasks: {
       roots: [$c.tasks.roots[] | { path, tag: .name, exclude, "derive-tags" }],
       statuses: $c.tasks.status,
-      assignee: $c.tasks.assignee,
       priority: priority($c.tasks.priority),
       difficulty: $c.tasks.difficulty,
       estimate: $c.tasks.estimate,

@@ -236,7 +236,7 @@
   exports to GitHub, GitLab and Jira, and imports from Launchpad.
 - #strong[Many agents taking work from one queue.] Beads lets an agent claim a
   task atomically, so two agents never take the same one. #mindtape has an
-  `assignee` field and WIP rules, but no claim.
+  `x-assignee` field and WIP rules, but no claim.
 - #strong[You need a browser board, or an MCP server.] Backlog.md has both,
   and Beads has an MCP server.
 - #strong[Maturity.] Taskwarrior and todo.txt have years of add-ons,

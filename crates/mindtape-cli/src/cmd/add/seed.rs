@@ -76,7 +76,6 @@ fn flag_ops(args: &super::AddArgs) -> Vec<(String, FieldOp)> {
     [
         ("priority", &args.priority),
         ("difficulty", &args.difficulty),
-        ("assignee", &args.assignee),
         ("due", &args.due),
         ("start", &args.start),
     ]
@@ -118,9 +117,10 @@ fn canonical_field<'a>(name: &'a str, aliases: &'a BTreeMap<String, String>) -> 
     aliases.get(name).map_or(name, String::as_str)
 }
 
-/// Rewrite a core field name to the slot that fills it. `--assignee ada`
-/// against `assignee: slot("owner")` becomes a write of `owner`. The slot then
-/// keeps its value, and the field writer does not replace the whole argument.
+/// Rewrite a core field name to the slot that fills it. A `--set` token
+/// naming a core field against `field: slot("owner")` becomes a write of
+/// `owner`. The slot then keeps its value, and the field writer does not
+/// replace the whole argument.
 pub(super) fn route_ops(ops: &mut [(String, FieldOp)], aliases: &BTreeMap<String, String>) {
     let by_field: BTreeMap<&str, &str> = aliases
         .iter()

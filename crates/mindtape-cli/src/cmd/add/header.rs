@@ -21,11 +21,11 @@ use crate::task_edit::{initial_status, task_with, upsert_named_arg};
 ///
 /// Returns the fields actually spliced (the template omitted them), so the
 /// caller can report the values it filled that the template never mentioned.
-pub(crate) fn splice_config_slots(
+pub(crate) fn splice_config_slots<'a>(
     source: &str,
-    config: &Config,
+    config: &'a Config,
     status: Option<&str>,
-) -> Result<(String, Vec<RequiredSlot>)> {
+) -> Result<(String, Vec<RequiredSlot<'a>>)> {
     let source =
         mindtape::inherit_field_choices(source, config).map_err(|err| edit_failed(&err))?;
     let call = task_with(&source)?;

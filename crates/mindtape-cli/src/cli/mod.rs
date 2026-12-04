@@ -173,10 +173,10 @@ enum Command {
     /// copies under `schema/output/`, and `--check` fails when one differs.
     /// It works outside a project.
     Schema(schema::SchemaArgs),
-    /// List the project's dictionaries, or one dictionary's entries.
+    /// List the project's dictionaries, or one dictionary's items.
     ///
-    /// A dictionary shows how many entries it resolved to, whether lookups
-    /// fold case, and where its entries come from: written inline, or the
+    /// A dictionary shows how many items it resolved to, whether lookups
+    /// fold case, and where its items come from: written inline, or the
     /// dictionaries it includes, named after `include:`.
     Dicts(dicts::DictsArgs),
     /// List the templates `mt add` accepts, with the kind each sets.

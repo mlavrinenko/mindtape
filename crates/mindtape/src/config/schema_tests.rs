@@ -127,8 +127,6 @@ fn schema_has_expected_root() {
         "format",
         "views",
         "dicts",
-        "actors",
-        "roles",
     ] {
         assert!(
             value["properties"][section].is_object(),

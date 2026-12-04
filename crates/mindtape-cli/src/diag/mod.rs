@@ -51,7 +51,7 @@
 //! - `prompt.rs`: the confirmation question. A prompt is not a diagnostic, so
 //!   it has no prefix, and it is the one line stderr gets that isn't a `Diag`.
 //! - `cleanup.rs`: a typst-cleanup error into a `Diag`, every unpinnable file named.
-//! - `from_lib.rs`: library errors into a `Diag`, one exhaustive match each.
+//! - `from_lib.rs` and `filter_diag.rs`: library errors into a [`Diag`].
 //! - `quoting.rs`: the quoted form of a filter whose bare word the user meant
 //!   as text, for the hint under `unknown field`.
 //! - `from_lib_tests.rs`: unit tests for the library-error conversions.
@@ -59,8 +59,8 @@
 //! - `from_lib_writable_tests.rs`: the `WritableError` conversion.
 //! - `from_lib_hint_tests.rs`: a breach's library hint, rendered as a `hint:` line.
 //! - `tests.rs`, `tests_cleanup.rs`, `tests_dict.rs`, `tests_fill.rs`: unit tests.
-
 mod cleanup;
+mod filter_diag;
 mod from_lib;
 mod hint;
 mod io;
@@ -83,7 +83,7 @@ mod summary;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-pub(crate) use from_lib::filter;
+pub(crate) use filter_diag::filter;
 pub(crate) use hint::{Command, Hint, Note};
 pub(crate) use json::ProblemJson;
 pub(crate) use prompt::confirm;

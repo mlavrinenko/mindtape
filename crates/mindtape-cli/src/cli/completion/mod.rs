@@ -153,7 +153,7 @@ pub const SOURCES: &[(&str, &str, Source)] = &[
     (
         "add",
         "assignee",
-        Source::None("a name from the project's actors"),
+        Source::None("a removed flag whose replacement is `--set x-assignee=`"),
     ),
     ("add", "due", Source::None("a YYYY-MM-DD date")),
     ("add", "start", Source::None("a YYYY-MM-DD date")),

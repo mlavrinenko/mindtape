@@ -1,0 +1,88 @@
+{
+  "$defs": {
+    "DictItemJson": {
+      "description": "One dictionary item, with its value and properties.",
+      "properties": {
+        "properties": {
+          "additionalProperties": {
+            "$ref": "#/$defs/DictValue"
+          },
+          "description": "Its properties, by name.",
+          "type": "object"
+        },
+        "value": {
+          "description": "The item's value, lowercased under `fold`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "properties"
+      ],
+      "type": "object"
+    },
+    "DictValue": {
+      "anyOf": [
+        {
+          "description": "A string.",
+          "type": "string"
+        },
+        {
+          "description": "An integer or a float.",
+          "type": "number"
+        },
+        {
+          "description": "A boolean.",
+          "type": "boolean"
+        },
+        {
+          "description": "A list of strings.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      ],
+      "description": "One property value an item carries."
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/mlavrinenko/mindtape/main/schema/output/dict/2.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The object `mt dicts <name> --json` prints: one dictionary's name, case, count, and its items with their values and properties.",
+  "properties": {
+    "$schema": {
+      "description": "The URL of the schema this object conforms to.",
+      "type": "string"
+    },
+    "case": {
+      "description": "`fold` or `exact`.",
+      "type": "string"
+    },
+    "count": {
+      "description": "How many items it resolved to.",
+      "format": "uint",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "items": {
+      "description": "Its items, sorted by value.",
+      "items": {
+        "$ref": "#/$defs/DictItemJson"
+      },
+      "type": "array"
+    },
+    "name": {
+      "description": "The dictionary's name.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "$schema",
+    "name",
+    "case",
+    "count",
+    "items"
+  ],
+  "title": "Mindtape dictionary",
+  "type": "object"
+}

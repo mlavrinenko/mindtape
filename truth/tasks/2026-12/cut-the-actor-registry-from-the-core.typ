@@ -10,8 +10,8 @@
   ),
   difficulty: 2,
   tags: ("mt", "stateful"),
-  assignee: "agent",
-  status: proposed(2026, 12, 3),
+  x-assignee: "agent",
+  status: done(2026, 12, 4),
   links: depends-on(
     "cut-assignee-from-the-core.typ",
     "read-a-dictionary-items-property-in-a-filter.typ",

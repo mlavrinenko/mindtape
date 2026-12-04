@@ -215,16 +215,10 @@ pub(crate) fn validate_requirements(config: &Config) -> Vec<Problem> {
 /// Every `values-when` filter in `config`, paired with its dotted TOML path.
 fn values_whens(config: &Config) -> Vec<(String, &str)> {
     let tasks = &config.tasks;
-    let mut sources = vec![
-        (
-            "tasks.assignee.values-when".to_owned(),
-            tasks.assignee.values_when.as_deref(),
-        ),
-        (
-            "tasks.tags.values-when".to_owned(),
-            tasks.tags.values_when.as_deref(),
-        ),
-    ];
+    let mut sources = vec![(
+        "tasks.tags.values-when".to_owned(),
+        tasks.tags.values_when.as_deref(),
+    )];
     sources.extend(tasks.fields.iter().map(|(name, field)| {
         (
             format!("tasks.fields.{name}.values-when"),
@@ -279,10 +273,6 @@ fn requirements(config: &Config) -> Vec<(String, &Requirement)> {
         (
             "tasks.estimate.required".to_owned(),
             &tasks.estimate.required,
-        ),
-        (
-            "tasks.assignee.required".to_owned(),
-            &tasks.assignee.required,
         ),
     ];
     out.extend(

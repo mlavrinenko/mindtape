@@ -171,6 +171,7 @@ groups:
       - www/content/named-sets.typ
       - www/content/agents.typ
       - docs/src/skill.typ
+      - www/utils/cli-notes.typ
       - skills/mindtape/references/filters.md
 
   # `mt eval` reads one file with no readiness, so its `why` is empty and its

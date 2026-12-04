@@ -59,10 +59,15 @@ fn values_when_exempts_the_tasks_its_filter_leaves_out() {
 
 #[test]
 fn values_when_exempts_a_closed_assignee() {
-    let cfg = with("[tasks.assignee]\nallowed = [\"ada\"]\nvalues-when = \"!terminal\"\n");
-    let edit = |item: &mut crate::model::Task| item.assignee = Some("bob".to_owned());
-    assert!(breaches("assignee", "done", &cfg, edit).is_empty());
-    assert_eq!(breaches("assignee", "wip", &cfg, edit).len(), 1);
+    let cfg = with(
+        "[tasks.fields.x-assignee]\ntype = { type = \"string\", enum = [\"ada\"] }\nvalues-when = \"!terminal\"\n",
+    );
+    let edit = |item: &mut crate::model::Task| {
+        item.extras
+            .insert("x-assignee".into(), HVal::Str("bob".into()));
+    };
+    assert!(breaches("x-assignee", "done", &cfg, edit).is_empty());
+    assert_eq!(breaches("x-assignee", "wip", &cfg, edit).len(), 1);
 }
 
 #[test]

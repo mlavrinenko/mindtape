@@ -1,24 +1,10 @@
 {
   "config": {
-    "actors": [
-      {
-        "kind": "human",
-        "name": "max",
-        "roles": [
-          "maintainer"
-        ]
-      },
-      {
-        "kind": "llm",
-        "name": "agent",
-        "roles": []
-      }
-    ],
     "add": {
       "comments": false,
       "header": "",
       "interactive": "auto",
-      "verify-when": "!tty()"
+      "verify-when": "!tty() || !stdin_tty()"
     },
     "commits": {
       "external-refs": [],
@@ -40,8 +26,8 @@
           "when": "in_range"
         },
         {
-          "assert": "named && (!tasks_only || retires_other || staged(kind == \"decision\") || staged(kind == \"milestone\"))",
-          "message": "start or close a task in a commit that carries its work",
+          "assert": "named && (!tasks_only || retires_other || records_other || staged(x-kind == \"decision\") || staged(x-kind == \"milestone\"))",
+          "message": "start or close a task in a commit that carries its work; a task with no work closes as `decision` or `milestone`",
           "name": "flip-task-with-its-work",
           "scope": "task",
           "severity": "error",
@@ -86,6 +72,12 @@
       "trailer": "Refs"
     },
     "dicts": {
+      "actors": {
+        "case": "fold",
+        "include": [],
+        "path": ".mindtape/actors.toml",
+        "values": []
+      },
       "product": {
         "case": "exact",
         "include": [],
@@ -133,9 +125,6 @@
     "go": {},
     "ls": {
       "columns": {
-        "assignee": {
-          "when": "contested()"
-        },
         "children": {
           "when": "named()"
         },
@@ -165,6 +154,9 @@
         },
         "why": {
           "when": "named()"
+        },
+        "x-assignee": {
+          "when": "contested()"
         }
       },
       "columns-order": [],
@@ -228,6 +220,21 @@
           ],
           "name": "close-only-on-fresh-gate",
           "when": "into(\"done\") || into(\"cancelled\") || into(\"failed\")"
+        },
+        {
+          "actions": [],
+          "after": [
+            {
+              "gate": false,
+              "run": "just mmz mt-check"
+            },
+            {
+              "gate": false,
+              "run": "just mmz docs::vale-tasks"
+            }
+          ],
+          "name": "refresh-the-task-arms",
+          "when": ""
         }
       ],
       "rm": []
@@ -237,20 +244,7 @@
     "rm": {
       "default-filter": "terminal"
     },
-    "roles": [
-      {
-        "name": "maintainer"
-      }
-    ],
     "tasks": {
-      "assignee": {
-        "allowed": [
-          "max",
-          "agent"
-        ],
-        "example": "agent",
-        "required": "!terminal"
-      },
       "body": {
         "content": {
           "rules": [
@@ -260,6 +254,17 @@
               },
               "message": "write AS-IS as numbered steps anyone can follow",
               "name": "write-as-is-as-numbered-steps",
+              "path": [
+                "AS-IS"
+              ],
+              "when": "!terminal"
+            },
+            {
+              "assert": {
+                "must-match": "(?m)\\A\\s*[A-Z][^\\n]{10,120}[.:]\\s*$"
+              },
+              "message": "open AS-IS with one plain line that carries the essence, then the numbered steps",
+              "name": "open-as-is-with-the-essence",
               "path": [
                 "AS-IS"
               ],
@@ -285,7 +290,7 @@
               "path": [
                 "AS-IS"
               ],
-              "when": "!terminal && true && kind == \"fix\" && !has_tag(\"no-repro\")"
+              "when": "!terminal && true && x-kind == \"fix\" && !has_tag(\"no-repro\")"
             },
             {
               "assert": {
@@ -318,7 +323,7 @@
               "path": [
                 "TO-BE"
               ],
-              "when": "!terminal && true && (kind == \"feat\" || kind == \"fix\" || kind == \"dev\") && !has_tag(\"no-ui-ux\")"
+              "when": "!terminal && true && (x-kind == \"feat\" || x-kind == \"fix\" || x-kind == \"dev\") && !has_tag(\"no-ui-ux\")"
             },
             {
               "assert": {
@@ -490,7 +495,7 @@
               "path": [
                 "Goals"
               ],
-              "when": "!terminal && !has(x-goals)"
+              "when": "!terminal"
             },
             {
               "assert": {
@@ -504,7 +509,7 @@
               "path": [
                 "Goals"
               ],
-              "when": "!terminal && !has(x-goals)"
+              "when": "!terminal"
             }
           ],
           "words": {
@@ -540,7 +545,7 @@
                 "Environment"
               ],
               "scope": [],
-              "when": "!terminal && kind == \"fix\""
+              "when": "!terminal && x-kind == \"fix\""
             },
             {
               "action": "unique",
@@ -553,7 +558,7 @@
                 "Alternatives"
               ],
               "scope": [],
-              "when": "!terminal && (kind == \"feat\" || kind == \"decision\")"
+              "when": "!terminal && (x-kind == \"feat\" || x-kind == \"decision\")"
             },
             {
               "action": "unique",
@@ -566,7 +571,7 @@
                 "Source of truth"
               ],
               "scope": [],
-              "when": "!terminal && kind == \"docs\""
+              "when": "!terminal && x-kind == \"docs\""
             },
             {
               "action": "unique",
@@ -592,7 +597,7 @@
                 "Environment"
               ],
               "scope": [],
-              "when": "!terminal && kind != \"fix\""
+              "when": "!terminal && x-kind != \"fix\""
             },
             {
               "action": "forbid",
@@ -605,7 +610,7 @@
                 "Alternatives"
               ],
               "scope": [],
-              "when": "!terminal && kind != \"feat\" && kind != \"decision\""
+              "when": "!terminal && x-kind != \"feat\" && x-kind != \"decision\""
             },
             {
               "action": "forbid",
@@ -618,7 +623,7 @@
                 "Source of truth"
               ],
               "scope": [],
-              "when": "!terminal && kind != \"docs\""
+              "when": "!terminal && x-kind != \"docs\""
             },
             {
               "action": "forbid",
@@ -894,7 +899,7 @@
                 "Goals"
               ],
               "scope": [],
-              "when": "!terminal && !has(x-goals)"
+              "when": "!terminal"
             },
             {
               "action": "order",
@@ -921,9 +926,13 @@
             "pattern": "(?m)^\\s*-\\s+`([^`]+)`",
             "section": "Changes"
           },
-          "returns": [
-            "path"
-          ],
+          "returns": {
+            "items": {
+              "format": "path",
+              "type": "string"
+            },
+            "type": "array"
+          },
           "when": "!terminal"
         }
       ],
@@ -985,20 +994,51 @@
         ]
       },
       "fields": {
-        "kind": {
-          "example": "test",
-          "multiple": false,
+        "x-assignee": {
+          "env": "MINDTAPE_PRINCIPAL",
+          "examples": [
+            "agent"
+          ],
+          "noun": "assignee",
           "required": "!terminal",
-          "values": [
-            "feat",
-            "fix",
-            "refactor",
-            "docs",
-            "test",
-            "dev",
-            "decision",
-            "milestone"
-          ]
+          "type": {
+            "enum": [
+              "@dicts.actors"
+            ],
+            "type": "string",
+            "values": [
+              "agent",
+              "max"
+            ]
+          }
+        },
+        "x-goals": {
+          "noun": "value",
+          "required": false,
+          "type": {
+            "additionalProperties": true,
+            "type": "object"
+          }
+        },
+        "x-kind": {
+          "examples": [
+            "test"
+          ],
+          "noun": "value",
+          "required": "!terminal",
+          "type": {
+            "enum": [
+              "feat",
+              "fix",
+              "refactor",
+              "docs",
+              "test",
+              "dev",
+              "decision",
+              "milestone"
+            ],
+            "type": "string"
+          }
         }
       },
       "id": {
@@ -1226,6 +1266,11 @@
           "years"
         ]
       },
+      "retired": {
+        "fields": [
+          "assignee"
+        ]
+      },
       "roots": [
         {
           "derive-tags": true,
@@ -1240,7 +1285,7 @@
           "message": "tag the task `stateful` or `stateless`, so the Rollback rule knows which applies",
           "name": "tag-task-stateful-or-stateless",
           "severity": "error",
-          "when": "!terminal && true && kind != \"decision\""
+          "when": "!terminal && true && x-kind != \"decision\""
         },
         {
           "assert": "in_dict(\"verbs\", word(title, 1))",
@@ -1250,25 +1295,25 @@
           "when": "!terminal"
         },
         {
-          "assert": "count(status == \"wip\" && kind == \"milestone\") <= 1",
+          "assert": "count(status == \"wip\" && x-kind == \"milestone\") <= 1",
           "message": "close or split the open milestone before opening another",
           "name": "keep-one-milestone-in-progress",
           "severity": "error",
-          "when": "status == \"wip\" && kind == \"milestone\""
+          "when": "status == \"wip\" && x-kind == \"milestone\""
         },
         {
-          "assert": "count(status == \"wip\" && kind != \"milestone\") <= 1",
+          "assert": "count(status == \"wip\" && x-kind != \"milestone\") <= 1",
           "message": "finish the open task, or split off what is done and close that, before starting another",
           "name": "keep-one-task-in-progress",
           "severity": "error",
-          "when": "status == \"wip\" && kind != \"milestone\""
+          "when": "status == \"wip\" && x-kind != \"milestone\""
         },
         {
           "assert": "count_paths(derived.changes, \"@source\") <= 5",
           "message": "split the decision from the mechanical fan-out instead of widening the cap",
           "name": "cap-judgment-work-at-max-source-files",
           "severity": "error",
-          "when": "!terminal && kind != \"milestone\" && difficulty >= 3"
+          "when": "!terminal && x-kind != \"milestone\" && difficulty >= 3"
         },
         {
           "assert": "changed(\"staged+worktree\", \"@source\") <= count_paths(derived.changes, \"@source\")",
@@ -1292,14 +1337,7 @@
           },
           "name": "give-every-goal-verdict",
           "severity": "error",
-          "when": "!terminal && !has(x-goals)"
-        },
-        {
-          "assert": "miss(x-goals)",
-          "message": "move `x-goals` into `== Goals`; the goal check reads markers. A reopened legacy task warns until it is re-rated.",
-          "name": "warn-on-x-goals-on-open-tasks",
-          "severity": "warn",
-          "when": "!terminal && matches(dir, \"^truth/tasks/\")"
+          "when": "!terminal"
         },
         {
           "assert": "matches(dir, \"^truth/tasks/[0-9]{4}-[0-9]{2}$\")",
@@ -1323,6 +1361,9 @@
           "when": "!terminal && has_tag(\"found\")"
         }
       ],
+      "schema": {
+        "additional-properties": false
+      },
       "status": [
         {
           "color": "blue",
@@ -1442,7 +1483,7 @@
       "agent": {
         "columns": [],
         "description": "Open tasks an agent can take",
-        "filter": "assignee == \"agent\" && !terminal",
+        "filter": "x-assignee == \"agent\" && !terminal",
         "sort": [
           "priority:desc"
         ]
@@ -1468,15 +1509,47 @@
           "priority:desc"
         ]
       },
+      "closed-today": {
+        "columns": [],
+        "description": "Terminal tasks closed today",
+        "filter": "terminal && status.date == now()",
+        "sort": [
+          "status.date:desc"
+        ]
+      },
+      "closed-yesterday": {
+        "columns": [],
+        "description": "Terminal tasks closed yesterday",
+        "filter": "terminal && status.date == ago(\"1 day\")",
+        "sort": [
+          "status.date:desc"
+        ]
+      },
       "default": {
         "columns": [],
         "filter": "!terminal && (miss(start) || start <= now())",
         "sort": []
       },
+      "modified-today": {
+        "columns": [],
+        "description": "Terminal tasks whose file changed today",
+        "filter": "terminal && modified >= now()",
+        "sort": [
+          "modified:desc"
+        ]
+      },
+      "modified-yesterday": {
+        "columns": [],
+        "description": "Terminal tasks whose file changed yesterday",
+        "filter": "terminal && modified >= ago(\"1 day\") && modified < now()",
+        "sort": [
+          "modified:desc"
+        ]
+      },
       "owner": {
         "columns": [],
         "description": "Open tasks waiting on the maintainer",
-        "filter": "assignee == \"max\" && !terminal",
+        "filter": "x-assignee == \"max\" && !terminal",
         "sort": [
           "priority:desc"
         ]

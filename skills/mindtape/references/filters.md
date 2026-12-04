@@ -18,7 +18,7 @@ first N rows after the sort, and `mt ls @view` uses one of the views that
 
 ## Fields
 
-- `status`, `x-kind`, `title`, `id` and `assignee` are strings. A `status`
+- `status`, `x-kind`, `x-assignee`, `title` and `id` are strings. A `status`
   value the legend does not declare is an error, with the nearest status named.
 - `priority` and `difficulty` are numbers. A framework priority such as
   `ice(...)` compares as its score.
@@ -45,8 +45,13 @@ first N rows after the sort, and `mt ls @view` uses one of the views that
 - `children` counts the task's `parent`-edge children. `progress` is the
   finished share of them, from 0 to 1, and a task with no children has no
   `progress` value.
-- `role == "reviewer"` matches a task whose assignee holds that role in
-  `[[actors]]`, and `role != "reviewer"` matches every other task.
+- A field whose `enum` references a dictionary reads one item property through
+  a dotted name. `x-assignee.kind == "human"` compares a scalar, and
+  `has(x-assignee.roles, "maintainer")` tests a list property. A list property
+  never equals a literal, and a list field reads each item, so
+  `has(x-reviewers.roles, "maintainer")` matches when any item holds the role.
+  An unknown property fails the config load and lists the dictionary's
+  properties.
 - `estimate.<unit>` is one unit of the `estimate` dict, as a number.
 - `estimate` and `tags` take `has()` and `miss()` only: `has(tags, "frontend")`, `has(estimate, "days")`.
 - `derived.<name>` is a field a `[[tasks.collectors]]` entry computes. A
@@ -69,11 +74,11 @@ A field the task lacks never equals a literal, so
 `x-kind != "bug"` matches a task with no `x-kind`. Use `miss(x-kind)` to match tasks
 that lack the field.
 
-`--sort` takes every field above except `role`, `estimate.<unit>`, `estimate`,
-`tags` and a list or record `derived.<name>`. An `x-<ns>` list sorts by its
-joined text, and a dict sorts as a missing value, last. It also takes `ready`,
-which sorts ready tasks before blocked ones and finished ones last. Bare
-`status` sorts by legend position.
+`--sort` takes every field above except `estimate.<unit>`, `estimate`, `tags`
+and a list or record `derived.<name>`. An `x-<ns>` list sorts by its joined
+text, and a dict sorts as a missing value, last. It also takes `ready`, which
+sorts ready tasks before blocked ones and finished ones last. Bare `status`
+sorts by legend position.
 
 ## Operators
 
@@ -118,7 +123,7 @@ which sorts ready tasks before blocked ones and finished ones last. Bare
   string field, counting from 1, and works only as an argument here or in
   `matches`: `in_dict("verbs", word(title, 1))`. The `verbs` dictionary comes
   from the `mindtape:tasks` pack. Without the pack, use the built-in
-  `mindtape-verbs` or declare `[dicts.verbs]`. `mt dicts d` lists the entries
+  `mindtape-verbs` or declare `[dicts.verbs]`. `mt dicts d` lists the values
   of `d`.
 - `len(f)` counts the items of a list field, and a missing field counts 0.
 - `touches("path")` matches the tasks named in the `Refs:` trailers of commits
@@ -139,7 +144,7 @@ A count is a number, so it goes in a comparison.
   relative to the repository root, and a `!` glob excludes:
   `changed("staged+worktree", "@source") <= count_paths(derived.changes, "@source")`.
   A rename counts once, at its new path. A glob written `"@name"` stands for
-  the entries of the `[dicts.name]` set, which declares `case = "exact"`.
+  the values of the `[dicts.name]` set, which declares `case = "exact"`.
 
 ## In config only
 

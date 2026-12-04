@@ -45,7 +45,6 @@ ignores it.
   [authored],
   [A number or a label. A framework value prints as the framework's name.],
 
-  [`assignee`], [authored], [],
   [`estimate`],
   [authored],
   [A map from unit to quantity. A `count(...)` unit contains the number it
@@ -100,7 +99,9 @@ ignores it.
   [`{rule, anchor, until, count, materialize}`, or `null` for a task that
     doesn't #link(u("/recurring/"))[recur].],
 
-  [`extras`], [authored], [Each `x-<ns>` field, keyed by its name.],
+  [`extras`],
+  [authored],
+  [Each `x-<ns>` field, keyed by its name. A project-declared field such as `x-assignee` lives here, not at the top level.],
 
   [`derived`],
   [computed],

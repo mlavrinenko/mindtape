@@ -165,10 +165,8 @@ fn a_slot_added_for_a_required_field_fills_from_config() {
         "{CONFIG}[tasks.difficulty]\nrequired = true\nexample = 5\n\
          [tasks.priority]\nframework = \"ice\"\nallow-manual = false\nrequired = true\n\
          [tasks.estimate]\nunits = [\"src-files\"]\nrequired = true\nexample = {{ src-files = 2 }}\n\
-         [tasks.assignee]\nallowed = [\"max\", \"agent\"]\nrequired = \"!terminal\"\nexample = \"max\"\n\
-         [tasks.fields.x-team]\nrequired = true\nexamples = [\"core\"]\n\
-         [[actors]]\nname = \"max\"\nkind = \"human\"\n\
-         [[actors]]\nname = \"agent\"\nkind = \"llm\"\n"
+         [tasks.fields.x-assignee]\ntype = {{ type = \"string\", enum = [\"max\", \"agent\"] }}\nrequired = \"!terminal\"\nexamples = [\"max\"]\n\
+         [tasks.fields.x-team]\nrequired = true\nexamples = [\"core\"]\n"
     );
     let dir = scaffold_with(&config, &template("\"fix\""));
     let (ok, text) = check(dir.path());

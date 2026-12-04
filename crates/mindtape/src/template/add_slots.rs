@@ -1,7 +1,7 @@
 //! Synthetic `slot(...)` calls for config-required core fields.
 //!
 //! `mt add` files tasks from a template, but a project's config may require
-//! core fields (priority, difficulty, assignee, estimate) or declared fields
+//! core fields (priority, difficulty, estimate) or declared fields
 //! (`kind`, `x-<ns>`) the chosen template never declares. This module derives
 //! the slot-bearing expressions those fields need, so a CLI can splice them
 //! into `task.with(…)`. It surfaces them in the fill scaffold and the
@@ -48,20 +48,21 @@ pub fn template_fields(config: &Config, values: &BTreeMap<String, RawValue>) -> 
 /// A core field the config requires, expressed as the source to set as a
 /// `task.with(…)` argument when the chosen template omits that field.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RequiredSlot {
+pub struct RequiredSlot<'a> {
     /// The `task.with` argument name (`priority`, `kind`, …).
     pub field: String,
     /// The config path the requirement comes from, named in the fill note
-    /// (`[tasks.assignee]`, `[tasks.fields.x-kind]`).
+    /// (`[tasks.fields.x-kind]`).
     pub config_path: String,
     /// The source to set as that argument's value: a bare `slot(...)` call, or,
     /// for a strict-framework priority, a `framework(...)` call wrapping one
     /// `slot(...)` per input. Either way slot discovery walks it, and every slot
     /// it holds receives a value before the task reaches the disk.
     pub call: String,
-    /// The environment variable the slot reads, when it declares one. A CLI
-    /// uses it to name the origin of a value the caller did not supply.
-    pub env: Option<&'static str>,
+    /// The environment variable the slot reads, when it declares one, borrowed
+    /// from the config that named it. A CLI uses it to name the origin of a
+    /// value the caller did not supply.
+    pub env: Option<&'a str>,
     /// The config default the slot falls back to, when it has one, in the
     /// source form the slot carries (`"feature"`). A CLI compares the filled
     /// value against it to tell a default fill from a hand-supplied one.
@@ -69,8 +70,8 @@ pub struct RequiredSlot {
 }
 
 /// The required field slots a config demands at task-creation time, in a
-/// stable order (`priority`, `difficulty`, `assignee`, `estimate`, then each
-/// declared field by name: `x-kind` and each other `x-<ns>` slot).
+/// stable order (`priority`, `difficulty`, `estimate`, then each declared
+/// field by name: `x-kind` and each other `x-<ns>` slot).
 ///
 /// A field counts as required unless its requirement is `false`, or `status`,
 /// the status the task lands at, settles it as not required (`"!terminal"` at
@@ -81,7 +82,7 @@ pub struct RequiredSlot {
 /// form. The code then splices the framework call itself with one leaf slot per
 /// declared input.
 #[must_use]
-pub fn required_core_slots(config: &Config, status: Option<&str>) -> Vec<RequiredSlot> {
+pub fn required_core_slots<'a>(config: &'a Config, status: Option<&str>) -> Vec<RequiredSlot<'a>> {
     let tasks = &config.tasks;
     let may_apply = |required: &Requirement| {
         status.map_or_else(
@@ -111,14 +112,6 @@ pub fn required_core_slots(config: &Config, status: Option<&str>) -> Vec<Require
         });
     }
     let described = field_descriptor::descriptors(config);
-    let slots = |name: &str| {
-        described
-            .iter()
-            .filter(|field| field.name == name && may_apply(field.required))
-            .map(field_slot)
-            .collect::<Vec<_>>()
-    };
-    out.extend(slots("assignee"));
     if may_apply(&tasks.estimate.required) {
         out.push(RequiredSlot {
             field: "estimate".to_owned(),
@@ -288,7 +281,7 @@ fn takes_choice(ty: &Shape) -> bool {
 /// the prompt. Either way the slot falls back to `default`, and its example is the
 /// one the descriptor carries, rendered by the field's type. A typed default
 /// reaches the file as its own literal, not as text.
-fn field_slot(field: &Descriptor) -> RequiredSlot {
+fn field_slot<'a>(field: &Descriptor<'a>) -> RequiredSlot<'a> {
     let name = field.name.as_ref();
     let kind = slot_kind(&field.ty);
     let default = field

@@ -27,7 +27,8 @@ pub(crate) fn present(task: &Task, name: &str, config: &Config) -> Result<bool, 
         "estimate" => Ok(!task.estimate.is_empty()),
         slot if fields::is_extra(slot) => {
             crate::filter::declared_extra(slot, config)?;
-            Ok(fields::walk(task, slot).is_some())
+            Ok(crate::model::dict_field::present(task, slot, config)
+                .unwrap_or_else(|| fields::walk(task, slot).is_some()))
         }
         other => Ok(!matches!(
             field_value(task, other, config)?,
@@ -105,7 +106,8 @@ pub(crate) fn extra_value(
     name: &str,
     config: &Config,
 ) -> Result<FieldValue, FilterError> {
-    let value = fields::extra(task, name, fields::extra_type(config, name));
+    let value = crate::model::dict_field::value(task, name, config)
+        .unwrap_or_else(|| fields::extra(task, name, fields::extra_type(config, name)));
     if matches!(value, FieldValue::Record) {
         return Err(FilterError::Invalid(format!(
             "'{name}' holds a dict; test it with has(), as in has({name}, \"key\")"

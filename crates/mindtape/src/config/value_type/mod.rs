@@ -23,6 +23,7 @@
 //! and `union.rs` reads the branches `oneOf` and `anyOf` list.
 
 mod atoms;
+mod constraints;
 mod parse;
 mod record;
 mod reference;
@@ -31,8 +32,9 @@ mod shape;
 mod union;
 
 pub use atoms::{Atom, Atoms};
+pub use constraints::Constraints;
 pub use record::{Additional, Record};
-pub use shape::{Constraints, Shape, UnionKind};
+pub use shape::{Shape, UnionKind};
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -137,7 +139,7 @@ impl DeclaredType {
     }
 
     /// The shape the field holds, for a writer. Config load expands an
-    /// `@<dict>` entry of `enum` through this.
+    /// `@dicts.<name>` entry of `enum` through this.
     pub const fn ty_mut(&mut self) -> &mut Shape {
         &mut self.ty
     }

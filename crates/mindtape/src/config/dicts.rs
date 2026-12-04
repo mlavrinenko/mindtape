@@ -1,16 +1,25 @@
-//! `[dicts.<name>]` config: named string sets.
+//! `[dicts.<name>]` config: named sets of items.
 //!
-//! A dictionary specifies a set of strings so more than one rule can share it.
+//! A dictionary specifies a set of items so more than one rule can share it.
 //! It is a top-level section, sibling of `[views.<name>]`, because a set is not
 //! a property of tasks. An allow-list, the filter language and a future consumer
 //! all read the same name.
 //!
-//! Three sources feed one set. `values` holds entries inline, and `path` names a
-//! file relative to the project root (one entry per line, `#` comments and blank
-//! lines skipped). `include` unions in other dicts, project or built-in. Any
-//! combination is legal so long as at least one is present. `case` decides how a
-//! lookup compares: `fold` (the default) is ASCII-case-insensitive, `exact` is
-//! byte equality.
+//! An item is a value with properties. A property is a string, a number, a
+//! boolean, or a list of strings. Three sources feed one set. `values` holds
+//! plain values inline. `path` names a file relative to the project root: a
+//! `.txt` file holds one value per line, and a `.toml` file holds `[[items]]`
+//! records with a `value` and one key per property ([`dicts_parse.rs`]).
+//! `include` merges other dicts by value, project or built-in: the including
+//! dictionary's properties win, and an included property it does not set
+//! survives ([`dicts_compile.rs`]). `case` decides how a lookup compares the
+//! values: `fold` (the default) is ASCII-case-insensitive and lowercases each
+//! value, `exact` is byte equality. Properties keep their spelling under
+//! either case.
+//!
+//! Every item in a compiled dictionary carries the same property shape. A
+//! missing property and a different type both fail the load, and the message
+//! reports the item, the property and the two types.
 //!
 //! Two dictionaries come embedded in the binary under the reserved `mindtape-`
 //! prefix ([`BUILTIN_PREFIX`]): `mindtape-verbs` and `mindtape-dev-verbs`. They
@@ -23,10 +32,13 @@
 //! result rides on the config as a [`DictCache`]. The filter language's
 //! `in_dict()` runs wherever a filter runs, and none of those call sites has a
 //! project root to re-read the section with.
+//!
+//! [`dicts_parse.rs`]: crate::config::dicts_parse
+//! [`dicts_compile.rs`]: crate::config::dicts_compile
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::collections::BTreeMap;
+use std::fmt;
 use std::sync::{Arc, LazyLock};
 
 use serde::{Deserialize, Serialize};
@@ -34,6 +46,10 @@ use serde::{Deserialize, Serialize};
 use crate::config::name_cycle::find_cycle;
 use crate::problem::Problem;
 use crate::suggest::Unknown;
+
+pub use super::dicts_compile::compile_dicts;
+pub(crate) use super::dicts_compile::compile_dicts_rootless;
+use super::dicts_parse::parse_text;
 
 /// The dictionary-name prefix reserved for the sets `mt` embeds. A project dict
 /// carrying it is a config error.
@@ -43,7 +59,7 @@ pub const BUILTIN_PREFIX: &str = "mindtape-";
 /// the data file verbatim, header comments included. They parse as comments
 /// under the same reader a project's `path` file goes through, and the embedded
 /// files document their own provenance without a second format.
-const BUILTIN_SOURCES: &[(&str, &str)] = &[
+pub(super) const BUILTIN_SOURCES: &[(&str, &str)] = &[
     ("mindtape-verbs", include_str!("../dicts/verbs.txt")),
     ("mindtape-dev-verbs", include_str!("../dicts/dev-verbs.txt")),
 ];
@@ -54,44 +70,49 @@ pub fn builtin_dict_names() -> Vec<&'static str> {
     BUILTIN_SOURCES.iter().map(|(name, _)| *name).collect()
 }
 
-/// One named string set, as declared in config.
+/// One named set, as declared in config.
 #[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, Eq, schemars::JsonSchema)]
 #[serde(default, rename_all = "kebab-case", deny_unknown_fields)]
 pub struct DictSpec {
-    /// Entries written inline.
+    /// Values written inline, each with no properties.
     pub values: Vec<String>,
-    /// A file of entries, one per line, relative to the project root, or to
-    /// the directory of the pack that declares the dictionary. The reader skips
-    /// blank lines and lines whose first non-blank character is `#`, and trims
-    /// each entry. May leave the root (`../shared/verbs.txt`), the same rule
-    /// `[[typst.local-packages]] path` follows.
+    /// A file of items, relative to the project root, or to the directory of
+    /// the pack that declares the dictionary. A `.txt` file holds one value
+    /// per line: the reader skips blank lines and lines whose first non-blank
+    /// character is `#`, and trims each value. A `.toml` file holds `[[items]]`
+    /// records: a `value` string plus one key per property, and every item
+    /// carries the same properties. May leave the root
+    /// (`../shared/verbs.txt`), the same rule `[[typst.local-packages]] path`
+    /// follows.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
-    /// Other dictionaries, project or built-in, whose entries the compiler
-    /// unions in. The entries arrive raw, and this dictionary's own `case`
-    /// decides how they compare.
+    /// Other dictionaries, project or built-in, whose items the compiler
+    /// merges in by value. The including dictionary's properties win, and an
+    /// included property it does not set survives. The values arrive raw, and
+    /// this dictionary's own `case` decides how they compare.
     pub include: Vec<String>,
-    /// How a lookup compares against the entries. `fold` (the default) is
-    /// ASCII-case-insensitive, `exact` is byte equality.
+    /// How a lookup compares against the values. `fold` (the default) is
+    /// ASCII-case-insensitive and lowercases each value. `exact` is byte
+    /// equality. Properties keep their spelling under either case.
     pub case: DictCase,
 }
 
-/// How a compiled dictionary compares a lookup against its entries.
+/// How a compiled dictionary compares a lookup against its values.
 #[derive(
     Debug, Clone, Copy, Default, Deserialize, Serialize, PartialEq, Eq, schemars::JsonSchema,
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum DictCase {
     /// ASCII-case-insensitive: a capitalised title word matches a lowercase
-    /// entry. The default.
+    /// value. The default, and the one that lowercases the stored values.
     #[default]
     Fold,
     /// Byte equality.
     Exact,
 }
 
-/// Where a compiled dictionary's entries came from: written inline, or the
-/// dictionaries it unions in.
+/// Where a compiled dictionary's items came from: written inline, or the
+/// dictionaries it merges in.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum DictSource {
     /// `values`, a `path` file, or a built-in data file.
@@ -101,31 +122,89 @@ pub enum DictSource {
     Include(Vec<String>),
 }
 
-/// One compiled dictionary, holding the resolved entry set already normalised
-/// for the case policy, so a lookup is a set probe and nothing more.
+/// One property value an item carries.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, schemars::JsonSchema)]
+#[serde(untagged)]
+pub enum DictValue {
+    /// A string.
+    String(String),
+    /// An integer or a float.
+    Number(serde_json::Number),
+    /// A boolean.
+    Bool(bool),
+    /// A list of strings.
+    List(Vec<String>),
+}
+
+impl DictValue {
+    /// The type name a shape mismatch reports.
+    pub(super) fn type_name(&self) -> &'static str {
+        match self {
+            Self::String(_) => "string",
+            Self::Number(_) => "number",
+            Self::Bool(_) => "boolean",
+            Self::List(_) => "list of strings",
+        }
+    }
+}
+
+impl fmt::Display for DictValue {
+    /// The value as `mt dicts <name>` prints it: text unquoted, a number and a
+    /// boolean as they are, a list in brackets.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::String(text) => f.write_str(text),
+            Self::Number(number) => write!(f, "{number}"),
+            Self::Bool(flag) => write!(f, "{flag}"),
+            Self::List(values) => write!(f, "[{}]", values.join(", ")),
+        }
+    }
+}
+
+/// The properties one compiled item carries, sorted by property name.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DictItem {
+    pub(super) properties: BTreeMap<String, DictValue>,
+}
+
+impl DictItem {
+    /// The properties this item carries, sorted by name.
+    #[must_use]
+    pub fn properties(&self) -> &BTreeMap<String, DictValue> {
+        &self.properties
+    }
+
+    /// Whether this item carries no property, as a `.txt` value does.
+    #[must_use]
+    pub fn is_plain(&self) -> bool {
+        self.properties.is_empty()
+    }
+}
+
+/// One compiled dictionary, holding the resolved items already normalised for
+/// the case policy, so a lookup is a map probe and nothing more.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Dict {
-    entries: BTreeSet<String>,
+    items: BTreeMap<String, DictItem>,
     case: DictCase,
     source: DictSource,
 }
 
 impl Dict {
-    /// Compile `entries` under `case`, normalising them so [`Dict::contains`]
-    /// never has to fold both sides.
-    fn new(entries: BTreeSet<String>, case: DictCase, source: DictSource) -> Self {
-        let entries = match case {
-            DictCase::Exact => entries,
-            DictCase::Fold => entries.iter().map(|e| e.to_ascii_lowercase()).collect(),
-        };
+    /// Compile `items` under `case`. The keys are already normalised.
+    pub(super) fn new(
+        items: BTreeMap<String, DictItem>,
+        case: DictCase,
+        source: DictSource,
+    ) -> Self {
         Self {
-            entries,
+            items,
             case,
             source,
         }
     }
 
-    /// `value` as this dictionary's entries store it: folded under `fold`.
+    /// `value` as this dictionary's items store it: folded under `fold`.
     fn probe<'v>(&self, value: &'v str) -> Cow<'v, str> {
         match self.case {
             DictCase::Exact => Cow::Borrowed(value),
@@ -136,11 +215,11 @@ impl Dict {
     /// Is `value` in this dictionary, under its own case policy?
     #[must_use]
     pub fn contains(&self, value: &str) -> bool {
-        self.entries.contains(self.probe(value).as_ref())
+        self.items.contains_key(self.probe(value).as_ref())
     }
 
-    /// Up to `limit` entries nearest to `value` by edit distance, under this
-    /// dictionary's case policy: nearest first, ties in entry order.
+    /// Up to `limit` values nearest to `value` by edit distance, under this
+    /// dictionary's case policy: nearest first, ties in value order.
     #[must_use]
     pub fn nearest(&self, value: &str, limit: usize) -> Vec<String> {
         crate::suggest::nearest_few(&self.probe(value), self.entries(), limit)
@@ -155,35 +234,60 @@ impl Dict {
         self.case
     }
 
-    /// Where its entries came from: inline, or the dictionaries it includes.
+    /// Where its items came from: inline, or the dictionaries it includes.
     #[must_use]
     pub fn source(&self) -> &DictSource {
         &self.source
     }
 
-    /// How many entries it resolved to.
+    /// How many items it resolved to.
     #[must_use]
     pub fn len(&self) -> usize {
-        self.entries.len()
+        self.items.len()
     }
 
     /// A compiled dictionary is never empty (that is a config error), so this is
     /// always `false`. It exists because `len` without it is a clippy lint.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.entries.is_empty()
+        self.items.is_empty()
     }
 
-    /// The entries as stored (folded to lowercase under `fold`), sorted.
+    /// The values as stored (lowercase under `fold`), sorted.
     pub fn entries(&self) -> impl Iterator<Item = &str> {
-        self.entries.iter().map(String::as_str)
+        self.items.keys().map(String::as_str)
+    }
+
+    /// Every item with its value, sorted by value.
+    pub fn items(&self) -> impl Iterator<Item = (&str, &DictItem)> {
+        self.items
+            .iter()
+            .map(|(value, item)| (value.as_str(), item))
+    }
+
+    /// The properties of `value`, under this dictionary's case policy.
+    #[must_use]
+    pub fn properties(&self, value: &str) -> Option<&BTreeMap<String, DictValue>> {
+        self.items
+            .get(self.probe(value).as_ref())
+            .map(DictItem::properties)
+    }
+
+    /// Every property name the items carry, sorted. Every item carries the same
+    /// shape. The first item's keys are the dictionary's properties. Empty for
+    /// a dictionary of plain values.
+    #[must_use]
+    pub fn property_names(&self) -> Vec<&str> {
+        self.items.values().next().map_or_else(Vec::new, |item| {
+            item.properties.keys().map(String::as_str).collect()
+        })
     }
 }
 
 /// Every compiled dictionary for a project: the declared `[dicts.<name>]`
 /// sections plus the built-ins, which are always present.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Dicts(BTreeMap<String, Dict>);
+pub struct Dicts(pub(super) BTreeMap<String, Dict>);
 
 impl Dicts {
     /// The dictionary named `name`, or `None` if no such dictionary exists.
@@ -212,7 +316,7 @@ impl Dicts {
 
 /// The built-in dictionaries alone, compiled once per process. Cloning a
 /// [`DictCache`] is an [`Arc`] bump off this, so a `Config` carrying no
-/// `[dicts]` section costs one pointer rather than every entry.
+/// `[dicts]` section costs one pointer rather than every item.
 static BUILTIN_DICTS: LazyLock<Arc<Dicts>> = LazyLock::new(|| Arc::new(builtin_dicts()));
 
 /// Compile the embedded dictionaries directly, bypassing [`compile_dicts`]:
@@ -223,10 +327,20 @@ fn builtin_dicts() -> Dicts {
         BUILTIN_SOURCES
             .iter()
             .map(|(name, text)| {
-                let entries = parse_entries(text).into_iter().collect();
+                let items = parse_text(text)
+                    .into_iter()
+                    .map(|item| {
+                        (
+                            item.value,
+                            DictItem {
+                                properties: item.properties,
+                            },
+                        )
+                    })
+                    .collect();
                 (
                     (*name).to_owned(),
-                    Dict::new(entries, DictCase::Fold, DictSource::Inline),
+                    Dict::new(items, DictCase::Fold, DictSource::Inline),
                 )
             })
             .collect(),
@@ -234,7 +348,7 @@ fn builtin_dicts() -> Dicts {
 }
 
 /// The compiled `[dicts]` section as [`crate::config::Config`] carries it, so
-/// the filter language's `in_dict()` has the entries without a project root in
+/// the filter language's `in_dict()` has the values without a project root in
 /// hand.
 ///
 /// A cache, not a declaration, so [`PartialEq`] here is always `true`. Its
@@ -277,16 +391,6 @@ impl DictCache {
     pub fn dicts(&self) -> &Dicts {
         &self.0
     }
-}
-
-/// Read one dictionary file's text: entries one per line, blank lines and `#`
-/// comment lines skipped, each entry trimmed.
-fn parse_entries(text: &str) -> Vec<String> {
-    text.lines()
-        .map(str::trim)
-        .filter(|line| !line.is_empty() && !line.starts_with('#'))
-        .map(ToOwned::to_owned)
-        .collect()
 }
 
 /// The checks that don't touch the filesystem: the reserved prefix, a dict with
@@ -339,131 +443,10 @@ pub fn validate_dicts(dicts: &BTreeMap<String, DictSpec>) -> Vec<Problem> {
     problems
 }
 
-/// One dictionary's own entries: `values`, plus `path`'s lines when it has one
-/// and there is a root to resolve it against. `path` may leave the root.
-fn own_entries(name: &str, spec: &DictSpec, root: Option<&Path>) -> Result<Vec<String>, String> {
-    let mut entries = spec.values.clone();
-    if let (Some(rel), Some(root)) = (&spec.path, root) {
-        let full = root.join(rel);
-        let text = std::fs::read_to_string(&full).map_err(|err| {
-            format!(
-                "dicts.{name}.path: can't read: {}: {err}",
-                super::quote(&crate::display_path(&full))
-            )
-        })?;
-        entries.extend(parse_entries(&text));
-    }
-    Ok(entries)
-}
-
-/// Union `name`'s own entries with every dictionary it includes, transitively.
-/// Safe to recurse: [`compile_dicts`] proves the graph acyclic first.
-fn resolve(
-    name: &str,
-    own: &BTreeMap<String, Vec<String>>,
-    includes: &BTreeMap<String, Vec<String>>,
-    memo: &mut BTreeMap<String, BTreeSet<String>>,
-) -> BTreeSet<String> {
-    if let Some(done) = memo.get(name) {
-        return done.clone();
-    }
-    let mut set: BTreeSet<String> = own.get(name).into_iter().flatten().cloned().collect();
-    for target in includes.get(name).into_iter().flatten() {
-        set.extend(resolve(target, own, includes, memo));
-    }
-    memo.insert(name.to_owned(), set.clone());
-    set
-}
-
-/// Compile every `[dicts.<name>]` section against `root`, plus the built-ins.
-///
-/// This is the whole validation seam for the section: it runs
-/// [`validate_dicts`], reads each `path`, resolves the `include` graph, and
-/// refuses a dictionary that ends up with no entries. Called once at config
-/// load, so a broken dictionary is one config error rather than one per task.
-///
-/// # Errors
-/// Returns every problem found, joined with `; `: a reserved name, an unknown
-/// or cyclic `include`, an unreadable `path`, a dict with no source, or one
-/// that resolves empty.
-pub fn compile_dicts(dicts: &BTreeMap<String, DictSpec>, root: &Path) -> Result<Dicts, Problem> {
-    compile_dicts_in(dicts, Some(root))
-}
-
-/// [`compile_dicts`] with no project root: a `path` source doesn't contribute,
-/// because there is nothing to resolve it against. Every other check still
-/// runs.
-///
-/// This is what [`crate::config::parse_config`] hydrates its [`DictCache`]
-/// with. It receives a string and never learns where the project lives, so a
-/// `Config` built from text alone still answers `in_dict()` for its inline and
-/// `include`-sourced dictionaries. Config load re-compiles against the real
-/// root ([`crate::config::layers`]) and that result wins.
-///
-/// # Errors
-/// As [`compile_dicts`], minus the unreadable-`path` case. A dict sourced from a
-/// `path` alone resolves to no entries here and fails on that instead.
-pub(crate) fn compile_dicts_rootless(dicts: &BTreeMap<String, DictSpec>) -> Result<Dicts, Problem> {
-    compile_dicts_in(dicts, None)
-}
-
-/// The shared body of [`compile_dicts`] and [`compile_dicts_rootless`].
-fn compile_dicts_in(
-    dicts: &BTreeMap<String, DictSpec>,
-    root: Option<&Path>,
-) -> Result<Dicts, Problem> {
-    let problems = validate_dicts(dicts);
-    if !problems.is_empty() {
-        return Err(Problem::join(problems));
-    }
-    let mut own: BTreeMap<String, Vec<String>> = BUILTIN_SOURCES
-        .iter()
-        .map(|(name, text)| ((*name).to_owned(), parse_entries(text)))
-        .collect();
-    let mut includes: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    let mut problems = Vec::new();
-    for (name, spec) in dicts {
-        match own_entries(name, spec, root) {
-            Ok(entries) => drop(own.insert(name.clone(), entries)),
-            Err(msg) => problems.push(Problem::new(msg)),
-        }
-        includes.insert(name.clone(), spec.include.clone());
-    }
-    if !problems.is_empty() {
-        return Err(Problem::join(problems));
-    }
-    let mut memo = BTreeMap::new();
-    let mut compiled = BTreeMap::new();
-    for (name, case) in compile_order(dicts) {
-        let entries = resolve(&name, &own, &includes, &mut memo);
-        if entries.is_empty() {
-            problems.push(Problem::new(format!("dicts.{name}: no entries")));
-            continue;
-        }
-        let source = match includes.get(&name) {
-            Some(names) if !names.is_empty() => DictSource::Include(names.clone()),
-            _ => DictSource::Inline,
-        };
-        compiled.insert(name, Dict::new(entries, case, source));
-    }
-    if problems.is_empty() {
-        Ok(Dicts(compiled))
-    } else {
-        Err(Problem::join(problems))
-    }
-}
-
-/// Every dictionary to compile and the case policy it compiles under: the
-/// built-ins (always `fold`, since their data files are lowercase) followed by
-/// the project's own.
-fn compile_order(dicts: &BTreeMap<String, DictSpec>) -> Vec<(String, DictCase)> {
-    builtin_dict_names()
-        .into_iter()
-        .map(|name| (name.to_owned(), DictCase::Fold))
-        .chain(dicts.iter().map(|(name, spec)| (name.clone(), spec.case)))
-        .collect()
-}
-
 #[cfg(test)]
 #[path = "dicts_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "dicts_properties_tests.rs"]
+mod properties_tests;

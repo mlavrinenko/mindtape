@@ -66,6 +66,13 @@ pub(crate) fn problem_of(err: &super::FilterError) -> Problem {
         super::FilterError::UnknownDict { unknown, .. }
         | super::FilterError::UnknownStatus { unknown, .. }
         | super::FilterError::UnknownPathSet { unknown, .. } => problem.with(unknown.clone()),
+        super::FilterError::UnknownProperty {
+            property, known, ..
+        } => problem.with(Unknown::among(property, known.iter().map(String::as_str))),
+        super::FilterError::NoDictionary { root, .. } => problem.hint(format!(
+            "add `enum = [\"@dicts.<name>\"]` to [tasks.fields.{root}]"
+        )),
+        super::FilterError::UnknownField(name) if name == "role" => problem.hint(super::ROLE_HINT),
         _ => problem,
     }
 }
@@ -102,8 +109,10 @@ pub(crate) fn undeclared_extra(source: &str, config: &Config) -> Option<Problem>
 }
 
 /// The first `x-<ns>` path a filter reads that `[tasks.fields]` declares a type
-/// for but does not carry, as a load-time problem. Empty for an expression that
-/// does not parse, since another check reports the syntax error.
+/// for but does not carry, as a load-time problem. A record path or a property
+/// of a dictionary the field's `enum` references carries a dotted name. Empty
+/// for an expression that does not parse, since another check reports the
+/// syntax error.
 ///
 /// `has(x-goals.nope)` and `len(x-goals.nope)` read a field without comparing
 /// it, so the dry run alone would not reach every saved filter. This scan
@@ -111,8 +120,14 @@ pub(crate) fn undeclared_extra(source: &str, config: &Config) -> Option<Problem>
 #[must_use]
 pub(crate) fn unknown_extra_path(source: &str, config: &Config) -> Option<Problem> {
     let name = first_refused(source, |name| {
-        !fields::is_extra(name) || fields::carries_path(config, name)
+        !fields::is_extra(name)
+            || (config.tasks.declares(name)
+                && (fields::carries_path(config, name)
+                    || crate::model::dict_field::is_property(config, name)))
     })?;
+    if let Some(refusal) = crate::model::dict_field::refusal(config, &name) {
+        return Some(problem_of(&super::FilterError::from_refusal(refusal)));
+    }
     let root = fields::root_of(&name);
     let ty = fields::extra_type(config, &name)?;
     Some(

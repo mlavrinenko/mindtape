@@ -7,14 +7,13 @@ use std::borrow::Cow;
 
 use evalexpr::{DefaultNumericTypes, Node, Operator};
 
-use crate::config::{Config, Legend};
+use crate::config::Legend;
 use crate::filter::expr::{
     call_args, compare_ordering, extract_identifier, extract_literal, identifier_of,
     resolve_now_or_literal, restore_name, unwrap_root,
 };
 use crate::filter::predicates::changed_count;
 use crate::filter::{Ctx, FilterError, eval_bool, field_value};
-use crate::model::Task;
 use crate::model::fields::FieldValue;
 use crate::model::numeric::format_num;
 
@@ -32,12 +31,7 @@ pub(crate) fn comparison(node: &Node<DefaultNumericTypes>, ctx: &Ctx) -> Result<
     }
     let literal = resolve_now_or_literal(rhs).map_err(FilterError::Invalid)?;
     check_status(lhs, &literal, &ctx.config.tasks.status)?;
-    let value = if identifier_of(lhs).is_some_and(|field| field == "role") {
-        role_field(ctx.task, ctx.config, &literal)
-    } else {
-        left_operand(lhs, ctx)?
-    };
-    Ok(compare(op, &value, &literal))
+    Ok(compare(op, &left_operand(lhs, ctx)?, &literal))
 }
 
 /// Refuse `literal` when `lhs` reads the status and the legend does not
@@ -207,25 +201,6 @@ pub(crate) fn left_operand(
         None => Err(FilterError::Invalid(
             extract_identifier(node).err().unwrap_or_default(),
         )),
-    }
-}
-
-/// `role` is a virtual, comparison-only field resolved from the actors
-/// registry at read time. A role literal matches a task when its assignee is a
-/// declared actor holding that role. Every other comparison resolves to
-/// [`FieldValue::Missing`], and the missing-field rule applies uniformly.
-/// `role == "reviewer"` / `role != "reviewer"` then partition the whole set
-/// with no third case.
-fn role_field(task: &Task, config: &Config, literal: &str) -> FieldValue {
-    match task
-        .assignee
-        .as_deref()
-        .and_then(|name| crate::config::actors::roles_of(name, config))
-    {
-        Some(roles) if roles.iter().any(|role| role == literal) => {
-            FieldValue::Str(literal.to_owned())
-        }
-        _ => FieldValue::Missing,
     }
 }
 

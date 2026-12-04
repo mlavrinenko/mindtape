@@ -8,7 +8,7 @@ use mindtape::StemHashes;
 
 use crate::support;
 
-const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n";
+const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n[tasks.fields.x-assignee]\ntype = \"string\"\n";
 
 const ALPHA: &str = mindtape::typst_task!(
     "(\n  title: \"Task alpha\",\n  status: proposed(2026, 8, 1),\n  priority: 5,\n)\n"
@@ -65,8 +65,8 @@ fn set_and_link_name_the_stem_for_a_hash() {
     let alpha = hash("alpha");
 
     assert_eq!(
-        first_line(dir.path(), &["set", &alpha, "assignee=ada"]),
-        "set alpha (Task alpha): assignee: \"ada\""
+        first_line(dir.path(), &["set", &alpha, "x-assignee=ada"]),
+        "set alpha (Task alpha): x-assignee: \"ada\""
     );
     let linked = first_line(dir.path(), &["link", &alpha, "depends-on", "bravo"]);
     assert!(linked.starts_with("linked alpha: "), "{linked}");

@@ -144,17 +144,17 @@ impl FieldValidators {
 /// against.
 ///
 /// A reference compiles the shape its file resolved to, which carries every
-/// keyword the load expanded, such as an `@<dict>` entry of `enum`. That
+/// keyword the load expanded, such as an `@dicts.<name>` entry of `enum`. That
 /// shape's own `$ref`s resolve against the directory of the file the reference
 /// named, the rule the load follows.
 fn target(shape: &Shape, base: &Path) -> (Value, PathBuf) {
     let Shape::Ref(inner, text) = shape else {
-        return (shape.to_schema(), base.to_path_buf());
+        return (shape.to_validation_schema(), base.to_path_buf());
     };
     let dir = schema_subset::external(base, text)
         .and_then(|path| path.parent().map(Path::to_path_buf))
         .unwrap_or_else(|| base.to_path_buf());
-    (inner.to_schema(), dir)
+    (inner.to_validation_schema(), dir)
 }
 
 impl PartialEq for FieldValidators {

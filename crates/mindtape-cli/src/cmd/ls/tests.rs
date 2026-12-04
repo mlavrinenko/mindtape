@@ -393,3 +393,13 @@ fn next_command_hint_names_the_set_it_listed() {
         "mt @home ls -n 1 --skip 1"
     );
 }
+
+/// The core carries no `assignee`. A project declares `x-assignee`, and a sort
+/// on `assignee` points at the replacement rather than the core-field list.
+#[test]
+fn an_assignee_sort_points_at_x_assignee() {
+    let config = mindtape::parse_config("[tasks.fields.x-assignee]\ntype = \"string\"\n").unwrap();
+    let err = super::check_sort_spec("assignee", &config).unwrap_err();
+    let text = crate::diag::plain(&err);
+    assert!(text.contains("use x-assignee instead"), "{text}");
+}

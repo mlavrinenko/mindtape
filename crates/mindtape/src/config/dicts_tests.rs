@@ -6,14 +6,14 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use super::{
-    BUILTIN_PREFIX, Dict, DictCache, DictCase, DictSource, DictSpec, Dicts, builtin_dict_names,
-    compile_dicts,
+    BUILTIN_PREFIX, Dict, DictCache, DictCase, DictItem, DictSource, DictSpec, Dicts,
+    builtin_dict_names, compile_dicts,
 };
 use crate::config::parse_config;
 use crate::problem::Problem;
 
 /// Compile the `[dicts]` section of a config text against `root`.
-fn compile(text: &str, root: &Path) -> Result<Dicts, Problem> {
+pub(super) fn compile(text: &str, root: &Path) -> Result<Dicts, Problem> {
     let config = parse_config(text).expect("config parses");
     compile_dicts(&config.dicts, root)
 }
@@ -310,9 +310,11 @@ fn an_empty_section_compiles_to_the_builtins_alone() {
 }
 
 #[test]
-fn is_empty_tracks_the_entry_set() {
-    let entries = ["add".to_owned()].into_iter().collect();
-    assert!(!Dict::new(entries, DictCase::Fold, DictSource::Inline).is_empty());
+fn is_empty_tracks_the_item_map() {
+    let items = [("add".to_owned(), DictItem::default())]
+        .into_iter()
+        .collect();
+    assert!(!Dict::new(items, DictCase::Fold, DictSource::Inline).is_empty());
     assert!(Dict::default().is_empty());
 }
 

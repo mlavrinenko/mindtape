@@ -14,7 +14,6 @@ const CASES: &[(&str, &str, &str, &str, &str)] = &[
         "started",
         "",
     ),
-    ("--assignee", "ada", "assignee: \"ada\"", "assigned", ""),
     ("--priority", "6", "priority: 6", "prioritised", ""),
     ("--difficulty", "3", "difficulty: 3", "difficult", ""),
 ];
@@ -29,6 +28,20 @@ fn every_scalar_flag_writes_its_field() {
             std::fs::read_to_string(dir.path().join("tasks").join(format!("{name}.typ"))).unwrap();
         assert!(written.contains(expected), "{flag}: {written}");
     }
+}
+
+/// `mt add` refuses the removed `--assignee` by name, with the declared-field
+/// spelling that replaces it rather than clap's generic unknown argument.
+#[test]
+fn the_removed_assignee_flag_points_at_x_assignee() {
+    let dir = support::scaffold();
+    let stderr = support::failed(
+        dir.path(),
+        &["add", "--assignee", "ada", "Flagged"],
+        "--assignee must be refused",
+    );
+    assert!(stderr.contains("--assignee"), "{stderr}");
+    assert!(stderr.contains("--set x-assignee=<name>"), "{stderr}");
 }
 
 /// `status` has its own add flag, so the generic writer's `mt flip` hint would

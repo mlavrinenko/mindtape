@@ -226,9 +226,15 @@ pub fn reject_unknown_keys(
             .iter()
             .any(|field| field == name)
         {
+            let replacement = format!("x-{name}");
+            let hint = if config.tasks.declares(&replacement) {
+                format!("use {replacement} instead")
+            } else {
+                "write its x- spelling instead".to_owned()
+            };
             return Err(Diag::usage("field is retired")
                 .value(name.clone())
-                .hint(Hint::new("write its x- spelling instead")));
+                .hint(Hint::library(&hint)));
         }
         refuse_undeclared_extra(name, config)?;
         if name == "dir" {

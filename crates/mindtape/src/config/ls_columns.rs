@@ -19,7 +19,7 @@
 //! The predicates are what make that expressible. `nonempty()`, `contested()`,
 //! `named()` and `blocked()` describe the listing, so the built-in policy each
 //! column from a Rust match is a line of the embedded floor. `#` and `title`
-//! are `true`, `status` / `priority` / `due` are `nonempty()`, `assignee` is
+//! are `true`, `status` / `priority` / `due` are `nonempty()`, `x-assignee` is
 //! `contested()`, `ready` is `blocked()`, and `file` is the expression above.
 //!
 //! A scalar replaces wholesale across config layers. A project overrides an

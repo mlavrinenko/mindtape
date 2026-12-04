@@ -135,10 +135,6 @@ required = 'k == param("p")'
 [tasks.estimate]
 required = 'l == param("p")'
 
-[tasks.assignee]
-required = 'm == param("p")'
-values-when = 'n == param("p")'
-
 [tasks.tags]
 values-when = 'o == param("p")'
 

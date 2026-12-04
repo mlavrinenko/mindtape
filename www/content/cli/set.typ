@@ -3,10 +3,10 @@
 #show: cli-page.with("set")
 
 `mt set` writes the core fields with an unambiguous literal: `title`,
-`priority`, `difficulty`, `assignee`, `waits-on`, `tags`, `due` and
+`priority`, `difficulty`, `waits-on`, `tags`, `due` and
 `start`. It writes each `x-<ns>` field the project declares in
-`[tasks.fields]` too, and `mt set --help` lists every field your project can
-set. A record field takes one leaf at a time: `mt set 7tw
+`[tasks.fields]` too, including `x-assignee`, and `mt set --help` lists every
+field your project can set. A record field takes one leaf at a time: `mt set 7tw
 x-goals.product.effect=helps` rewrites that value and leaves every other leaf,
 its order, its line breaks and its prose as the author wrote them. A key the
 dict lacks appends at the end of the literal, and a record the task lacks

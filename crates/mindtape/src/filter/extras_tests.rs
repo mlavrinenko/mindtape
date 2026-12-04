@@ -211,7 +211,7 @@ fn has_with_a_value_reads_a_core_field_by_equality() {
     let task = sample();
     assert!(hit_with(r#"has(x-kind, "feature")"#, &task, &cfg));
     assert!(!hit_with(r#"has(x-kind, "bug")"#, &task, &cfg));
-    assert!(!hit_with(r#"has(assignee, "ada")"#, &task, &cfg));
+    assert!(!hit_with(r#"has(title, "Other")"#, &task, &cfg));
 }
 
 #[test]

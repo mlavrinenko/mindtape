@@ -244,7 +244,6 @@ fn the_default_order_puts_declared_fields_before_file() {
             "ready",
             "priority",
             "due",
-            "assignee",
             "title",
             "why",
             "children",

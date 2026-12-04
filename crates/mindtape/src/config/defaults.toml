@@ -165,7 +165,9 @@ when = "nonempty()"
 # Only when the rows disagree about who works them. A listing already narrowed
 # to one actor (`mt ls @agent`) learns nothing from a column repeating that
 # name down every row; a mixed listing shows the split without being asked.
-[ls.columns.assignee]
+# The column is a project-declared `x-assignee` field; a project without one
+# never shows it.
+[ls.columns.x-assignee]
 when = "contested()"
 
 [ls.columns.title]

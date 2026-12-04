@@ -28,8 +28,8 @@ use crate::test_support::PRELUDE;
 /// Activates `ice` as the priority framework, leaving manual priority
 /// allowed (the default), so both framework- and scalar-priority fixtures
 /// validate against the same project.
-pub(super) const CONFIG: &str =
-    "[tasks.priority]\nframework = \"ice\"\n[tasks.fields.x-kind]\ntype = \"string\"\n";
+pub(super) const CONFIG: &str = "[tasks.priority]\nframework = \"ice\"\n[tasks.fields.x-kind]\ntype = \"string\"\n\
+     [tasks.fields.x-assignee]\ntype = \"string\"\n";
 
 /// `CONFIG` plus a project-declared custom link kind, for the `edge(...)`
 /// escape-hatch coverage.
@@ -316,7 +316,8 @@ fn emits_nothing_after_marker_when_body_empty() {
 fn round_trips_kind_and_assignee() {
     let mut task = wip_task("kind-and-assignee");
     set_kind(&mut task, Some("bug"));
-    task.assignee = Some("ada".to_owned());
+    task.extras
+        .insert("x-assignee".to_owned(), HVal::Str("ada".to_owned()));
     assert_round_trips(&task, CONFIG, &[]);
 }
 
@@ -400,7 +401,7 @@ fn round_trips_a_body_that_calls_a_project_helper() {
 fn an_empty_import_list_writes_the_unchanged_file() {
     let mut task = wip_task("no-imports");
     task.body = "== Summary\n\nSome prose.".to_owned();
-    let expected = "#import \"@local/mindtape:0.6.0\": *\n\n\
+    let expected = "#import \"@local/mindtape:0.7.0\": *\n\n\
          #show: task.with(\n  title: \"no-imports\",\n  status: wip(2026, 6, 1),\n)\n\n\
          == Summary\n\nSome prose.\n";
     assert_eq!(emit_task_with(&task, &[]), expected);
@@ -421,7 +422,7 @@ fn emits_configured_imports_in_order_before_the_prelude() {
     );
     let expected = "#import \"/truth/prelude/2/lib.typ\": *\n\
          #import \"/helpers/labels.typ\": *\n\
-         #import \"@local/mindtape:0.6.0\": *\n\n\
+         #import \"@local/mindtape:0.7.0\": *\n\n\
          #show: task.with(\n";
     assert!(source.starts_with(expected), "{source}");
 }

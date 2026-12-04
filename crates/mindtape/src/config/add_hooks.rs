@@ -413,6 +413,17 @@ impl Checker<'_> {
         crate::rules::typst::validate_call(self.config, self.root, typst, function)
     }
 
+    /// The replacement a removed core field names, appended to its refusal:
+    /// `; use x-assignee instead`.
+    fn replacement(&self, name: &str) -> String {
+        let replacement = format!("x-{name}");
+        if self.config.tasks.declares(&replacement) {
+            format!("; use {replacement} instead")
+        } else {
+            String::new()
+        }
+    }
+
     /// Validate one `set` entry through the shared writer.
     fn set(&mut self, name: &str, value: &AddValue, at: &str) {
         if name == "dir" {
@@ -421,8 +432,10 @@ impl Checker<'_> {
             return;
         }
         let Some(field) = writable::get_in(name, self.config) else {
-            self.problems
-                .push(format!("{at}.set.{name}: unknown writable field"));
+            self.problems.push(format!(
+                "{at}.set.{name}: unknown writable field{}",
+                self.replacement(name)
+            ));
             return;
         };
         let op = FieldOp::Set(value.raw());
@@ -436,8 +449,10 @@ impl Checker<'_> {
     /// the whole rule.
     fn append(&mut self, name: &str, items: &[String], at: &str) {
         let Some(field) = writable::get_in(name, self.config) else {
-            self.problems
-                .push(format!("{at}.append.{name}: unknown writable field"));
+            self.problems.push(format!(
+                "{at}.append.{name}: unknown writable field{}",
+                self.replacement(name)
+            ));
             return;
         };
         match field.shape(self.config) {

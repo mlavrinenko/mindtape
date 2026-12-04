@@ -33,7 +33,7 @@
     prompt: "0-9 on the judgment scale",
     example: 2,
   ),
-  assignee: "agent",
+  x-assignee: "agent",
   tags: slot(
     "tags",
     kind: "list",

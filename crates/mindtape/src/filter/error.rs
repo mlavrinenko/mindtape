@@ -2,6 +2,12 @@
 
 use thiserror::Error;
 
+use crate::model::dict_field::Refusal;
+
+/// The next step for a filter that uses the removed `role` field.
+pub const ROLE_HINT: &str =
+    "read the property through the field: has(x-assignee.roles, \"maintainer\")";
+
 /// Errors from parsing or evaluating a filter expression.
 #[derive(Debug, Error)]
 pub enum FilterError {
@@ -23,6 +29,27 @@ pub enum FilterError {
     /// A field name the filter language does not know.
     #[error("unknown field in filter: {0}")]
     UnknownField(String),
+    /// A dotted `x-<ns>` name the declared field's dictionary does not carry.
+    #[error("unknown field in filter: {name}")]
+    UnknownProperty {
+        /// The name as written.
+        name: String,
+        /// The dictionary the field's `enum` references.
+        dictionary: String,
+        /// The property after the `x-<ns>` root.
+        property: String,
+        /// Every property the dictionary carries.
+        known: Vec<String>,
+    },
+    /// A dotted name under a declared field whose `enum` doesn't reference a
+    /// dictionary.
+    #[error("unknown field in filter: {name}")]
+    NoDictionary {
+        /// The name as written.
+        name: String,
+        /// The declared `x-<ns>` slot the name starts with.
+        root: String,
+    },
     /// An `x-<ns>` name `[tasks.fields]` does not declare. `root` is the slot
     /// the name starts with, the key the declaration would use.
     #[error("undeclared x-field in filter: {name}; declare it in [tasks.fields.{root}]")]
@@ -94,6 +121,26 @@ impl FilterError {
         Self::Call {
             problem: problem.into(),
             example,
+        }
+    }
+}
+
+impl FilterError {
+    /// A dotted-name refusal as the filter error it becomes.
+    pub(crate) fn from_refusal(refusal: Refusal) -> Self {
+        match refusal {
+            Refusal::NoDictionary { name, root } => Self::NoDictionary { name, root },
+            Refusal::UnknownProperty {
+                name,
+                dictionary,
+                property,
+                known,
+            } => Self::UnknownProperty {
+                name,
+                dictionary,
+                property,
+                known,
+            },
         }
     }
 }

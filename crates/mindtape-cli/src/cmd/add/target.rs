@@ -219,6 +219,23 @@ pub(crate) fn refuse_legacy(into: Option<&String>, to: Option<&String>) -> Resul
         })))
 }
 
+/// Refuse the removed `--assignee` flag by name, with the `x-assignee`
+/// replacement in the hint. The flag stays declared but hidden. The caller
+/// sees this instead of clap's generic unknown-argument error.
+///
+/// # Errors
+/// A usage error when the caller passed `--assignee`.
+pub(crate) fn refuse_assignee(assignee: Option<&String>) -> Result<()> {
+    if assignee.is_none() {
+        return Ok(());
+    }
+    Err(Diag::usage("this flag is gone")
+        .value("--assignee")
+        .hint(Hint::new(
+            "use --set x-assignee=<name> instead of --assignee",
+        )))
+}
+
 /// Warn when `dest` lands outside every configured root, since recursive loading
 /// only sees files under a root.
 pub(crate) fn warn_if_outside_roots(project: &util::Project, dest: &Path) {

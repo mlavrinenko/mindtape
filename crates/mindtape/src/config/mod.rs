@@ -9,28 +9,25 @@
 //! # Files
 //!
 //! - `active_add.rs`/`active_rules.rs`: hooks and rules with the origin each came from.
-//! - `actors.rs`: `[[actors]]` and `[[roles]]`, the actor registry.
 //! - `add.rs`: `[add]`. `add_hooks*.rs`: `[[on.add]]` defaults, tests and destinations.
-//! - `assignee.rs`: `[tasks.assignee]` constraints.
 //! - `collect.rs`: `[[tasks.collectors]]`, the derived-field queries.
 //! - `comments.rs`: `[tasks.comments]`, policy over review comments.
 //! - `commits.rs`: `[commits]` and `[[commits.rules]]`.
 //! - `defaults.toml`: the embedded floor every config layers over.
-//! - `dicts.rs`: `[dicts.<name>]`, named string sets.
+//! - `dicts.rs`, `dict_ref.rs`: `[dicts.<name>]`, named sets of items with properties, and the `@dicts.<name>` reference an `enum` or allowed list writes.
+//! - `dicts_compile.rs`/`dicts_parse.rs`: reading, merging and shape-checking the section.
 //! - `error.rs`: `ConfigError`, what a layer that fails to load reports.
 //! - `estimate.rs`: `[tasks.estimate]` unit allow-list.
 //! - `expression_keys.rs`: every expression key, read from the config schema.
 //! - `field_literal.rs`: one `enum`, `default` or `examples` entry, before the type reads it.
 //! - `field_names.rs`: the load-time checks of every `[tasks.fields.<name>]` key.
-//! - `format.rs`: `[format]`, whether `mt` reformats what it writes.
-//! - `go.rs`: `[go]`, the editor `mt go` opens.
+//! - `format.rs`, `go.rs`: `[format]`, whether `mt` reformats what it writes, and `[go]`, the editor `mt go` opens.
 //! - `hooks/`: `[[on.flip]]` and `[[on.rm]]`, actions bound to a write.
-//! - `layers.rs`: multi-file config layer discovery and merge.
+//! - `layers.rs`, `resolved.rs`: multi-file config layer discovery and merge, and the resolved view's key check.
 //! - `links_validate.rs`: per-kind link-target validators.
 //! - `ls.rs`: `[ls]` rendering defaults.
 //! - `ls_columns.rs`: `[ls.columns.<name>]` and the column-name vocabulary.
-//! - `locate.rs`: the file line of a dotted config key.
-//! - `merge.rs`: the shared TOML deep merge.
+//! - `locate.rs`, `merge.rs`: the file line of a dotted config key, and the shared TOML deep merge.
 //! - `name_cycle.rs`: cycle detection over a name-reference graph.
 //! - `origins.rs`: the pack or layer behind each key and pack parameter.
 //! - `pack_cache.rs`: a declared source's pack, resolved in its verified cached tree.
@@ -44,14 +41,11 @@
 //! - `packs_toml.rs`: nested-path reads and writes over a raw `toml::Table`.
 //! - `params.rs`: `[params]` and `param()`, a pack's parameters and their rewrite.
 //! - `priority.rs`: `[tasks.priority]`, the priority scale and its frameworks.
-//! - `required.rs`: `required`, whether a core field must carry a value.
-//! - `retired.rs`: `[tasks.retired]`, the names a project retired.
+//! - `required.rs`, `retired.rs`: whether a core field must carry a value, and the names a project retired.
 //! - `rm.rs`: `[rm]` and `[retire]`, removal and retirement policy.
 //! - `roots.rs`: task root specs and the folder-derived-tag policy.
-//! - `schema.rs`: the JSON Schema derived from the config structs.
-//! - `semantic.rs`: `Config::validate`, the checks that go beyond TOML shape.
-//! - `status.rs`: `[[tasks.status]]`, the status legend.
-//! - `tags.rs`, `tasks.rs`: the tag allow-list and the `[tasks]` section struct.
+//! - `schema.rs`, `semantic.rs`: the JSON Schema derived from the config structs, and `Config::validate`, the checks beyond TOML shape.
+//! - `status.rs`, `tags.rs`, `tasks.rs`, `tasks_dict_refs.rs`: the status legend, the tag allow-list, the `[tasks]` section struct, and expanding `@dicts.<name>` in its lists.
 //! - `templates.rs`: `[templates]`, where `mt add` finds task templates.
 //! - `typst.rs`: `[typst]` and its project-local packages.
 //! - `value_type.rs`: the type expression a field's `type` or a collector's `returns` spells.
@@ -60,16 +54,17 @@
 
 pub mod active_add;
 pub mod active_rules;
-pub(crate) mod actors;
 pub(crate) mod add;
 pub mod add_hooks;
 pub(crate) mod add_hooks_dir;
 pub(crate) mod add_hooks_when;
-pub(crate) mod assignee;
 pub mod collect;
 pub mod comments;
 pub mod commits;
+mod dict_ref;
 pub(crate) mod dicts;
+mod dicts_compile;
+mod dicts_parse;
 pub mod error;
 pub(crate) mod estimate;
 pub(crate) mod expression_keys;
@@ -98,6 +93,7 @@ pub(crate) mod packs_toml;
 pub(crate) mod params;
 pub(crate) mod priority;
 pub(crate) mod required;
+pub(crate) mod resolved;
 pub(crate) mod retired;
 pub(crate) mod rm;
 pub(crate) mod roots;
@@ -108,6 +104,7 @@ mod semantic;
 pub(crate) mod status;
 pub(crate) mod tags;
 pub(crate) mod tasks;
+mod tasks_dict_refs;
 pub(crate) mod tasks_schema;
 pub(crate) mod templates;
 pub(crate) mod typst;
@@ -132,8 +129,8 @@ pub use crate::config::collect::{
     SectionSpec, Shape, TypstQuery, returns_of,
 };
 pub use crate::config::dicts::{
-    BUILTIN_PREFIX, Dict, DictCache, DictCase, DictSource, DictSpec, Dicts, builtin_dict_names,
-    compile_dicts, validate_dicts,
+    BUILTIN_PREFIX, Dict, DictCache, DictCase, DictItem, DictSource, DictSpec, DictValue, Dicts,
+    builtin_dict_names, compile_dicts, validate_dicts,
 };
 pub use crate::config::field_literal::FieldLiteral;
 pub use crate::config::format::FormatConfig;
@@ -260,12 +257,6 @@ pub struct Config {
     pub commits: crate::config::commits::CommitsConfig,
     /// Hooks keyed by event: `[[on.flip]]`, `[[on.add]]` and `[[on.rm]]`.
     pub on: crate::config::hooks::OnConfig,
-    /// The project's actor registry (`[[actors]]`): named workers (people and
-    /// language models) that `assignee:` values may reference.
-    pub actors: Vec<crate::config::actors::Actor>,
-    /// Role names (`[[roles]]`) that actors may hold. A role carries no
-    /// settings, and a harness keys its own config by role name.
-    pub roles: Vec<crate::config::actors::Role>,
     /// Packs this config builds on, in any config layer. An entry with a path
     /// separator is a TOML pack file, or a directory pack, a folder holding
     /// `pack.toml` and an optional `templates/`, relative to the file that
@@ -323,8 +314,6 @@ pub fn effective_project_code(config: &Config, root: &std::path::Path) -> String
         .unwrap_or_default()
 }
 
-pub use crate::config::actors::{Actor, ActorKind, Role, roles_of};
-pub use crate::config::assignee::AssigneeConfig;
 pub use crate::config::error::ConfigError;
 pub use crate::config::estimate::EstimateConfig;
 
@@ -495,6 +484,5 @@ mod tests_id;
 
 #[cfg(test)]
 mod tests_headers;
-
 #[cfg(test)]
 mod tests_ls;

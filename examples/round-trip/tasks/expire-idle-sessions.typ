@@ -5,7 +5,7 @@
   status: wip(2026, 9, 28),
   priority: 8,
   due: datetime(year: 2026, month: 10, day: 15),
-  assignee: "ada",
+  x-assignee: "ada",
   tags: ("backend", "security"),
   links: depends-on("pick-a-session-store.typ"),
 )

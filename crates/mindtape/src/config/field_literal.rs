@@ -13,6 +13,7 @@ use schemars::json_schema;
 use serde::{Deserialize, Serialize};
 use typst_harvest::HVal;
 
+use crate::config::dict_ref::{self, DictRef};
 use crate::config::schema::hand_written_schema;
 use crate::model::numeric::format_num;
 
@@ -75,13 +76,13 @@ impl FieldLiteral {
         }
     }
 
-    /// The dictionary an `@<dict>` entry references, or `None` for a literal.
-    /// Only a string entry can reference one.
+    /// How this entry reads as a dictionary reference. Only a string entry can
+    /// reference one.
     #[must_use]
-    pub(crate) fn dict_ref(&self) -> Option<&str> {
+    pub(crate) fn dict_ref(&self) -> DictRef<'_> {
         match self {
-            Self::Str(text) => text.strip_prefix('@'),
-            Self::Int(_) | Self::Float(_) | Self::Bool(_) => None,
+            Self::Str(text) => dict_ref::read(text),
+            Self::Int(_) | Self::Float(_) | Self::Bool(_) => DictRef::Value,
         }
     }
 }

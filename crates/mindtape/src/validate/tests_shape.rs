@@ -16,6 +16,7 @@ use crate::model::marker::ShapeError;
 use crate::model::numeric::NumValue;
 use crate::model::{Status, Task};
 use crate::test_support::{bare_task, set_kind, valued_field};
+use typst_harvest::HVal;
 
 /// Every core field a shape error can empty, so a mask covering only some of
 /// them fails loudly rather than passing on the one case a test happened to pick.
@@ -24,20 +25,26 @@ const EMPTIABLE: [&str; 6] = [
     "priority",
     "difficulty",
     "estimate",
-    "assignee",
+    "x-assignee",
     "x-kind",
 ];
 
 /// A config requiring all [`EMPTIABLE`]: the shared legend and priority
-/// scale, plus `difficulty`, `estimate`, `assignee` and an `x-kind` enum field
-/// all made mandatory.
+/// scale, plus `difficulty`, `estimate`, `x-assignee` and an `x-kind` enum
+/// field all made mandatory.
 fn demanding_config() -> Config {
     let mut cfg = config();
     let always = Requirement::Always;
     cfg.tasks.difficulty.required = always.clone();
     cfg.tasks.estimate.required = always.clone();
-    cfg.tasks.assignee.required = always.clone();
     cfg.tasks.priority.field.required = always.clone();
+    cfg.tasks.fields.insert(
+        "x-assignee".into(),
+        FieldConfig {
+            required: always.clone(),
+            ..valued_field(Shape::atom(Atom::String), &["ada", "lin"])
+        },
+    );
     cfg.tasks.fields.insert(
         "x-kind".into(),
         FieldConfig {
@@ -60,7 +67,8 @@ fn complete_task() -> Task {
     t.priority = Some(NumValue::Num(8.0));
     t.difficulty = Some(NumValue::Num(3.0));
     t.estimate = BTreeMap::from([("hours".to_owned(), 8.0)]);
-    t.assignee = Some("ada".to_owned());
+    t.extras
+        .insert("x-assignee".to_owned(), HVal::Str("ada".to_owned()));
     set_kind(&mut t, Some("bug"));
     t
 }
@@ -74,7 +82,9 @@ fn emptied(name: &str) -> Task {
         "priority" => t.priority = None,
         "difficulty" => t.difficulty = None,
         "estimate" => t.estimate = BTreeMap::new(),
-        "assignee" => t.assignee = None,
+        "x-assignee" => {
+            t.extras.remove("x-assignee");
+        }
         _ => set_kind(&mut t, None),
     }
     t
@@ -192,11 +202,11 @@ fn an_element_error_does_not_mask_a_sibling_required_field() {
 #[test]
 fn a_shape_error_on_one_field_does_not_mask_another() {
     let mut task = unreadable("priority", "priority", "expected a number, found a boolean");
-    task.assignee = None;
+    task.extras.remove("x-assignee");
     let violations = validate(&[task], &demanding_config());
     assert_eq!(
         paths(&violations),
-        ["priority", "assignee"],
+        ["priority", "x-assignee"],
         "{violations:?}"
     );
 }

@@ -352,13 +352,11 @@ fn print_refuses_the_fill_a_write_would_refuse() {
     );
 }
 
-/// A config that requires `[tasks.assignee]` with a declared allowed list,
-/// so the injected value must be a real actor. `$MINDTAPE_PRINCIPAL` fills it
-/// when the caller says nothing.
+/// A config that requires `[tasks.fields.x-assignee]` with a declared allowed
+/// list, so the injected value must be a real actor. `$MINDTAPE_PRINCIPAL`
+/// fills it when the caller says nothing.
 const ASSIGNEE_REQUIRED_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
-     [tasks.assignee]\nallowed = [\"ada\", \"lin\"]\nrequired = true\n\
-     [[actors]]\nname = \"ada\"\nkind = \"human\"\n\
-     [[actors]]\nname = \"lin\"\nkind = \"human\"\n";
+     [tasks.fields.x-assignee]\ntype = { type = \"string\", enum = [\"ada\", \"lin\"] }\nrequired = true\nenv = \"MINDTAPE_PRINCIPAL\"\nnoun = \"assignee\"\n";
 
 /// A config that requires `[tasks.fields.x-kind]` with a default, so `add`
 /// splices a choice slot and fills it from the config when the caller says
@@ -386,24 +384,24 @@ fn add_capture_stderr(
     (dir, String::from_utf8_lossy(&output.stderr).into_owned())
 }
 
-/// The env-filled assignee gets a note that states the value, the config path
-/// and the environment it came from. The note lets a caller see that the
+/// The env-filled x-assignee gets a note that states the value, the config
+/// path and the environment it came from. The note lets a caller see that the
 /// default happened and how to override it.
 #[test]
 fn notes_the_env_filled_assignee() {
     let (dir, stderr) = add_capture_stderr(ASSIGNEE_REQUIRED_CONFIG, "noted", "ada", &[]);
     assert!(
         stderr.contains(
-            "note: filled in from config: assignee = ada ([tasks.assignee] env MINDTAPE_PRINCIPAL)"
+            "note: filled in from config: x-assignee = ada ([tasks.fields.x-assignee] env MINDTAPE_PRINCIPAL)"
         ),
         "the env origin must be named: {stderr}"
     );
     assert!(
-        stderr.contains("--set assignee=<value>"),
+        stderr.contains("--set x-assignee=<value>"),
         "the override spelling must be named: {stderr}"
     );
     let written = std::fs::read_to_string(dir.path().join("tasks/noted.typ")).unwrap();
-    assert!(written.contains("assignee: \"ada\""), "{written}");
+    assert!(written.contains("x-assignee: \"ada\""), "{written}");
 }
 
 /// A default-filled `x-kind` gets the same note, naming the config path and
@@ -427,7 +425,7 @@ fn notes_the_default_filled_x_kind() {
 fn splices_a_required_extension_field() {
     const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
          [dicts.machines]\nvalues = [\"alpha\", \"desk\"]\n\
-         [tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"@machines\"] }\nrequired = true\ndefault = \"alpha\"\n";
+         [tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"@dicts.machines\"] }\nrequired = true\ndefault = \"alpha\"\n";
     let (dir, stderr) = add_capture_stderr(CONFIG, "filled", "ada", &[]);
     assert!(
         stderr.contains(
@@ -451,12 +449,12 @@ fn an_explicitly_set_field_draws_no_note() {
         ASSIGNEE_REQUIRED_CONFIG,
         "chosen",
         "ada",
-        &["--set", "assignee=lin"],
+        &["--set", "x-assignee=lin"],
     );
     assert!(
-        !stderr.contains("note: assignee"),
+        !stderr.contains("note: x-assignee"),
         "an explicit --set must suppress the note: {stderr}"
     );
     let written = std::fs::read_to_string(dir.path().join("tasks/chosen.typ")).unwrap();
-    assert!(written.contains("assignee: \"lin\""), "{written}");
+    assert!(written.contains("x-assignee: \"lin\""), "{written}");
 }

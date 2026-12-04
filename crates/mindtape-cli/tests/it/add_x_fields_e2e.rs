@@ -45,6 +45,42 @@ fn read(dir: &Path, name: &str) -> String {
     std::fs::read_to_string(dir.join("tasks").join(format!("{name}.typ"))).unwrap()
 }
 
+/// A config that requires `x-machine` and reads its value from the
+/// `MINDTAPE_PRINCIPAL` environment.
+const MACHINE_ENV_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
+     [tasks.fields.x-machine]\ntype = \"string\"\nrequired = true\nenv = \"MINDTAPE_PRINCIPAL\"\n";
+
+/// A required declared field takes its value from the environment variable its
+/// config names, and the fill note references the field, the config table and
+/// the environment.
+#[test]
+fn a_required_declared_field_fills_from_its_env_and_notes_the_origin() {
+    let dir = support::project_with_template_and_config(MACHINE_ENV_CONFIG, TEMPLATE);
+    let stderr = support::add_stderr(dir.path(), "machine", &[("MINDTAPE_PRINCIPAL", "agent")]);
+    assert!(
+        stderr.contains(
+            "note: filled in from config: x-machine = agent \
+             ([tasks.fields.x-machine] env MINDTAPE_PRINCIPAL)"
+        ),
+        "the env origin must be named: {stderr}"
+    );
+    let written = read(dir.path(), "machine");
+    assert!(written.contains("x-machine: \"agent\""), "{written}");
+}
+
+/// An optional declared field has no `mt add` slot, so its `env` fills nothing
+/// and no fill note references it.
+#[test]
+fn an_optional_declared_field_env_fills_nothing() {
+    const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
+         [tasks.fields.x-machine]\ntype = \"string\"\nenv = \"MINDTAPE_PRINCIPAL\"\n";
+    let dir = support::project_with_template_and_config(CONFIG, TEMPLATE);
+    let stderr = support::add_stderr(dir.path(), "optional", &[("MINDTAPE_PRINCIPAL", "agent")]);
+    let written = read(dir.path(), "optional");
+    assert!(!written.contains("x-machine"), "{written}");
+    assert!(!stderr.contains("x-machine"), "{stderr}");
+}
+
 /// A token after `--` writes a declared field, and the filed task still
 /// validates.
 #[test]

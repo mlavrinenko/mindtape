@@ -41,7 +41,7 @@ YAML
 ## Use slot names or writable fields as keys
 
 A `--set` or `-f` key must name a slot of the active template, or a field
-`mt set` writes: `title`, `priority`, `difficulty`, `assignee`,
+`mt set` writes: `title`, `priority`, `difficulty`,
 `waits-on`, `tags`, `due`, `start`, and every `x-<ns>` field the project
 declares with a scalar or a list type. A field the template has no slot for is
 inserted after fill, so `mt add fix bug --set priority=3` writes
@@ -73,7 +73,7 @@ For tags, pass `+word` positionals, which fill the `tags` slot
 `--set tags=backend,auth` names one tag with a comma, not two.
 
 The scalar fields also have direct flags, which mean the same as `--set`:
-`--priority`, `--difficulty`, `--assignee`, `--due` and `--start`.
+`--priority`, `--difficulty`, `--due` and `--start`.
 Pass one field once: a flag plus a `--set` token naming it is refused.
 
 When a template fills a field through a whole-value slot under another name,

@@ -28,6 +28,9 @@ framework = "ice"
 [tasks.fields.x-speconaut]
 type = { type = "object", additionalProperties = true }
 
+[tasks.fields.x-assignee]
+type = "string"
+
 [[tasks.status]]
 value = "todo"
 glyph = "📋"

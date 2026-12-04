@@ -7,13 +7,10 @@
 //!
 //! Comparable fields: every [`crate::model::fields::FIELDS`] entry, including
 //! the dotted properties of a nested value (`status.name`, `status.date`,
-//! `status.note`, `status.index`), plus `role`. `role` is a virtual,
-//! comparison-only field with no `Task` field behind it: the literal resolves
-//! against the assignee's declared roles from the `[[actors]]` registry at read
-//! time. So `role == "reviewer"` matches a task whose assignee holds that role,
-//! and any other comparison follows the missing-field rule, which makes
-//! `role != "reviewer"` its exact complement. `priority` and `difficulty` are
-//! numeric, so they compare numerically against a number literal, such as
+//! `status.note`, `status.index`), plus a dictionary item's property through a
+//! declared `x-<ns>` field (`x-assignee.roles`, see
+//! `crate::model::dict_field`). `priority` and `difficulty` are numeric, so
+//! they compare numerically against a number literal, such as
 //! `priority >= 7`. The `estimate` dict itself supports presence only
 //! (`has(estimate)` / `miss(estimate)`). One unit of it reads as a number,
 //! `estimate.<unit>` (see [`crate::filter::predicates::estimate_unit`]). An
@@ -104,7 +101,7 @@ pub(crate) use context::{Ctx, declared_extra, field_value};
 pub mod condition;
 pub mod condition_env;
 mod error;
-pub use error::FilterError;
+pub use error::{FilterError, ROLE_HINT};
 pub(crate) mod expr;
 pub(crate) mod links;
 pub(crate) mod parse_error;
@@ -202,6 +199,9 @@ impl Filter {
             let root = fields::root_of(&name).to_owned();
             if fields::is_extra(&root) && !config.tasks.declares(&root) {
                 return Err(FilterError::UndeclaredXField { name, root });
+            }
+            if let Some(refusal) = crate::model::dict_field::refusal(config, &name) {
+                return Err(FilterError::from_refusal(refusal));
             }
         }
         Ok(())
@@ -493,3 +493,7 @@ mod modified_tests;
 #[cfg(test)]
 #[path = "date_tests.rs"]
 mod date_tests;
+
+#[cfg(test)]
+#[path = "dict_field_tests.rs"]
+mod dict_field_tests;

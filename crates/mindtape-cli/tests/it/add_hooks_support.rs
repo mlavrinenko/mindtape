@@ -34,6 +34,9 @@ default = "task"
 
 [tasks.fields.x-kind]
 type = "string"
+
+[tasks.fields.x-assignee]
+type = "string"
 "#;
 
 /// The Typst helpers the derive tests call, written at the project root.

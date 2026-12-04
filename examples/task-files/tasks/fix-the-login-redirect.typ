@@ -3,7 +3,7 @@
 #show: task.with(
   // docs:slice comma
   title: "Fix the login redirect",
-  assignee: "ada",
+  x-assignee: "ada",
   // docs:end
   // docs:slice note
   status: wip(2026, 7, 1)[reproduced on staging],

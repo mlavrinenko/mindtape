@@ -8,8 +8,8 @@ use serde::{Deserialize, Serialize};
 pub struct TagsConfig {
     /// Allowed tag names. Empty accepts any tag. The loader derives folder tags
     /// again on every load, and a moved file then gets its new folder's tags.
-    /// An entry `@<dict>` stands for every entry of `[dicts.<dict>]`.
-    // `expand_dict_refs` expands the `@<dict>` entries at config load.
+    /// An entry `@dicts.<name>` stands for every entry of `[dicts.<name>]`.
+    // `expand_dict_refs` expands the `@dicts.<name>` entries at config load.
     pub allowed: Vec<String>,
     /// A filter that selects the tasks held to `allowed`. Absent means
     /// `!terminal`, and a closed task then keeps a tag dropped from the list.

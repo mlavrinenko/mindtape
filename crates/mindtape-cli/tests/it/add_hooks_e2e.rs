@@ -182,14 +182,14 @@ fn no_hooks_skips_them_but_keeps_explicit_fields() {
             "--name",
             "plain",
             "--set",
-            "assignee=ada",
+            "x-assignee=ada",
             "Plain",
         ],
     );
     assert!(ok, "{stderr}");
     assert!(!stderr.contains("on.add"), "{stderr}");
     let written = read(dir.path(), "tasks/plain.typ");
-    assert!(written.contains("assignee: \"ada\""), "{written}");
+    assert!(written.contains("x-assignee: \"ada\""), "{written}");
     assert!(!written.contains("due:"), "{written}");
 }
 

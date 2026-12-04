@@ -87,7 +87,6 @@ fn every_built_in_keeps_its_fixed_header() {
         (ColumnId::Ready, "READY"),
         (ColumnId::Priority, "PRIORITY"),
         (ColumnId::Due, "DUE"),
-        (ColumnId::Assignee, "ASSIGNEE"),
         (ColumnId::Title, "TITLE"),
         (ColumnId::Why, "WHY"),
         (ColumnId::Children, "CHILDREN"),

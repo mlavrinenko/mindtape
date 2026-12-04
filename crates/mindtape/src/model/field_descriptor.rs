@@ -1,9 +1,9 @@
-//! One descriptor per described field: `[tasks.fields.<name>]`,
-//! `[tasks.assignee]` and `[tasks.tags]` each declare allowed values, a
-//! requirement and a `values-when` exemption, and validation, the `mt add`
-//! slot splice and choice inheritance all read the [`Descriptor`] built here.
-//! A task's value comes through [`crate::model::fields::held`], and the
-//! sentence a breach draws lives in [`crate::model::field_refusal`].
+//! One descriptor per described field: `[tasks.fields.<name>]` and
+//! `[tasks.tags]` each declare allowed values, a requirement and a
+//! `values-when` exemption, and validation, the `mt add` slot splice and
+//! choice inheritance all read the [`Descriptor`] built here. A task's value
+//! comes through [`crate::model::fields::held`], and the sentence a breach
+//! draws lives in [`crate::model::field_refusal`].
 
 use std::borrow::Cow;
 
@@ -71,13 +71,13 @@ impl From<Problem> for Breach {
     }
 }
 
-/// One field's rules, whichever config table declared them: `[tasks.fields]`,
-/// `[tasks.assignee]` or `[tasks.tags]`. Validation, the `mt add` slot splice
-/// and choice inheritance all read it. A field's allowed values, default,
-/// requirement and exemption then live in one place.
+/// One field's rules, whichever config table declared them: `[tasks.fields]` or
+/// `[tasks.tags]`. Validation, the `mt add` slot splice and choice inheritance
+/// all read it. A field's allowed values, default, requirement and exemption
+/// then live in one place.
 #[derive(Debug, Clone)]
 pub struct Descriptor<'a> {
-    /// The field's name: `kind`, `assignee`, `tags` or an `x-<ns>` name.
+    /// The field's name: `tags` or an `x-<ns>` name.
     pub name: Cow<'a, str>,
     /// The config table that declares it, as the fill note names it.
     pub path: String,
@@ -86,8 +86,8 @@ pub struct Descriptor<'a> {
     /// The compiled validator behind `ty`, when the config came from disk.
     /// `None` for a config built in memory, where the shape check runs alone.
     pub(crate) validator: Option<&'a SchemaValidator>,
-    /// Whether the config wrote the field's `type` key. `assignee` and `tags`
-    /// have no such key, so they read as declared.
+    /// Whether the config wrote the field's `type` key. `tags` has no such key,
+    /// so it reads as declared.
     pub ty_declared: bool,
     /// Allowed values, normalized to the text a held value renders as. Empty
     /// accepts any value. A list field's `enum` sits inside `items`, and the
@@ -109,8 +109,9 @@ pub struct Descriptor<'a> {
     pub noun: &'a str,
     /// Whether a rejection message specifies the nearest allowed value.
     pub hint: bool,
-    /// The variable a slot for the field reads first.
-    pub env: Option<&'static str>,
+    /// The variable a slot for the field reads first, as the config names it.
+    /// `None` when neither the field nor its core table declares one.
+    pub env: Option<&'a str>,
     /// The configured example, as the Typst source a slot shows.
     pub example: Option<String>,
 }
@@ -199,11 +200,8 @@ fn example_source(ty: &Shape, example: &FieldLiteral) -> String {
     }
 }
 
-/// The environment variable an assignee slot reads: the actor running the CLI.
-const PRINCIPAL_ENV: &str = "MINDTAPE_PRINCIPAL";
-
 /// Every described field of `config`: each `[tasks.fields]` entry, then
-/// `assignee`, then `tags`.
+/// `tags`.
 #[must_use]
 pub fn descriptors(config: &Config) -> Vec<Descriptor<'_>> {
     let tasks = &config.tasks;
@@ -213,24 +211,6 @@ pub fn descriptors(config: &Config) -> Vec<Descriptor<'_>> {
         .iter()
         .map(|(name, field)| field_descriptor(name, field, &when, config.field_validator(name)))
         .collect();
-    let assignee = &tasks.assignee;
-    out.push(Descriptor {
-        name: Cow::Borrowed("assignee"),
-        path: "[tasks.assignee]".to_owned(),
-        ty: Cow::Owned(Shape::atom(Atom::String)),
-        validator: None,
-        ty_declared: true,
-        allowed: Cow::Borrowed(assignee.allowed.as_slice()),
-        must: RequirementRule::compile(&assignee.required),
-        required: &assignee.required,
-        default: None,
-        when: when(assignee.values_when.as_deref()),
-        cardinality: Cardinality::One,
-        noun: "assignee",
-        hint: false,
-        env: Some(PRINCIPAL_ENV),
-        example: assignee.example.as_ref().map(|text| format!("{text:?}")),
-    });
     out.push(Descriptor {
         name: Cow::Borrowed("tags"),
         path: "[tasks.tags]".to_owned(),
@@ -300,7 +280,7 @@ fn field_descriptor<'a>(
         },
         noun: &field.noun,
         hint: !listed.is_empty(),
-        env: None,
+        env: field.env.as_deref(),
         example: field
             .examples
             .first()

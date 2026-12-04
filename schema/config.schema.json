@@ -1,47 +1,5 @@
 {
   "$defs": {
-    "Actor": {
-      "additionalProperties": false,
-      "description": "One named worker in the project.",
-      "properties": {
-        "kind": {
-          "$ref": "#/$defs/ActorKind",
-          "description": "The kind of worker this actor is."
-        },
-        "name": {
-          "description": "Unique actor name, the value an `assignee:` field (or a\n`[tasks.assignee] allowed` entry) references.",
-          "type": "string"
-        },
-        "roles": {
-          "default": [],
-          "description": "Roles the actor holds, each naming a declared `[[roles]]` entry.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "name",
-        "kind"
-      ],
-      "type": "object"
-    },
-    "ActorKind": {
-      "description": "The kind of worker an actor is.",
-      "oneOf": [
-        {
-          "const": "human",
-          "description": "A person.",
-          "type": "string"
-        },
-        {
-          "const": "llm",
-          "description": "A language model.",
-          "type": "string"
-        }
-      ]
-    },
     "AddAction": {
       "additionalProperties": false,
       "description": "One action of an `[[on.add]]` entry. Set at least one of `set`, `append`,\n`derive` and `dir`.",
@@ -215,42 +173,6 @@
           "description": "The point on the scale this label names.",
           "format": "double",
           "type": "number"
-        }
-      },
-      "type": "object"
-    },
-    "AssigneeConfig": {
-      "additionalProperties": false,
-      "description": "Who may hold the assignee role, and whether a task must carry one.",
-      "properties": {
-        "allowed": {
-          "default": [],
-          "description": "Allowed assignees (the project's actors). Empty = accept any value.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "example": {
-          "description": "The assignee `mt check` files a spliced slot with. A required assignee\nwith no `example` leaves that slot unfillable.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "required": {
-          "$ref": "#/$defs/Requirement",
-          "default": false,
-          "description": "Whether a task must carry an assignee.",
-          "x-expression": "filter"
-        },
-        "values-when": {
-          "description": "A filter that selects the tasks held to `allowed`. Every other task keeps\nwhatever it carries. Absent holds every task.",
-          "type": [
-            "string",
-            "null"
-          ],
-          "x-expression": "filter"
         }
       },
       "type": "object"
@@ -937,11 +859,11 @@
       "type": "object"
     },
     "DictCase": {
-      "description": "How a compiled dictionary compares a lookup against its entries.",
+      "description": "How a compiled dictionary compares a lookup against its values.",
       "oneOf": [
         {
           "const": "fold",
-          "description": "ASCII-case-insensitive: a capitalised title word matches a lowercase\nentry. The default.",
+          "description": "ASCII-case-insensitive: a capitalised title word matches a lowercase\nvalue. The default, and the one that lowercases the stored values.",
           "type": "string"
         },
         {
@@ -953,23 +875,23 @@
     },
     "DictSpec": {
       "additionalProperties": false,
-      "description": "One named string set, as declared in config.",
+      "description": "One named set, as declared in config.",
       "properties": {
         "case": {
           "$ref": "#/$defs/DictCase",
           "default": "fold",
-          "description": "How a lookup compares against the entries. `fold` (the default) is\nASCII-case-insensitive, `exact` is byte equality."
+          "description": "How a lookup compares against the values. `fold` (the default) is\nASCII-case-insensitive and lowercases each value. `exact` is byte\nequality. Properties keep their spelling under either case."
         },
         "include": {
           "default": [],
-          "description": "Other dictionaries, project or built-in, whose entries the compiler\nunions in. The entries arrive raw, and this dictionary's own `case`\ndecides how they compare.",
+          "description": "Other dictionaries, project or built-in, whose items the compiler\nmerges in by value. The including dictionary's properties win, and an\nincluded property it does not set survives. The values arrive raw, and\nthis dictionary's own `case` decides how they compare.",
           "items": {
             "type": "string"
           },
           "type": "array"
         },
         "path": {
-          "description": "A file of entries, one per line, relative to the project root, or to\nthe directory of the pack that declares the dictionary. The reader skips\nblank lines and lines whose first non-blank character is `#`, and trims\neach entry. May leave the root (`../shared/verbs.txt`), the same rule\n`[[typst.local-packages]] path` follows.",
+          "description": "A file of items, relative to the project root, or to the directory of\nthe pack that declares the dictionary. A `.txt` file holds one value\nper line: the reader skips blank lines and lines whose first non-blank\ncharacter is `#`, and trims each value. A `.toml` file holds `[[items]]`\nrecords: a `value` string plus one key per property, and every item\ncarries the same properties. May leave the root\n(`../shared/verbs.txt`), the same rule `[[typst.local-packages]] path`\nfollows.",
           "type": [
             "string",
             "null"
@@ -977,7 +899,7 @@
         },
         "values": {
           "default": [],
-          "description": "Entries written inline.",
+          "description": "Values written inline, each with no properties.",
           "items": {
             "type": "string"
           },
@@ -1077,6 +999,13 @@
             }
           ],
           "description": "Value `mt add` fills in when the field is mandatory and neither the\ntemplate nor the caller sets it. `mt check` never applies it."
+        },
+        "env": {
+          "description": "The environment variable a required field's `mt add` slot reads when\nthe caller doesn't set a value. An optional field has no slot, so the\nkey has no effect there.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "examples": {
           "description": "The values `mt check` files a spliced slot for this field with, rendered\nby `type`. The first one fills the slot. A required field with no\n`examples` and no `default` leaves that slot unfillable, so `mt check`\nnames this table.",
@@ -2352,20 +2281,6 @@
         }
       ]
     },
-    "Role": {
-      "additionalProperties": false,
-      "description": "One role name an actor can hold. A role carries no settings, and a harness\nkeys its own config by role name.",
-      "properties": {
-        "name": {
-          "description": "Unique role name.",
-          "type": "string"
-        }
-      },
-      "required": [
-        "name"
-      ],
-      "type": "object"
-    },
     "RootConfig": {
       "additionalProperties": false,
       "description": "The table form of a task root.",
@@ -2565,7 +2480,7 @@
       "properties": {
         "allowed": {
           "default": [],
-          "description": "Allowed tag names. Empty accepts any tag. The loader derives folder tags\nagain on every load, and a moved file then gets its new folder's tags.\nAn entry `@<dict>` stands for every entry of `[dicts.<dict>]`.",
+          "description": "Allowed tag names. Empty accepts any tag. The loader derives folder tags\nagain on every load, and a moved file then gets its new folder's tags.\nAn entry `@dicts.<name>` stands for every entry of `[dicts.<name>]`.",
           "items": {
             "type": "string"
           },
@@ -2645,14 +2560,6 @@
       "additionalProperties": false,
       "description": "Where tasks live and how the config constrains them.",
       "properties": {
-        "assignee": {
-          "$ref": "#/$defs/AssigneeConfig",
-          "default": {
-            "allowed": [],
-            "required": false
-          },
-          "description": "Which actors `assignee:` may name, and whether a task must carry one."
-        },
         "body": {
           "$ref": "#/$defs/TaskBodyConfig",
           "default": {
@@ -3018,14 +2925,6 @@
   "additionalProperties": false,
   "description": "Schema for `.mindtape/config.toml`, the per-project Mindtape configuration. Every section is optional; an omitted section takes the shipped defaults.",
   "properties": {
-    "actors": {
-      "default": [],
-      "description": "The project's actor registry (`[[actors]]`): named workers (people and\nlanguage models) that `assignee:` values may reference.",
-      "items": {
-        "$ref": "#/$defs/Actor"
-      },
-      "type": "array"
-    },
     "add": {
       "$ref": "#/$defs/AddConfig",
       "default": {
@@ -3124,21 +3023,9 @@
       "default": {},
       "description": "`rm` (task removal) defaults."
     },
-    "roles": {
-      "default": [],
-      "description": "Role names (`[[roles]]`) that actors may hold. A role carries no\nsettings, and a harness keys its own config by role name.",
-      "items": {
-        "$ref": "#/$defs/Role"
-      },
-      "type": "array"
-    },
     "tasks": {
       "$ref": "#/$defs/TasksConfig",
       "default": {
-        "assignee": {
-          "allowed": [],
-          "required": false
-        },
         "body": {
           "content": {
             "rules": [],
