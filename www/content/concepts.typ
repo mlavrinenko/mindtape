@@ -42,24 +42,33 @@ handles a path as text: it folds `.` and `..` without touching the
 filesystem. A root doesn't need a trailing slash, and whether a file is a task
 depends only on its resolved path. These rules narrow that base:
 
-- The extension is `.typ`, case-sensitive, so `TASK.TYP` is not a task.
-- No path component may be `.mindtape` or `.git`, in any ASCII case. The
-  project's metadata directory never contains a task.
-- A file under a `[templates] dirs` entry is a template, not a task. A
-  #link(u("/templates/"))[template] is a `.typ` file with `slot(...)` calls,
-  and `mt check` checks it on its own. Its `task.with` call earns no warning:
-  a template is what its directory is for, not a task saved in the wrong
-  place.
-- A path matching a root's `exclude` glob is not a task under that root. The
-  globs are relative to the root, the same base `derive-tags` uses, and
-  another root can still admit the path.
-- The entry at the path must be a regular file. A symlink is never a task
-  source, even one whose target is a regular `.typ` file. The scan doesn't
-  follow a directory symlink.
-- `mt add`, `mt import` and `mt recur` refuse a destination the loader would
-  not read back: a template directory, a reserved `.mindtape` or `.git` path,
-  a symlink, or a new file under a Git ignore rule. They don't leave a file
-behind.
+#table(
+  columns: (auto, 1fr),
+  table.header([Rule], [Effect]),
+  [`*.typ`], [The extension is case-sensitive, so `TASK.TYP` is not a task.],
+  [`.mindtape`, `.git`],
+  [No path component may be either, in any ASCII case. The project's metadata
+    directory never contains a task.],
+
+  [`[templates] dirs`],
+  [A file under one is a #link(u("/templates/"))[template], not a task. `mt check`
+    checks it on its own, and its `task.with` call earns no warning: a template
+    is what its directory is for, not a task saved in the wrong place.],
+
+  [`exclude`],
+  [A path matching a root's glob is not a task under that root. The globs are
+    relative to the root, the same base `derive-tags` uses, and another root can
+    still admit the path.],
+
+  [regular file],
+  [A symlink is never a task source, even one whose target is a regular `.typ`
+    file, and the scan doesn't follow a directory symlink.],
+
+  [destination],
+  [`mt add`, `mt import` and `mt recur` refuse one the loader would not read
+    back: a template directory, a reserved `.mindtape` or `.git` path, a symlink,
+    or a new file under a Git ignore rule. They don't leave a file behind.],
+)
 
 `mt` refuses a working-tree config when it loads the config. A config whose
 root is under `.mindtape` or `.git`, whose template directory contains a root
@@ -114,7 +123,7 @@ task takes its id, as in `mt done add-redis-client`. Set the `id:` field to
 give a task a different id. `mt check` reports two tasks with the same id.
 
 `mt ls` also shows a short hash for each task, which every command takes in
-place of the name: #link(u("/columns/#the-stem-hash"))[The stem hash].
+place of the name: #link(u("/columns/stem-hash/"))[The stem hash].
 
 = Links name files
 

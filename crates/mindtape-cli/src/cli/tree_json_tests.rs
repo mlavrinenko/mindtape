@@ -31,6 +31,11 @@ fn names<'a>(value: &'a Value, key: &str) -> Vec<&'a str> {
     arr(value, key).iter().map(|e| field(e, "name")).collect()
 }
 
+/// Assert that `key` carries exactly `registry`, in registry order.
+fn assert_registry(value: &Value, key: &str, registry: &[&str]) {
+    assert_eq!(names(value, key), registry);
+}
+
 #[test]
 fn date_tokens_carry_the_format_table() {
     let t = tree();
@@ -44,10 +49,9 @@ fn date_tokens_carry_the_format_table() {
 #[test]
 fn slot_kinds_carry_every_registered_kind() {
     let t = tree();
-    let kinds = names(&t, "slot_kinds");
     let registry: Vec<_> = mindtape::SlotKind::ALL.iter().map(|k| k.as_str()).collect();
-    assert_eq!(kinds, registry);
-    assert!(kinds.contains(&"multichoice"));
+    assert_registry(&t, "slot_kinds", &registry);
+    assert!(names(&t, "slot_kinds").contains(&"multichoice"));
 }
 
 #[test]
@@ -95,6 +99,35 @@ fn filter_functions_carry_the_registry() {
     let functions = names(&t, "filter_functions");
     assert!(functions.contains(&"exists") && functions.contains(&"has"));
     assert_eq!(functions.len(), mindtape::filter::functions().len());
+}
+
+#[test]
+fn condition_functions_carry_the_registry() {
+    let t = tree();
+    let registry: Vec<_> = mindtape::filter::condition::functions()
+        .iter()
+        .map(|f| f.name)
+        .collect();
+    assert_registry(&t, "condition_functions", &registry);
+    let tty = arr(&t, "condition_functions")
+        .iter()
+        .find(|f| field(f, "name") == "tty")
+        .expect("tty");
+    assert_eq!(field(tty, "kind"), "bool");
+    assert_eq!(tty.get("min_args").and_then(Value::as_u64), Some(0));
+}
+
+#[test]
+fn ls_column_whens_carry_every_builtin_column() {
+    let t = tree();
+    assert_registry(&t, "ls_column_whens", &mindtape::LS_COLUMNS);
+    for column in arr(&t, "ls_column_whens") {
+        assert!(
+            !field(column, "when").is_empty(),
+            "{} has no when in the embedded floor",
+            field(column, "name")
+        );
+    }
 }
 
 #[test]

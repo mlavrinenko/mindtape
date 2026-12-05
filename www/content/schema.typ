@@ -2,6 +2,7 @@
 #import "../utils/ui.typ": callout, terminal
 #import "../utils/site.typ": u
 #import "../utils/canonical-field-notes.typ": canonical-field-notes
+#import "../utils/schema-ref.typ": schema-keys-table, schema-outputs-table
 
 #let meta = (
   route: "/schema/",
@@ -104,23 +105,14 @@ Every object output has `$schema` first, with its payload keys flat
 beside it. `mt eval --json` wraps one task record under its own `eval` schema.
 The `task` schema describes the bare record `mt ls` puts in `tasks`.
 
-`applied` says which #link(u("/named-sets/"))[view] or
-#link(u("/conditions/"))[`[[ls.rules]]` entry] set the
-listing. `rule` is the label of the matching `[[ls.rules]]` entry, or `null`.
-`facets` contains the listing's three #link(u("/cli/ls/"))[facets], `filter`,
-`sort` and `columns`, each as `{from, value}`. `value` is what the listing
-used, and `from` says where it came from: a view, a rule label, `manual` for a
-value given on the command line, or `match-all` for the built-in default.
-`superseded` is `true` when the matching rule set at least one of them and the
-command line overrode them all.
+#schema-keys-table(
+  json("../generated/schema-ls.json"),
+  ("", "applied", "applied.facets", "truncated"),
+)
 
-`truncated` is `null` when the listing shows every match. When `-n` or
-`--skip` cut it, `truncated` is `{shown, total, next_skip}`, and
-`mt ls --skip <next_skip>` with the same arguments shows the next page.
-
-`retired` lists the stems that a #link(u("/filters/"))[`touches()`] call
-found in commit trailers and that no task has, such as tasks `mt rm` removed.
-It's `[]` when no filter calls `touches()`.
+`mt ls --skip <next_skip>` with the same arguments shows the page `truncated`
+names. `retired` lists the stems a #link(u("/filters/"))[`touches()`] call found
+in commit trailers and that no task has, such as tasks `mt rm` removed.
 
 = Every output
 
@@ -137,25 +129,31 @@ hold that split. A breaking edit to a recorded version fails until the tree
 adds a version and leaves the old file untouched. A new version whose change
 is compatible also fails, because that change belongs in the current file.
 `docs/contributing/gates.md` lists the compatibility rules. `task` describes
-one record. Every command output has its own file, and the odd names map to
-their command:
+one record, and every command output has its own file:
 
-#table(
-  columns: (auto, auto),
-  table.header([Schema], [Command]),
-  [`preset-ls`], [`mt preset ls --json`],
-  [`set-ls`], [`mt @set ls --json`],
-  [`set-check`], [`mt @name check --json`],
-  [`at-project`], [`mt at <name> --json`, project shape],
-  [`at-set`], [`mt at <name> --json`, set shape],
-  [`describe`], [`mt add --describe=json`],
-  [`config-show`], [`mt config show --json`],
-  [`allow-status`], [`mt allow --status --json`],
-  [`dict`], [`mt dicts <name> --json`],
-)
-
-The rest take their command's name: `ls`, `add`, `check`, `graph`, `eval`,
-`board`, `at`, `packs`, `dicts` and `templates`.
+#let cmd(s) = raw(s)
+#schema-outputs-table(json("../generated/schema-outputs.json"), (
+  add: cmd("mt add --json"),
+  allow-status: cmd("mt allow --status --json"),
+  at: cmd("mt at <name> --json"),
+  at-project: cmd("mt at <name> --json"),
+  at-set: cmd("mt at <name> --json"),
+  board: cmd("mt board --json"),
+  check: cmd("mt check --json"),
+  config-show: cmd("mt config show --json"),
+  describe: cmd("mt add --describe=json"),
+  dict: cmd("mt dicts <name> --json"),
+  dicts: cmd("mt dicts --json"),
+  eval: cmd("mt eval --json"),
+  graph: cmd("mt graph --json"),
+  ls: cmd("mt ls --json"),
+  packs: cmd("mt packs --json"),
+  preset-ls: cmd("mt preset ls --json"),
+  set-check: cmd("mt @<name> check --json"),
+  set-ls: cmd("mt @<name> ls --json"),
+  task: cmd("mt ls --json"),
+  templates: cmd("mt templates --json"),
+))
 
 A released binary names
 `https://raw.githubusercontent.com/mlavrinenko/mindtape/main/schema/output/...`,
@@ -190,15 +188,13 @@ it to that array:
 
 #terminal("schema-set-board")
 
-- `project` is the project's name and `path` its directory.
-- `hidden` is `true` for a row the board's `hide` filter leaves out of the
-  table. The `projects` array still includes it.
-- `cells` maps each column name to its value. A `filter` column contains a
-  count, and a `top` column contains `{id, title, file}` for the first task it
-  ranks, or `null` when no task matches. A column that fails to run contains
-  `{error}` in place of either.
-- A project whose config won't load has `project`, `path` and `error`, and no
-  `cells` or `hidden`.
+#schema-keys-table(json("../generated/schema-board.json"), ("", "projects"))
+
+A `filter` cell is a count, a `top` cell is `{id, title, file}` for the first
+task it ranks or `null` when none matches, and a column that fails to run
+carries `{error}` instead. A row whose config won't load has `project`, `path`
+and `error`, and no `cells` or `hidden`. The `projects` array still includes a
+row the board's `hide` filter leaves out of the table.
 
 #callout("tip")[
   #link(u("/import-export/"))[Import & export] has recipes that write and read

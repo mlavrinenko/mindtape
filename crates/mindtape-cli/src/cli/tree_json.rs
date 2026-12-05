@@ -102,6 +102,8 @@ fn dump(root: &Command) -> Value {
         "globals": globals,
         "commands": subcommands(root, "", &global_ids),
         "filter_functions": filter_functions(),
+        "condition_functions": condition_functions(),
+        "ls_column_whens": ls_column_whens(),
         "date_tokens": date_tokens(),
         "slot_kinds": slot_kinds(),
         "fields": fields(),
@@ -122,6 +124,35 @@ fn filter_functions() -> Vec<Value> {
                 "max_args": entry.arity.max,
             })
         })
+        .collect()
+}
+
+/// The condition grammar's registry, each with its arity and whether it yields
+/// a bool or a value. The docs render the table the code dispatches.
+fn condition_functions() -> Vec<Value> {
+    use mindtape::filter::condition::{ConditionKind, functions};
+    functions()
+        .iter()
+        .map(|entry| {
+            json!({
+                "name": entry.name,
+                "min_args": entry.arity.min,
+                "max_args": entry.arity.max,
+                "kind": match entry.kind {
+                    ConditionKind::Bool => "bool",
+                    ConditionKind::Value => "value",
+                },
+            })
+        })
+        .collect()
+}
+
+/// The `when` expression the embedded floor gives each built-in column, in
+/// render order. The docs render the expressions the floor applies.
+fn ls_column_whens() -> Vec<Value> {
+    mindtape::config::builtin_whens()
+        .into_iter()
+        .map(|(name, when)| json!({"name": name, "when": when}))
         .collect()
 }
 

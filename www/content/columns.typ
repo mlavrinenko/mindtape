@@ -78,62 +78,40 @@ digits, a `bool` as `true` or `false`, a `date` through `[ls] date-format`, a
 list joined with commas, and a `string` as written. A task with no value for
 the field leaves the cell blank, as a built-in column's is.
 
-The built-in expressions: `slug#` and `title` are `true`. `status`, `priority`
-and `due` are `nonempty()`. `x-assignee` is `contested()`, so it shows when a
-project declares the field and the rows disagree about it. `ready` is
-`blocked()`. Naming the `x-assignee` column doesn't show it. Set
-`[ls.columns.x-assignee] when = 'true'` for that.
+== The built-in columns
 
-`why`, `children` and `progress` are `named()`, so they show only when you ask
-for them. `why` lists the unfinished blocking targets each task waits on, with
-their status. `mt ls blocked --columns title,why` tells you what to unblock
-without reading any links, and `--json` includes `why` on every task.
-`children` counts a task's `parent` children, and `progress` shows the
-finished count, as `3/5`. See #link(u("/links/"))[Parents and progress].
+#let whens = json("../generated/ls-column-whens.json").columns
+#let column-notes = (
+  "slug#": [The stem hash, which addresses the task. See #link(u("/columns/stem-hash/"))[The stem hash].],
+  status: [The status glyph and label.],
+  ready: [Whether the task waits on an unfinished dependency. It shows only when one does.],
+  priority: [The priority, as a number or a framework's score.],
+  due: [The due date.],
+  "x-assignee": [Who works the task. It shows only when the rows disagree, and naming it doesn't show it: set `[ls.columns.x-assignee] when = 'true'` for that.],
+  title: [The title.],
+  why: [The unfinished blocking targets the task waits on, with their status. `mt ls blocked --columns title,why` tells you what to unblock without reading any links, and `--json` includes `why` on every task.],
+  children: [How many tasks carry a `parent` link to this one.],
+  progress: [The finished count of those children, as `3/5`. See #link(u("/links/"))[Parents and progress].],
+  file: [The task's path, relative to the working directory. See #link(u("/columns/stem-hash/"))[The stem hash].],
+)
+#let names = whens.map(c => c.name).sorted()
+#assert(
+  names == column-notes.keys().sorted(),
+  message: "www/content/columns.typ's column-notes and www/generated/ls-column-whens.json disagree: "
+    + names.join(", ")
+    + " vs "
+    + column-notes.keys().sorted().join(", "),
+)
+#table(
+  columns: (auto, auto, 1fr),
+  table.header([Column], [`when`], [Shows]),
+  ..whens
+    .map(c => (raw(c.name), raw(c.when), column-notes.at(c.name)))
+    .flatten(),
+)
 
 = The stem hash
 
-The `slug#` column is the task's stem hash. It's the shortest prefix, at least
-three characters long, of a hash of the
-#link(u("/concepts/#identity"))[filename stem] that no other task's hash
-shares. `mt` hashes every task the project loads, closed ones included, so a
-task has the same stem hash in every listing, filtered or not. The hash
-changes when `mt mv` gives the task a new stem. It grows a character when a
-new task's hash shares its prefix, so `mt` refuses an old hash rather than
-pick another task. A hash also grows past any stem or filter word it would
-spell, so neither can capture it.
-
-Every command that takes a `<task>` accepts a stem hash, and so does each
-`mt link` target. A path or an exact stem wins, and `mt` tries the input as a stem hash only when no stem matches.
-`mt rm` also takes filters, so it reads a filter word such as `ready`, a
-field, a view or a status as a filter before it tries a stem hash. `mt`
-refuses a stem hash that more than one task shares, and the refusal gives
-each task's stem and hash.
-
-`file` is the task's path, relative to the working directory and in your
-platform's #link(u("/cli/#paths"))[separator]. Its cell is
-never empty, so `nonempty()` can't hide it. It shows when stdout isn't a
-terminal, because a saved stem hash could become ambiguous once a new task's
-hash shares its prefix. On a terminal it shows when you name it, as in
-`--columns slug#,title,file`:
-
-#terminal("ls-file-when")
-
-`file` is for display, and a filter can't read it. The
-#link(u("/filters/"))[`path`] field gives the path from the project root.
-`--format path` prints the same cell as `file`, and
-#link(u("/schema/"))[Schema] describes what the JSON and CSV formats contain.
-
-`--hyperlinks always`, or `[ls] hyperlinks`, turns the `slug#` column, and
-`file` when shown, into OSC 8 links to `[ls] hyperlink-target` (default
-`file://{abs}`). Each link is a URI, so it uses `/` and percent-encodes a
-space, whatever `--path-separator` says. On Windows the default reads
-`file:///C:/proj/tasks/a.typ`, and a UNC path sets its server as the host.
-`--hyperlinks auto` turns them on for a terminal whose `TERM` isn't `dumb`. The default is `never`, because a terminal without OSC 8 support
-can print the link as garbage.
-
-`mt ls -i` keeps the table open and reads keys. Type a stem hash to highlight
-the tasks whose hash starts with it. `Enter` opens the first highlighted task
-with `mt go`, and `Ctrl+Enter` opens every listed task. `Space` reloads, and
-`Esc` or `Ctrl+C` quits. It needs a terminal and the table format.
-`mt find TERM…` is `mt ls` with each term turned into a `contains()` filter.
+The `slug#` column is the task's stem hash, and `file` is the task's path.
+#link(u("/columns/stem-hash/"))[The stem hash] covers both, the hyperlinks they
+carry, and `mt ls -i`.

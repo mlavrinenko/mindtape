@@ -58,8 +58,10 @@
 #   any literal `\`, so the escape itself round-trips) before it lands in
 #   `body` — the minimal safe-passthrough, not a markdown-to-Typst rewrite.
 
+# docs:slice import-adapters/taskwarrior-map
 def tw_status_map: {"pending": "proposed", "completed": "done", "deleted": "cancelled"};
 def tw_priority_map: {"H": 8, "M": 5, "L": 2};
+# docs:end
 
 # Neutralise the two characters that break Typst compilation when spliced
 # into markup verbatim: a literal `\` (escape char) doubles up so it still

@@ -142,7 +142,7 @@ pub use crate::config::ls::{
     parse_import_view, validate_ls_rules,
 };
 pub use crate::config::ls_columns::{
-    ColumnConfig, column_names, unknown_column, validate_ls_columns,
+    ColumnConfig, builtin_whens, column_names, unknown_column, validate_ls_columns,
 };
 pub use crate::config::origins::{KeyOrigin, ParamOrigin};
 pub use crate::config::params::{PackEntry, PackWith, ParamValue};

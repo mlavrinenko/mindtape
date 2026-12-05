@@ -48,7 +48,9 @@
 use evalexpr::{DefaultNumericTypes, Node, Operator, Value, build_operator_tree};
 use thiserror::Error;
 
+use crate::filter::Arity;
 use crate::filter::condition_env::{ColumnFacts, ConditionEnv};
+use crate::filter::eval::exactly;
 use crate::filter::expr::{compare_ordering, connective, describe, extract_literal, unwrap_root};
 use crate::filter::parse_error;
 use crate::model::numeric::format_num;
@@ -83,6 +85,66 @@ pub enum ConditionError {
     /// A structurally invalid expression (wrong arity, bad glob, ...).
     #[error("invalid condition: {0}")]
     Invalid(String),
+}
+
+/// Whether a condition function yields a yes-or-no or a value to compare.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConditionKind {
+    /// Usable bare, or under `!`, `&&` and `||`.
+    Bool,
+    /// Usable on either side of a comparison.
+    Value,
+}
+
+/// One name the condition grammar accepts: its name, its arity and whether it
+/// yields a bool or a value.
+#[derive(Debug, Clone, Copy)]
+pub struct ConditionFunction {
+    /// The name as written, without its parentheses.
+    pub name: &'static str,
+    /// How many arguments it takes.
+    pub arity: Arity,
+    /// Whether it yields a bool or a value.
+    pub kind: ConditionKind,
+}
+
+const fn cond(name: &'static str, arity: Arity, kind: ConditionKind) -> ConditionFunction {
+    ConditionFunction { name, arity, kind }
+}
+
+/// A predicate that takes no argument, which is most of the table.
+const fn bool0(name: &'static str) -> ConditionFunction {
+    cond(name, exactly(0), ConditionKind::Bool)
+}
+
+/// A value-producer that takes no argument.
+const fn value0(name: &'static str) -> ConditionFunction {
+    cond(name, exactly(0), ConditionKind::Value)
+}
+
+/// Every name the condition grammar accepts, in the order the module doc lists
+/// them. [`predicate`] and [`resolve_function`] dispatch on these names, and
+/// `every_registered_name_dispatches` holds both arms to this table, so a name
+/// cannot exist in one and not the other. `mt _cli --json` carries it, so
+/// `/conditions/` renders the table the code dispatches.
+pub const FUNCTIONS: [ConditionFunction; 11] = [
+    cond("on_branch", exactly(1), ConditionKind::Bool),
+    bool0("tty"),
+    bool0("stdin_tty"),
+    cond("env", exactly(1), ConditionKind::Value),
+    value0("weekday"),
+    value0("now"),
+    value0("format"),
+    bool0("nonempty"),
+    bool0("contested"),
+    bool0("named"),
+    bool0("blocked"),
+];
+
+/// Every name the condition grammar accepts, in [`FUNCTIONS`] order.
+#[must_use]
+pub fn functions() -> &'static [ConditionFunction] {
+    &FUNCTIONS
 }
 
 impl Condition {

@@ -18,6 +18,11 @@
   "import-export-config",
   ("emit-imports",),
 )
+#let adapters = checked-slices(
+  json("../generated/import-adapters-config.json"),
+  "import-adapters-config",
+  ("taskwarrior-map", "github-map", "todotxt-map"),
+)
 
 `mt import` moves tasks from another tracker: it reads tasks as JSON in the
 #link(u("/schema/"))[canonical schema] and writes one `.typ` file for each.
@@ -29,23 +34,21 @@ so each output on this page is what the command printed.
 
 `mt import` reads a file, or standard input if you don't give one. It checks
 each record against this project's config: the
-#link(u("/statuses/"))[status legend], the priority scale, the values of declared fields such as `x-kind`, and the allowed tags. It checks the batch as one set, so records that link
-to each other resolve. Then it writes the records that pass. It reports a
-record that fails and doesn't write it, and it still writes the rest.
+#link(u("/statuses/"))[status legend], the priority scale, the values of
+declared fields such as `x-kind`, and the allowed tags. It checks the batch as
+one set, so records that link to each other resolve. `mt import` reports a
+record that fails and doesn't write it. The rest still land.
 
 The report on standard error names each record, `filed` or `skipped`, with the
-reason for a skip. When a content rule's `message` replaces the check's own
-words, they follow on an indented `note:` line, as `mt check` prints them. It also lists each change made to fit the config: `mapped`,
-`defaulted`, `dropped` or `violated`. `mt import` writes the records that
-pass, prints the report, then exits 1 if it skipped any record, so a script
-can tell a partial import from a whole one.
+reason for a skip and each change made to fit the config: `mapped`,
+`defaulted`, `dropped` or `violated`. `mt import` writes the records that pass,
+prints the report, then exits 1 if it skipped any record, so a script can tell
+a partial import from a whole one.
 
 If the source's status names differ from your legend, `--map old=new` renames
-a status before the check. `--dir <path>` sends the whole batch to one
-directory. `--dry-run` checks the batch and doesn't write anything. Its report
-says `would file` for each record it would write and ends with `dry run:
-nothing written`. The #link(u("/cli/import/"))[`mt import` page] lists every
-flag.
+a status before the check. `--dry-run` checks the batch and doesn't write. Its
+report says `would file` and ends with `dry run: nothing written`. The
+#link(u("/cli/import/"))[`mt import` page] lists every flag.
 
 The adapters in `contrib/jq/import/` read only the tracker's own export, not your
 config. They emit the status names of the legend `mt init` writes by default:
@@ -59,13 +62,22 @@ config. They emit the status names of the legend `mt init` writes by default:
 
 #terminal("import-taskwarrior")
 
-A `pending` task becomes `proposed`, `completed` becomes `done` and `deleted`
-becomes `cancelled`. Any other status, such as `recurring` or `waiting`, passes
-through unchanged. If your legend lacks it, `mt import` skips that task and says
-so, unless you add `--map`, such as `--map waiting=proposed`. Priority `H`, `M` and `L` become 8, 5 and 2. The
-`project` and the tags become tags. The description becomes the title, and
-also the body under a `Summary` heading. The UUID, urgency, annotations and
-dependencies go into the `x-tw` field.
+The map the adapter applies:
+
+#raw(
+  render-slices(adapters, (
+    ("taskwarrior-map", "status and priority, the two closed vocabularies"),
+  )),
+  lang: "jq",
+  block: true,
+)
+
+Any other status, such as `recurring` or `waiting`, passes through unchanged.
+If your legend lacks it, `mt import` skips that task and says so, unless you add
+`--map`, such as `--map waiting=proposed`. The `project` and the tags become
+tags. The description becomes the title, and also the body under a `Summary`
+heading. The UUID, urgency, annotations and dependencies go into the `x-tw`
+field.
 
 == From GitHub Issues
 
@@ -75,10 +87,18 @@ saves a repository's issues. `gh` fetches 30 unless you pass `--limit`.
 
 #terminal("import-github")
 
-An open issue becomes `proposed` and a closed one `done`. Labels become tags,
-and the creation date becomes `start`. The issue number, URL and assignees go
-into the `x-gh` field. `--dir tasks/github` writes the batch to `tasks/github/`. If
-the project derives tags from folders, each task gets a `github` tag.
+The map the adapter applies:
+
+#raw(
+  render-slices(adapters, (("github-map", "the two issue states"),)),
+  lang: "jq",
+  block: true,
+)
+
+Labels become tags, and the creation date becomes `start`. The issue number,
+URL and assignees go into the `x-gh` field. `--dir tasks/github` writes the
+batch to `tasks/github/`. If the project derives tags from folders, each task
+gets a `github` tag.
 
 == From todo.txt
 
@@ -87,24 +107,30 @@ JSON array of lines. `contrib/jq/import/todo.txt.jq` reshapes the array:
 
 #terminal("import-todotxt")
 
-A line that starts with `x ` becomes `done`, and any other line `proposed`.
-Priority `(A)`, `(B)` and `(C)` become 8, 5 and 2. A `+project` word becomes a
-tag and a `due:` value the due date. The title keeps `@context` words and any
-other `key:value` word. The `x-todotxt` field contains them too, with the
-priority letter. Adjust the patterns in the adapter to the parts of the format
-your file uses.
+The map the adapter applies:
+
+#raw(
+  render-slices(adapters, (("todotxt-map", "the three priority letters"),)),
+  lang: "jq",
+  block: true,
+)
+
+A line that starts with `x ` becomes `done`, and any other line `proposed`. A
+`+project` word becomes a tag and a `due:` value the due date. The title keeps
+`@context` words and any other `key:value` word. The `x-todotxt` field contains
+them too, with the priority letter. Adjust the patterns in the adapter to the
+parts of the format your file uses.
 
 = Round trip
 
 An export imports back whole. `mt import` names each file from the record's
 `id`, so a link to a task still resolves. A record with no `id`, like the ones
-the jq adapters emit, takes its name from its title, the way `mt add` names it.
-An `id` containing a `/` or a `.` follows the same rule. Without `--dir`,
-`mt import` writes a record to the folder its `file` names if that folder is
-under a task root. A multi-folder export then imports back as the same
-folders. If another task anywhere in the project already uses the name,
-`mt import` gives it a `-2` suffix and the report says
-`alpha: filed as alpha-2`. A link to it doesn't follow the rename.
+the jq adapters emit, takes its name from its title, the way `mt add` names it,
+and so does an `id` containing a `/` or a `.`. Without `--dir`, `mt import`
+writes a record to the folder its `file` names if that folder is under a task
+root. A multi-folder export then imports back as the same folders. If another
+task already uses the name, `mt import` gives it a `-2` suffix and the report
+says `alpha: filed as alpha-2`. A link to it doesn't follow the rename.
 
 This exports `examples/round-trip/`, whose four tasks use every field the
 import writes:

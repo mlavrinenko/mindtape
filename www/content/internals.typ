@@ -49,22 +49,44 @@ backlog. So each project keeps one cache in `.mindtape/cache/`, keyed by each
 file's content hash, and `mt` evaluates only the files whose bytes changed
 since the last run. A file that imports a module also counts as changed when
 that module's bytes did. `mt` writes a `.gitignore` into that directory, so git
-does not track the cache. On a generated backlog of 2000 tasks:
+does not track the cache.
 
+// The table and the sentence under it read www/generated/bench.json, which
+// www/generate-facts.sh copies from the committed www/bench.json that
+// `just bench::run` writes. A command the record lacks renders an empty cell,
+// and the assert below fails the build rather than leaving one.
+#let bench = json("../generated/bench.json")
+// A median as the table shows it: one decimal past a second, two below, so a
+// cold run reads `14.3 s` and a warm one `0.09 s`.
+#let median(command, arm) = {
+  let run = bench.runs.find(r => r.command == command and r.arm == arm)
+  if run == none { [] } else {
+    let places = if run.median_s >= 1 { 1 } else { 2 }
+    raw(str(calc.round(run.median_s, digits: places)) + " s")
+  }
+}
+#let commands = ("mt ls", "mt check")
+#for command in commands {
+  for arm in ("cold", "warm") {
+    assert(
+      bench.runs.any(r => r.command == command and r.arm == arm),
+      message: "www/bench.json has no "
+        + arm
+        + " run of "
+        + command
+        + "; record one and commit it",
+    )
+  }
+}
 #table(
   columns: 3,
   table.header([Command], [Cold cache], [Warm cache]),
-  [`mt ls`], [13.7 s], [0.09 s],
-  [`mt check`], [12.8 s], [0.08 s],
+  ..commands.map(c => (raw(c), median(c, "cold"), median(c, "warm"))).flatten(),
 )
 
-// Measured by hand: `just bench::run` prints hyperfine's report and saves nothing a
-// page could read, so the date and machine below let a reader judge the
-// figures.
-These figures come from one run on 2026-11-27 on one Linux machine, and
-nothing regenerates them. Run #just.bench-run() on your
-machine for the warm column. For the cold column, set `MINDTAPE_NO_CACHE=1` to
-make `mt` skip the cache.
+On #bench.tasks tasks, #bench.date, #bench.machine. Run #just.bench-run() on
+your machine to record your own. For the cold column, set `MINDTAPE_NO_CACHE=1`
+to make `mt` skip the cache.
 
 To see where the time goes rather than how much, #just.bench-profile()
 attributes the warm path's CPU to functions with `callgrind`, and
@@ -88,8 +110,7 @@ file.
 A warm run reads and hashes each imported module once, however many tasks
 import it. An entry also carries the spans of its file's `task.with(…)` call. A
 hit slices the body from those spans and skips the Typst parse of the file. The
-files are then served on one thread per core. On this repository's own backlog
-that took `mt ls` from 262 ms to 100 ms.
+files are then served on one thread per core.
 
 = Platform support
 

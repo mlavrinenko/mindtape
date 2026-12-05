@@ -54,7 +54,9 @@
 #   literal `\`, so the escape itself round-trips) before it lands in `body`
 #   — the minimal safe-passthrough, not a Markdown-to-Typst rewrite.
 
+# docs:slice import-adapters/github-map
 def gh_status_map: {"open": "proposed", "closed": "done"};
+# docs:end
 
 # Neutralise the two characters that break Typst compilation when spliced
 # into markup verbatim: a literal `\` (escape char) doubles up so it still

@@ -136,6 +136,29 @@ mkdir -p "$OUT"
 # the structs.
 cp "$REPO/schema/at.schema.json" "$OUT/at-schema.json"
 
+# Every machine output, off the committed files under schema/output/ that
+# `mt schema --check` holds to the Rust types. One row per output, at its newest
+# version, with the title the schema itself carries. /schema/ renders the table
+# and gates its command column against this list, so a new output or a new
+# version cannot go unmentioned. The version comes from the file name. A bump
+# edits no page.
+{
+  while IFS= read -r f; do
+    jq -c --arg path "${f#"$REPO"/}" '{
+      name: ($path | capture("schema/output/(?<n>[^/]+)/").n),
+      version: ($path | capture("/(?<v>[0-9]+)\\.schema\\.json$").v | tonumber),
+      title: .title
+    }' "$f"
+  done < <(find "$REPO/schema/output" -name '*.schema.json' | sort -V)
+} | jq -s 'group_by(.name) | map(last) | sort_by(.name)' >"$OUT/schema-outputs.json"
+
+# The two schemas /schema/ renders key tables from, at their newest version.
+# Copied rather than read in place because tola's root is www/, so a page
+# cannot reach schema/output/.
+newest_schema() { find "$REPO/schema/output/$1" -name '*.schema.json' | sort -V | tail -1; }
+cp "$(newest_schema ls)" "$OUT/schema-ls.json"
+cp "$(newest_schema board)" "$OUT/schema-board.json"
+
 # release workflow: prebuilt targets + published crates.
 # Derived from .github/workflows/release.yml by generate-release-targets.sh
 # (its own file, so this one clears the Shell cap). The call sits here, ahead

@@ -20,35 +20,8 @@
 # rather than this script. www/generate-site-pages.sh derives that one and
 # needs generate.sh's own captures. See both headers for why.
 #
-# Twelve artifacts, twelve sources:
-#   - crate-map.json    <- `cargo metadata`, rust-toolchain.toml, the
-#                          [workspace.package] table, lib/typst.toml
-#   - dsl-fields.json   <- lib/prelude.typ's `task` signature, read back
-#                          through its own `<mindtape>` marker, and its
-#                          status constructors
-#   - frameworks.json   <- crates/mindtape/src/framework/frameworks.toml plus the two
-#                          scales in defaults.toml (see www/frameworks.jq)
-#   - date-tokens.json <- the `{date:FMT}` token table, read back from the
-#                          `date_tokens` key of cli.json (`mt _cli`)
-#   - filter-functions.json <- the filter registry, read back from the
-#                          `filter_functions` key of cli.json (`mt _cli`)
-#   - slot-kinds.json   <- the template slot kinds, read back from the
-#                          `slot_kinds` key of cli.json (`mt _cli`)
-#   - filter-fields.json <- cli.json's core `fields` plus every [tasks.fields]
-#                          declaration in config-resolved.json (`mt config show`)
-#   - link-kinds.json   <- the built-in link kinds and their rules, read back
-#                          from the `link_kinds` key of cli.json (`mt _cli`)
-#   - set-commands.json <- the commands that run on a set, read back from
-#                          each leaf's `runs_on_set` in cli.json (`mt _cli`)
-#   - gates.json        <- `just --dump --dump-format json` for the
-#                          `[group("gate")]` tags and `check`'s own dependency
-#                          list, for row order (see www/gates.jq)
-#   - just.typ          <- the same `just --dump` as gates.json (one
-#                          shell-out, two artifacts): a Typst module, one
-#                          function per public recipe
-#   - linecop-caps.json <- .config/linecop.yaml, via yq
-#   - canonical-fields.json <- the newest schema/output/task/*.schema.json
-#   - sweep-flags.json  <- the same `just --dump` (see www/sweep-flags.jq)
+# Seventeen artifacts, each read back from the source that owns it. A block
+# below argues each.
 #
 # linecop-caps.json is the one artifact without a consumer. This script derives
 # it beside gates.json, which docs/src/contributing.typ's gate table reads.
@@ -161,6 +134,17 @@ tomlq -f "$SCRIPT_DIR/frameworks.jq" --argjson scales "$SCALES" \
 # registry in crates/mindtape/src/filter/eval.rs that dispatches them. cli.json
 # is `mt _cli --json`, which www/generate.sh writes before this script runs.
 jq '{functions: .filter_functions}' "$OUT/cli.json" | emit filter-functions.json
+
+# condition-functions.json
+# The condition grammar's names with their arity and kind, off the registry in
+# crates/mindtape/src/filter/condition.rs that `predicate` and
+# `resolve_function` dispatch. /conditions/ doesn't hold a name by hand.
+jq '{functions: .condition_functions}' "$OUT/cli.json" | emit condition-functions.json
+
+# ls-column-whens.json
+# Each built-in column with the `when` the embedded floor gives it, off
+# `[ls.columns]` in defaults.toml. /columns/ doesn't hold an expression by hand.
+jq '{columns: .ls_column_whens}' "$OUT/cli.json" | emit ls-column-whens.json
 
 # date-tokens.json
 # The `{date:FMT}` tokens with their descriptions, off the DATE_TOKENS table in
@@ -294,6 +278,11 @@ jq -f "$SCRIPT_DIR/sweep-flags.jq" <<<"$JUST_DUMP" | emit sweep-flags.json
 # CONTRIBUTING.md quotes caps from). yq is the same jq-over-YAML wrapper
 # generate.sh uses for the release workflow, so this stays consistent.
 yq '{limits, overrides}' .config/linecop.yaml | emit linecop-caps.json
+# bench.json
+# The recorded `just bench::run`, committed at www/bench.json and copied here.
+# /internals/ renders the table and the run's date and machine from it.
+cp www/bench.json "$OUT/bench.json"
+
 # canonical-fields.json: one `mt ls --json` task record's fields, off the newest
 # committed `task` schema. Argued in www/canonical-fields.jq.
 TASK_SCHEMA=$(find schema/output/task -name '*.schema.json' | sort -V | tail -1)

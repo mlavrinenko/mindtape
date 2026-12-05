@@ -58,19 +58,8 @@ layer's array are a config error that reports both. An `[[on.flip]]`,
 adopt a pack and drop a rule, are on #link(u("/packs/"))[Packs].
 
 `[go] editor` and `[add] editor` name a program that `mt` runs, as a checker
-or a flip `run` does. They wait for #link(u("/cli/allow/"))[`mt allow`], so a
-clone can't start a program before you have read it. Until then `mt` tries
-`$VISUAL`, then `$EDITOR`, and warns once with the command it is waiting to
-run. With neither set, `mt go` fails and `mt add` opens `vi` (`notepad` on
-Windows). An editor in
-your own `mindtape/defaults.toml` doesn't need approval. An ancestor's
-`.mindtape/defaults.toml` does, since it can be inside a clone.
-
-`[add] verify-when` decides whether `mt add` checks the task it files:
-#link(u("/templates/filling/#when-mt-add-verifies"))[Filling a template].
-
-A `run` in `[[tasks.waits]]` or `[[on.flip]]` takes a string or an array:
-#link(u("/hooks/#trust-and-portability"))[Trust and portability].
+or a flip `run` does. Both wait for #link(u("/cli/allow/"))[`mt allow`].
+#link(u("/cli/go/"))[`mt go`] covers the fallback when neither key names one.
 
 Write a rule's `message` as the next step: an imperative in lower case, with no
 trailing period or em dash, such as `move Environment after AS-IS`.
@@ -144,83 +133,93 @@ The table lists every top-level section, with the description `mt config schema`
 prints for it. The docs build fails if the schema has a section the table
 leaves out.
 
-// config-sections orders the rows and labels each in TOML syntax. The
-// descriptions come from the schema. config-gate panics when a schema
-// property is missing here or a row names no property.
+// config-sections orders the rows, labels each in TOML syntax, and names the
+// page that explains it. The descriptions come from the schema. config-gate
+// panics when a schema property is missing here or a row names no property.
 #let schema = json("../generated/config-schema.json")
+#let p(route, label) = link(u(route))[#label]
 #let config-sections = (
-  ("tasks.roots", "[tasks] roots"),
-  ("tasks.status", "[[tasks.status]]"),
-  ("tasks.priority", "[tasks.priority]"),
-  ("tasks.difficulty", "[tasks.difficulty]"),
-  ("tasks.estimate", "[tasks.estimate]"),
-  ("tasks.recur", "[tasks.recur]"),
-  ("tasks.naming", "[tasks.naming]"),
-  ("tasks.id", "[tasks.id]"),
-  ("tasks.fields", "[tasks.fields.<name>]"),
-  ("tasks.retired", "[tasks.retired]"),
-  ("tasks.schema", "[tasks.schema]"),
-  ("tasks.body.headers", "[tasks.body.headers]"),
-  ("tasks.body.content", "[tasks.body.content]"),
-  ("tasks.derive-tags", "[tasks.derive-tags]"),
-  ("tasks.emit-imports", "[tasks] emit-imports"),
-  ("tasks.tags", "[tasks.tags]"),
-  ("tasks.rules", "[[tasks.rules]]"),
-  ("tasks.collectors", "[[tasks.collectors]]"),
-  ("tasks.waits", "[[tasks.waits]]"),
-  ("commits", "[commits]"),
-  ("extends", "extends"),
-  ("disable", "disable"),
-  ("pack-sources", "[pack-sources.<name>]"),
-  ("tasks.comments", "[tasks.comments]"),
-  ("tasks.links", "[[tasks.links.kinds]]"),
-  ("ls", "[ls]"),
-  ("rm", "[rm]"),
-  ("retire", "[retire]"),
-  ("views", "[views.<name>]"),
-  ("dicts", "[dicts.<name>]"),
-  ("on", "[[on.flip]], [[on.rm]], [[on.add]]"),
-  ("templates", "[templates]"),
-  ("add", "[add]"),
-  ("go", "[go]"),
-  ("format", "[format]"),
-  ("project", "[project]"),
-  ("typst", "[typst]"),
+  (
+    "tasks.roots",
+    "[tasks] roots",
+    p("/concepts/#which-files-count-as-tasks", "Concepts"),
+  ),
+  ("tasks.status", "[[tasks.status]]", p("/statuses/", "Statuses")),
+  ("tasks.priority", "[tasks.priority]", p("/priority/", "Priority")),
+  ("tasks.difficulty", "[tasks.difficulty]", p("/priority/", "Priority")),
+  ("tasks.estimate", "[tasks.estimate]", p("/estimates/", "Estimates")),
+  ("tasks.recur", "[tasks.recur]", p("/recurring/", "Recurring tasks")),
+  ("tasks.naming", "[tasks.naming]", p("/cli/add/", "`mt add`")),
+  ("tasks.id", "[tasks.id]", p("/cli/add/", "`mt add`")),
+  (
+    "tasks.fields",
+    "[tasks.fields.<name>]",
+    p("/config/extension-fields/", "Extension fields"),
+  ),
+  (
+    "tasks.retired",
+    "[tasks.retired]",
+    p("/config/extension-fields/#retired-fields", "Extension fields"),
+  ),
+  (
+    "tasks.schema",
+    "[tasks.schema]",
+    p("/config/extension-fields/", "Extension fields"),
+  ),
+  ("tasks.body.headers", "[tasks.body.headers]", p("/rules/", "Rules")),
+  ("tasks.body.content", "[tasks.body.content]", p("/rules/", "Rules")),
+  (
+    "tasks.derive-tags",
+    "[tasks.derive-tags]",
+    p("/derived-tags/", "Derived tags"),
+  ),
+  (
+    "tasks.emit-imports",
+    "[tasks] emit-imports",
+    p("/import-export/#emitted-imports", "Import & export"),
+  ),
+  (
+    "tasks.tags",
+    "[tasks.tags]",
+    p("/require-a-task-shape/", "Require a task shape"),
+  ),
+  ("tasks.rules", "[[tasks.rules]]", p("/rules/", "Rules")),
+  (
+    "tasks.collectors",
+    "[[tasks.collectors]]",
+    p("/rules/collectors/", "Collectors"),
+  ),
+  (
+    "tasks.waits",
+    "[[tasks.waits]]",
+    p("/wait-on-upstream/", "Wait on upstream"),
+  ),
+  ("commits", "[commits]", p("/commit-rules/", "Commit rules")),
+  ("extends", "extends", p("/packs/", "Packs")),
+  ("disable", "disable", p("/packs/", "Packs")),
+  (
+    "pack-sources",
+    "[pack-sources.<name>]",
+    p("/packs/sources/", "Pack sources"),
+  ),
+  ("tasks.comments", "[tasks.comments]", p("/rules/", "Rules")),
+  ("tasks.links", "[[tasks.links.kinds]]", p("/links/", "Task links")),
+  ("ls", "[ls]", p("/cli/ls/", "`mt ls`")),
+  ("rm", "[rm]", p("/cli/rm/", "`mt rm`")),
+  ("retire", "[retire]", p("/cli/rm/", "`mt rm`")),
+  ("views", "[views.<name>]", p("/named-sets/", "Views & dictionaries")),
+  ("dicts", "[dicts.<name>]", p("/named-sets/", "Views & dictionaries")),
+  ("on", "[[on.flip]], [[on.rm]], [[on.add]]", p("/hooks/", "Hooks")),
+  ("templates", "[templates]", p("/templates/", "Templates & slots")),
+  ("add", "[add]", p("/templates/filling/", "Filling a template")),
+  ("go", "[go]", p("/cli/go/", "`mt go`")),
+  ("format", "[format]", []),
+  ("project", "[project]", []),
+  (
+    "typst",
+    "[typst]",
+    p("/quickstart/#local-typst-packages", "Local Typst packages"),
+  ),
 )
 #config-gate(schema, config-sections)
 #config-sections-table(schema, config-sections)
-
-These sections have a page of their own:
-
-- `[[tasks.status]]`: #link(u("/statuses/"))[Statuses].
-- `[[tasks.rules]]`, `[[tasks.collectors]]`, `[tasks.body.headers]`,
-  `[tasks.body.content]`, `[tasks.comments]` and every `required` key:
-  #link(u("/rules/"))[Rules].
-- `[[tasks.links.kinds]]`: #link(u("/links/"))[Task links].
-- `[tasks] roots` and `[tasks.derive-tags]`:
-  #link(u("/derived-tags/"))[Derived tags].
-- `[tasks.priority]` and `[tasks.difficulty]`:
-  #link(u("/priority/"))[Priority].
-- `[tasks.estimate]` and `[tasks.estimate.queries]`:
-  #link(u("/estimates/"))[Estimates].
-- `[tasks.recur]`: #link(u("/recurring/"))[Recurring tasks].
-- `[views.<name>]` and `[dicts.<name>]`:
-  #link(u("/named-sets/"))[Views & dictionaries].
-- `[[on.flip]]`, `[[on.rm]]` and `[[on.add]]`: #link(u("/hooks/"))[Hooks].
-- `[[tasks.waits]]`: #link(u("/wait-on-upstream/"))[Wait on upstream].
-- `[templates]` and `[add]`: #link(u("/templates/"))[Templates & slots].
-- `extends`, `disable` and `[pack-sources.<name>]`:
-  #link(u("/packs/"))[Packs].
-- `[commits]`: #link(u("/commit-rules/"))[Commit rules]. Its `external-refs`
-  lists regexes for trailer values that name work outside the backlog.
-- `[ls]` and `[rm]` filters: #link(u("/filters/"))[Filter language]. `[rm]`
-  `strategy` is on #link(u("/cli/rm/"))[`mt rm`], and the `[[on.rm]]` hook that
-  runs on a removal is on #link(u("/hooks/#removal-hooks"))[Hooks].
-- `[[ls.rules]]`, `[ls.columns.<name>]` and `[ls] hyperlinks`:
-  #link(u("/cli/ls/"))[`mt ls`].
-
-A `[tasks] roots` entry names where task sources are.
-#link(u("/concepts/#which-files-count-as-tasks"))[Which files count as tasks]
-says which files under a root `mt` reads. A root's `exclude` lists globs,
-relative to the root, whose matches it does not cover. Another root can still
-admit them.

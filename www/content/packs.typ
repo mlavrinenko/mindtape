@@ -155,23 +155,18 @@ one. After every layer merges, `mt` drops the rules named in any layer's
 
 To see where each rule, key and parameter came from, run `mt config show
 --origin`. It prints the layers that contributed, then one line per rule in
-merge order: `rule <label>: <origin>`. `<label>` is the rule's array and name,
-such as `tasks.rules.<name>`, `on.flip.<name>` or `on.add.<name>`, or
-`tasks.rules[<index>]` for a rule with no name. An unnamed add hook reads
-`on.add[<index>]`.
-`mt check` names a broken rule without the leading `tasks.`. `<origin>` is a
-layer (`embedded`, `xdg`, `dir` or `project`), or `pack <name>` for a pack.
-The output in the #mindtape repository:
+merge order. The output in the #mindtape repository:
 
 #terminal("packs-origin")
 
-After the rules come the other keys a pack set, as `key <dotted path>:
-<origin>`, and the parameters packs declare, as `param <name> = <value>: <set
-by>, for pack <pack>`. A key reports the layer instead of the pack when the
-layer replaced the value. `<set by>` is the layer whose `with` set the
-parameter, such as `project` for `max-files`, or `default` for a parameter no
-one set. To read each rule's severity and message as well, run
-#link(u("/cli/config/"))[`mt config show --resolved`].
+`<label>` is the rule's array and name, such as `tasks.rules.<name>`,
+`on.flip.<name>` or `on.add.<name>`, or `tasks.rules[<index>]` for a rule with
+no name. `<origin>` is a layer (`embedded`, `xdg`, `dir` or `project`), or
+`pack <name>`. After the rules come the other keys a pack set, as `key
+<dotted path>: <origin>`, and the parameters packs declare, as `param <name> =
+<value>: <set by>, for pack <pack>`. A key reports the layer instead of the
+pack when the layer replaced the value. To read each rule's severity and
+message as well, run #link(u("/cli/config/"))[`mt config show --resolved`].
 
 When `mt` reports a problem with a rule itself, not with a task, it points at
 the rule's own `[[tasks.rules]]` header, whichever layer or pack declared it.

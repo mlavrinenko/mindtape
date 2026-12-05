@@ -1,0 +1,27 @@
+{
+  "tasks": 2000,
+  "date": "2026-12-05",
+  "machine": "Linux x86_64",
+  "runs": [
+    {
+      "command": "mt ls",
+      "arm": "warm",
+      "median_s": 0.0890480698
+    },
+    {
+      "command": "mt check",
+      "arm": "warm",
+      "median_s": 0.0728182278
+    },
+    {
+      "command": "mt ls",
+      "arm": "cold",
+      "median_s": 14.2880533033
+    },
+    {
+      "command": "mt check",
+      "arm": "cold",
+      "median_s": 13.1119659573
+    }
+  ]
+}

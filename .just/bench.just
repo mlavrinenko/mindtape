@@ -45,10 +45,25 @@ run N=BENCH_N:
         --command-name "mt check (warm, {{ N }} tasks)" "{{ BENCH_BIN }} -w $fixture check"
     hyperfine --warmup 0 --runs 3 --prepare "rm -rf $fixture/.mindtape/cache" \
         --export-json target/bench/e2e-cold.json \
-        --command-name "mt ls (cold, {{ N }} tasks)" "{{ BENCH_BIN }} -w $fixture ls"
+        --command-name "mt ls (cold, {{ N }} tasks)" "{{ BENCH_BIN }} -w $fixture ls" \
+        --command-name "mt check (cold, {{ N }} tasks)" "{{ BENCH_BIN }} -w $fixture check"
     hyperfine --warmup 1 --runs 5 --export-json target/bench/e2e-nocache.json \
         --command-name "mt ls (no cache, {{ N }} tasks)" \
         "MINDTAPE_NO_CACHE=1 {{ BENCH_BIN }} -w $fixture ls"
+    # The record /internals/ renders: the fixture size, the date, the machine,
+    # and each command's median per arm. Committed, so the page's cells and the
+    # sentence naming the run come from one file rather than from a typed table.
+    jq -n \
+        --argjson tasks "{{ N }}" \
+        --arg date "$(date -u +%Y-%m-%d)" \
+        --arg machine "$(uname -sm)" \
+        --slurpfile warm target/bench/e2e-warm.json \
+        --slurpfile cold target/bench/e2e-cold.json \
+        '{tasks: $tasks, date: $date, machine: $machine,
+          runs: ([$warm[0], $cold[0]] | map(.results[])
+            | map({command: (.command | sub(" \\(.*\\)$"; "")),
+                   arm: (.command | capture("\\((?<arm>[a-z]+),").arm),
+                   median_s: .median}))}' > www/bench.json
 
 # `-p mindtape --bench load` names the one criterion target. `--workspace` would
 # also hand these flags to the lib's libtest harness, which rejects

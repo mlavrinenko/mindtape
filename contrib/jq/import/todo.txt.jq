@@ -68,7 +68,9 @@
 #   in `body` — the minimal safe-passthrough, not a markdown-to-Typst
 #   rewrite, mirroring taskwarrior.jq/github.jq exactly.
 
+# docs:slice import-adapters/todotxt-map
 def todotxt_priority_map: {"A": 8, "B": 5, "C": 2};
+# docs:end
 
 # Neutralise the two characters that break Typst compilation when spliced
 # into markup verbatim: a literal `\` (escape char) doubles up so it still

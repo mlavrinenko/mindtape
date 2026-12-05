@@ -231,6 +231,7 @@
   "/rules/": ("/rules/body/", "/rules/collectors/"),
   "/commit-rules/": ("/commit-rules/scope/",),
   "/filters/": ("/filters/functions/",),
+  "/columns/": ("/columns/stem-hash/",),
 )
 
 // The page manifest, route -> {label, title, summary, home?}, which

@@ -69,15 +69,24 @@ and `mt` drops an entry that has no declaring source. Read the lock's diff
 before you commit it, since the new commit is the config every clone gets.
 
 Under each source it moves, `mt packs update` prints what the move changes,
-compared as parsed TOML. A reformatted pack reads as unchanged. Each line
-gives a pack, a key, a rule or another array entry, marked `+` for added,
-`~` for changed and `-` for removed. Every new `run` or `editor` line prints
-in full under its entry, and it still runs only once you `mt allow` it. Any
-other file of the source, such as a template or a check module, prints as
-`file <path>`. When your cache lacks the old tree, it fetches it by its commit
-from the old `git`, or from the new one if that fails. If both fail, it warns
-and lists the new tree as all added. Here the project bumps `ref` to `v2`, whose commit tightens a
-rule, gates a close on a `run` line and adds a pack:
+compared as parsed TOML. A reformatted pack reads as unchanged:
+
+#table(
+  columns: (auto, 1fr),
+  table.header([Mark], [Meaning]),
+  [`+`], [Added],
+  [`~`], [Changed],
+  [`-`], [Removed],
+)
+
+Each line gives a pack, a key, a rule or another array entry. A new `run` or
+`editor` line prints in full under its entry, and still runs only once you
+`mt allow` it. Any other file of the source, such as a template or a check
+module, prints as `file <path>`. When your cache lacks the old tree, it fetches
+it by its commit from the old `git`, or from the new one if that fails. If both
+fail, it warns and lists the new tree as all added. Here the project bumps
+`ref` to `v2`, whose commit tightens a rule, gates a close on a `run` line and
+adds a pack:
 
 #terminal("packs-update")
 

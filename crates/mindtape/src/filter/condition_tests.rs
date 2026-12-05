@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use crate::filter::condition_env::ColumnFacts;
 
-use super::{Condition, ConditionEnv, ConditionError};
+use super::{Condition, ConditionEnv, ConditionError, ConditionKind};
 
 fn env(branch: Option<&str>, today: &str) -> ConditionEnv {
     ConditionEnv {
@@ -379,4 +379,38 @@ fn listing_predicates_are_not_comparison_operands() {
 #[test]
 fn a_misspelled_listing_predicate_is_a_load_time_error() {
     assert_parse_err!("nonemtpy()", ConditionError::UnknownPredicate(name) if name == "nonemtpy");
+}
+
+/// Every name in the registry parses, and a name outside it does not. The two
+/// `match` arms in `predicate` and `resolve_function` are the only dispatch, so
+/// this is what holds them to `FUNCTIONS`.
+#[test]
+fn every_registered_name_dispatches() {
+    for f in super::functions() {
+        let expr = match (f.kind, f.arity.min) {
+            (ConditionKind::Bool, 0) => format!("{}()", f.name),
+            (ConditionKind::Bool, _) => format!("{}(\"main\")", f.name),
+            (ConditionKind::Value, 0) => format!("{}() == \"x\"", f.name),
+            (ConditionKind::Value, _) => format!("{}(\"X\") == \"x\"", f.name),
+        };
+        Condition::parse(&expr).unwrap_or_else(|err| {
+            panic!("{} is in FUNCTIONS but does not dispatch: {err}", f.name)
+        });
+    }
+    let err = Condition::parse("nope()").unwrap_err();
+    assert!(matches!(err, ConditionError::UnknownPredicate(_)), "{err}");
+}
+
+/// The three `const fn` builders run at compile time, so only a runtime call
+/// covers them. This one also pins what each helper means.
+#[test]
+fn the_table_helpers_build_a_row() {
+    let predicate = super::bool0("tty");
+    assert_eq!(predicate.kind, ConditionKind::Bool);
+    assert_eq!(predicate.arity, super::exactly(0));
+    let value = super::value0("now");
+    assert_eq!(value.kind, ConditionKind::Value);
+    assert_eq!(value.arity, super::exactly(0));
+    let one = super::cond("env", super::exactly(1), ConditionKind::Value);
+    assert_eq!(one.arity.max, Some(1));
 }

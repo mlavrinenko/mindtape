@@ -18,9 +18,7 @@
 `extends = ["mindtape:tasks"]` gives you the task shape #mindtape's own
 backlog uses: four sections in order, plus the ones a kind or a tag adds. The
 pack declares the `x-kind` field the rules read, requires it of an open task,
-and rejects a comment in a task file. The `statefulness` and `examples`
-parameters, both off, gate the tag rule and the two fenced-example rules. The
-tables below come from
+and rejects a comment in a task file. The tables come from
 #link(REPO + "/blob/main/crates/mindtape/src/packs/tasks.toml")[the pack file],
 and each message is the text `mt check` prints. The `start-title-with-verb`
 rule reads the `verbs` dictionary, which the pack builds from the two word
@@ -40,14 +38,25 @@ lists `mt` provides.
     .flatten(),
 )
 
+// A pack parameter's default as TOML writes it. `str()` refuses a bool, and
+// both packs that carry a parameter default it to `false`.
+#let toml-value(v) = if type(v) == bool {
+  if v { "true" } else { "false" }
+} else { str(v) }
+
 #let param-table(params, notes) = table(
   columns: (auto, auto, 1fr),
   table.header([Parameter], [Default], [Meaning]),
   ..params
     .pairs()
-    .map(((name, value)) => (raw(name), raw(str(value)), notes.at(name)))
+    .map(((name, value)) => (raw(name), raw(toml-value(value)), notes.at(name)))
     .flatten(),
 )
+
+#param-table(pack.params, (
+  statefulness: "Require every open task to name `stateful` or `stateless`.",
+  examples: "Require a fenced repro in AS-IS and a fenced example in TO-BE.",
+))
 
 == Task rules
 
@@ -89,10 +98,7 @@ second one. Each cap is a parameter, read from
 `extends = ["mindtape:budget"]` caps a task's size at the number of source
 files its Changes section names. A `changes` collector reads the first
 backticked path on every bullet, so `derived.changes` is a list of paths, and
-a glob counts once. `cap-judgment-work-at-max-source-files` refuses an open
-task of judgment work whose Changes section names more than `max-files` source
-files. A milestone is exempt. `keep-work-inside-changes-plan` warns when
-the working tree has changed more files than the task in progress plans.
+a glob counts once. A milestone is exempt from the cap.
 
 #let budget = toml("../../generated/packs/budget.toml")
 
@@ -103,10 +109,9 @@ the working tree has changed more files than the task in progress plans.
 
 #rule-table(budget.tasks.rules)
 
-The pack also sets `[tasks.estimate] units = ["src-files"]`, which keeps a task
-filed with an `estimate.src-files` valid, and a `[dicts.source]` of `**`, which
-counts every file. An array replaces it, so a `[dicts.source]` of yours with
-`!` globs for docs and generated files replaces the pack's `**`, as
+The pack also sets `[tasks.estimate] units = ["src-files"]` and a
+`[dicts.source]` of `**`. An array replaces it, so a `[dicts.source]` of yours
+with `!` globs for docs and generated files replaces the pack's `**`, as
 #mindtape's own does. A parameter reaches expressions only, never the unit, so
 a project that sizes in `files` overrides both rules by name.
 
@@ -114,12 +119,10 @@ a project that sizes in `files` overrides both rules by name.
 
 A tweak is a change too small to plan: `mt add -t tweak` files it done, in the
 commit that makes the change. `extends = ["mindtape:tweaks"]` enforces that on
-a project. `file-tweak-done` refuses a tweak that isn't terminal, and
-`keep-tweak-to-one-source-file` refuses a commit that closes a tweak and
-changes more than one file of the `source` path set. The pack leaves the `tweak` tag to the
-project: list it in `[tasks.tags]` if that table limits the tags. It sets
-`[dicts.source]` to `**`, the same as `mindtape:budget`. A project can adopt
-both, and the two agree. Your own `[dicts.source]` replaces it for both.
+a project. The pack leaves the `tweak` tag to the project: list it in
+`[tasks.tags]` if that table limits the tags. It sets `[dicts.source]` to `**`,
+the same as `mindtape:budget`, so a project can adopt both. Your own
+`[dicts.source]` replaces it for both.
 
 #let tweaks = toml("../../generated/packs/tweaks.toml")
 
@@ -130,15 +133,11 @@ both, and the two agree. Your own `[dicts.source]` replaces it for both.
 = The rules in `mindtape:commits`
 
 `extends = ["mindtape:commits"]` applies two rules to each commit, and both
-are #link(u("/commit-rules/"))[commit rules].
-`add-changelog-entry-for-product-change` asks a commit that changes a file of
-the `product` path set for a `CHANGELOG.md` entry. A `Changelog: none` trailer says there's nothing to
-announce, and a `fixup!`, `squash!` or `amend!` subject is exempt, since
-autosquash folds it into a commit that has one.
-`start-named-task-in-its-commit` refuses a commit whose `Refs:` task isn't
-`wip` or terminal in the staged tree.
+are #link(u("/commit-rules/"))[commit rules]. A `Changelog: none` trailer says
+there's nothing to announce, and a `fixup!`, `squash!` or `amend!` subject is
+exempt, since autosquash folds it into a commit that has one.
 
-The pack sets `[dicts.product]` to `**`. Every file counts as product.
+The pack sets `[dicts.product]` to `**`, which counts every file as product.
 Replace it with your own `[dicts.product]`, such as `crates/**` and
 `!**/*_tests.rs`, to say what reaches a user. A project that keeps its
 changelog elsewhere overrides the rule by name.
@@ -151,11 +150,9 @@ changelog elsewhere overrides the rule by name.
 
 A project that builds with its own tool can ask each task how it will use the
 change itself. `extends = ["mindtape:tasks", "mindtape:dogfood"]` adds a
-Dogfood section after Out of scope. It must exist once, contain something ("Not
-applicable" and a reason counts) and stay under 120 words. List it after
-`mindtape:tasks`, since its `allow-only-declared-sections` replaces that
-pack's rule of the same name, with `Dogfood` allowed, and a test keeps the two
-lists one name apart.
+Dogfood section after Out of scope. List it after `mindtape:tasks`, since its
+`allow-only-declared-sections` replaces that pack's rule of the same name, with
+`Dogfood` allowed, and a test keeps the two lists one name apart.
 
 #let dogfood = toml("../../generated/packs/dogfood.toml")
 
@@ -166,11 +163,10 @@ lists one name apart.
 = The rules in `mindtape:flow`
 
 `extends = ["mindtape:flow"]` gives you the six statuses of the floor, with the
-moves between them. A task goes `proposed`, `accepted`, `wip`, then `done`,
-`cancelled` or `failed`, and a closed task reopens into `wip`. `wip` and `done`
-refuse a task whose `depends-on` target lacks a terminal status. The pack also adds the
+moves between them. `wip` and `done` refuse a task whose `depends-on` target
+lacks a terminal status. The pack also adds the
 `review-stale-task-before-starting` hook, which refuses to start a task
-untouched for `days` days until `mt review` stamps it. The default is 30 days.
+untouched for `days` days until `mt review` stamps it.
 
 #let flow = toml("../../generated/packs/flow.toml")
 
@@ -199,9 +195,21 @@ your project may lack. See #link(u("/hooks/"))[Hooks] for writing one.
 
 = The rules in `mindtape:ice`
 
-`extends = ["mindtape:ice"]` scores priority with the ICE framework. It sets
-`framework = "ice"`, `allow-manual = false`, `required = "!terminal"` and
-`example = 3` under `[tasks.priority]`. An open task then calls `ice(...)`.
-`mt` refuses a raw number. The pack sets only those keys. The default 0 to 9
-scale and its three bands show through, and a `[[tasks.priority.bands]]` of
-yours replaces them. See #link(u("/priority/"))[Priority] for the frameworks.
+`extends = ["mindtape:ice"]` scores priority with the ICE framework. An open
+task then calls `ice(...)`, and `mt` refuses a raw number. The pack sets only
+these keys, and the default 0 to 9 scale and its three bands show through:
+
+#let ice = toml("../../generated/packs/ice.toml")
+#table(
+  columns: (auto, auto),
+  table.header([Key], [Value]),
+  ..ice
+    .tasks
+    .priority
+    .pairs()
+    .map(((key, value)) => (raw(key), raw(toml-value(value))))
+    .flatten(),
+)
+
+A `[[tasks.priority.bands]]` of yours replaces the bands. See
+#link(u("/priority/"))[Priority] for the frameworks.

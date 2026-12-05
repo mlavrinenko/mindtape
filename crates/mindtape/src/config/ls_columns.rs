@@ -173,6 +173,29 @@ fn validate_labels(
     }
 }
 
+/// The `when` expression the embedded floor gives each built-in column, in
+/// [`LS_COLUMNS`] order. `mt _cli --json` carries it, so `/columns/` renders
+/// the expressions the floor applies rather than a copy of them. A floor that
+/// failed to parse would leave every expression empty, which the docs gate
+/// reports by name. `the_floor_parses` covers the parse itself.
+#[must_use]
+pub fn builtin_whens() -> Vec<(&'static str, String)> {
+    let floor = crate::config::parse_config("").unwrap_or_default();
+    LS_COLUMNS
+        .iter()
+        .copied()
+        .map(|name| {
+            let when = floor
+                .ls
+                .columns
+                .get(name)
+                .and_then(|column| column.when.clone())
+                .unwrap_or_default();
+            (name, when)
+        })
+        .collect()
+}
+
 /// The built-in column whose header reads `label`, ignoring case. A built-in
 /// header is its key in upper case, so the key is what the comparison reads.
 fn builtin_with_header(label: &str) -> Option<&'static str> {

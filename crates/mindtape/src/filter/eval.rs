@@ -27,7 +27,7 @@ pub struct Arity {
     pub max: Option<u8>,
 }
 
-const fn exactly(count: u8) -> Arity {
+pub(crate) const fn exactly(count: u8) -> Arity {
     Arity {
         min: count,
         max: Some(count),

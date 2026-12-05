@@ -113,7 +113,9 @@ a filter expression. Unlike `required`, it can test a field's value:
 #config-keys-table(schema, "tasks.rules")
 
 `severity` is `error` by default, and a breach refuses the write. Write
-`severity = "warn"` to make a rule advisory instead.
+`severity = "warn"` to make a rule advisory instead. Write `message` as the
+next step: an imperative in lower case, with no trailing period or em dash,
+such as `move Environment after AS-IS`.
 
 An `error` breach refuses the write, and `mt` doesn't write the file:
 
