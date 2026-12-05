@@ -76,10 +76,14 @@ def units($f):
     | .[$k] = ((.[$k] // ($p + {shared: 0})) | .shared += 1))
 | [
     .[] | select(.a.file != .b.file)
-    # Two files holding one identical sentence share every shingle, so the
-    # union is zero. That pair is the worst case, not a division to skip.
-    | . + {jaccard: (if ((.a.sh | length) + (.b.sh | length) - .shared) == 0
-        then 1 else (.shared / ((.a.sh | length) + (.b.sh | length) - .shared)) end)}
+    # A sentence repeated inside one file counts once per copy, so `shared` can
+    # pass the smaller file's own count. Cap it there, and treat two files
+    # holding one identical sentence as a full match rather than a division by
+    # zero.
+    | ([(.a.sh | length), (.b.sh | length)] | min) as $cap
+    | ([.shared, $cap] | min) as $shared
+    | . + {shared: $shared, jaccard: (if ((.a.sh | length) + (.b.sh | length) - $shared) == 0
+        then 1 else ($shared / ((.a.sh | length) + (.b.sh | length) - $shared)) end)}
     | select(.jaccard >= threshold)
   ]
 | sort_by(-.jaccard)

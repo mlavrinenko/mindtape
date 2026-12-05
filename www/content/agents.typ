@@ -18,8 +18,7 @@
 A coding agent works through your backlog with the same `mt` commands you
 use. Tasks are files in your repo, so an agent reads and edits them with the
 tools it already has, and `mt check` tells it when an edit breaks a rule. The
-examples below run against `examples/api-service/`, the sample backend project
-#link(u("/templates/"))[Templates] also uses.
+examples below run against `examples/api-service/`, a sample backend project.
 
 = Give your agent the skill
 

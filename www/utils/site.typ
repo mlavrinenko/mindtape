@@ -280,3 +280,18 @@
   let body = eval(text, mode: "markup", scope: (mindtape: mindtape))
   if plain { _plain-text(body) } else { body }
 }
+
+// A small count as a word, so a sentence reads "all six" rather than "all 6".
+// A count past the table falls back to its digits.
+#let number-words = (
+  "1": "one",
+  "2": "two",
+  "3": "three",
+  "4": "four",
+  "5": "five",
+  "6": "six",
+  "7": "seven",
+  "8": "eight",
+  "9": "nine",
+)
+#let as-word(n) = number-words.at(str(n), default: str(n))

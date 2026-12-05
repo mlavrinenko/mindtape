@@ -184,11 +184,10 @@ the task files. A project can write the same recipe from those four commands.
 
 A task file imports the DSL as `@local/mindtape`, and Typst resolves a
 `@local` package from one directory per machine. `mt install` fills that
-directory with every prelude version `mt` reads, and `mt`, `typst` and
-tinymist all read it. This `mt` reads #versions, and the binary holds a copy
-of each. A task file then loads even where the directory has none of them. `mt`
-refuses an import at any other version at load, with the supported set and the
-hint that fits.
+directory with every prelude version `mt` reads, and `mt`, `typst` and tinymist
+all read it. #link(u("/task-files/#the-import"))[The import] lists the versions
+and says what `mt` does with a pin outside them. A task file loads even where
+the directory has none of them.
 
 #table(
   columns: 2,

@@ -86,17 +86,27 @@ A pack can leave a number open for each project to pick. It declares the
 value with a default in `[params]`, and its expressions read it as
 `param("name")`. A project sets its own value in the `extends` entry with
 `with`, and still gets every later fix to the rule. Here the pack caps a task
-at 5 files and the project raises the cap to 8:
+at 5 files and the project raises the cap:
 
 #terminal("packs-params")
 
-`mt` writes each value into the pack's expressions when it loads the config,
-so `mt check` and `mt config show` both see `8`. It works in
-every expression in the pack, from a rule's `when` and `assert` to a view's
-`filter`, an `[[on.flip]]` `when` or `list`, an `[[on.add]]` `when`, each
-`required` and the `[ls]` and `[rm]` filters. A `param()` inside a string
-literal stays as written, and so does one in a rule's `message`, which is text
-and no expression. A bare entry like `"./team.toml"` keeps every default.
+`mt` writes each value into the pack's expressions when it loads the config, so
+`mt check` and `mt config show` both see the project's value. It works in every
+expression the pack holds:
+
+#table(
+  columns: 1,
+  [a rule's `when` and `assert`],
+  [a view's `filter`],
+  [an `[[on.flip]]` `when` or `list`],
+  [an `[[on.add]]` `when`],
+  [each `required`],
+  [the `[ls]` and `[rm]` filters],
+)
+
+A `param()` inside a string literal stays as written, and so does one in a
+rule's `message`, which is text and no expression. A bare entry like
+`"./team.toml"` keeps every default.
 
 A value is a string, a number or a boolean, of the same type as its default.
 The parameters belong to their pack, so two packs can each have a

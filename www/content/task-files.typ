@@ -1,6 +1,6 @@
 #import "../utils/page.typ": page
 #import "../utils/ui.typ": pkg, terminal
-#import "../utils/site.typ": mindtape, u
+#import "../utils/site.typ": as-word, mindtape, u
 #import "../utils/slices.typ": checked-slices, render-slices
 
 #let meta = (
@@ -17,7 +17,7 @@
 // crates/mindtape/src/loader/embedded.rs.
 #let preludes = json("../generated/cli.json").prelude_supported
 #let versions = preludes.map(v => raw(v)).join(", ", last: " and ")
-#let versions-count = preludes.len()
+#let versions-count = as-word(preludes.len())
 
 // The file below is examples/task-files/tasks/fix-the-login-redirect.typ,
 // which `just check-examples` validates. Each pair joins a slice of that file
@@ -60,10 +60,10 @@ link functions such as `depends-on`.
 `@local` means the Typst packages installed on this machine. This `mt` reads
 the prelude at #versions, and it embeds a copy of each. A task file loads
 anywhere. `mt install` puts all #versions-count there for your editor and
-`typst`, as the #link(u("/quickstart/"))[Quickstart] shows. An
-import at any other version fails once per version, naming the file, the
-version and the set. The error gives a rewrite hint for an older version and
-an upgrade hint for a newer one. `mt fix` rewrites an older unsupported pin in
+`typst`, as the #link(u("/quickstart/"))[Quickstart] shows. An import at any
+other version fails once per version, naming the file, the version and the set.
+The error gives a rewrite hint for an older version and an upgrade hint for a
+newer one. `mt fix` rewrites an older unsupported pin in
 your task roots and template dirs. `mt fix --all --check` exits 1 while one
 remains, so CI can gate it. `mt` keeps a supported older pin. To point the import
 at a prelude in the project's own tree instead, see

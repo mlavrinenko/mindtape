@@ -137,8 +137,10 @@ files resolve from the folder, as a pack's do:
 #terminal("packs-dir-chunks")
 
 A `pack.toml` takes the folder over and ignores its other `*.toml` files, and
-only a `pack.toml` folder provides `templates/`. `mt` refuses a folder holding
-neither `pack.toml` nor a `*.toml`, naming it:
+only a `pack.toml` folder provides `templates/`. When two packs include a
+template with one name, the later layer's pack wins, and within a layer the one
+listed last. `mt` refuses a folder holding neither `pack.toml` nor a `*.toml`,
+naming it:
 
 #terminal("packs-dir-empty")
 

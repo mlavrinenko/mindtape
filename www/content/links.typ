@@ -1,6 +1,6 @@
 #import "../utils/page.typ": page
 #import "../utils/ui.typ": diagram, terminal
-#import "../utils/site.typ": u
+#import "../utils/site.typ": as-word, u
 #import "../utils/link-kind-notes.typ": link-kind-notes
 #import "../utils/slices.typ": checked-slices, render-slices
 #import "../utils/config-ref.typ": config-keys-table, config-values-table
@@ -30,24 +30,13 @@
       + kind.name,
   )
 }
-#let number-words = (
-  "1": "one",
-  "2": "two",
-  "3": "three",
-  "4": "four",
-  "5": "five",
-  "6": "six",
-  "7": "seven",
-  "8": "eight",
-  "9": "nine",
-)
 // The rules of a kind, as the sentences that follow its note.
 #let kind-rules(kind) = {
   if kind.blocking [ Until then, `mt` blocks the task.]
   if kind.acyclic [ `mt check` refuses a cycle of these edges.]
   if (
     kind.max != none
-  ) [ A task has at most #number-words.at(str(kind.max), default: str(kind.max)).]
+  ) [ A task has at most #as-word(kind.max).]
 }
 #let slices = checked-slices(
   json("../generated/links.json"),
@@ -156,7 +145,7 @@ The #link(u("/cli/link/"))[`mt link` page] lists its other flags, such as
 
 = Project-declared kinds
 
-`[[tasks.links.kinds]]` adds your own kinds next to the #number-words.at(str(link-kinds.len()), default: str(link-kinds.len())) built-ins. A task
+`[[tasks.links.kinds]]` adds your own kinds next to the #as-word(link-kinds.len()) built-ins. A task
 writes one with `edge("<kind>", ...)`, like the `discharged-by` edge above.
 `examples/links/` declares these:
 

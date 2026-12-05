@@ -28,7 +28,7 @@ status, checks the task against your rules and writes it only if it passes. If
 destination file and the editor.
 
 The examples below run against `examples/api-service/`, the sample backend
-project #link(u("/agents/"))[Agents] also uses.
+project #link(u("/agents/"))[Agents] describes.
 
 = Write a template <where-a-template-lives>
 
@@ -128,15 +128,9 @@ template can fix counts, and the error reports the template file and the line
 of the field:
 #capture-line("check-template-stale", "^error: .*bug.typ").
 
-A problem about the backlog or the file's place doesn't count:
-
-#table(
-  columns: 1,
-  [`count()` cap],
-  [a rule on `ready`, `blocked`, `path` or `dir`],
-  [a link cycle],
-  [a link to a task that isn't there],
-)
+A problem about the backlog or the file's place doesn't count. That covers a
+`count()` cap, a rule on `ready`, `blocked`, `path` or `dir`, a link cycle, and
+a link to a task that isn't there.
 
 With `[templates] check-defaults = true`, it also fills each template with
 every slot's `default`, falling back to its `example` for a slot with no
@@ -152,10 +146,11 @@ A slot with neither an `example` nor a `default` leaves the field empty, and
 first of these that has it:
 
 #table(
-  columns: 1,
-  [`[tasks.fields.<name>] examples`],
-  [`[tasks.estimate]`, `[tasks.priority]` or `[tasks.difficulty]` `example`],
-  [the field's `default`],
+  columns: (auto, auto),
+  table.header([Table], [Key]),
+  [`[tasks.fields.<name>]`], [`examples`],
+  [`[tasks.estimate]`, `[tasks.priority]` or `[tasks.difficulty]`], [`example`],
+  [the field itself], [`default`],
 )
 
 If a required field has none, nothing can fill the slot, and `mt check` names

@@ -146,7 +146,9 @@ fn header_examples() -> Vec<Value> {
     rows.extend(
         WORKED_BUILT_IN
             .iter()
-            .map(|(key, header)| json!({"keys": [key, "status"], "headers": [header, "STATUS"]})),
+            .map(|(key, header)| {
+                json!({"keys": [key, "status"], "headers": [header, "STATUS"], "built_in": true})
+            }),
     );
     rows
 }

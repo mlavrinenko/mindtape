@@ -58,7 +58,11 @@ in the table shares, with the `x-` prefix dropped:
   table.header([Column], [Header]),
   ..examples
     .map(e => (
-      e.keys.map(k => raw(k)).join([ beside ]),
+      if e.at("built_in", default: false) {
+        raw(e.keys.at(0)) + [ beside the built-in ] + raw(e.keys.at(1))
+      } else {
+        e.keys.map(k => raw(k)).join([ beside ])
+      },
       e.headers.map(h => raw(h)).join(", "),
     ))
     .flatten(),

@@ -1,8 +1,8 @@
 #import "../utils/page.typ": page
-#import "../utils/ui.typ": callout
 #import "../utils/site.typ": u
 #import "../utils/slices.typ": checked-slices, render-slices, slice-block
 #import "../utils/config-ref.typ": config-keys-table
+#import "../utils/schema-ref.typ": schema-desc
 #import "../generated/just.typ" as just
 
 #let meta = (
@@ -56,13 +56,29 @@ two rm hooks or two add hooks.
 
 `actions` is a list, and each action sets one kind:
 
-#config-keys-table(schema, "on.flip.actions")
+#let actions = (
+  json("../generated/config-schema.json")
+    .at("$defs")
+    .at("FlipAction")
+    .properties
+)
 
-A bare `@view` in `list` also applies that #link(u("/named-sets/#views"))[view]'s
-sort. Actions run in the order written. A gate that refuses stops the actions
-after it, and the task file stays untouched. When a command fails, `mt` adds a
-line saying what happened to the write. A gate that fails refuses the write,
-and the refusal prints the command it ran and the exit code.
+#table(
+  columns: (auto, 1fr),
+  table.header([Action], [Effect]),
+  [`{ show = "text" }`], schema-desc(actions.show.description),
+  [`{ list = "filter", title = "..." }`], schema-desc(actions.list.description),
+  [`{ run = "command" }`], schema-desc(actions.run.description),
+  [`{ gate = true }`], schema-desc(actions.gate.description),
+)
+
+`title` heads a `list`'s table, and `message` replaces the advice a refusal or
+a failure prints. A bare `@view` in `list` also applies that
+#link(u("/named-sets/#views"))[view]'s sort. Actions run in the order written. A
+gate that refuses stops the actions after it, and the task file stays
+untouched. When a command fails, `mt` adds a line saying what happened to the
+write. A gate that fails refuses the write, and the refusal prints the command
+it ran and the exit code.
 
 `show`, `list` and the output of a passing command print only when stdout is a
 terminal and `--quiet` isn't set. A scripted flip then prints only the flip. A
@@ -170,17 +186,12 @@ hook.
 
 = Trust and portability
 
-#callout("warn")[
-  A hook's `run` command is as trusted as a `Justfile` recipe or a git hook.
-  It comes from the project's config, runs with your permissions and without a
-  sandbox, so `mt` runs none until you read the commands and run
-  #link(u("/cli/allow/"))[`mt allow`] in the repo.
-]
-
-Until then a gate with `run` refuses the write and names `mt allow`, and
-`--force` takes a flip past it. `mt` skips a `run` without `gate`, and an
-`after` `run`, and warns once with the commands it did not run. A gate with no
-`run` doesn't need approval.
+A hook's `run` command is as trusted as a `Justfile` recipe or a git hook, and
+#link(u("/cli/allow/"))[`mt allow`] covers the approval. Until you run it, a
+gate with `run` refuses the write and names `mt allow`, and `--force` takes a
+flip past it. `mt` skips a `run` without `gate`, and an `after` `run`, and warns
+once with the commands it did not run. A gate with no `run` doesn't need
+approval.
 
 The two shells don't share syntax, so a project used on both writes the command
 as an array, such as `run = ["cargo", "test"]`. `mt` starts the program itself
