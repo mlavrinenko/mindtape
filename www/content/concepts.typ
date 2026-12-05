@@ -75,22 +75,29 @@ root is under `.mindtape` or `.git`, whose template directory contains a root
 or the project root, or whose `exclude` glob does not compile, could never
 yield a task.
 
-In a Git work tree, `mt` asks Git which paths are in the working tree: every
-tracked regular file and every untracked file Git does not ignore. That keeps
-`mt ls` in step with the commit states. A tracked file stays a task when an
-ignore pattern matches it, and an untracked ignored file is not a task. A
-tracked file deleted from the working tree is not a task there, though a
-commit state still lists it. An ignored task root lists only its tracked
-files, and the load warns once that the root's untracked files are invisible.
-Unignore the root to load them.
+In a Git work tree, `mt` asks Git which paths are in the working tree. That
+keeps `mt ls` in step with the commit states:
+
+#table(
+  columns: (auto, 1fr),
+  table.header([Path], [A task?]),
+  [tracked, ignored], [Yes. An ignore pattern doesn't drop a tracked file.],
+  [tracked, deleted from the working tree],
+  [No. A commit state still lists it.],
+
+  [untracked, not ignored], [Yes.],
+  [untracked, ignored],
+  [No. `mt` doesn't scan it, so when an ignore rule starts matching an untracked
+    task file, that task leaves the listing. Its links resolve as missing, and
+    the file stays where it is: `mt` doesn't delete it.],
+)
+
+An ignored task root lists only its tracked files, and the load warns once that
+the root's untracked files are invisible. Unignore the root to load them.
 
 Git's rules are the repository's `.gitignore` files, `.git/info/exclude` and
 your global excludes file. The last two are machine-local, so two people can
 see different tasks in one clone.
-
-An untracked ignored path is not scanned at all. When an ignore rule starts
-matching an untracked task file, that task leaves the listing. Its links
-resolve as missing, but the file stays where it is: `mt` does not delete it.
 
 A root outside the project is working-tree only. `mt` finds its files for
 `mt ls`, `mt check` and `mt fix`, and a commit state cannot list them, so

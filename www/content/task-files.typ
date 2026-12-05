@@ -13,6 +13,12 @@
 
 #show: page.with(..meta)
 
+// Every prelude version the binary evaluates, off `PRELUDE_SUPPORTED` in
+// crates/mindtape/src/loader/embedded.rs.
+#let preludes = json("../generated/cli.json").prelude_supported
+#let versions = preludes.map(v => raw(v)).join(", ", last: " and ")
+#let versions-count = preludes.len()
+
 // The file below is examples/task-files/tasks/fix-the-login-redirect.typ,
 // which `just check-examples` validates. Each pair joins a slice of that file
 // with a slice of a broken file under examples/task-files/invalid/, and each
@@ -52,9 +58,9 @@ name the prelude defines: `task`, the status functions such as `wip`, and the
 link functions such as `depends-on`.
 
 `@local` means the Typst packages installed on this machine. This `mt` reads
-the prelude at `0.2.0`, `0.3.0`, `0.4.0`, `0.5.0`, `0.6.0` and `0.7.0`, and it
-embeds a copy of each. A task file loads anywhere. `mt install` puts all six
-there for your editor and `typst`, as the #link(u("/quickstart/"))[Quickstart] shows. An
+the prelude at #versions, and it embeds a copy of each. A task file loads
+anywhere. `mt install` puts all #versions-count there for your editor and
+`typst`, as the #link(u("/quickstart/"))[Quickstart] shows. An
 import at any other version fails once per version, naming the file, the
 version and the set. The error gives a rewrite hint for an older version and
 an upgrade hint for a newer one. `mt fix` rewrites an older unsupported pin in

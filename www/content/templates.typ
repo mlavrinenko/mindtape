@@ -27,8 +27,8 @@ status, checks the task against your rules and writes it only if it passes. If
 #link(u("/templates/filling/"))[Filling a template] covers the values, the
 destination file and the editor.
 
-The examples below run against `examples/api-service/`, a sample backend
-project.
+The examples below run against `examples/api-service/`, the sample backend
+project #link(u("/agents/"))[Agents] also uses.
 
 = Write a template <where-a-template-lives>
 
@@ -119,50 +119,56 @@ rates every goal, by hand in the editor or with `--set goals=...`.
 
 = Check the templates
 
-`mt check` checks every template `mt add` accepts. So if a config
-change breaks a template, you find out from `mt check` right away, not at the
-next `mt add`.
-
-It fills each template as `mt add` would, with every slot set to its
-`example`, else its `default`. Then it checks the result like a task, alone,
-against an empty backlog and an empty working tree, under the file name
-`mt add` would give it. A rule that reads `changed()` doesn't see any changes.
-A budget on the work in progress then never fires on a template. A problem the
+`mt check` checks every template `mt add` accepts, so a config change that
+breaks one fails there rather than at the next `mt add`. It fills each template
+as `mt add` would, with every slot set to its `example`, else its `default`.
+Then it checks the result like a task: alone, against an empty backlog and an
+empty working tree, under the file name `mt add` would give it. A problem the
 template can fix counts, and the error reports the template file and the line
 of the field:
 #capture-line("check-template-stale", "^error: .*bug.typ").
 
+A problem about the backlog or the file's place doesn't count:
+
+#table(
+  columns: 1,
+  [`count()` cap],
+  [a rule on `ready`, `blocked`, `path` or `dir`],
+  [a link cycle],
+  [a link to a task that isn't there],
+)
+
 With `[templates] check-defaults = true`, it also fills each template with
 every slot's `default`, falling back to its `example` for a slot with no
-default. A default that falls behind its example then fails the check too. `mt add`
-catches it before filing the task. The option is off by default because a template may
-leave a goal `neutral` so `mt add` refuses a task that helps no goal until the
-caller answers one. A slot with no default, such as the `goals` slot, has the
-same value in both variants. The option then leaves that slot alone. `mt check`
-reports a breach that both variants share once.
-A problem about the backlog or the file's place doesn't count. That covers a
-`count()` cap, a rule on `ready`, `blocked`, `path` or `dir`, a link cycle, and
-a link to a task that isn't there.
+default, so a default that falls behind its example fails too. The option is
+off by default because a template may leave a goal `neutral`, and `mt add`
+refuses a task that helps no goal until the caller answers one. A slot with no
+default, such as `goals`, has the same value in both variants. The option
+leaves it alone, and `mt check` reports a breach both variants share once.
 
-A slot with neither an `example` nor a `default` leaves the field empty.
-`mt check` then reports the slot and doesn't check anything else in that
-template. When
-`mt add` adds a slot for a required field, the slot's example comes from
-config: the `examples` key of `[tasks.fields.<name>]`, the `example` key of
-`[tasks.estimate]`, `[tasks.priority]` or `[tasks.difficulty]`, else the
-field's `default`. If a required field has
-neither, nothing can fill the slot, and `mt check` names the table that should
-have the key. A field whose `type` is a list takes a list, and an estimate
-takes a table such as `{ days = 1 }`. A framework input keeps the example its
-range gives. `mt check` reports a template that doesn't evaluate once, with the
-Typst error.
+A slot with neither an `example` nor a `default` leaves the field empty, and
+`mt check` reports the slot without checking the rest of that template. When
+`mt add` adds a slot for a required field, the slot's example comes from the
+first of these that has it:
+
+#table(
+  columns: 1,
+  [`[tasks.fields.<name>] examples`],
+  [`[tasks.estimate]`, `[tasks.priority]` or `[tasks.difficulty]` `example`],
+  [the field's `default`],
+)
+
+If a required field has none, nothing can fill the slot, and `mt check` names
+the table that should have the key. A field whose `type` is a list takes a
+list, and an estimate takes a table such as `{ days = 1 }`. A framework input
+keeps the example its range gives. `mt check` reports a template that doesn't
+evaluate once, with the Typst error.
 
 A `text` slot's example can't show a code span. `mt add` escapes the
 backticks, so anyone who copies the example's style files literal backslashes.
 `mt check` names the slot, and you either make it `raw` or drop the backticks.
 
-`mt check` reports the built-in template as `built-in template task`, at the severity
-`[templates] fallback-severity` sets: `"warning"` by default, or `"error"`.
-Any #link(u("/config/#layers"))[config layer] can set it, the global
-`defaults.toml` included. Your project's own templates always report
-errors.
+`mt check` reports the built-in template as `built-in template task`, at the
+severity `[templates] fallback-severity` sets: `"warning"` by default, or
+`"error"`. Any #link(u("/config/#layers"))[config layer] can set it, the global
+`defaults.toml` included. Your project's own templates always report errors.

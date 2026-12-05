@@ -10,7 +10,7 @@
 use mindtape::Config;
 
 use super::super::columns::ColumnId;
-use super::headers;
+use super::{WORKED, WORKED_BUILT_IN, headers};
 
 /// The header vector for `order`. The algorithm doesn't read the config today.
 /// The default stands in for a project's.
@@ -30,20 +30,6 @@ fn headers_of(keys: &[&str]) -> Vec<String> {
     of(&extras(keys))
 }
 
-/// The `x-` keys a table shows and the header each reads, one row per worked
-/// example in the design. The shortest unambiguous suffix wins in every row.
-const WORKED: [(&[&str], &[&str]); 6] = [
-    (&["x-machine"], &["MACHINE"]),
-    (&["x-goals.product.readable-tasks.effect"], &["EFFECT"]),
-    (
-        &["x-goals.product.effect", "x-goals.process.effect"],
-        &["PRODUCT.EFFECT", "PROCESS.EFFECT"],
-    ),
-    (&["x-a.b.c", "x-a.b.d"], &["C", "D"]),
-    (&["x-a.b.c", "x-d.b.c"], &["A.B.C", "D.B.C"]),
-    (&["x-a.b.c", "x-b.c"], &["A.B.C", "X-B.C"]),
-];
-
 #[test]
 fn the_worked_examples_read_their_shortest_unique_suffix() {
     for (keys, expected) in WORKED {
@@ -53,16 +39,13 @@ fn the_worked_examples_read_their_shortest_unique_suffix() {
 
 #[test]
 fn a_collision_with_a_built_in_brings_the_prefix_back() {
-    let status = ColumnId::Status;
-    assert_eq!(
-        of(&[ColumnId::Extra("x-status".to_owned()), status.clone()]),
-        ["X-STATUS", "STATUS"]
-    );
-    // The same collision, on a column with a segment left to lengthen into.
-    assert_eq!(
-        of(&[ColumnId::Extra("x-a.status".to_owned()), status]),
-        ["A.STATUS", "STATUS"]
-    );
+    for (key, expected) in WORKED_BUILT_IN {
+        assert_eq!(
+            of(&[ColumnId::Extra(key.to_owned()), ColumnId::Status]),
+            [expected, "STATUS"],
+            "{key}"
+        );
+    }
 }
 
 #[test]

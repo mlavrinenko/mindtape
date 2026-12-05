@@ -56,33 +56,13 @@ two rm hooks or two add hooks.
 
 `actions` is a list, and each action sets one kind:
 
-#table(
-  columns: 2,
-  table.header([Action], [Effect]),
-  [`{ show = "text" }`], [Prints the text.],
-  [`{ list = "filter", title = "..." }`],
-  [Prints the matching tasks as a table under `title`. A bare `@view` also applies that #link(u("/named-sets/#views"))[view]'s sort.],
+#config-keys-table(schema, "on.flip.actions")
 
-  [`{ run = "command" }`],
-  [Runs the command. If it fails, `mt` prints its output and a warning, and the write goes ahead.],
-
-  [`{ run = "command", gate = true }`],
-  [Runs the command. A non-zero exit refuses the write.],
-
-  [`{ run = ["cargo", "test"] }`],
-  [Runs the program with those arguments and no shell. It takes `gate` and `message` like a string `run`.],
-
-  [`{ gate = true }`], [Refuses every write the hook's `when` matches.],
-)
-
-`message` replaces the advice `mt` prints when a gate refuses or a command
-fails. `title` goes with `list`, and `gate` and `message` go with `run`.
-Actions run in the order written. A gate that refuses stops the actions after
-it, and the task file stays untouched.
-
-When a command fails, `mt` adds a line saying what happened to the write. A
-gate that fails refuses the write, and the refusal prints the command it ran
-and the exit code.
+A bare `@view` in `list` also applies that #link(u("/named-sets/#views"))[view]'s
+sort. Actions run in the order written. A gate that refuses stops the actions
+after it, and the task file stays untouched. When a command fails, `mt` adds a
+line saying what happened to the write. A gate that fails refuses the write,
+and the refusal prints the command it ran and the exit code.
 
 `show`, `list` and the output of a passing command print only when stdout is a
 terminal and `--quiet` isn't set. A scripted flip then prints only the flip. A
@@ -105,10 +85,9 @@ reviewed or moved in 30 days, the default of its `days` parameter:
   block: true,
 )
 
-`--force` takes a flip past a failing gate, with or without `run`, and
-records that in the status note: the command, or the `message` of a gate with
-no `run`. So the task file shows which check `mt` skipped. `mt rm` has no
-`--force`.
+`--force` takes a flip past a failing gate, with or without `run`, and records
+in the status note which check it skipped: the command, or the `message` of a
+gate with no `run`. `mt rm` has no `--force`.
 
 A `run` command, gate or not, runs from the project root with these
 variables set:
@@ -159,9 +138,7 @@ refreshes them. It has no `when`, and every flip runs it:
 )
 
 An `after` action runs once for the batch, not once per task, so a two-target
-`mt flip` runs it once. It sees the batch, not one task: `MINDTAPE_TASK_FILE`
-and `MINDTAPE_TASK_STEM` are unset, and `MINDTAPE_FLIP_TASKS` lists the landed
-tasks instead. A `run` waits for `mt allow` like every other one.
+`mt flip` runs it once. A `run` waits for `mt allow` like every other one.
 
 = A hook that flips a task
 
@@ -186,10 +163,10 @@ before the file goes:
   block: true,
 )
 
-A gate refuses the whole removal. `mt rm` runs every matching hook before it
-writes anything. A refusal then leaves every file where it was. `mt rm --dry-run`
-doesn't run a hook. `[rm] default-filter` and
-`[rm] strategy` stay the command's own config, not a hook.
+`mt rm` runs every matching hook before it writes anything. A refusal leaves
+every file where it was. `mt rm --dry-run` doesn't run a hook.
+`[rm] default-filter` and `[rm] strategy` stay the command's own config, not a
+hook.
 
 = Trust and portability
 
@@ -211,9 +188,6 @@ and passes each item as one argument on every platform. The program must be one
 the platform can start, not a shell script on Windows. `mt allow` lists an
 array as written, and turning a string into an array, or back, asks again.
 
-A flip hook runs only when `mt flip` or a status command such as `mt done`
-changes a status, an rm hook only when `mt rm` removes a task, and an add hook
-only on `mt add`. `mt check`, `mt ls` and the other read commands run none of
-them. A hook is a config error when its `when` doesn't parse, its `into()`
-doesn't give a known status, or its action doesn't set a kind. Every command
-then fails until you fix it.
+`mt check`, `mt ls` and the other read commands don't run a hook. A hook is a
+config error when its `when` doesn't parse or its action doesn't set a kind.
+Every command then fails until you fix it.

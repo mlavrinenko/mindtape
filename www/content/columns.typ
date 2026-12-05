@@ -51,16 +51,17 @@ points at a filter or a sort.
 An `x-` column's header is the shortest suffix of its key that no other column
 in the table shares, with the `x-` prefix dropped:
 
-#table(
-  columns: 2,
-  table.header([Column], [Header]),
-  [`x-machine`], [`MACHINE`],
-  [`x-goals.product.readable-tasks.effect`], [`EFFECT`],
-  [`x-goals.product.effect` beside `x-goals.process.effect`],
-  [`PRODUCT.EFFECT`, `PROCESS.EFFECT`],
+#let examples = json("../generated/header-examples.json").examples
 
-  [`x-b.c` beside `x-a.b.c`], [`X-B.C`],
-  [`x-status` beside the built-in `status`], [`X-STATUS`],
+#table(
+  columns: (1fr, 1fr),
+  table.header([Column], [Header]),
+  ..examples
+    .map(e => (
+      e.keys.map(k => raw(k)).join([ beside ]),
+      e.headers.map(h => raw(h)).join(", "),
+    ))
+    .flatten(),
 )
 
 Set `[ls.columns.<key>] label` to head the column with your own word instead.

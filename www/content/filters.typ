@@ -154,8 +154,8 @@ with hours, minutes or seconds resolves to a timestamp instead, so
 
 #commands("filters-functions")
 
-The functions that read more than the task's own fields (text, the dependency
-graph, git) are in #link(u("/filters/functions/"))[Functions in depth].
+#link(u("/filters/functions/"))[Functions in depth] covers the ones that read
+more than the task's own fields.
 
 #terminal("filters-starts-with")
 

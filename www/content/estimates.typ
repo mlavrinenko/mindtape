@@ -152,13 +152,12 @@ For `mt add` refusing a task over a cap, see
 
 = Working-tree budget
 
-A file count is an estimate a rule can compare with git, so you find out
-when a task grows past its plan. #link(u("/filters/"))[`changed()`] counts the
-paths git reports changed. The example rule compares that count with the
-estimate of each task in progress. The built-in `mindtape:budget` does not use
-the estimate. It compares the changed-path count with
-`count_paths(derived.changes, "@source")`, the paths the Changes section
-names. This example keeps an estimate-based rule to document the field.
+A file count is an estimate a rule can compare with git, so you find out when
+a task grows past its plan. #link(u("/filters/"))[`changed()`] counts the paths
+git reports changed, and this rule compares that count with the estimate of
+each task in progress. The built-in `mindtape:budget` compares it with
+`count_paths(derived.changes, "@source")` instead, the paths the Changes
+section names. This example keeps an estimate-based rule to document the field.
 
 #raw(
   render-slices(slices, parts.slice(2, 3), comment: "#"),
@@ -172,8 +171,8 @@ relative to the repository root. `has(estimate.files)` keeps the rule off a
 task with no estimate.
 
 Git reports one set of changes, and nothing in it says which file belongs to
-which task. So the rule compares that set with each task in progress.
-That's only exact when one task is in progress at a time (see
+which task. So the rule compares that set with each task in progress, which is
+only exact when one task is in progress at a time (see
 #link(u("/rules/"))[work-in-progress caps]). At `severity = "warn"` a breach
 prints a warning and `mt check` still exits 0, because an unplanned file is
 normal, and the fix is to rescope the task.

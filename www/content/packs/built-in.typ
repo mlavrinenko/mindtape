@@ -16,7 +16,7 @@
 = The rules in `mindtape:tasks`
 
 `extends = ["mindtape:tasks"]` gives you the task shape #mindtape's own
-backlog uses: four sections in order, plus the ones a kind or a tag adds. The
+backlog uses: the sections in order, plus the ones a kind or a tag adds. The
 pack declares the `x-kind` field the rules read, requires it of an open task,
 and rejects a comment in a task file. The tables come from
 #link(REPO + "/blob/main/crates/mindtape/src/packs/tasks.toml")[the pack file],
@@ -198,7 +198,8 @@ your project may lack. See #link(u("/hooks/"))[Hooks] for writing one.
 
 `extends = ["mindtape:ice"]` scores priority with the ICE framework. An open
 task then calls `ice(...)`, and `mt` refuses a raw number. The pack sets only
-these keys, and the default 0 to 9 scale and its three bands show through:
+these keys, and the floor's #link(u("/priority/#scale-and-bands"))[scale and
+  bands] show through:
 
 #let ice = toml("../../generated/packs/ice.toml")
 #table(

@@ -13,6 +13,10 @@
 
 #show: page.with(..meta)
 
+// The arrays that merge by name, off `RULE_ARRAY_PATHS` in
+// crates/mindtape/src/config/packs.rs, which the merge itself walks.
+#let arrays = json("../generated/rule-arrays.json").arrays
+
 A pack is a TOML file in config syntax that a project adopts by name: its
 rules, its priority framework, its views, whatever you'd otherwise copy around.
 Each project can still change any of it locally.
@@ -120,7 +124,11 @@ And a value that doesn't pass its check:
 #terminal("packs-bad-value")
 
 A problem that only the merge causes, with no one file to blame, leads with
-the key alone.
+the key alone. When `mt` reports a problem with a rule itself, not with a task,
+it points at the rule's own `[[tasks.rules]]` header, whichever layer or pack
+declared it. A layer or a path pack gives a file and line, and a built-in pack
+gives `pack <name>:<line>`. `mt check` reports a rule skipped for lack of git
+this way.
 
 = Merge order
 
@@ -131,8 +139,7 @@ what neither sets:
 
 #terminal("packs-merge")
 
-A pack beats every layer below the one adopting it, and that layer beats the
-pack. A #link(u("/named-sets/"))[dictionary] merges the same way, key by key.
+A #link(u("/named-sets/"))[dictionary] merges the same way, key by key.
 
 Two packs in one `extends` that set one value differently are an error, since
 nothing would say which one the project got. `mt` names the key and both
@@ -141,15 +148,14 @@ packs:
 #terminal("packs-conflict")
 
 Set that key in the layer that adopts both packs and the clash disappears,
-since the layer's value wins anyway. Equal values agree, so two packs can both set
-the same dictionary. Packs adopted by two different layers never clash: the
-higher layer wins.
+since the layer's value wins anyway. Equal values agree, so two packs can both
+set the same dictionary. Packs adopted by two different layers never clash.
 
-Eight arrays merge by name instead, as #link(u("/config/#layers"))[Layers]
-describes. A flip, add or rm hook with no `name` appends and nothing can
-replace it, so a pack's hook that the project should be able to change needs
-one. After every layer merges, `mt` drops the rules named in any layer's
-`disable`, and a name listed in two layers once.
+#arrays.len() arrays merge by name instead, as
+#link(u("/config/#layers"))[Layers] describes. A flip, add or rm hook with no
+`name` appends and nothing can replace it, so a pack's hook that the project
+should be able to change needs one. After every layer merges, `mt` drops the
+rules named in any layer's `disable`, and a name listed in two layers once.
 
 = Read `mt config show --origin`
 
@@ -168,7 +174,3 @@ no name. `<origin>` is a layer (`embedded`, `xdg`, `dir` or `project`), or
 pack when the layer replaced the value. To read each rule's severity and
 message as well, run #link(u("/cli/config/"))[`mt config show --resolved`].
 
-When `mt` reports a problem with a rule itself, not with a task, it points at
-the rule's own `[[tasks.rules]]` header, whichever layer or pack declared it.
-A layer or a path pack gives a file and line, and a built-in pack gives
-`pack <name>:<line>`. `mt check` reports a rule skipped for lack of git this way.

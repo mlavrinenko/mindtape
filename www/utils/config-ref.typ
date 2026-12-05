@@ -5,7 +5,9 @@
 // defaults. The walk over `$ref` indirection lives in schema-ref.typ, which
 // the /schema/ page reads the same way.
 
-#import "schema-ref.typ": schema-desc as _fmt-desc, schema-target as _target
+#import "schema-ref.typ": (
+  _walk, schema-desc as _fmt-desc, schema-target as _target,
+)
 
 // ── resolve a dotted schema path to its property-level description ─────────
 // Walks `$ref` indirection through `$defs` one segment at a time. A
@@ -113,15 +115,7 @@
 // config-sections (`"tasks.links.kinds"` is the `[[tasks.links.kinds]]`
 // entry). An unknown segment panics, so a renamed key fails the docs build.
 #let config-keys-table(schema, path) = {
-  let node = schema
-  for seg in path.split(".") {
-    node = _target(schema, node)
-    if "properties" not in node or seg not in node.properties {
-      panic("config-ref: unknown schema path: " + path)
-    }
-    node = node.properties.at(seg)
-  }
-  let obj = _target(schema, node)
+  let obj = _target(schema, _walk(schema, path))
   if "properties" not in obj {
     panic("config-ref: " + path + " has no keys of its own")
   }

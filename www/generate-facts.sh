@@ -7,18 +7,16 @@
 # general-purpose crates" about a Workspace that holds seven, and AGENTS.md
 # still listed a `comfy-table` dependency the repo had removed. This script
 # is the fix at the root: read the source once, write the fact to
-# www/generated/ (gitignored, a build artifact like generate.sh's
-# captures). A doc states the fact by reading the file, never by repeating
-# it by hand.
+# www/generated/ (gitignored, a build artifact like generate.sh's captures).
+# A doc states the fact by reading the file, never by repeating it by hand.
 #
 # www/generate.sh calls this at its end, inside the flock it already holds.
 # That script `rm -rf`s the whole generated/ dir on entry. The wipe and the
 # restore have to be one critical section, or a concurrent reader sees the
-# gap between them. `just docs::gen` calls it again (idempotent), and it
-# keeps the recipe honest about what it produces. A caller that wants the
-# page manifest too (check-doc-facts, docs/generate-md.sh) calls generate.sh
-# rather than this script. www/generate-site-pages.sh derives that one and
-# needs generate.sh's own captures. See both headers for why.
+# gap between them. `just docs::gen` calls it again (idempotent). A caller
+# that wants the page manifest too (check-doc-facts, docs/generate-md.sh)
+# calls generate.sh rather than this script. www/generate-site-pages.sh
+# derives that one and needs generate.sh's own captures. See both headers.
 #
 # Seventeen artifacts, each read back from the source that owns it. A block
 # below argues each.
@@ -27,8 +25,8 @@
 # it beside gates.json, which docs/src/contributing.typ's gate table reads.
 #
 # Deliberately out of scope: the design invariants (Typst eval-only, evalexpr
-# walked not evaluated, the prelude-vs-Rust split). Those change with the design,
-# not with a version bump, and no source here proves or restates them.
+# walked not evaluated, the prelude-vs-Rust split). Those change with the
+# design, and no source here proves or restates them.
 set -eo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -140,6 +138,11 @@ jq '{functions: .filter_functions}' "$OUT/cli.json" | emit filter-functions.json
 # in crates/mindtape/src/config/packs.rs, which the merge itself walks.
 # /config/ renders the list. A ninth array appears without an edit.
 jq '{arrays: .rule_arrays}' "$OUT/cli.json" | emit rule-arrays.json
+
+# header-examples.json
+# The worked examples of the `x-` header rule, off `WORKED` in
+# crates/mindtape-cli/src/render/headers.rs. /columns/ renders the table.
+jq '{examples: .header_examples}' "$OUT/cli.json" | emit header-examples.json
 
 # condition-functions.json
 # The condition grammar's names with their arity and kind, off the registry in

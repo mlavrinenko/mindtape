@@ -19,6 +19,28 @@ use mindtape::Config;
 
 use super::columns::ColumnId;
 
+/// The worked examples the design states, one row per case: the `x-` keys a
+/// table shows and the header each reads. `/columns/` renders the table, so a
+/// change to the algorithm's examples reaches the page. The tests hold
+/// [`headers`] to every row.
+pub const WORKED: [(&[&str], &[&str]); 6] = [
+    (&["x-machine"], &["MACHINE"]),
+    (&["x-goals.product.readable-tasks.effect"], &["EFFECT"]),
+    (
+        &["x-goals.product.effect", "x-goals.process.effect"],
+        &["PRODUCT.EFFECT", "PROCESS.EFFECT"],
+    ),
+    (&["x-a.b.c", "x-a.b.d"], &["C", "D"]),
+    (&["x-a.b.c", "x-d.b.c"], &["A.B.C", "D.B.C"]),
+    (&["x-a.b.c", "x-b.c"], &["A.B.C", "X-B.C"]),
+];
+
+/// The cases where an `x-` key collides with the built-in `status` column. The
+/// `x-` column lengthens until it clears the built-in's header. `/columns/`
+/// renders them after [`WORKED`].
+pub const WORKED_BUILT_IN: [(&str, &str); 2] =
+    [("x-status", "X-STATUS"), ("x-a.status", "A.STATUS")];
+
 /// One header per column in `order`. A built-in column keeps its fixed label.
 /// An `x-` column reads its configured `label`, and one with none reads the
 /// shortest suffix of its key that no other column in the order shares.

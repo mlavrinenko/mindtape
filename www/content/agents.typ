@@ -18,7 +18,8 @@
 A coding agent works through your backlog with the same `mt` commands you
 use. Tasks are files in your repo, so an agent reads and edits them with the
 tools it already has, and `mt check` tells it when an edit breaks a rule. The
-examples below run against `examples/api-service/`, a sample backend project.
+examples below run against `examples/api-service/`, the sample backend project
+#link(u("/templates/"))[Templates] also uses.
 
 = Give your agent the skill
 
@@ -71,10 +72,10 @@ each document theirs.
 
 = Read these docs as Markdown
 
-Every page of this site has a Markdown copy at `index.md` under its URL, such
-as #link(SITE_URL + "/concepts/index.md") for Concepts, and each page's header
-links to its copy. #link(SITE_URL + "/llms.txt") lists every copy with its
-summary, so an agent can find the page it needs from one file.
+Every page has a Markdown copy at `index.md` under its URL, such as
+#link(SITE_URL + "/concepts/index.md") for Concepts.
+#link(SITE_URL + "/llms.txt") lists every copy with its summary. An agent finds
+the page it needs from that one file.
 
 = Read tasks as JSON
 

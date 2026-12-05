@@ -45,8 +45,8 @@ pack from it as `<name>:<pack>`:
 
 #config-keys-table(schema, "pack-sources")
 
-A pack from a git source comes only from the project config. A clone then
-resolves the same packs on every machine. `mt` reserves the name `mindtape`.
+A pack from a git source comes only from the project config. A clone resolves
+the same packs on every machine. `mt` reserves the name `mindtape`.
 
 `.mindtape/packs.lock` pins each source to the commit its `ref` named and a
 hash of the files there, and you commit it beside the config. Every command
@@ -71,12 +71,12 @@ before you commit it, since the new commit is the config every clone gets.
 Under each source it moves, `mt packs update` prints what the move changes,
 compared as parsed TOML. A reformatted pack reads as unchanged:
 
+#let marks = json("../../generated/cli.json").pack_change_marks
+
 #table(
   columns: (auto, 1fr),
   table.header([Mark], [Meaning]),
-  [`+`], [Added],
-  [`~`], [Changed],
-  [`-`], [Removed],
+  ..marks.map(m => (raw(m.sign), m.name)).flatten(),
 )
 
 Each line gives a pack, a key, a rule or another array entry. A new `run` or
@@ -85,8 +85,7 @@ Each line gives a pack, a key, a rule or another array entry. A new `run` or
 module, prints as `file <path>`. When your cache lacks the old tree, it fetches
 it by its commit from the old `git`, or from the new one if that fails. If both
 fail, it warns and lists the new tree as all added. Here the project bumps
-`ref` to `v2`, whose commit tightens a rule, gates a close on a `run` line and
-adds a pack:
+`ref` to `v2`:
 
 #terminal("packs-update")
 
@@ -99,20 +98,19 @@ says.
 
 Every load hashes the cached tree again and refuses one that doesn't match the
 lock, naming its directory, so a file edited by hand there can't slip in. It
-hashes each source once, however many of its packs you adopt. Every command
-computes that hash, so keep a pack source small: a repository that holds
-packs and nothing else. A pack from a source can only reference dictionary
-files inside the source's tree.
-Only `mt packs` touches the network. Every other command refuses a source the
-cache lacks, with a hint to fetch it:
+hashes each source once, however many of its packs you adopt, and every command
+computes that hash. Keep a pack source small: a repository that holds packs and
+nothing else. A pack from a source can only reference dictionary files inside
+the source's tree. Only `mt packs` touches the network. Every other command
+refuses a source the cache lacks, with a hint to fetch it:
 
 #terminal("packs-not-installed")
 
 `mt packs install` fetches each locked source the cache lacks and refuses a
 tree that doesn't hash to the lock. Like `npm ci`, it refuses a lock that
-disagrees with `[pack-sources]`, so a CI job or a fresh clone gets the packs
-you reviewed and nothing newer. Here an empty cache gets the locked tree, and
-a second run finds it there:
+disagrees with `[pack-sources]`, so a CI job or a fresh clone gets the packs you
+reviewed. Here an empty cache gets the locked tree, and a second run finds it
+there:
 
 #terminal("packs-install")
 
@@ -138,17 +136,15 @@ files resolve from the folder, as a pack's do:
 
 #terminal("packs-dir-chunks")
 
-A `pack.toml` takes the folder over and ignores its other `*.toml` files.
-Only a `pack.toml` folder provides `templates/`. A chunk folder doesn't add a
-template directory. `mt` refuses a folder holding neither `pack.toml` nor a
-`*.toml`, naming it:
+A `pack.toml` takes the folder over and ignores its other `*.toml` files, and
+only a `pack.toml` folder provides `templates/`. `mt` refuses a folder holding
+neither `pack.toml` nor a `*.toml`, naming it:
 
 #terminal("packs-dir-empty")
 
-The folder can sit anywhere, inside the project or not. When two packs include
-a template with one name, the later layer's pack wins, and within a layer the
-one listed last. If a `team.toml` sits beside a `team/` folder,
-`extends = ["./team"]` could mean either, so `mt` refuses it and names both:
+The folder can sit anywhere, inside the project or not. If a `team.toml` sits
+beside a `team/` folder, `extends = ["./team"]` could mean either, so `mt`
+refuses it and names both:
 
 #terminal("packs-ambiguous")
 

@@ -103,6 +103,9 @@ fn dump(root: &Command) -> Value {
         "commands": subcommands(root, "", &global_ids),
         "filter_functions": filter_functions(),
         "rule_arrays": rule_arrays(),
+        "header_examples": header_examples(),
+        "prelude_supported": mindtape::PRELUDE_SUPPORTED,
+        "pack_change_marks": pack_change_marks(),
         "condition_functions": condition_functions(),
         "ls_column_whens": ls_column_whens(),
         "date_tokens": date_tokens(),
@@ -119,6 +122,33 @@ fn rule_arrays() -> Vec<Value> {
         .iter()
         .map(|path| json!(path.join(".")))
         .collect()
+}
+
+/// The marks `mt packs update` prints for a changed entry, off the `Change`
+/// enum's own `sign`. `/packs/sources/` renders the table.
+fn pack_change_marks() -> Vec<Value> {
+    use mindtape::config::pack_sources::Change;
+    [Change::Added, Change::Changed, Change::Removed]
+        .iter()
+        .map(|c| json!({"sign": c.sign().to_string(), "name": format!("{c:?}")}))
+        .collect()
+}
+
+/// The worked examples of the `x-` header rule, off `WORKED` in
+/// `render/headers.rs`, which the tests hold the algorithm to. `/columns/`
+/// renders the table.
+fn header_examples() -> Vec<Value> {
+    use crate::render::headers::{WORKED, WORKED_BUILT_IN};
+    let mut rows: Vec<Value> = WORKED
+        .iter()
+        .map(|(keys, headers)| json!({"keys": keys, "headers": headers}))
+        .collect();
+    rows.extend(
+        WORKED_BUILT_IN
+            .iter()
+            .map(|(key, header)| json!({"keys": [key, "status"], "headers": [header, "STATUS"]})),
+    );
+    rows
 }
 
 /// The filter language's registry of predicates and functions, each with its
