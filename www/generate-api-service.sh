@@ -218,7 +218,11 @@ if [ -z "$recipes" ]; then
     echo "generate-api-service.sh: $API/.mindtape/config.toml has no api-service slice" >&2
     exit 1
 fi
+# A `-source` slice is a supporting block a recipe quotes beside its own, such
+# as the `[dicts.source]` set its rule reads. It has no run of its own, so it
+# doesn't need a session. Every other slice is one recipe and one session.
 for id in $recipes; do
+    case "$id" in *-source) continue ;; esac
     if [ ! -f "$OUT/$id.json" ]; then
         echo "generate-api-service.sh: the slice api-service/$id has no session; capture one as $id" >&2
         exit 1

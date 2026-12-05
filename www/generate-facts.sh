@@ -47,14 +47,15 @@
 #                          shell-out, two artifacts): a Typst module, one
 #                          function per public recipe
 #   - linecop-caps.json <- .config/linecop.yaml, via yq
+#   - canonical-fields.json <- the newest schema/output/task/*.schema.json
 #   - sweep-flags.json  <- the same `just --dump` (see www/sweep-flags.jq)
 #
-# linecop-caps.json is the one artifact without a consumer. This script
-# derives it beside gates.json, which docs/src/contributing.typ's gate table reads.
+# linecop-caps.json is the one artifact without a consumer. This script derives
+# it beside gates.json, which docs/src/contributing.typ's gate table reads.
 #
 # Deliberately out of scope: the design invariants (Typst eval-only, evalexpr
-# walked not evaluated, the prelude-vs-Rust split). Those change with the
-# design, not with a version bump, and no source here proves or restates them.
+# walked not evaluated, the prelude-vs-Rust split). Those change with the design,
+# not with a version bump, and no source here proves or restates them.
 set -eo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -290,6 +291,10 @@ jq -f "$SCRIPT_DIR/sweep-flags.jq" <<<"$JUST_DUMP" | emit sweep-flags.json
 
 # linecop-caps.json
 # The exact `limits`/`overrides` .config/linecop.yaml carries (the source
-# CONTRIBUTING.md quotes caps from). yq is the same jq-over-YAML wrapper generate.sh uses for the
-# release workflow, so this stays consistent with the rest of the docs tooling.
+# CONTRIBUTING.md quotes caps from). yq is the same jq-over-YAML wrapper
+# generate.sh uses for the release workflow, so this stays consistent.
 yq '{limits, overrides}' .config/linecop.yaml | emit linecop-caps.json
+# canonical-fields.json: one `mt ls --json` task record's fields, off the newest
+# committed `task` schema. Argued in www/canonical-fields.jq.
+TASK_SCHEMA=$(find schema/output/task -name '*.schema.json' | sort -V | tail -1)
+jq -f "$SCRIPT_DIR/canonical-fields.jq" "$TASK_SCHEMA" | emit canonical-fields.json

@@ -10,9 +10,11 @@
 #import "/truth/goals.typ": goals as product-goals
 #import "/truth/process-goals.typ": goals as process-goals
 
+// docs:slice metadata
 #metadata((
   output: "AGENTS.md",
 )) <mindtape-md>
+// docs:end
 
 #let crate-map = fact("crate-map")
 

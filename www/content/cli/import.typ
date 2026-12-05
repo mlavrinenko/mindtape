@@ -3,15 +3,14 @@
 
 #show: cli-page.with("import")
 
-`mt import` writes each record through the same destination guard as `mt add`.
-It refuses a template directory, a reserved `.mindtape` or `.git` path, a
-destination that is itself a symlink, and a new file under a Git ignore rule.
+`mt import` writes each record through the same destination guard as
+#link(u("/cli/add/"))[`mt add`], and
 #link(u("/concepts/#which-files-count-as-tasks"))[Which files count as tasks]
-defines the paths that qualify.
+defines the set it writes into.
 
-`--dir <path>` sends the whole batch there. A relative path resolves from the
-project root, and `mt import` takes an absolute one as-is. Without it, each
-record keeps the folder its `file` field names. `mt import` refuses the removed
-`--into` and `--to` with a hint to `--dir`.
+`--dir <path>` sends the whole batch to one directory, resolved the way
+#link(u("/cli/add/"))[`mt add`] resolves it. Without it, each record keeps the
+folder its `file` field names. `mt import` refuses the removed `--into` and
+`--to` with a hint to `--dir`.
 
 #cli-command("import")

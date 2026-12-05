@@ -97,7 +97,7 @@ call the framework, so `mt` refuses a raw number and exits
 #terminal("priority-strict")
 
 To adopt exactly this setup without writing the keys, extend the
-#link(u("/packs/#the-rules-in-mindtape-ice"))[`mindtape:ice`] pack. It sets
+#link(u("/packs/built-in/#the-rules-in-mindtape-ice"))[`mindtape:ice`] pack. It sets
 `framework`, `allow-manual = false`, `required` and `example`, and the default
 scale and bands stay.
 

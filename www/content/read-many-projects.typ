@@ -45,8 +45,7 @@ Name your projects once, and a leading `@name` reads every one of them.
 )
 
 `mt install` writes `at.schema.json` beside it. Start `at.toml` with a
-`#:schema ./at.schema.json` line, and an editor with tombi or Taplo completes
-its keys and checks their values as you type.
+`#:schema ./at.schema.json` line, and an editor completes its keys as you type.
 
 Each `[at.<name>]` entry takes these keys:
 

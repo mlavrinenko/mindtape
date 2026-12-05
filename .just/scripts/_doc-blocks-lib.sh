@@ -7,8 +7,7 @@
 # dev shell already pins) instead of matching text. A fence inside a
 # comment, a string or another raw span is never mistaken for a block.
 # `doc_blocks_scan` prints one TSV row per finding: file, line, kind, detail.
-# Kind `block` is an unmarked hand-typed block. Kind `marker` is a broken
-# `// docs:hand-typed` marker.
+# Kind `block` is a hand-typed block, and every one of them fails.
 
 # The typstyle dump as JSON: {"f": file, "n": tree}. Inner nodes carry `c`
 # (children), leaves carry `t` (source text), and every node carries `l`, the
@@ -190,6 +189,10 @@ def lit($v):
   elif .k == "Ident" then $v[.t] == true
   elif .k == "Args" or .k == "Closure" then false
   elif .k == "FieldAccess" then .c[0] | lit($v)
+  # A concatenation is literal only when every operand is: `"cargo install " +
+  # cli-crate` reads a fact, so it is sourced, not typed.
+  elif .k == "Binary" then
+    all(.c[]? | select(.k | IN("Str","Raw","Ident","Binary","FieldAccess","FuncCall","ContentBlock","Array","Dict","Parenthesized")); lit($v))
   else any(.c[]?; lit($v)) end;
 def litvars($lets): {} | fix(. as $v | reduce $lets[] as $l ($v;
   if .[$l.name] then . elif ($l.init | lit($v)) then .[$l.name] = true else . end));
@@ -197,9 +200,16 @@ def flows:
   if .k == "Ident" then .t
   elif .k == "FieldAccess" then .c[0] | flows
   elif .k == "Closure" then empty
+  # Only `+` joins text. A comparison reads a value to decide, and its result
+  # is a bool, so `if after-slice == none` does not put `after-slice` in a block.
+  elif .k == "Binary" then
+    if any(.c[]?; .k == "Plus") then .c[]? | flows else empty end
   elif .k == "FuncCall" then
     if .c[0].k == "FieldAccess" then .c[0].c[0] | flows
-    elif (.c[0].t | IN("read","json","yaml","toml","csv","xml","cbor")) then empty
+    # A loader turns a fact into text, so nothing a caller passes reaches the
+    # block. `checked-slices` and `render-slices` are the fact-to-block pair:
+    # the ids and notes a page passes are keys and comments, never code.
+    elif (.c[0].t | IN("read","json","yaml","toml","csv","xml","cbor","checked-slices","render-slices")) then empty
     else args | flows end
   else .c[]? | flows end;
 def tainted($p; $lets): {($p): true} | fix(. as $t | reduce $lets[] as $l ($t;
@@ -229,19 +239,11 @@ def helpers($files): [$files[].n | closures] as $cls
       | if ($x.pos + $x.named | length) > 0 then .[$c.name] = $x else . end));
 [inputs] as $files | helpers($files) as $h
 | $files[] | .f as $f | .n as $root | litvars([$root | lets]) as $v
-| ([$root | nodes | select(.k == "LineComment" and (.t | test("^//\\s*docs:hand-typed")))]) as $marks
 | [ ($root | nodes | select(.k == "Raw" and (.c[0].t | length) >= 3
         and any(.c[]; .k != "RawDelim" and (.t // "" | contains("\n")))) | {l, what: "a fenced block"}),
     ($root | nodes | select(.k == "FuncCall") | select(any(textargs($h); lit($v)))
         | {l, what: "the text of \(callee)(...)"}) ] as $blocks
-| ($marks | map(select(.t | test("^// docs:hand-typed\\s+\\S"))) | map(.l)) as $ok
-| ($blocks | unique_by(.l)[] | select(.l - 1 | IN($ok[]) | not)
-    | [$f, .l, "block", .what]),
-  ($marks[] | if (.t | test("^// docs:hand-typed\\s+\\S") | not)
-      then [$f, .l, "marker", "needs the form // docs:hand-typed <reason>"]
-      elif (.l + 1 | IN($blocks[].l) | not)
-      then [$f, .l, "marker", "excuses no block on the next line"]
-      else empty end)
+| ($blocks | unique_by(.l)[] | [$f, .l, "block", .what])
 | @tsv
 '
 
@@ -255,27 +257,13 @@ doc_blocks_scan() { # <file>...
     done | jq -nr "$DOC_BLOCKS_JQ" | sort -t$'\t' -k1,1 -k2,2n
 }
 
-# The list rule judges a scan: unlisted files with a block fail, listed files
-# without one fail, and a broken marker fails anywhere. Prints why on stderr.
-doc_blocks_judge() { # <scan-tsv-file> <pending-file>...
-    local scan=$1 f fail=0
-    shift
-    declare -A pending=()
-    for f in "$@"; do pending[$f]=1; done
+# Every finding fails. There is no list to be on and no marker that excuses a
+# block: a block comes from a slice, a capture, or a fact, or it does not land.
+doc_blocks_judge() { # <scan-tsv-file>
+    local scan=$1 f line kind what fail=0
     while IFS=$'\t' read -r f line kind what; do
-        if [ "$kind" = marker ]; then
-            echo "check-doc-blocks: $f:$line: docs:hand-typed $what" >&2
-            fail=1
-        elif [ -z "${pending[$f]}" ]; then
-            echo "check-doc-blocks: $f:$line: $what is typed by hand; slice it from a checked fixture, read a capture, or mark it // docs:hand-typed <reason>" >&2
-            fail=1
-        fi
+        echo "check-doc-blocks: $f:$line: $what is typed by hand; slice it from a checked fixture, read a capture, or build it from a fact" >&2
+        fail=1
     done <"$scan"
-    for f in "$@"; do
-        if ! awk -F'\t' -v f="$f" '$1 == f && $3 == "block" { found = 1 } END { exit !found }' "$scan"; then
-            echo "check-doc-blocks: $f has no hand-typed block left; drop it from the PENDING list in check-doc-blocks" >&2
-            fail=1
-        fi
-    done
     return $fail
 }

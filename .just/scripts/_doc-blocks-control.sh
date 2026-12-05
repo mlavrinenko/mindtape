@@ -33,11 +33,9 @@ mt ls
 mt add
 ```,)
 #raw("a\nb", lang: "sh", block: true)
-#raw(
-  "kind = \"" + kind + "\"",
-  lang: "toml",
-  block: true,
-)
+#raw("a" + "b", block: true)
+// docs:hand-typed a reason no longer excuses a block
+#raw("c\nd", block: true)
 #raw(("a", "b").join("\n"), block: true)
 #raw("a\n".trim(), block: x)
 #let lines = ("a", "b")
@@ -90,39 +88,21 @@ inline ```sh mt ls``` and `code`
 #let s = "a ``` b"
 EOF
 
-cat >"$tmp/markers.typ" <<'EOF'
-// docs:hand-typed a grammar sketch no fixture can hold
-```
-expr := term
-```
-// docs:hand-typed
-```
-x
-```
-// docs:hand-typed nothing below this one
-
-```
-y
-```
-EOF
-
-(cd "$tmp" && doc_blocks_scan bad.typ good.typ markers.typ) | cut -f1-3 >"$tmp/got" ||
+(cd "$tmp" && doc_blocks_scan bad.typ good.typ) | cut -f1-3 >"$tmp/got" ||
     fail_control "the scan itself failed"
 {
-    for l in 2 5 8 11 12 17 18 20 22 24 26 28 29 30 32 33; do printf 'bad.typ\t%s\tblock\n' "$l"; done
-    printf 'markers.typ\t%s\t%s\n' 5 marker 6 block 9 marker 11 block
+    for l in 2 5 8 11 12 14 15 16 18 20 22 24 26 27 28 30 31; do printf 'bad.typ\t%s\tblock\n' "$l"; done
 } >"$tmp/want"
 diff "$tmp/want" "$tmp/got" >"$tmp/diff" ||
     fail_control "scan rows differ from the fixture's (- want, + got): $(cat "$tmp/diff")"
 
-# The list rule fails an unlisted file with a block and a listed file without
-# one, both by name. Listing exactly the files with blocks passes.
+# The judge fails every row, by file and line, and passes an empty scan.
 printf 'a.typ\t3\tblock\ta fenced block\n' >"$tmp/scan"
 rc=0
-doc_blocks_judge "$tmp/scan" b.typ 2>"$tmp/judge" || rc=$?
-if [ "$rc" -eq 0 ] || ! grep -qF 'a.typ:3: a fenced block is typed by hand' "$tmp/judge" ||
-    ! grep -qF 'b.typ has no hand-typed block left' "$tmp/judge"; then
-    fail_control "the list rule passed or misnamed: $(cat "$tmp/judge")"
+doc_blocks_judge "$tmp/scan" 2>"$tmp/judge" || rc=$?
+if [ "$rc" -eq 0 ] || ! grep -qF 'a.typ:3: a fenced block is typed by hand' "$tmp/judge"; then
+    fail_control "the judge passed or misnamed a block: $(cat "$tmp/judge")"
 fi
-doc_blocks_judge "$tmp/scan" a.typ 2>"$tmp/judge" ||
-    fail_control "the list rule refused a listed file with a block: $(cat "$tmp/judge")"
+: >"$tmp/scan"
+doc_blocks_judge "$tmp/scan" 2>"$tmp/judge" ||
+    fail_control "the judge refused an empty scan: $(cat "$tmp/judge")"

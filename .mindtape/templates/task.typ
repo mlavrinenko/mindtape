@@ -83,6 +83,7 @@
 
 == Goals
 
+// docs:slice goals-slot
 #slot(
   "goals",
   kind: "raw",
@@ -93,3 +94,4 @@
   + #Neutral(read-tasks-at-a-glance, run-checks-at-the-write, keep-the-engine-agnostic, adopt-in-one-line, beat-markdown, keep-plain-files, explain-itself, keep-changes-safe, match-docs-to-code, break-rather-than-hoard).
   ```,
 )
+// docs:end

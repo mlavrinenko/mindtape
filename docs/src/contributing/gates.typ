@@ -28,14 +28,10 @@ as #just.check("fast build"). CI does that to run `cover` in a job of its own,
 because it doesn't share a build with the other two. To see the gates, ask `just` and
 mmz rather than a doc:
 
-// docs:hand-typed the commands that list the gates, run against the live Justfile
-```bash
-just --show _check-stages      # the stage recipes, in order
-just --show _check-fast        # the gates in one stage
-just --show _check-build       # the build gates, including the private schema arm
-just --list --list-submodules  # every listed gate under [gate], with what it checks
-mmz --status --tag gate        # which cached gates are fresh, stale or failed
-```
+Run `just` with `--show _check-stages` for the stage recipes in order,
+`--show _check-fast` or `--show _check-build` for the gates in one stage, and
+`--list --list-submodules` for every listed gate under `[gate]`.
+`mmz --status --tag gate` says which cached gates are fresh, stale or failed.
 
 Each arm but the schema compatibility gate is #just.mmz("<gate>"), which runs
 `mmz just <gate>`, so mmz caches each gate under the recipe's name. mmz skips an arm whose declared inputs
@@ -148,10 +144,8 @@ through `$defs` with a visited set, applies siblings beside a reference, and
 reads every non-annotation keyword. It compares a new version with the highest
 version at the base ref. A finding prints the file and the first breaking key:
 
-// docs:hand-typed the gate's own finding, quoted from its output
-```text
-schema-compat: ls/1 lost property `kind`; bump the version and leave ls/1
-```
+A finding gives the file and the first breaking key, as in
+#raw("schema-compat: ls/1 lost property `kind`; bump the version and leave ls/1").
 
 == Arms must not read what another arm writes
 

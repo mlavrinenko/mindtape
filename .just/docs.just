@@ -44,6 +44,7 @@ check:
     bash generate-md.sh
     cd .. && typst query --root . --target html --features html www/utils/readtime-test.typ '<readtime-ok>' --field value --one >/dev/null
     out=$(tola validate 2>&1) || { printf '%s\n' "$out"; exit 1; }
+    cd .. && bash .just/scripts/check-doc-prose-budget.sh
 
 [doc("Render docs/src Typst sources to repo-root Markdown")]
 md:
@@ -94,6 +95,12 @@ vale-tasks:
 [group("gate")]
 blocks:
     bash .just/scripts/check-doc-blocks.sh
+
+# The budget reads the site `check` builds, so it runs at the end of that
+# recipe. Two arms building into www/public at once clobber each other, and a
+
+[doc("Fail on a page whose prose runs past its cap")]
+budget: check
 
 [doc("Fail if a doc code span names an unknown mt command, flag or config key")]
 [group("gate")]

@@ -19,6 +19,7 @@ The site pages under `www/content/` are a separate render path. They open with `
 To add a source, put a `<mindtape-md>` metadata block in it naming its output path, relative to the repo root:
 
 ```typ
+// agents.typ: the block that names the output
 #metadata((
   output: "AGENTS.md",
 )) <mindtape-md>
@@ -28,21 +29,11 @@ To add a source, put a `<mindtape-md>` metadata block in it naming its output pa
 
 `skills/mindtape/SKILL.md` needs YAML frontmatter, which typlite can’t emit, so its block has a `frontmatter` dict beside `output`:
 
-```typ
-#metadata((
-  output: "skills/mindtape/SKILL.md",
-  frontmatter: (
-    name: "mindtape",
-    description: "...",
-  ),
-)) <mindtape-md>
-```
+A source that needs YAML frontmatter adds a `frontmatter` dict beside `output`, holding `name` and `description`.
 
 The generator writes that frontmatter as a `---` block, before the banner that opens every generated file. The banner is an HTML comment that gives the source, so GitHub doesn’t show it:
 
-```
-<!-- Generated from docs/src/agents.typ by `just docs md`. Do not edit; edit the source. -->
-```
+The banner is an HTML comment that gives the source, as in `<!-- Generated from docs/src/agents.typ by `just docs md`. Do not edit; edit the source. -->`.
 
 ### The freshness gate renders into a temp directory
 

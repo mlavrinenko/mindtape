@@ -15,14 +15,8 @@
 The rules are in CONTRIBUTING.md's Commit Messages section. A work commit
 looks like this:
 
-// docs:hand-typed a message shape with a placeholder stem; no commit holds it
-```
-feat(filter): evaluate expressions over live tasks
-
-The body says what changed and why, in plain prose.
-
-Refs: <stem>
-```
+A work commit is a subject line, a blank line, the body in plain prose, a blank
+line, and a `Refs: <stem>` trailer naming the task the work belongs to.
 
 = Prose
 

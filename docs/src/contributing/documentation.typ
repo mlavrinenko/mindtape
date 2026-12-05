@@ -116,11 +116,11 @@ build fails when none does. The span gate fails on an inline span that starts
 with `error:`, `warning:`, `hint:` or `note:` followed by text, because a
 hand-typed copy goes stale.
 
-#just.docs-blocks() fails on a fenced block, or a block `raw(...)`,
-whose text you write in the source. If no fixture can hold a block, such as
-a grammar sketch, put `// docs:hand-typed <reason>` on the line above it. The
-gate lists the sources not yet converted. A listed source with no hand-typed
-block left fails. The list only shrinks.
+#just.docs-blocks() fails on a fenced block, or a block `raw(...)`, whose text
+you write in the source. There is no marker that excuses one. A block comes
+from a `docs:slice` of a checked fixture, a `read("../generated/…")` capture, or
+a construction from facts, such as `raw("cargo install " + cli-crate)`. A
+fixture that cannot hold the shape goes in `examples/docs-shapes/`.
 
 = Voice
 

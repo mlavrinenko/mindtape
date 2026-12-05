@@ -20,7 +20,12 @@
 
 // examples/goals holds the goal recipe now, so api-service no longer carries
 // a slice for it.
-#let _api-ids = _route-ids.filter(id => id != "tie-work-to-goals")
+#let _api-ids = (
+  _route-ids.filter(id => id != "tie-work-to-goals")
+    + (
+      "split-oversized-tasks-source",
+    )
+)
 #let _api-slices = checked-slices(
   json("../generated/api-service-config.json"),
   "api-service-config",
@@ -35,10 +40,15 @@
 #let _slices = _api-slices + _goals-slices
 
 // The slice of recipe `id`, under a link to the file it comes from. `before`
-// and `after` are TOML text the block shows above and below the slice.
-#let recipe-config(id, before: none, after: none) = {
+// and `after` are TOML text the block shows above and below the slice;
+// `after-slice` names a second slice of the same fact instead, so a block that
+// spans two tables stays sourced.
+#let recipe-config(id, before: none, after: none, after-slice: none) = {
   let slice = _slices.at(id)
-  let code = (before, slice.code, after).filter(part => part != none).join("\n")
+  let tail = if after-slice == none { after } else {
+    _slices.at(after-slice).code
+  }
+  let code = (before, slice.code, tail).filter(part => part != none).join("\n")
   par(link(REPO + "/blob/main/" + slice.file, raw(slice.file)))
   raw(code, lang: "toml", block: true)
 }

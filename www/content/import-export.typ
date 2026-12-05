@@ -1,6 +1,7 @@
 #import "../utils/page.typ": page
 #import "../utils/ui.typ": callout, terminal
 #import "../utils/site.typ": u
+#import "../utils/slices.typ": checked-slices, render-slices
 
 #let meta = (
   route: "/import-export/",
@@ -11,6 +12,12 @@
 #metadata(meta) <page-meta>
 
 #show: page.with(..meta)
+
+#let slices = checked-slices(
+  json("../generated/import-export-config.json"),
+  "import-export-config",
+  ("emit-imports",),
+)
 
 `mt import` moves tasks from another tracker: it reads tasks as JSON in the
 #link(u("/schema/"))[canonical schema] and writes one `.typ` file for each.
@@ -35,10 +42,10 @@ can tell a partial import from a whole one.
 
 If the source's status names differ from your legend, `--map old=new` renames
 a status before the check. `--dir <path>` sends the whole batch to one
-directory instead of each record's `file`, resolved from the project root.
-`--dry-run` checks the batch and doesn't write anything. Its report says `would file`
-for each record it would write and ends with `dry run: nothing
-written`. The #link(u("/cli/import/"))[`mt import` page] lists every flag.
+directory. `--dry-run` checks the batch and doesn't write anything. Its report
+says `would file` for each record it would write and ends with `dry run:
+nothing written`. The #link(u("/cli/import/"))[`mt import` page] lists every
+flag.
 
 The adapters in `contrib/jq/import/` read only the tracker's own export, not your
 config. They emit the status names of the legend `mt init` writes by default:
@@ -153,3 +160,31 @@ has no Taskwarrior.
   The #link(u("/schema/"))[canonical schema] lists every field a recipe can
   read, and which of them `mt import` reads back.
 ]
+
+= Emitted imports
+
+`mt` rebuilds a task file from the model in one place, `mt import`. The header
+it writes holds one `#import "<path>": *` per `[tasks] emit-imports` entry,
+then the prelude import, then the blank line and the body. Each entry is a
+root-absolute path to a `.typ` module in the project, so a rebuilt body that
+calls a project helper still evaluates:
+
+#raw(
+  render-slices(
+    slices,
+    (("emit-imports", "the helper every rebuilt task imports"),),
+    comment: "#",
+  ),
+  lang: "toml",
+  block: true,
+)
+
+The `: *` wildcard brings in every name the module exports, and a wildcard
+import shadows an earlier one. The prelude comes last, and its `task`, `status`
+and status constructors keep their names whatever a project module exports.
+`mt` refuses an entry that is not root-absolute, holds `..`, does not end in
+`.typ`, or names a module the project lacks, and refuses each when the config
+loads.
+
+`mt import` never reads the imports a task file carried before, and never
+writes a project helper into the body.

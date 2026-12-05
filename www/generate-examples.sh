@@ -71,12 +71,16 @@ trap 'rm -rf "$tmp"' EXIT
 # first lie). The awk pass writes each slice to its own temp file so jq reads the code
 # with `--rawfile`. Building JSON inside awk would put the escaping rules in the wrong
 # program.
-slice_fixture() {
+# One fact from one tree of `.typ` files. `slice_fixture` is the common case,
+# `examples/<name>/`. `slice_tree` also reads a tree outside examples/, such as
+# this repo's own `.mindtape/templates/`, whose goals slot /templates/ quotes.
+slice_tree() {
   local name="$1"
-  local root="$REPO/examples/$name"
+  local rel="$2"
+  local root="$REPO/$rel"
   local dir="$tmp/$name"
   [ -d "$root" ] || {
-    echo "generate-examples.sh: examples/$name/ is missing" >&2
+    echo "generate-examples.sh: $rel/ is missing" >&2
     return 1
   }
   mkdir -p "$dir"
@@ -104,7 +108,7 @@ slice_fixture() {
   done < <(find "$root" -name '*.typ' | sort) >"$dir/index.tsv"
 
   [ -s "$dir/index.tsv" ] || {
-    echo "generate-examples.sh: no docs:slice blocks under examples/$name" >&2
+    echo "generate-examples.sh: no docs:slice blocks under $rel" >&2
     return 1
   }
 
@@ -116,7 +120,7 @@ slice_fixture() {
         --rawfile code "$path" \
         '{id: $id, file: $file, code: ($code | rtrimstr("\n"))}'
     done <"$dir/index.tsv"
-  } | jq -s --arg root "examples/$name" '
+  } | jq -s --arg root "$rel" '
       reduce .[] as $s (
         {root: $root, slices: {}};
         ($s.id) as $i
@@ -129,6 +133,8 @@ slice_fixture() {
     '
 }
 
+slice_fixture() { slice_tree "$1" "examples/$1"; }
+
 slice_fixture links | emit links.json
 slice_fixture recurring | emit recurring.json
 slice_fixture dsl | emit dsl.json
@@ -139,6 +145,8 @@ slice_fixture priority | emit priority.json
 slice_fixture estimates | emit estimates.json
 slice_fixture api-service | emit api-service.json
 slice_fixture task-files | emit task-files.json
+slice_tree own-template .mindtape/templates | emit own-template.json
+slice_tree generated-docs docs/src | emit generated-docs.json
 
 # Every config file scanned for config markers, repo-relative. A project not
 # listed here is simply not read, so a marker added to one is inert until its
@@ -158,6 +166,7 @@ CONFIG_SOURCES=(
   "examples/self-validating/.mindtape/config.toml"
   "examples/goals/.mindtape/config.toml"
   "examples/typed-choice/.mindtape/config.toml"
+  "examples/docs-shapes/.mindtape/config.toml"
   "examples/across-projects/.config/mindtape/at.toml"
   "crates/mindtape/src/at/board.toml"
   "crates/mindtape/src/packs/dogfood.toml"
@@ -170,7 +179,7 @@ CONFIG_SOURCES=(
 # structurally cannot see from inside a single page. `api-service` holds the recipe
 # slices. The Recipes pages render them through www/utils/recipes.typ, and
 # generate-api-service.sh reads the same markers to require a session for each.
-CONFIG_FACTS=(across-projects api-service commit-rules config derived-tags estimates goals hooks links named-sets priority packs rules self-validating shipped-board statuses typed-choice)
+CONFIG_FACTS=(across-projects add-hooks api-service commit-rules derived-tags estimates goals hooks import-export links ls named-sets priority packs quickstart rules self-validating shipped-board statuses templates typed-choice)
 
 # Same two-pass shape as `slice_fixture`: awk writes each slice to its own temp file
 # and one index row per slice. Then jq builds the JSON with `--rawfile` so no escaping
@@ -187,6 +196,11 @@ slice_configs() {
     }
     awk -v src="$src" -v dir="$dir" '
       /^[[:space:]]*# docs:slice / {
+        if (capture) {
+          print "generate-examples.sh: " FILENAME ":" FNR ": docs:slice " $NF " opens while " fact "/" id " is still open; close it with docs:end" > "/dev/stderr"
+          bad = 1
+          exit 1
+        }
         if (split($NF, parts, "/") != 2) {
           print "generate-examples.sh: docs:slice marker in " FILENAME " reads " $NF ", want <fact>/<id>" > "/dev/stderr"
           bad = 1

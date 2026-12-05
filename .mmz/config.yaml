@@ -493,6 +493,8 @@ scopes:
     - ".just/scripts/check-vale-levels.sh"
   script-check-doc-blocks:
     - ".just/scripts/check-doc-blocks.sh"
+  script-check-doc-prose-budget:
+    - ".just/scripts/check-doc-prose-budget.sh"
   script-doc-blocks-control:
     - ".just/scripts/_doc-blocks-control.sh"
   script-doc-blocks-lib:
@@ -881,6 +883,15 @@ commands:
     tags: [gate]
     inputs: [rust, docs, gates-meta, mmz-config, outdatty-config, file-size-config, policy, scripts-all, comment-sources, vale-plain-config]
 
+  # Reads the built site (`www/public`), which `just docs::check` writes, and
+  # the page manifest (`www/generated`) that names each route's group. The cap
+  # itself lives in the script, so an edit to it is an input too. It runs at the
+  # end of `docs::check` rather than as a parallel arm, because two arms
+  # building into `www/public` at once clobber each other.
+  - name: just docs::budget
+    tags: [gate]
+    inputs: [docs, gates-meta, script-check-doc-prose-budget]
+
   # Reads the Typst doc sources (`docs`), including `www/templates` but not
   # tola's generated helper, through typst2vast, which the dev shell pins
   # (`gates-meta`), with the styles and config in `vale-config`.
@@ -954,7 +965,7 @@ commands:
   # the generated captures and the committed schemas (`policy`).
   - name: just docs::check
     tags: [gate]
-    inputs: [rust, policy, examples, docs, gates-meta, script-check-schema-urls]
+    inputs: [rust, policy, examples, docs, gates-meta, script-check-schema-urls, script-check-doc-prose-budget]
 
   # Regenerates every docs/src/*.typ source (after www/generate-facts.sh, same
   # as docs::facts) with typlite into a temp dir, then diffs each against

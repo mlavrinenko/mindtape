@@ -801,6 +801,10 @@ update();
                   attrs: (
                     class: "read-time",
                     "data-pagefind-ignore": "",
+                    // The budget gate reads these two counts, so a page's
+                    // prose is measured by the same walk that draws the badge.
+                    "data-readtime-prose": str(estimate.prose),
+                    "data-readtime-code": str(estimate.code),
                     title: "Estimated from prose and code examples. Tables, captures and reference sections are excluded.",
                   ),
                   [#estimate.minutes min read],

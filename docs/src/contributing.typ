@@ -5,7 +5,7 @@
 // else. A rule's reasons and mechanics go in a docs/contributing/*.md deep
 // dive or in a recipe comment or script header. No list of the gates lives
 // here: the reader asks `just`, so the list can't drift from the Justfile.
-#import "lib.typ": doc-title, just, mindtape
+#import "lib.typ": doc-title, just, mindtape, repo
 
 #metadata((
   output: "CONTRIBUTING.md",
@@ -15,13 +15,16 @@
 
 = Quick start
 
-// docs:hand-typed a clone-and-enter sequence that no fixture can run
-```bash
-git clone https://github.com/mlavrinenko/mindtape.git
-cd mindtape
-nix develop          # dev shell with the toolchain and the git hooks
-just check           # run before every commit
-```
+#raw(
+  "git clone "
+    + repo
+    + ".git\ncd "
+    + repo.split("/").last()
+    + "\nnix develop          # dev shell with the toolchain and the git hooks\n"
+    + "just check           # run before every commit",
+  lang: "bash",
+  block: true,
+)
 
 Run `just`, not raw `cargo`: it has the right flags and environment.
 #just.build-mt() builds `mt` at `target/mt-dev/debug/mt`. The worktrunk hooks
@@ -86,11 +89,9 @@ the code you write:
 The pre-commit hook refuses a commit unless every cached gate passed. To see
 the gates:
 
-// docs:hand-typed the commands that list the gates, run against the live Justfile
-```bash
-just --list --list-submodules  # every listed gate under [gate], with what it checks
-mmz --status --tag gate        # which cached gates are fresh, stale or failed
-```
+Run `just` with `--list --list-submodules` for every listed gate under
+`[gate]`, and `mmz --status --tag gate` for which cached gates are fresh, stale
+or failed.
 
 #link("docs/contributing/gates.md")[docs/contributing/gates.md] covers how
 #just.check() orders the gates and skips unchanged work. It also describes the
@@ -118,12 +119,9 @@ merges it back. Both wrap #link("https://worktrunk.dev")[worktrunk] (`wt`, from
 the dev shell) with this repo's flags, because a bare `wt merge` squashes away
 each commit's `Refs:` footer and commits a dirty tree.
 
-// docs:hand-typed a worktree session that no fixture can run
-```bash
-just fork <slug>           # ../mindtape-<slug> on a new branch, its mt built
-just fork <slug> --base=@  # the same, from the current commit, not main
-just land                  # in the worktree: gate, wip check, fast-forward, remove
-```
+#just.fork() takes a slug and makes `../mindtape-<slug>` on a new branch, with
+its `mt` built. `--base=@` starts from the current commit instead of `main`.
+#just.land() runs in the worktree: gate, wip check, fast-forward, remove.
 
 A worktree gets commits, not your working tree. Commit before you flip a task
 and run `mt wip <stem>` there. Don't `git stash`: all worktrees share one

@@ -55,6 +55,9 @@
         }] | sort_by(.name),
     "arch-deps": [$archdeps[] as $n | {name: $n, version: ($byname[$n].version // null)}],
     "rust-toolchain": {channel: $channel},
-    "workspace-package": {version: $ws_version, edition: $ws_edition, "rust-version": $ws_rust_version},
+    # The repository URL the docs print, read from the manifest so a move
+    # updates every install command at once.
+    "workspace-package": {version: $ws_version, edition: $ws_edition, "rust-version": $ws_rust_version,
+      repository: ([$meta.packages[] | select(.id as $id | $ws | index($id) != null) | .repository // empty] | first // null)},
     "typst-lib": {version: $typst_lib_version},
   }

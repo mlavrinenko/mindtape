@@ -101,19 +101,29 @@ fi
 
 # The filter-functions arm checks every predicate and function in the filter registry
 # (crates/mindtape/src/filter/eval.rs, read back through filter-functions.json). Each must
-# open a code span on both filter pages. A span opens with the name followed by a
-# non-name character, so `has_tag("x")` does not document `has`.
+# open a code span in the skill's reference, which an agent reads with no site access, and
+# on one of the site's two filter pages. A span opens with the name followed by a non-name
+# character, so `has_tag("x")` does not document `has`. The two site pages split
+# the registry, and the arm reads their union rather than demanding both.
 fns=$(jq -r '.functions[].name' www/generated/filter-functions.json)
-for page in www/content/filters.typ skills/mindtape/references/filters.md; do
-    missing_fns=$(while IFS= read -r name; do
-        grep -qE "\`$name([^A-Za-z0-9_-]|\$)" "$page" || echo "$name"
-    done <<<"$fns")
-    if [ -n "$missing_fns" ]; then
-        echo "check-doc-facts: filter functions missing from $page:" >&2
-        while IFS= read -r name; do echo "  - $name" >&2; done <<<"$missing_fns"
-        exit 1
-    fi
-done
+missing_fns=$(while IFS= read -r name; do
+    grep -qE "\`$name([^A-Za-z0-9_-]|\$)" skills/mindtape/references/filters.md ||
+        echo "$name"
+done <<<"$fns")
+if [ -n "$missing_fns" ]; then
+    echo "check-doc-facts: filter functions missing from skills/mindtape/references/filters.md:" >&2
+    while IFS= read -r name; do echo "  - $name" >&2; done <<<"$missing_fns"
+    exit 1
+fi
+missing_fns=$(while IFS= read -r name; do
+    grep -qE "\`$name([^A-Za-z0-9_-]|\$)" www/content/filters.typ www/content/filters/functions.typ ||
+        echo "$name"
+done <<<"$fns")
+if [ -n "$missing_fns" ]; then
+    echo "check-doc-facts: filter functions missing from the filter pages:" >&2
+    while IFS= read -r name; do echo "  - $name" >&2; done <<<"$missing_fns"
+    exit 1
+fi
 
 # The filter-fields arm checks every field in the filter field registry (`FIELDS` in
 # crates/mindtape/src/model/fields.rs, read back through filter-fields.json). Each must
@@ -129,6 +139,23 @@ done <<<"$filter_fields")
 if [ -n "$missing_filter_fields" ]; then
     echo "check-doc-facts: filter fields missing from $page:" >&2
     while IFS= read -r name; do echo "  - $name" >&2; done <<<"$missing_filter_fields"
+    exit 1
+fi
+# The canonical-fields arm checks every field of the `mt ls --json` task record
+# (`CanonicalTask`, read back through canonical-fields.json). Each needs a
+# www/utils/canonical-field-notes.typ entry, and a note for a field the record
+# dropped fails too, so /schema/'s table cannot drift from the type.
+record_fields=$(jq -r '.[].name' www/generated/canonical-fields.json)
+printf '#import "/www/utils/canonical-field-notes.typ": canonical-field-notes\n#metadata(canonical-field-notes.keys()) <canonical-field-keys>\n' \
+    > "$tmp/canonical-field-keys.typ"
+documented_fields=$(typst query --root . "$tmp/canonical-field-keys.typ" '<canonical-field-keys>' \
+    --field value --one | jq -r '.[]')
+missing_fields=$(comm -23 <(sort <<<"$record_fields") <(sort <<<"$documented_fields"))
+extra_fields=$(comm -13 <(sort <<<"$record_fields") <(sort <<<"$documented_fields"))
+if [ -n "$missing_fields$extra_fields" ]; then
+    echo "check-doc-facts: the record fields and canonical-field-notes.typ disagree:" >&2
+    while IFS= read -r name; do echo "  - $name has no note" >&2; done <<<"$missing_fields"
+    while IFS= read -r name; do echo "  - $name is not a record field" >&2; done <<<"$extra_fields"
     exit 1
 fi
 

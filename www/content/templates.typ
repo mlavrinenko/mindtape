@@ -2,6 +2,7 @@
 #import "../utils/ui.typ": capture-line, terminal
 #import "../utils/site.typ": u
 #import "../utils/slot-kind-notes.typ": slot-kind-notes
+#import "../utils/slices.typ": slice-block
 
 #let slot-kinds = json("../generated/slot-kinds.json")
 
@@ -9,7 +10,7 @@
   route: "/templates/",
   label: "Templates & slots",
   title: "Templates & slots",
-  summary: "How `mt add` files a task from a template, and how you or an agent fill its `slot()` calls.",
+  summary: "How to write a template: the fields a task starts with, and the `slot()` calls `mt add` fills.",
 )
 #metadata(meta) <page-meta>
 
@@ -23,11 +24,13 @@ task root. #link(u("/concepts/#which-files-count-as-tasks"))[Which files count a
 says why a template is not a task source. `mt add` fills the slots, sets the
 status, checks the task against your rules and writes it only if it passes. If
 `mt add` refuses, it doesn't leave a file behind.
+#link(u("/templates/filling/"))[Filling a template] covers the values, the
+destination file and the editor.
 
 The examples below run against `examples/api-service/`, a sample backend
 project.
 
-= Write a template
+= Write a template <where-a-template-lives>
 
 `mt add` reads templates from `.mindtape/templates/`, or from the directories
 in `[templates] dirs`. It uses `task.typ` unless you pick another with
@@ -35,7 +38,7 @@ in `[templates] dirs`. It uses `task.typ` unless you pick another with
 If the project has no such file, `mt add` uses a built-in template whose only
 slot is `title`. `mt templates` lists the templates it finds, with its slot
 count. A
-#link(u("/packs/#a-pack-in-a-directory"))[directory pack] can include templates too. They
+#link(u("/packs/sources/#a-pack-in-a-directory"))[directory pack] can include templates too. They
 come after your own directories, so a template of yours with the same name
 wins.
 
@@ -49,10 +52,10 @@ The template in `examples/api-service/.mindtape/templates/task.typ`:
 
 #raw(read("../generated/api-service-template.typ"), lang: "typ", block: true)
 
-Its `as-is` slot takes one plain line that carries the essence, then the
-numbered steps. The line is not a bullet, not a marker and not a fragment, and
-it ends with a period or a colon. `mt check` refuses an `AS-IS` that opens on a
-step, because the point belongs before the commands.
+Its `as-is` slot takes one plain line, then the numbered steps. The line is not
+a bullet, not a marker and not a fragment, and it ends with a period or a colon.
+`mt check` refuses an `AS-IS` that opens on a step, because the point belongs
+before the commands.
 
 A slot can stand for a field value, a value inside a call such as a framework
 input, or a section of the body. `slot(name, ...)` takes these optional
@@ -102,20 +105,13 @@ repository's templates put one `goals` slot after `Dogfood`, and its value
 carries the `== Goals` heading with every goal verdict. The template body
 leaves the heading to the slot:
 
-// docs:hand-typed the slot shape a project copies before it has a goal registry
-````typ
-#slot(
-  "goals",
-  kind: "raw",
-  required: true,
-  example: ```typ
-  == Goals
-
-  + #Helps(adopter, to: guide-the-implementer)[why].
-  + #Neutral(read-tasks-at-a-glance, run-checks-at-the-write, keep-the-engine-agnostic, adopt-in-one-line, beat-markdown, keep-plain-files, explain-itself, keep-changes-safe, match-docs-to-code).
-  ```,
+#slice-block(
+  "own-template",
+  ("goals-slot",),
+  (("goals-slot", "the whole goal block in one raw slot"),),
+  lang: "typ",
+  comment: "//",
 )
-````
 
 `required: true` matters because an optional raw slot with no default fills as
 the literal `none`. `mt add` refuses a blank required slot. The author then
@@ -170,201 +166,3 @@ backticks, so anyone who copies the example's style files literal backslashes.
 Any #link(u("/config/#layers"))[config layer] can set it, the global
 `defaults.toml` included. Your project's own templates always report
 errors.
-
-= See the slots
-
-To see what a template requires, `mt add --describe` lists each slot with its
-kind, whether it's required, the values a `choice` slot accepts, and its
-prompt. When the project declares `[[on.add]]` hooks, a blank line and a
-`hooks` heading separate them from the slots:
-
-#terminal("api-service-describe")
-
-`--describe=json` prints the same thing for a script or an agent, in one
-object whose `slots` key holds the array and whose `hooks` key lists the
-project's #link(u("/hooks/#add-hooks"))[`[[on.add]]`] hooks.
-
-= Fill the slots from values
-
-#table(
-  columns: 2,
-  table.header([Source], [Example]),
-  [A values file, YAML or JSON], [`mt add -f values.yaml`],
-  [Values on stdin], [`mt add -f -`],
-  [A token], [`mt add --set difficulty=2`, or `mt add -- difficulty=2`],
-  [Title words], [`mt add Log slow database queries`],
-  [An environment variable], [`MINDTAPE_ADD_DIFFICULTY=2 mt add`],
-  [The slot's `default`], [`slot("difficulty", kind: "int", default: 1)`],
-)
-
-When two sources set the same slot with `=`, the later one wins. A later `+=`
-appends to what the earlier source set. `mt add` reads `-f` files first, left
-to right, then `--set` tokens, then the tokens after `--`. Title words,
-environment variables and defaults fill only the slots still empty, in that
-order. A slot reads the variable its `env` names, or else `MINDTAPE_ADD_` plus
-its name in capitals, with `-` turned into `_`.
-
-A token takes one of three forms:
-
-#table(
-  columns: 2,
-  table.header([Token], [Effect]),
-  [`key=value`], [Sets the slot.],
-  [`key+=value`], [Appends to a `list` slot. Repeat it for more items.],
-  [`key@path`], [Reads the value from a file, dropping its trailing newlines.],
-)
-
-The first `=` or `@` in a token ends the slot name, so `title=a@b` sets the
-title `a@b`. A list slot takes one value as a one-item list, so `tags=bug`
-files that single tag. A title word that starts with `+`, as in
-`mt add Fix login +auth`, goes
-to the `tags` slot if the template has one. If you name neither a slot nor a
-field `mt set` writes, `mt add` refuses and points at `mt set --help`.
-
-A token may also set a field the template has no slot for.
-`mt add --set due=2026-12-01` inserts `due` in the filed task, and
-`--set tags+=bug` appends to the tags the template already writes, or to a
-`tags` slot's `default`, or inserts the list when the template writes none.
-These are the fields `mt set` writes: `title`,
-`priority`, `difficulty`, `waits-on`, `tags`, `due` and
-`start`, plus every `x-<ns>` field the project declares with a scalar or a list
-type, such as `x-assignee`. A dotted path into a record reaches one leaf, so `--set
-x-goals.product.effect=helps` files the record with that leaf set. `mt add`
-refuses a `+=` on a single-valued field, and it refuses a whole record field,
-whose hint points at the hand edit. `dir` is not a field: `mt add --set dir=…`
-refuses and points at `--dir`.
-
-When the template fills a field through a whole-value slot under another name,
-as in `x-kind: slot("type")` or `x-machine: slot("machine")`, a token or flag
-naming the field fills that slot. The slot name and the field name count as one
-field, so `mt add` refuses a direct flag plus a `--set` token for either
-spelling. A positional title fills an aliased title slot the same way, and the
-file stem still comes from the title.
-
-The scalar fields also have direct flags: `--due`, `--start`,
-`--priority` and `--difficulty`. Each is an alias for
-`--set <field>=<value>`, so it appears in `mt add --help`. `mt add` refuses a
-field named with both a flag and a `--set` token. The removed `--assignee`
-refuses with a hint to `--set x-assignee=<name>`.
-
-= Values from a file
-
-For long values, use `-f`. A YAML block scalar (`|`) keeps line breaks and
-doesn't need shell quoting, so a `raw` section reads the same here as in the task.
-`values.yaml`:
-
-#raw(read("../generated/api-service-values.yaml"), lang: "yaml", block: true)
-
-`mt add -f values.yaml --print` checks the task and prints it without
-writing it:
-
-#raw(read("../generated/api-service-add-print.typ"), lang: "typ", block: true)
-
-A `.json`, `.yaml` or `.yml` extension picks the parser. For stdin and any
-other name, `mt add` reads JSON if the text starts with `{` or `[`, and YAML
-otherwise. You can pass `-f` more than once. A later file's value replaces an
-earlier one, and `null` clears it.
-
-= What `mt add` sets for you
-
-- `status`: the first status in the #link(u("/statuses/"))[legend] that isn't
-  terminal, with today's date. If the template sets `status`, as in
-  `status: done(2026, 1, 1)`, `mt add` files the task at that status with
-  today's date instead. `--status <name>` picks another.
-- `id`: a new UUID, only when `[tasks.id] format` is `uuid-v4` or `uuid-v7`.
-  Otherwise the file name is the task's identity.
-- Required fields the template leaves out. If the config requires
-  `priority`, `difficulty`, `estimate` or an `x-<ns>`
-  field such as `x-assignee` and the template doesn't set it, `mt add` adds a
-  slot for it. A project that sets `[tasks.estimate] required = false`, as this
-  repo and `examples/api-service` do, doesn't get an estimate slot. The slot
-  shows up in `--describe` and the editor. A required declared field reads the
-  variable its `[tasks.fields.<name>]` `env` names, as this repo's
-  `x-assignee` reads `MINDTAPE_PRINCIPAL`. When a requirement depends only on
-  the status, `mt add` checks it against the status it files the task at.
-  So `--status done` doesn't add a slot for a field with `required = "!terminal"`.
-  If the priority must come from a framework, you get one slot per framework
-  input, as #link(u("/priority/"))[Priority] describes.
-
-= The destination file
-
-`mt add` writes to the first
-#link(u("/concepts/#a-task-is-a-file"))[task root] and names the file after
-the title: `log-slow-database-queries.typ`. `--name <stem>` sets the name.
-`--dir <path>` writes to another directory. A relative path resolves from the
-project root. The same command then lands in the same place from any
-subdirectory. An absolute path stays as-is. A folder under a root can
-pick up #link(u("/derived-tags/"))[derived tags]. `mt` removed `--into` and
-`--to`. `--dir` names the one destination. If a file with that name exists,
-`--dedup` decides: `fail`, `skip` (doesn't write a file and exits 0) or `add-suffix`
-(write `<name>-2.typ`).
-
-`[tasks.naming] stem` sets the pattern the file name comes from, such as
-`stem = "{x-kind}-{slug}"`. A pattern resolves `{slug}`, `{date}`, `{date:FMT}`,
-`{yy}`, `{mm}`, `{dd}`, `{n}` and `{n:0N}`. It also resolves any field your
-config declares: `{x-kind}` reads the `x-kind` value, and `{x-team}` reads
-`x-team`. A name the config doesn't declare draws a refusal that lists every
-name a pattern may use. #link(u("/config/#task-file-names"))[Task file names]
-holds the full table.
-
-A project's #link(u("/hooks/#add-hooks"))[`[[on.add]]`] hooks may fill fields
-and choose the destination. An explicit `=` value (a `--set`, a positional
-title or an edit in `--edit`) wins over a hook `set`, `--dir` wins over a hook
-`dir`, and `--no-hooks` skips the hook list entirely. An explicit `+=` appends
-and leaves a later hook `set` free to replace the list.
-
-= Fill the slots in an editor
-
-`mt add --edit` opens your editor on a YAML file with one entry per slot,
-filled with the values you passed. Save and close it, and `mt add` reads it
-back. In a terminal, `mt add` opens the editor by itself if a required slot is
-still empty. Set `[add] interactive` to `always` or `never` to change that.
-Without a terminal on stdin and stdout, `mt add` doesn't open an editor, and a
-required slot left empty fails the add with the slot's name. That's the case
-for a script or an agent.
-
-Above each entry, a comment gives the slot's prompt, its kind and whether it's
-required, then its `choices`, its `default` and its `example` where the slot
-declares them. A `date` slot spells `YYYY-MM-DD` with a sample, so a wrong
-format doesn't read as a valid answer, and a `date` default pre-fills the
-entry. A slot you leave untouched keeps its default.
-
-A buffer `mt add` can't use comes back in the same editor, with the error as a
-`#` comment above the values. A typo then costs one correction instead of the
-whole form. That covers a buffer that isn't a YAML mapping, a value the slot's
-kind refuses, and a key the template doesn't declare. It also covers a rule
-that refuses the filled task. Every breach gets its own `#` line. An editor
-that exits non-zero ends the loop and keeps the buffer, naming the file it
-kept. An editor that saves the same buffer again ends it too. `mt` parks the
-task and prints the file's path.
-
-The editor is `[add] editor`, else `$VISUAL`, else `$EDITOR`, else `vi`
-(`notepad` on Windows). A project's `[add] editor` runs only after
-#link(u("/cli/allow/"))[`mt allow`]. `[add] header` replaces the instructions at the top of
-the file, and `[add] comments = false` leaves out every scaffold comment. A
-refused buffer still carries its error, because that line is the refusal, not
-an instruction.
-
-= When `mt add` verifies
-
-`mt add` checks the task against your project's rules before it writes. A
-refused add doesn't write a file. `[add] verify-when` decides whether a run
-checks, as a #link(u("/cli/ls/#conditional-rules"))[condition] over the run's
-own facts: `tty()`, `stdin_tty()`, `env("NAME")`, `on_branch("glob")`, `now()`
-and `weekday()`. Absent, every run checks. A project that says nothing keeps
-the refusal.
-
-// docs:hand-typed the one-line policy a project copies, not a fixture
-```toml
-[add]
-verify-when = "!tty() || !stdin_tty()"
-```
-
-A person at a terminal files an incomplete task, and a script or an agent still
-gets the refusal. `mt` reads both streams because a harness can show output on a
-terminal while handing its shell `/dev/null`, and `tty()` alone would call that
-a person. `--verify` and `--no-verify` override the expression for one call.
-
-A run that skips the check leaves an unfilled required slot as its `slot(...)`
-call, runs no `[[on.add]]` hook, and writes the file. It ends on a note naming
-`mt check`, which lists what the task is missing.

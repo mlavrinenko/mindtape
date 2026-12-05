@@ -56,6 +56,10 @@ depends only on its resolved path. These rules narrow that base:
 - The entry at the path must be a regular file. A symlink is never a task
   source, even one whose target is a regular `.typ` file. The scan doesn't
   follow a directory symlink.
+- `mt add`, `mt import` and `mt recur` refuse a destination the loader would
+  not read back: a template directory, a reserved `.mindtape` or `.git` path,
+  a symlink, or a new file under a Git ignore rule. They don't leave a file
+behind.
 
 `mt` refuses a working-tree config when it loads the config. A config whose
 root is under `.mindtape` or `.git`, whose template directory contains a root
@@ -78,7 +82,6 @@ see different tasks in one clone.
 An untracked ignored path is not scanned at all. When an ignore rule starts
 matching an untracked task file, that task leaves the listing. Its links
 resolve as missing, but the file stays where it is: `mt` does not delete it.
-An ignore rule doesn't affect a tracked file.
 
 A root outside the project is working-tree only. `mt` finds its files for
 `mt ls`, `mt check` and `mt fix`, and a commit state cannot list them, so
@@ -89,19 +92,8 @@ on disk with the same extension, reserved-name and template rules. The walk
 skips the ignore rules and does not follow a directory symlink. Any other
 Git failure stops the load with an error about the root.
 
-Four examples.
-
-- A project whose only root is `.` keeps its backlog across the tree. Its template at
-  `.mindtape/templates/task.typ` sits under a reserved component and a
-  template directory, so the template is not a task, while a real task can sit
-  beside the code it changes.
-- A tracked `tasks/old.typ` that a `.gitignore` line matches stays a task,
-  because Git still tracks it. `git rm --cached tasks/old.typ` drops it from
-  the listing without touching the file.
-- A task file that becomes a symlink, such as
-  `tasks/alias.typ -> ../shared/task.typ`, stops being a source even when the
-  target is a regular `.typ` file.
-- `mt add` refuses a destination that is itself a symlink.
+`git rm --cached tasks/old.typ` drops a tracked file from the listing without
+touching the file.
 
 = Every command reads the files
 
@@ -121,8 +113,8 @@ A task's id is its filename stem, the file name without `.typ`, so
 task takes its id, as in `mt done add-redis-client`. Set the `id:` field to
 give a task a different id. `mt check` reports two tasks with the same id.
 
-`mt ls` also shows a short hash for each task in its `SLUG#` column, like
-`re8`. Every command takes it in place of the name.
+`mt ls` also shows a short hash for each task, which every command takes in
+place of the name: #link(u("/columns/#the-stem-hash"))[The stem hash].
 
 = Links name files
 
@@ -146,35 +138,26 @@ writes the path for you.
 = Extension fields
 
 An `x-<ns>` field, such as `x-team`, stores your own data, or data for a tool
-built on #mindtape, such as `x-speconaut`. Declare the name in
-`[tasks.fields.x-<ns>]`, or retire it in `[tasks.retired]`. A task that writes
-an undeclared name fails the load. `mt ls --json` passes a declared field
-through unchanged under `extras`.
-#link(u("/config/#extension-fields"))[Configuration] covers the rest.
+built on #mindtape, such as `x-speconaut`. A project declares the name before a
+task writes it, and `mt ls --json` passes a declared field through unchanged
+under `extras`.
+#link(u("/config/extension-fields/"))[Extension fields] covers the declaration,
+the retirement and the refusal.
 
 = Mistake handling <where-a-mistake-is-caught>
 
 Typst stops a file before any rule runs. A misspelled field fails with
-`unexpected argument: titel`, and an undeclared `x-` name fails with
-`undeclared x-field: x-team; declare it in [tasks.fields.x-team]`. A field a
-project retired is the exception: a terminal task keeps it, and an open task
-fails with a hint to its `x-` spelling.
-#link(u("/config/#retired-fields"))[Configuration] covers `[tasks.retired]`.
-A helper refuses a value it can't hold, like a status note that isn't a content
-block.
+`unexpected argument: titel`, and an undeclared `x-` name fails with a hint to
+its declaration. A retired field is the exception: a terminal task keeps it,
+and an open task fails with a hint to its `x-` spelling
+(#link(u("/config/extension-fields/#retired-fields"))[Retired fields]).
 
 `mt check` checks everything else against the project's config: the
 #link(u("/statuses/"))[status legend], the priority and difficulty scales,
-required fields, links, recurrence and the type of every value. It
-states the field and shows where the wrong value is, such as `tags[1]`.
+required fields, links, recurrence and the type of every value. It states the
+field and shows where the wrong value is, such as `tags[1]`.
 
 = Configuration
 
-`.mindtape/config.toml` contains only what you change from the defaults built
-into `mt`. #link(u("/config/"))[Configuration] covers which config files `mt`
-merges, in what order, and every section.
-
-#callout("note")[
-  The #link(u("/quickstart/"))[Quickstart] goes from install to your first
-  finished task. The #link(u("/cli/"))[CLI reference] lists every command.
-]
+`.mindtape/config.toml` holds only what you change.
+#link(u("/config/"))[Configuration] covers merge order and each key.

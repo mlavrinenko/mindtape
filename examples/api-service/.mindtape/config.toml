@@ -113,9 +113,11 @@ required = false
 [tasks.fields.x-goals]
 type = { type = "object", additionalProperties = true }
 
+# docs:slice api-service/split-oversized-tasks-source
 [dicts.source]
 case = "exact"
 values = ["**"]
+# docs:end
 
 # Name the services once. A task tag and a rule can both read the set. It joins
 # inline `values` with a `path` file (one entry per line), and `case` sets how

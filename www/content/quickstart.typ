@@ -2,6 +2,7 @@
 #import "../utils/ui.typ": callout, terminal
 #import "../utils/site.typ": REPO, mindtape, u
 #import "../utils/release.typ": cli-crate, release-targets
+#import "../utils/slices.typ": checked-slices, render-slices
 #import "../generated/just.typ" as just
 
 #let meta = (
@@ -16,6 +17,12 @@
 
 #show: page.with(..meta)
 
+#let slices = checked-slices(
+  json("../generated/quickstart-config.json"),
+  "quickstart-config",
+  ("local-packages",),
+)
+
 // Every transcript below comes from one session that www/generate-quickstart.sh
 // runs in an empty directory, in the order this page shows it.
 
@@ -23,7 +30,6 @@
 
 Install the CLI crate from crates.io:
 
-// docs:hand-typed the crate name comes from the release workflow, and the build does not run cargo install
 #raw("cargo install " + cli-crate, lang: "sh", block: true)
 
 Each tagged release also includes a binary for #release-targets.len() platforms.
@@ -33,67 +39,29 @@ Grab yours from the #link(REPO + "/releases")[Releases page]:
 
 Or run it from the flake without installing:
 
-// docs:hand-typed the build does not fetch the flake from GitHub
-```sh
-nix run github:mlavrinenko/mindtape -- --help
-```
+#raw(
+  "nix run " + REPO.replace("https://github.com/", "github:") + " -- --help",
+  lang: "sh",
+  block: true,
+)
 
-Or put `mt` in a project's Nix dev shell.
-#link("https://github.com/mlavrinenko/qahq")[qahq] is a flake that bundles `mt`
-with the other checks a repo runs, so one input brings them all:
-
-// docs:hand-typed the build does not fetch qahq from GitHub
-```nix
-{
-  inputs.qahq.url = "github:mlavrinenko/qahq";
-
-  outputs =
-    { nixpkgs, qahq, ... }:
-    let
-      system = "x86_64-linux";
-      pkgs = nixpkgs.legacyPackages.${system};
-    in
-    {
-      devShells.${system}.default = pkgs.mkShell {
-        packages = [ qahq.packages.${system}.mindtape ];
-      };
-    };
-}
-```
-
-qahq's CI pushes every tool to its binary cache. Trust the cache once and Nix
-downloads `mt` instead of compiling it:
-
-// docs:hand-typed a NixOS setting the build cannot apply
-```nix
-nix.settings = {
-  extra-substituters = [ "https://qahq.cachix.org" ];
-  extra-trusted-public-keys = [
-    "qahq.cachix.org-1:m43yxxOk1vih9jTZmKXZXgHSSKsW/rNVZUqgXqrELM8="
-  ];
-};
-```
-
-Leave qahq's `nixpkgs` alone. Point it at yours and every tool gets a new
-hash, so the cache misses and Nix compiles them all.
-
-Without qahq, take #mindtape's own flake as an input. It adds four nodes to your
+Or take #mindtape's own flake as an input. It adds four nodes to your
 `flake.lock` and nothing else, since its dev tooling sits in a lock of its own:
 
 #raw(read("../generated/nix-adopter-flake.nix"), lang: "nix", block: true)
 
-Following #mindtape's `nixpkgs` keeps the build the one its CI pushes to
-`https://mlavrinenko.cachix.org`, whose key is
-`mlavrinenko.cachix.org-1:vNcY3Nf5Y1J0D30uNAwrw44CBHbHDd1tGiA18ANz4XY=`.
-
 Or build it from source with a Rust toolchain. Cargo writes the binary to
 `target/release/mt`:
 
-// docs:hand-typed the build does not clone the repository it runs in
-```sh
-git clone https://github.com/mlavrinenko/mindtape.git
-cd mindtape && cargo build --release
-```
+#raw(
+  "git clone "
+    + REPO
+    + ".git\ncd "
+    + REPO.split("/").last()
+    + " && cargo build --release",
+  lang: "sh",
+  block: true,
+)
 
 = Set up the environment
 
@@ -202,3 +170,54 @@ It reads the project's shape from `mt config show --json --resolved` through
 own. Then it prints the open count, the templates `mt add` offers, and the
 commands the config runs and `mt allow --status` lists. Only the listing reads
 the task files. A project can write the same recipe from those four commands.
+
+= Local Typst packages
+
+A task file imports the DSL as `@local/mindtape`, and Typst resolves a
+`@local` package from one directory per machine. `mt install` fills that
+directory with every prelude version `mt` reads, and `mt`, `typst` and
+tinymist all read it. This `mt` reads `0.2.0`, `0.3.0`, `0.4.0`, `0.5.0`,
+`0.6.0` and `0.7.0`, and the binary holds a copy of each. A task file then loads even where
+the directory has none of them. `mt` refuses an import at any other version at load, with
+the supported set and the hint that fits.
+
+#table(
+  columns: 2,
+  table.header([Platform], [Directory]),
+  [Linux],
+  [`$XDG_DATA_HOME/typst/packages`, else `~/.local/share/typst/packages`],
+
+  [macOS], [`~/Library/Application Support/typst/packages`],
+  [Windows], [`%APPDATA%\typst\packages`],
+)
+
+A set `TYPST_PACKAGE_PATH` replaces it on every platform, for all three
+tools. `MINDTAPE_DATA_HOME` replaces it for `mt` alone, which suits a test
+but hides the package from your editor.
+
+So every checkout on that machine reads whichever `lib/` you installed last.
+To pin a project to its own copy, add a `[[typst.local-packages]]` entry. It
+resolves the package from a path in the project instead:
+
+#raw(
+  render-slices(
+    slices,
+    (("local-packages", "the prelude two directories up"),),
+    comment: "#",
+  ),
+  lang: "toml",
+  block: true,
+)
+
+`path` is relative to the project root and may point outside it. An entry
+wins over the machine directory for the version its `typst.toml` declares. A
+file that imports a supported version the entry doesn't have falls through to
+the machine's copy, or to the matching copy built into `mt`. It works for any
+`@local/<name>` a task file or an `x-<ns>` helper imports. This repository
+pins its own prelude to its `lib/` with one.
+
+`mt install` still writes every supported version to the machine directory,
+which your editor's language server, `typst compile` and every project without
+an entry read. `mt fix` never edits a project-local pin, and reports an import
+unfixable when the pin declares the same unsupported version, because
+rewriting it would change which prelude the project reads.

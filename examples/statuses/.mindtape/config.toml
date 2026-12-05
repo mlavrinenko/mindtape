@@ -8,7 +8,7 @@
 # the refused flips against a copy of it, so a key `mt check` would refuse
 # cannot be shown as a key to copy.
 
-# docs:slice config/local-packages
+# docs:slice quickstart/local-packages
 [[typst.local-packages]]
 name = "mindtape"
 path = "../../lib"

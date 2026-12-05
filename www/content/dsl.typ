@@ -48,7 +48,7 @@ arithmetic and the file matching.
   // `x-<ns>` is the sink for extra fields, not a parameter, so the fact
   // cannot list it.
   [`x-<ns>`],
-  [Data for a tool built on #mindtape. The project declares the name in `[tasks.fields]` or retires it in `[tasks.retired]`. An undeclared name fails the load. See #link(u("/config/#extension-fields"))[Extension fields].],
+  [Data for a tool built on #mindtape. The project declares the name first: #link(u("/config/extension-fields/"))[Extension fields].],
 )
 
 A date field takes `on(2026, 7, 20)`, the prelude's short form of
@@ -56,10 +56,7 @@ A date field takes `on(2026, 7, 20)`, the prelude's short form of
 arguments of `every(...)`.
 
 A project can retire a field name that an older task still writes.
-`[tasks.retired] fields` lists it. A terminal task keeps the value in its file.
-`mt` drops it from the task it builds. An open task that writes one fails with
-a hint to its `x-` spelling.
-#link(u("/config/#retired-fields"))[Configuration] covers the key.
+#link(u("/config/extension-fields/#retired-fields"))[Retired fields] covers the key.
 
 = Writing a status
 
@@ -96,5 +93,5 @@ Everything below `task.with(...)` is the body, in Typst markup.
 write a literal `#` in it.
 
 A project's rules can hold the body to a shape. The `mindtape:tasks` pack opens
-every `AS-IS` with one plain line that carries the essence, then the numbered
-steps.
+every `AS-IS` with one plain line, then the numbered steps:
+#link(u("/require-a-task-shape/"))[Require a task shape].

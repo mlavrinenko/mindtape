@@ -41,3 +41,11 @@
     })
     .join("\n\n")
 )
+
+// One fact's slices as a fenced block: the page names the fact, the ids it
+// quotes, and one note per id. `checked-slices` still asserts the whole key
+// set, so a slice the fixture gains fails this page until the page shows it.
+#let slice-block(fact, ids, parts, lang: "toml", comment: "#") = {
+  let slices = checked-slices(json("../generated/" + fact + ".json"), fact, ids)
+  raw(render-slices(slices, parts, comment: comment), lang: lang, block: true)
+}

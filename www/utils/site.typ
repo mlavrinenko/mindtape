@@ -21,7 +21,12 @@
   json("../generated/crate-map.json").at("workspace-package").version
 )
 
-#let REPO = "https://github.com/mlavrinenko/mindtape"
+// The repository URL, read from `[workspace.package] repository` through the
+// crate map. Every install command and every "edit this page" link is built
+// from it, so a move updates them all.
+#let REPO = (
+  json("../generated/crate-map.json").at("workspace-package").repository
+)
 
 // The site's public URL, read out of the tola config rather than retyped
 // beside it: "keep in sync with tola.toml" is a comment, not a mechanism, and
@@ -114,9 +119,9 @@
 //     operator, config key or JSON field.
 //   - Integrate: wiring `mt` into a repo, a tool or another tracker.
 //
-// No group holds more than six pages, because a longer run makes the reader
-// read every label again. Recipes is the exception: a reader picks a recipe by
-// its title and never reads them in order, so it may run longer.
+// A group holds the pages one job needs, and no more. When a group grows past
+// what a reader scans in one pass, split it into two groups named for the two
+// jobs rather than shortening the labels. A group is a job, not a budget.
 //
 // No single page can declare this fact. Spreading it
 // across the page files as `order:` integers would hide the sidebar's shape
@@ -167,7 +172,14 @@
   ),
   (
     title: "Reference",
-    items: ("/cli/", "/filters/", "/config/", "/schema/"),
+    items: (
+      "/cli/",
+      "/filters/",
+      "/conditions/",
+      "/columns/",
+      "/config/",
+      "/schema/",
+    ),
   ),
   (
     title: "Integrate",
@@ -206,9 +218,20 @@
 // The command pages' routes in index order.
 #let CLI_ROUTES = CLI_GROUPS.map(g => g.at(1)).flatten().map(cli-route)
 
-// Pages the sidebar lists under a `NAV` entry, by the entry's route. Only the
-// CLI entry has any, and its commands come from the index's own list.
-#let NAV_CHILDREN = ("/cli/": CLI_ROUTES)
+// Pages the sidebar lists under a `NAV` entry, by the entry's route. A page
+// whose sections split into their own routes lists them here, so the sidebar
+// reaches a child from its parent. The CLI entry's commands come from the
+// index's own list.
+#let NAV_CHILDREN = (
+  "/cli/": CLI_ROUTES,
+  "/hooks/": ("/hooks/add/",),
+  "/templates/": ("/templates/filling/",),
+  "/packs/": ("/packs/sources/", "/packs/built-in/"),
+  "/config/": ("/config/extension-fields/",),
+  "/rules/": ("/rules/body/", "/rules/collectors/"),
+  "/commit-rules/": ("/commit-rules/scope/",),
+  "/filters/": ("/filters/functions/",),
+)
 
 // The page manifest, route -> {label, title, summary, home?}, which
 // www/generate-site-pages.sh builds from every page's `<page-meta>` block. It

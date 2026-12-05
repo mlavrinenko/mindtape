@@ -44,10 +44,7 @@ The workspace `Cargo.toml` denies every clippy violation. These limits affect th
 
 The pre-commit hook refuses a commit unless every cached gate passed. To see the gates:
 
-```bash
-just --list --list-submodules  # every listed gate under [gate], with what it checks
-mmz --status --tag gate        # which cached gates are fresh, stale or failed
-```
+Run `just` with `--list --list-submodules` for every listed gate under `[gate]`, and `mmz --status --tag gate` for which cached gates are fresh, stale or failed.
 
 [docs/contributing/gates.md](docs/contributing/gates.md) covers how `just check` orders the gates and skips unchanged work. It also describes the formatter path lists. When you add a TOML file or a Typst directory, add it to its `*_FMT_PATHS` list in the `Justfile`. `just fmt` and `just fmt-check` both read those lists.
 
@@ -61,11 +58,7 @@ In a delegated worktree, skip the hook’s freshness check with `MINDTAPE_GATE_S
 
 Work in parallel in a sibling worktree: `just fork` makes one and `just land` merges it back. Both wrap [worktrunk](https://worktrunk.dev) (`wt`, from the dev shell) with this repo’s flags, because a bare `wt merge` squashes away each commit’s `Refs:` footer and commits a dirty tree.
 
-```bash
-just fork <slug>           # ../mindtape-<slug> on a new branch, its mt built
-just fork <slug> --base=@  # the same, from the current commit, not main
-just land                  # in the worktree: gate, wip check, fast-forward, remove
-```
+`just fork` takes a slug and makes `../mindtape-<slug>` on a new branch, with its `mt` built. `--base=@` starts from the current commit instead of `main`. `just land` runs in the worktree: gate, wip check, fast-forward, remove.
 
 A worktree gets commits, not your working tree. Commit before you flip a task and run `mt wip <stem>` there. Don’t `git stash`: all worktrees share one stash list, so a `pop` can apply another’s work. Make a WIP commit instead.
 

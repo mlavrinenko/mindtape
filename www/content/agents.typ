@@ -36,7 +36,6 @@ supports the format can load it.
 With GitHub CLI 2.90 or later, install it with `gh skill`, a public preview.
 It takes the skill from the latest release:
 
-// docs:hand-typed the build does not install from GitHub
 #raw(
   "gh skill install "
     + repo-slug
@@ -53,7 +52,6 @@ other flags. `--scope user` loads the skill in every project.
 Or use the #link("https://skills.sh")[skills] CLI, which needs Node.js and
 installs from the default branch:
 
-// docs:hand-typed the build does not install from GitHub
 #raw(
   "npx skills add "
     + repo-slug

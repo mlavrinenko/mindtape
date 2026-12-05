@@ -35,7 +35,7 @@
       named. The other formats contain no prose. `mt`
       checks the task before it writes. A refused add doesn't write a file.
       `--no-verify` skips the check, and `--verify` demands it, whatever
-      #link(u("/templates/#when-mt-add-verifies"))[`[add] verify-when`] says.],
+      #link(u("/templates/filling/#when-mt-add-verifies"))[`[add] verify-when`] says.],
     outputs: ("add",),
   ),
   "import": (
@@ -228,7 +228,7 @@
       so it offers this project's #link(u("/concepts/#identity"))[stems],
       statuses, #link(u("/named-sets/#views"))[views], templates and link
       kinds, and the presets for `mt init --preset`. `mt install` copies the
-      prelude into #link(u("/config/#local-typst-packages"))[Typst's package
+      prelude into #link(u("/quickstart/#local-typst-packages"))[Typst's package
         directory], so run it again after you upgrade `mt`.
       That rewrites the prelude to match the binary. The completion hooks ask
       `mt` on each tab press, so they stay current without it.],
@@ -258,7 +258,7 @@
   ),
   "packs": (
     prose: [`mt packs install` fetches each
-      #link(u("/packs/#packs-from-a-git-source"))[pack source] that
+      #link(u("/packs/sources/#packs-from-a-git-source"))[pack source] that
       `.mindtape/packs.lock` pins and your cache lacks. It refuses a lock
       that disagrees with `[pack-sources]`, so a clone or a CI job gets the
       packs you reviewed. It writes only the cache, never your project.

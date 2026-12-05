@@ -2,6 +2,7 @@
 // docs/contributing/generated-docs.md through docs/generate-md.sh (typlite;
 // docs/src/lib.typ lists the constraints).
 #import "../lib.typ": doc-title, just
+#import "/www/utils/slices.typ": checked-slices, render-slices
 
 #metadata((
   output: "docs/contributing/generated-docs.md",
@@ -43,11 +44,19 @@ rebuilds clean, and how typlite renders each site page's Markdown copy, is in
 To add a source, put a `<mindtape-md>` metadata block in it naming its output
 path, relative to the repo root:
 
-```typ
-#metadata((
-  output: "AGENTS.md",
-)) <mindtape-md>
-```
+#raw(
+  render-slices(
+    checked-slices(
+      json("/www/generated/generated-docs.json"),
+      "generated-docs",
+      ("metadata",),
+    ),
+    (("metadata", "the block that names the output"),),
+    comment: "//",
+  ),
+  lang: "typ",
+  block: true,
+)
 
 `docs/generate-md.sh` globs `docs/src/**/*.typ` and skips any file without
 that block, so a helper module such as `docs/src/lib.typ` doesn't need an
@@ -57,23 +66,15 @@ result there. Adding a source doesn't change any other file.
 `skills/mindtape/SKILL.md` needs YAML frontmatter, which typlite can't emit,
 so its block has a `frontmatter` dict beside `output`:
 
-```typ
-#metadata((
-  output: "skills/mindtape/SKILL.md",
-  frontmatter: (
-    name: "mindtape",
-    description: "...",
-  ),
-)) <mindtape-md>
-```
+A source that needs YAML frontmatter adds a `frontmatter` dict beside
+`output`, holding `name` and `description`.
 
 The generator writes that frontmatter as a `---` block, before the banner that
 opens every generated file. The banner is an HTML comment that gives the
 source, so GitHub doesn't show it:
 
-```
-<!-- Generated from docs/src/agents.typ by `just docs md`. Do not edit; edit the source. -->
-```
+The banner is an HTML comment that gives the source, as in
+#raw("<!-- Generated from docs/src/agents.typ by `just docs md`. Do not edit; edit the source. -->").
 
 == The freshness gate renders into a temp directory
 

@@ -29,10 +29,9 @@ The `changes` collector reads the first backticked path on every Changes
 bullet, so `derived.changes` is the plan the task already has.
 `judgment-stays-small` counts the paths that fall inside the `source` set:
 
-// docs:hand-typed the `[dicts.source]` block that makes `@source` resolve
 #recipe-config(
   "split-oversized-tasks",
-  after: "[dicts.source]\ncase = \"exact\"\nvalues = [\"**\"]",
+  after-slice: "split-oversized-tasks-source",
 )
 
 = Behavior

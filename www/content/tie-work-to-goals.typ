@@ -17,11 +17,11 @@
 Someone opens a task to rewrite the logging. The work is tidy, but the task
 serves none of your goals, and a week passes before anyone asks why.
 
-The core keeps the mechanism, not the policy. A task body can emit metadata
-markers, and a `[[tasks.rules]] check` with `field = "markers"` hands them to a
-Typst function your project writes. The goal DSL is project Typst. The blocks
-below are `examples/goals`, a project whose tasks rate two goals and whose
-check refuses a task that helps neither.
+The core keeps the mechanism, not the policy: a body marker reaches a project
+function through a `check` rule. The goal DSL is project Typst.
+#link(u("/dsl/#goals"))[Task DSL] states the mechanism. The blocks below are
+`examples/goals`, a project whose tasks rate two goals and whose check refuses
+a task that helps neither.
 
 = Declare the goals
 

@@ -59,7 +59,7 @@ lists both. `mt config show --resolved` prints the `description`.
 `mt ls @name` applies the view's filter, sort and columns. Inside a larger
 expression, `@name` is just the view's filter, as in
 `mt ls '@waiting && x-kind == "feat"'`. If no
-#link(u("/cli/ls/#conditional-rules"))[`[[ls.rules]]`] entry matches, a bare
+#link(u("/conditions/"))[`[[ls.rules]]`] entry matches, a bare
 `mt ls` shows the view named `default`, or the one `[ls] default-view`
 names.
 
@@ -85,7 +85,7 @@ share. An item is a value, with properties when you need them:
 A dictionary takes items from three keys, and needs at least one. `values`
 lists plain values inline. `path` names a file relative to the project root,
 or to the pack's directory for a dictionary a
-#link(u("/packs/#files-a-pack-names"))[pack] declares. The extension picks the
+#link(u("/packs/sources/#files-a-pack-names"))[pack] declares. The extension picks the
 format. A `.txt` file holds one value per line, and `mt` trims each line and
 skips blank lines and lines starting with `#`. A `.toml` file holds `[[items]]`
 records:

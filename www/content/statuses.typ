@@ -59,10 +59,9 @@ A terminal status ends a task. A field required with `!terminal` stops
 applying there. `mt rm` with no filter retires every task in a terminal
 status.
 
-Declaring `[[tasks.status]]` replaces the whole list, because an array
-replaces the lower layer's value (see #link(u("/config/"))[Configuration]).
-An empty list, `[tasks] status = []`, removes the legend, and then any status
-is legal.
+Declaring `[[tasks.status]]` replaces the whole list, and `[tasks] status = []`
+removes the legend, which makes any status legal. An array replaces the lower
+layer's value, as #link(u("/config/#layers"))[Layers] says.
 
 = Writing a status
 
@@ -128,7 +127,7 @@ initial status, the first entry that isn't terminal. It checks only the current
 status, because a task file stores only the current status.
 
 To get the built-in six statuses with a transition graph, extend the
-#link(u("/packs/#the-rules-in-mindtape-flow"))[`mindtape:flow`] pack. Your own
+#link(u("/packs/built-in/#the-rules-in-mindtape-flow"))[`mindtape:flow`] pack. Your own
 `[[tasks.status]]` replaces its legend whole, and `mt check` validates the
 `to` edges of whichever legend wins.
 

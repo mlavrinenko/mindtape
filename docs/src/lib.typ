@@ -59,6 +59,10 @@
 // rendering any source, so this never depends on a prior `just docs::gen`.
 #let fact(name) = json("/www/generated/" + name + ".json")
 
+// The repository URL, from `[workspace.package] repository` through the crate
+// map, so a clone command and a "edit this page" link cannot disagree.
+#let repo = fact("crate-map").at("workspace-package").repository
+
 // The docs site's page manifest — the site URL, and per route the page's
 // sidebar label, title and summary. Derived from www/utils/site.typ by
 // www/generate-facts.sh, and read through `fact` above so it arrives on the

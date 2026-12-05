@@ -1,0 +1,114 @@
+#:schema ../../../schema/config.schema.json
+# examples/docs-shapes/.mindtape/config.toml — the shapes the docs show that
+# no real project here carries.
+#
+# One fixture, one `mt check` run: every block a page quotes is a slice of this
+# file, so a key that stops loading fails `just check-examples` before a page
+# can show it. The pages that read it are /config/, /hooks/, /rules/,
+# /commit-rules/, /templates/ and /cli/ls/.
+#
+# The tasks and the two templates satisfy every rule here, so `mt check` proves
+# each shape loads and holds rather than only parsing.
+
+[[typst.local-packages]]
+name = "mindtape"
+path = "../../lib"
+
+# docs:slice import-export/emit-imports
+[tasks]
+roots = ["tasks"]
+emit-imports = ["/lib.typ"]
+# docs:end
+
+[tasks.fields.x-kind]
+type = { type = "string", enum = ["feat", "fix", "chore"] }
+
+[tasks.fields.x-goals]
+type = { type = "object", properties = { product = { type = "object", properties = { readable-tasks = { type = "object", properties = { effect = { type = "string", enum = ["helps", "hinders", "neutral"] } } } } } } }
+
+[[tasks.status]]
+value = "todo"
+glyph = "📋"
+color = "cyan"
+
+[[tasks.status]]
+value = "wip"
+glyph = "🔨"
+color = "yellow"
+
+[[tasks.status]]
+value = "done"
+glyph = "✅"
+color = "green"
+terminal = true
+
+[[tasks.status]]
+value = "cancelled"
+glyph = "🚫"
+color = "magenta"
+terminal = true
+
+# docs:slice rules/dir
+[[tasks.rules]]
+name = "fixes-live-in-their-dir"
+when = 'x-kind == "fix"'
+assert = 'dir == "tasks/fixes"'
+# docs:end
+
+# docs:slice rules/regex-collector
+[[tasks.rules]]
+name = "cap-judgment-work-at-max-source-files"
+when = "!terminal && difficulty >= 3"
+assert = 'count_paths(derived.changes, "@source") <= 5'
+message = "split the decision from the mechanical fan-out"
+severity = "error"
+
+[[tasks.collectors]]
+name = "changes"
+when = "!terminal"
+query = { section = "Changes", pattern = "(?m)^\\s*-\\s+`([^`]+)`" }
+returns = { type = "array", items = "path" }
+
+[dicts.source]
+case = "exact"
+values = ["**"]
+# docs:end
+
+# docs:slice hooks/on-rm
+[[on.rm]]
+when = 'has_tag("chore")'
+actions = [{ run = "just check", gate = true }]
+# docs:end
+
+# docs:slice add-hooks/on-add
+[[on.add]]
+name = "fixes"
+when = 'template == "fix"'
+actions = [{ set = { due = "2026-12-01" }, dir = "tasks/fixes" }]
+# docs:end
+
+# docs:slice add-hooks/on-add-derive
+[[on.add]]
+name = "fixes-derived"
+when = 'template == "fix"'
+actions = [
+  { derive = { typst = "add.typ", function = "fix-tags", field = "tags" } },
+  { dir = { derive = { typst = "add.typ", function = "fix-dir" } } },
+]
+# docs:end
+
+# docs:slice templates/verify-when
+[add]
+verify-when = "!tty() || !stdin_tty()"
+# docs:end
+
+# docs:slice commit-rules/run
+[commits]
+run = ["bash", "scripts/check-message.sh"]
+# docs:end
+
+# docs:slice ls/dotted-column
+[ls.columns."x-goals.product.readable-tasks.effect"]
+label = "GOAL"
+when = "nonempty()"
+# docs:end
