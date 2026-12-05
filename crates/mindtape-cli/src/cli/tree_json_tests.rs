@@ -102,6 +102,20 @@ fn filter_functions_carry_the_registry() {
 }
 
 #[test]
+fn rule_arrays_carry_the_merge_list() {
+    let t = tree();
+    let arrays: Vec<_> = arr(&t, "rule_arrays")
+        .iter()
+        .map(|v| v.as_str().expect("a dotted path").to_owned())
+        .collect();
+    let registry: Vec<_> = mindtape::config::rule_array_paths()
+        .iter()
+        .map(|path| path.join("."))
+        .collect();
+    assert_eq!(arrays, registry);
+}
+
+#[test]
 fn condition_functions_carry_the_registry() {
     let t = tree();
     let registry: Vec<_> = mindtape::filter::condition::functions()

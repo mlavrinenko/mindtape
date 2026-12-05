@@ -89,6 +89,7 @@ pub(crate) mod pack_registry;
 pub(crate) mod pack_resolve;
 pub mod pack_sources;
 pub(crate) mod packs;
+pub use packs::rule_array_paths;
 pub(crate) mod packs_toml;
 pub(crate) mod params;
 pub(crate) mod priority;

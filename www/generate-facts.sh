@@ -135,6 +135,12 @@ tomlq -f "$SCRIPT_DIR/frameworks.jq" --argjson scales "$SCALES" \
 # is `mt _cli --json`, which www/generate.sh writes before this script runs.
 jq '{functions: .filter_functions}' "$OUT/cli.json" | emit filter-functions.json
 
+# rule-arrays.json
+# The arrays that merge by name across layers and packs, off `RULE_ARRAY_PATHS`
+# in crates/mindtape/src/config/packs.rs, which the merge itself walks.
+# /config/ renders the list. A ninth array appears without an edit.
+jq '{arrays: .rule_arrays}' "$OUT/cli.json" | emit rule-arrays.json
+
 # condition-functions.json
 # The condition grammar's names with their arity and kind, off the registry in
 # crates/mindtape/src/filter/condition.rs that `predicate` and

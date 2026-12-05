@@ -15,6 +15,12 @@
 
 #show: page.with(..meta)
 
+// The arrays that merge by name, off `RULE_ARRAY_PATHS` in
+// crates/mindtape/src/config/packs.rs, which the merge itself walks.
+#let arrays = json("../generated/rule-arrays.json").arrays
+#let hooks = arrays.filter(a => a.starts-with("on."))
+#let as-toml(a) = raw("[[" + a + "]]")
+
 A project's config is in `.mindtape/config.toml` at its root. Every key is
 optional. Any key you leave out takes its value from the floor, the defaults
 built into `mt`. To see what `mt` ends up with, `mt config show --resolved`
@@ -45,17 +51,16 @@ whole, so your `[[tasks.status]]` replaces the floor's
 #link(u("/statuses/"))[status legend]. An empty array removes the floor's
 value, so `[tasks] status = []` leaves the status field unconstrained.
 
-Eight arrays work differently. `[[tasks.rules]]`,
-`[[tasks.body.headers.rules]]`, `[[tasks.body.content.rules]]`,
-`[[commits.rules]]`, `[[on.flip]]`, `[[on.add]]`, `[[on.rm]]` and
-`[[tasks.collectors]]` collect the entries of every layer and of every
-#link(u("/packs/"))[pack] a layer adopts. An entry replaces a lower
-layer's entry with the same `name`, in its place, so you can change one
-inherited rule and keep the rest. Two entries with the same `name` in one
-layer's array are a config error that reports both. An `[[on.flip]]`,
-`[[on.add]]` or `[[on.rm]]` entry with no `name` always appends, as
-#link(u("/hooks/#hook-names"))[Hook names] says. `extends` and `disable`, which
-adopt a pack and drop a rule, are on #link(u("/packs/"))[Packs].
+#arrays.len() arrays work differently:
+#arrays.map(as-toml).join(", ", last: " and "). Each collects the entries of
+every layer and of every #link(u("/packs/"))[pack] a layer adopts. An entry
+replaces a lower layer's entry with the same `name`, in its place, so you can
+change one inherited rule and keep the rest. Two entries with the same `name` in
+one layer's array are a config error that reports both. An
+#hooks.map(as-toml).join(", ", last: " or ") entry with no `name` always
+appends, as #link(u("/hooks/#hook-names"))[Hook names] says. `extends` and
+`disable`, which adopt a pack and drop a rule, are on
+#link(u("/packs/"))[Packs].
 
 `[go] editor` and `[add] editor` name a program that `mt` runs, as a checker
 or a flip `run` does. Both wait for #link(u("/cli/allow/"))[`mt allow`], and

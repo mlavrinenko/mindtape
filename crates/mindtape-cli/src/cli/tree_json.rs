@@ -102,6 +102,7 @@ fn dump(root: &Command) -> Value {
         "globals": globals,
         "commands": subcommands(root, "", &global_ids),
         "filter_functions": filter_functions(),
+        "rule_arrays": rule_arrays(),
         "condition_functions": condition_functions(),
         "ls_column_whens": ls_column_whens(),
         "date_tokens": date_tokens(),
@@ -109,6 +110,15 @@ fn dump(root: &Command) -> Value {
         "fields": fields(),
         "link_kinds": link_kinds(),
     })
+}
+
+/// The arrays that merge by name across layers and packs, as dotted TOML
+/// paths. `/config/` renders the list. A ninth array appears without an edit.
+fn rule_arrays() -> Vec<Value> {
+    mindtape::config::rule_array_paths()
+        .iter()
+        .map(|path| json!(path.join(".")))
+        .collect()
 }
 
 /// The filter language's registry of predicates and functions, each with its

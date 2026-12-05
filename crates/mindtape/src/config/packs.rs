@@ -82,6 +82,12 @@ const RULE_ARRAY_PATHS: [&[&str]; RULE_ARRAYS] = [
 /// How many arrays merge by name.
 const RULE_ARRAYS: usize = 8;
 
+/// [`RULE_ARRAY_PATHS`] for a caller outside the crate. `/config/` renders the
+/// list. A ninth array appears on the page without an edit.
+pub fn rule_array_paths() -> &'static [&'static [&'static str]] {
+    &RULE_ARRAY_PATHS
+}
+
 /// The dotted report prefix for each of [`RULE_ARRAY_PATHS`], in the same
 /// order.
 const RULE_ARRAY_PREFIXES: [&str; RULE_ARRAYS] = [
