@@ -1,75 +1,38 @@
-# todo.txt.jq — map a todo.txt file (https://github.com/todotxt/todo.txt,
-# read as a JSON array of its non-empty lines) into the canonical task-JSON
-# schema `mt import` consumes (`crates/mindtape/src/model/canonical.rs`,
-# SCHEMA_VERSION 1). Pure structural transform: config-blind, like
-# taskwarrior.jq and github.jq — no `.mindtape/config.toml` read here.
+# todo.txt.jq — map a todo.txt file (https://github.com/todotxt/todo.txt) into
+# the canonical task-JSON schema `mt import` consumes
+# (`crates/mindtape/src/model/canonical.rs`, SCHEMA_VERSION 1). Config-blind,
+# like taskwarrior.jq and github.jq.
 #
-# todo.txt is a line format, not JSON, so this filter's INPUT is not the raw
-# file: split it into lines first — the same `jq -R -s` pass
-# `www/content/import-export.typ` shows inline.
+# todo.txt is a line format, so the input is a JSON array of its non-empty
+# lines. Split the file first:
 #
-# Usage:
 #   jq -R -s 'split("\n") | map(select(length > 0))' todo.txt \
-#     | jq -f contrib/jq/todo.txt.jq | mt import
+#     | jq -f contrib/jq/import/todo.txt.jq | mt import
 #
-# Computed and empty fields (`id`, `file`, `derived_tags`, …) default when
-# omitted — the branches below still emit every key for readability, but a
-# missing key no longer causes a parse failure.
+# A line reads `x 2026-06-03 (A) 2026-06-01 Call Mom +Family @iPhone
+# due:2026-06-05`: the `x` completion marker, the completion date, the priority
+# and the creation date, each optional and in that order, then the description.
 #
-# A todo.txt line, per the format spec, reads:
-#   x 2026-06-03 (A) 2026-06-01 Call Mom +Family @iPhone due:2026-06-05
-#   [x completion-date] [(priority)] [creation-date] description...
-# every bracketed part optional, in that order; per spec a completion date is
-# only ever present alongside the `x ` marker.
-#
-# Mapping decisions:
-#
-# - status: an `x ` prefix means "done"; its absence means "proposed", the
-#   open status of the legend `mt init` writes by default — todo.txt
-#   has no third state. A cancelled todo.txt task is conventionally just
-#   deleted from the file, so this filter never emits "cancelled" (unlike
-#   taskwarrior.jq/github.jq, which both have a real source state for it).
-# - status date: the completion date when done, falling back to the creation
-#   date when the line carries no completion date (the same best-available-
-#   proxy reasoning taskwarrior.jq documents for its own fallback chain);
-#   the creation date when not done. A line with neither date emits a null
-#   status date.
-# - priority: todo.txt's `(A)`-`(Z)` marker maps onto the SAME three-band
-#   0..9 scale taskwarrior.jq's H/M/L does — A/B/C -> 8/5/2 — since A/B/C is
-#   the common subset every todo.txt tool agrees on. D-Z (rare in practice)
-#   pass through unmapped as `null` rather than guessing a 26-point scale,
-#   but still carry losslessly in the `x-todotxt` extra below.
-# - due: a `due:YYYY-MM-DD` key:value token (the one extension every
-#   todo.txt tool recognises) is lifted into the canonical `due` field and
-#   removed from the title; any other `key:value` token is left in the title
-#   untouched — this filter only understands `due`.
-# - title/body: the description, with the `x `/date/priority prefix,
-#   `+project` tags and the recognised `due:` token stripped, becomes
-#   `title`. Like Taskwarrior's `description`, a todo.txt line is a
-#   one-liner, not prose, so it is *also* folded into `body` as a `==
-#   Summary` section, mirroring taskwarrior.jq's reasoning exactly. A
-#   `@context` marker is left verbatim in the title — todo.txt's own
-#   convention for where it displays — but also lifted into the `x-todotxt`
-#   extra below.
-# - tags: `+project` words are lifted into `tags`, stripped from the title,
-#   the same as taskwarrior.jq folds Taskwarrior's `project` field in.
-# - the raw priority letter (kept even when it mapped, for lossless
-#   round-trip — taskwarrior.jq keeps its raw `status` string the same way),
-#   `@context` words, and any `key:value` token besides `due` carry through
-#   losslessly as the `x-todotxt` extra — none of them have a canonical
-#   field to land in.
-# - kind/difficulty/estimate/links/reviewed have no todo.txt equivalent and
-#   are left unset (`null`/empty).
-# - `body` is spliced straight into `#show: task.with(...)`'s trailing Typst
-#   source (`crates/mindtape/src/model/canonical.rs`'s doc: "raw Typst source"), so
-#   a description containing a bare `#` (e.g. "fix issue #123") would open
-#   Typst code mode and fail to compile. `esc_typ` backslash-escapes `#`
-#   (and any literal `\`, so the escape itself round-trips) before it lands
-#   in `body` — the minimal safe-passthrough, not a markdown-to-Typst
-#   rewrite, mirroring taskwarrior.jq/github.jq exactly.
+# A computed or empty field (`id`, `file`, `derived_tags`, …) defaults when
+# omitted. The branches below still emit every key, for readability.
 
 # docs:slice import-adapters/todotxt-map
+# status: an `x ` prefix means done, its absence proposed, the legend `mt init`
+#   writes. todo.txt has no third state, so this filter never emits cancelled.
+# status date: the completion date when done, else the creation date. A line
+#   with neither emits null.
+# priority: A/B/C -> 8/5/2, the same three-band scale taskwarrior.jq's H/M/L
+#   uses. D-Z stay unmapped and carry in `x-todotxt`.
 def todotxt_priority_map: {"A": 8, "B": 5, "C": 2};
+# due: a `due:YYYY-MM-DD` token becomes `due` and leaves the title. Every other
+#   `key:value` token stays in the title.
+# title/body: the description, with the prefix, the `+project` words and the
+#   `due:` token stripped, becomes the title and a `== Summary` section. An
+#   `@context` word stays in the title.
+# tags: the `+project` words.
+# extras: the raw priority letter, the `@context` words and every other
+#   `key:value` token carry through as `x-todotxt`.
+# body: `#` and `\` are escaped, so a description with `#123` compiles.
 # docs:end
 
 # Neutralise the two characters that break Typst compilation when spliced

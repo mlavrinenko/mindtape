@@ -53,25 +53,31 @@
   raw(t)
 }
 
+// The node a dotted path names, with every step before the last resolved
+// through `schema-target`. An unknown segment panics, so a renamed key fails
+// the docs build instead of rendering a blank cell.
+#let _walk(schema, path) = {
+  let node = schema
+  if path != "" {
+    for seg in path.split(".") {
+      node = schema-target(schema, node)
+      if "properties" not in node or seg not in node.properties {
+        panic("schema-ref: unknown schema path: " + path)
+      }
+      node = node.properties.at(seg)
+    }
+  }
+  node
+}
+
 // The keys a set of objects take, read from the schema: the dotted path, the
 // type, and the key's own doc comment. `paths` is a list of dotted paths from
 // the schema root, `""` for the root itself, so one table can cover a nested
-// object beside its parent. An unknown segment panics, so a renamed key fails
-// the docs build instead of rendering a blank cell.
+// object beside its parent.
 #let schema-keys-table(schema, paths) = {
   let rows = ()
   for path in paths {
-    let node = schema
-    if path != "" {
-      for seg in path.split(".") {
-        node = schema-target(schema, node)
-        if "properties" not in node or seg not in node.properties {
-          panic("schema-ref: unknown schema path: " + path)
-        }
-        node = node.properties.at(seg)
-      }
-    }
-    let obj = schema-target(schema, node)
+    let obj = schema-target(schema, _walk(schema, path))
     if "properties" not in obj {
       panic("schema-ref: " + path + " has no keys of its own")
     }
@@ -89,6 +95,50 @@
   table(
     columns: (auto, auto, 1fr),
     table.header([Key], [Type], [Meaning]),
+    ..rows.flatten(),
+  )
+}
+
+// The shapes a union takes, one row each: the branch's own doc comment, its
+// type, and the keys it carries. A page that names a union's branches in prose
+// goes stale when a branch moves. This reads them, so a new branch appears and
+// a dropped one disappears.
+#let schema-union-table(schema, path) = {
+  let node = _walk(schema, path)
+  // Resolve a `$ref`, an array or a map, but stop at the union itself.
+  for _ in range(8) {
+    if "anyOf" in node { break }
+    if "$ref" in node {
+      node = schema.at("$defs").at(node.at("$ref").split("/").last())
+    } else if "items" in node {
+      node = node.items
+    } else if (
+      "properties" not in node
+        and type(node.at("additionalProperties", default: false)) == dictionary
+    ) {
+      node = node.additionalProperties
+    } else { break }
+  }
+  if "anyOf" not in node {
+    panic("schema-ref: " + path + " is not a union")
+  }
+  let rows = node.anyOf.map(b => {
+    let t = schema-target(schema, b)
+    let keys = if "properties" in t {
+      t.properties.keys().map(raw).join(", ")
+    } else { [] }
+    (
+      schema-desc(b.at("description", default: t.at(
+        "description",
+        default: none,
+      ))),
+      _type-name(schema, b),
+      keys,
+    )
+  })
+  table(
+    columns: (1fr, auto, 1fr),
+    table.header([Shape], [Type], [Keys]),
     ..rows.flatten(),
   )
 }

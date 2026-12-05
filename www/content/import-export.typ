@@ -62,22 +62,13 @@ config. They emit the status names of the legend `mt init` writes by default:
 
 #terminal("import-taskwarrior")
 
-The map the adapter applies:
-
 #raw(
   render-slices(adapters, (
-    ("taskwarrior-map", "status and priority, the two closed vocabularies"),
+    ("taskwarrior-map", "the mapping the adapter applies"),
   )),
   lang: "jq",
   block: true,
 )
-
-Any other status, such as `recurring` or `waiting`, passes through unchanged.
-If your legend lacks it, `mt import` skips that task and says so, unless you add
-`--map`, such as `--map waiting=proposed`. The `project` and the tags become
-tags. The description becomes the title, and also the body under a `Summary`
-heading. The UUID, urgency, annotations and dependencies go into the `x-tw`
-field.
 
 == From GitHub Issues
 
@@ -87,18 +78,14 @@ saves a repository's issues. `gh` fetches 30 unless you pass `--limit`.
 
 #terminal("import-github")
 
-The map the adapter applies:
-
 #raw(
-  render-slices(adapters, (("github-map", "the two issue states"),)),
+  render-slices(adapters, (("github-map", "the mapping the adapter applies"),)),
   lang: "jq",
   block: true,
 )
 
-Labels become tags, and the creation date becomes `start`. The issue number,
-URL and assignees go into the `x-gh` field. `--dir tasks/github` writes the
-batch to `tasks/github/`. If the project derives tags from folders, each task
-gets a `github` tag.
+`--dir tasks/github` writes the batch to `tasks/github/`. If the project derives
+tags from folders, each task gets a `github` tag.
 
 == From todo.txt
 
@@ -107,19 +94,15 @@ JSON array of lines. `contrib/jq/import/todo.txt.jq` reshapes the array:
 
 #terminal("import-todotxt")
 
-The map the adapter applies:
-
 #raw(
-  render-slices(adapters, (("todotxt-map", "the three priority letters"),)),
+  render-slices(adapters, (
+    ("todotxt-map", "the mapping the adapter applies"),
+  )),
   lang: "jq",
   block: true,
 )
 
-A line that starts with `x ` becomes `done`, and any other line `proposed`. A
-`+project` word becomes a tag and a `due:` value the due date. The title keeps
-`@context` words and any other `key:value` word. The `x-todotxt` field contains
-them too, with the priority letter. Adjust the patterns in the adapter to the
-parts of the format your file uses.
+Adjust the patterns in the adapter to the parts of the format your file uses.
 
 = Round trip
 

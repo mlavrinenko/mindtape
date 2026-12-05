@@ -2,7 +2,9 @@
 #import "../utils/ui.typ": callout, terminal
 #import "../utils/site.typ": u
 #import "../utils/canonical-field-notes.typ": canonical-field-notes
-#import "../utils/schema-ref.typ": schema-keys-table, schema-outputs-table
+#import "../utils/schema-ref.typ": (
+  schema-keys-table, schema-outputs-table, schema-union-table,
+)
 
 #let meta = (
   route: "/schema/",
@@ -187,13 +189,14 @@ it to that array:
 
 #terminal("schema-set-board")
 
-#schema-keys-table(json("../generated/schema-board.json"), ("", "projects"))
+#schema-keys-table(json("../generated/schema-board.json"), ("",))
 
-A `filter` cell is a count, a `top` cell is `{id, title, file}` for the first
-task it ranks or `null` when none matches, and a column that fails to run
-carries `{error}` instead. A row whose config won't load has `project`, `path`
-and `error`, and no `cells` or `hidden`. The `projects` array still includes a
-row the board's `hide` filter leaves out of the table.
+#schema-union-table(json("../generated/schema-board.json"), "projects")
+
+#schema-union-table(json("../generated/schema-board.json"), "projects.cells")
+
+The `projects` array still includes a row the board's `hide` filter leaves out
+of the table.
 
 #callout("tip")[
   #link(u("/import-export/"))[Import & export] has recipes that write and read
