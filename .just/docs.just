@@ -45,6 +45,7 @@ check:
     cd .. && typst query --root . --target html --features html www/utils/readtime-test.typ '<readtime-ok>' --field value --one >/dev/null
     out=$(tola validate 2>&1) || { printf '%s\n' "$out"; exit 1; }
     cd .. && bash .just/scripts/check-doc-prose-budget.sh
+    cd .. && bash .just/scripts/check-doc-anchors.sh
 
 [doc("Render docs/src Typst sources to repo-root Markdown")]
 md:

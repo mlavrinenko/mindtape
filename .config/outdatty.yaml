@@ -867,6 +867,7 @@ groups:
       - .just/scripts/check-code-prose.sh
       - .just/scripts/check-doc-blocks.sh
       - .just/scripts/check-doc-prose-budget.sh
+      - .just/scripts/check-doc-anchors.sh
       - .just/scripts/_doc-blocks-lib.sh
       - .just/scripts/check-doc-spans.sh
       - .just/scripts/check-doc-spans.jq

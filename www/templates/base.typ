@@ -1,8 +1,10 @@
 // Show rules for content rendered inside the layout.
 //
 // The layout renders the page title as <h1>, so content headings start at <h2>.
-// Each heading gets a slug id so the on-page anchors and cross-page #fragments
-// resolve.
+// Each heading gets an id so the on-page anchors and cross-page #fragments
+// resolve. A heading that carries a label takes the label as its id, so
+// `= Write a template <where-a-template-lives>` answers to the name a link
+// spells. A heading with no label takes a slug of its text.
 //
 // Each table sits in a `table-scroll` div, which components.css turns into a
 // sideways scroll box on narrow screens. The home recipe table is the
@@ -29,16 +31,22 @@
   r
 }
 
+#let heading-id(it) = if it.at("label", default: none) != none {
+  str(it.label)
+} else {
+  slug(it.body)
+}
+
 #let base(body) = {
   // h1 is the page title (from the layout); content headings shift down one.
   show heading.where(level: 1): it => html.elem("h2", attrs: (
-    id: slug(it.body),
+    id: heading-id(it),
   ))[#it.body]
   show heading.where(level: 2): it => html.elem("h3", attrs: (
-    id: slug(it.body),
+    id: heading-id(it),
   ))[#it.body]
   show heading.where(level: 3): it => html.elem("h4", attrs: (
-    id: slug(it.body),
+    id: heading-id(it),
   ))[#it.body]
 
   // The read-time counter skips a table by type. The marker states the same

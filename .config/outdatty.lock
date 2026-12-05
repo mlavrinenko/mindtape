@@ -332,7 +332,7 @@ groups:
       .just/advisory.just: aba945d5469a9c6241742b71cc5dc883f3d746c62015347a7f3c501433220574
       .just/bench.just: 8bf02fd6de39d38f667c455904d5681dea4dc9d677ac9bdaa25589b0c3faabf6
       .just/crap.just: 76f4c1401a351afd26d0745916906ff602dc14dbb2d41ac7c107ae5a63889ec8
-      .just/docs.just: c2075843b5c33d790e25106d287b33d760bd9eb095209867b31e80b4026014b4
+      .just/docs.just: 4062818dab643f542a667bb2dd9caf652b0e8efd3b8768e9d9a05640c9e3f3a4
       .just/install.just: d5b6fa1381014bf12de6551f5356a832667bd0d107998cbe86c03ce7eee16989
       .just/lint.just: 636f210d2139c23dfc6bad352b15a376c97397316572fe2da1bfb9e6594fe473
       .just/meta.just: 50f81441c79a969597f3538652bcd95391806d272137b9bb5ac16388ca8a45fe
@@ -362,7 +362,7 @@ groups:
       docs/src/contributing/mutation-testing.typ: f36778b2af5e2af51105d606e374e4ff25e93adc2931244ec788b4d70902ba50
       docs/src/contributing/signal-sweep.typ: 3c4373901bfa452c8df97e4ea4fcba14d52a64e2507030cfe406eb2a494ba7f2
       docs/src/contributing/windows.typ: d19d7853f501ffaaf49f885c87f657d517d4e475f6683e532983c51441a47022
-      www/content/internals.typ: 14d26b9c5a5bb01ac80c079d849c9956dea8dc276ab0285c5bf5e8062ad4b030
+      www/content/internals.typ: 149bbdc69f1d00412221d1f92f941314790c3c70faf0fc1b15339833e6184e98
       www/content/quickstart.typ: f0bfa9a9a86cebacf490150573e7ac5940ed9303ad0be6790694f4ef6015bcbb
   dict-words-docs:
     source:
@@ -379,6 +379,7 @@ groups:
     source:
       .just/scripts/_doc-blocks-lib.sh: 9008373e83889c042142fbd4468c74b9b160af1bb504054b09b59a2c1dc9e6d7
       .just/scripts/check-code-prose.sh: 7b1b58831f237872797e0b2d953dd17cc6cd836c734c1f4ca04a5ff11e854d8a
+      .just/scripts/check-doc-anchors.sh: c2758152df29b37ba8efb5ed791a10ac9939ff0d9559e76945ad57d31ac966b8
       .just/scripts/check-doc-blocks.sh: 4aacad15bd43895e421ba1c51f507b807ae5a22506d0e0bff03666ad6fe8c064
       .just/scripts/check-doc-coverage.sh: 36139364bb5c4e3393a77a56cb075c0976645c42d8ee4f02ff12021c74235669
       .just/scripts/check-doc-facts.sh: 80536aa8dade0fdac1cba75795da948b940236cd5cc6dc2cfbf228676e849063
