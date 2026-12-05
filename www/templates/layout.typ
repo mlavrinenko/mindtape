@@ -4,6 +4,7 @@
   NAV, NAV_CHILDREN, REPO, SITE, SITE_URL, md-copy-button, md-path, mindtape,
   mt-version, page-meta, render-summary, u,
 )
+#import "../utils/readtime.typ": read-time
 
 // Set data-theme before first paint (no flash): the stored choice, else the
 // system's prefers-color-scheme. toggleTheme flips and stores it. The masthead
@@ -733,6 +734,8 @@ update();
   // The lede and make-head's <meta name="description"> both render the
   // page's own summary through `render-summary`.
   let summary = render-summary(meta.at("summary", default: none))
+  // The home page has no article head, so it has nowhere to show an estimate.
+  let estimate = if title != none and not home { read-time(body) } else { none }
   let here = _group-index(active)
 
   html.elem("header", attrs: (class: "masthead"), {
@@ -791,6 +794,17 @@ update();
               })
               if summary != none {
                 html.elem("p", attrs: (class: "lede"))[#summary]
+              }
+              if estimate != none and estimate.minutes > 0 {
+                html.elem(
+                  "p",
+                  attrs: (
+                    class: "read-time",
+                    "data-pagefind-ignore": "",
+                    title: "Estimated from prose and code examples. Tables, captures and reference sections are excluded.",
+                  ),
+                  [#estimate.minutes min read],
+                )
               }
             })
             html.elem("div", attrs: (class: "article-body"), {

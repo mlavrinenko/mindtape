@@ -41,7 +41,13 @@
     id: slug(it.body),
   ))[#it.body]
 
-  show table: it => html.elem("div", attrs: (class: "table-scroll"), it)
+  // The read-time counter skips a table by type. The marker states the same
+  // contract in the HTML, so a later tool does not need to know Typst's types.
+  show table: it => html.elem(
+    "div",
+    attrs: (class: "table-scroll", "data-readtime": "skip"),
+    it,
+  )
 
   body
 }

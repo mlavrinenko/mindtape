@@ -1,10 +1,11 @@
-# contrib/ask-refactoring/goals.sh: the `== Goals` block a swept task carries.
+# contrib/ask-refactoring/goals.sh: the goal verdicts a swept task carries.
 #
 # `contrib/ask-refactoring.sh` sources this file before it reads an arm, and
-# `crates/mindtape-cli/tests/it/sweep_goals_e2e.rs` gates the block. It owns
+# `crates/mindtape-cli/tests/it/sweep_goals_e2e.rs` gates the verdicts. It owns
 # two functions. `sweep_goal_names` prints the registry's goal names, one per
-# line. `goals_with_one_helps` turns one of them into the block an arm splices
-# into `mt add`'s `goals` slot.
+# line. `goals_with_one_helps` turns one of them into the verdict lines an arm
+# splices into `mt add`'s `goals` slot. The template supplies the `== Goals`
+# heading.
 #
 # The names come from the registries themselves. `goal-names.typ` imports
 # truth/goals.typ and truth/process-goals.typ and exports their `goals` keys,
@@ -63,7 +64,7 @@ sweep_goal_names() {
     printf '%s\n' "$_sweep_goal_names"
 }
 
-# One `== Goals` block rating every goal: `$1` is the audience the single help
+# The verdict lines rating every goal: `$1` is the audience the single help
 # serves, `$2` the goal it helps and `$3` the reason. Each sweep arm passes its
 # own goal and reason, and the helper leaves that goal out of the neutral list.
 # A goal neither registry declares refuses here. The arm's `mt add` then gets
@@ -83,7 +84,7 @@ goals_with_one_helps() {
         [ "$candidate" = "$goal" ] || neutral+=("$candidate")
     done <<<"$goals"
     joined="$(printf '%s, ' "${neutral[@]}")"
-    printf '== Goals\n\n+ #Helps(%s, to: %s)[%s].\n+ #Neutral(%s).\n' \
+    printf '+ #Helps(%s, to: %s)[%s].\n+ #Neutral(%s).\n' \
         "$audience" "$goal" "$reason" "${joined%, }"
 }
 

@@ -1,6 +1,7 @@
 #import "../utils/page.typ": page
 #import "../utils/ui.typ": callout, terminal
 #import "../utils/site.typ": CLI_GROUPS, u
+#import "../utils/readtime.typ": skim
 #import "../generated/just.typ" as just
 #import "../utils/cli-ref.typ": (
   CLI, cli-gate, cli-group, render-after-help, render-globals,
@@ -34,9 +35,11 @@ what that run printed.
 // names no command, so a new command cannot go missing from this index.
 #cli-gate(CLI, CLI_GROUPS)
 
-`mt --help` ends on these lines:
+#skim[
+  `mt --help` ends on these lines:
 
-#render-after-help(CLI)
+  #render-after-help(CLI)
+]
 
 = Hints
 

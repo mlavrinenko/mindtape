@@ -24,7 +24,7 @@
 #let _terminal-panel(body) = {
   let text = raw(body.trim("\n", repeat: true), block: true)
   if MARKDOWN { text } else {
-    html.elem("div", attrs: (class: "terminal"), {
+    html.elem("div", attrs: (class: "terminal", "data-readtime": "skip"), {
       html.elem("div", attrs: (class: "terminal-head"), {
         html.elem("i")
         html.elem("span", attrs: (class: "terminal-label"), "TERMINAL")
@@ -182,7 +182,7 @@
 #let terminal-ansi(slug, head: none, path: none) = if MARKDOWN {
   terminal(slug)
 } else {
-  html.elem("div", attrs: (class: "terminal"), {
+  html.elem("div", attrs: (class: "terminal", "data-readtime": "skip"), {
     if head != none {
       html.elem("div", attrs: (class: "terminal-head"), {
         html.elem("i")
@@ -376,7 +376,7 @@
     return [#caption #parbreak() #list(.._svg-edges(root))]
   }
   let label = "Edges: " + _svg-edges(root).join("; ") + "."
-  html.elem("figure", attrs: (class: "diagram"), {
+  html.elem("figure", attrs: (class: "diagram", "data-readtime": "skip"), {
     html.elem(
       "svg",
       attrs: root.attrs + (role: "img", aria-label: label),
@@ -470,7 +470,7 @@
     ]
   }
   let cursor = record.line - 1
-  html.elem("figure", attrs: (class: "lsp"), {
+  html.elem("figure", attrs: (class: "lsp", "data-readtime": "skip"), {
     html.elem("figcaption", attrs: (class: "lsp-caption"), {
       html.elem("span", attrs: (class: "lsp-server"), record.server)
       html.elem("code", attrs: (class: "lsp-file"), record.file)

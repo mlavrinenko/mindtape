@@ -181,10 +181,10 @@ fn files_at_the_status_the_template_names() {
 /// `[tasks.estimate] example`.
 const PRODUCTION_TEMPLATE: &str = include_str!("../../../../.mindtape/templates/task.typ");
 
-/// The goal block the production template's `goals` slot requires. It rates
-/// every goal once, with one helps. The filed task then clears the goal check.
-const PRODUCTION_GOALS: &str = "== Goals\n\n\
-    + #Helps(adopter, to: guide-the-implementer)[because the production template carries one goal block].\n\
+/// The goal verdicts the production template's `goals` slot requires. It rates
+/// every goal once, with one helps, and the template supplies the heading. The
+/// filed task then clears the goal check.
+const PRODUCTION_GOALS: &str = "+ #Helps(adopter, to: guide-the-implementer)[because the production template carries one goal block].\n\
     + #Neutral(read-tasks-at-a-glance, run-checks-at-the-write, keep-the-engine-agnostic, adopt-in-one-line, beat-markdown, keep-plain-files, explain-itself, keep-changes-safe, match-docs-to-code, break-rather-than-hoard).";
 
 /// Mirrors a project's `[tasks.estimate]`: required on every non-terminal
@@ -246,6 +246,11 @@ fn add_splices_a_required_estimate_into_the_production_template() {
     assert!(
         written.contains("+ #Helps(adopter, to: guide-the-implementer)"),
         "{written}"
+    );
+    assert_eq!(
+        written.matches("== Goals").count(),
+        1,
+        "the template supplies one heading: {written}"
     );
     assert!(!written.contains("slot("), "slots must be gone: {written}");
 

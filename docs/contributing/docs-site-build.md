@@ -21,3 +21,9 @@ After `tola build`, `www/generate-md.sh` renders every page a second time with t
 `www/utils/mode.typ` reads the flag. In that mode `page.typ` renders the title, the summary and the body without tola’s wrapper, and `u()` links to the other pages’ copies by full URL. Each `ui.typ` component has a Markdown branch, because typlite drops a `div` or a `span` together with its content. A table whose cells hold paragraphs or lists has no Markdown form, so `cli-ref.typ` lists a command’s arguments instead.
 
 The script fails the build on a page typlite can’t render or on an HTML tag typlite wrote outside a code block. It also fails on a link to a copy that doesn’t exist. So if your page uses a new `html.elem`, give it a Markdown branch, or the build fails. The header’s Markdown link is a full URL too, because `tola validate` checks a site path against its own page list, which holds no `.md` file.
+
+## Read time
+
+`www/utils/readtime.typ` counts the words in a page body, and `layout.typ` shows the estimate under the page’s lede. Prose counts at 200 words a minute, and block code at 100. The counter skips tables, figures, equations, terminal captures, diagrams and LSP demos, because a reader looks those up rather than reads them end to end.
+
+Wrap any other section a reader skims in `#skim[...]`. The section stays visible, searchable and in the page’s contents list, but doesn’t add words. `www/utils/readtime-test.typ` pins the counter’s rules, and `just docs check` runs it.

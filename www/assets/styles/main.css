@@ -421,6 +421,11 @@ main { min-width: 0; padding-bottom: 80px; }
   font-size: 19px; line-height: 1.5; letter-spacing: 0;
   margin-top: 14px;
 }
+.read-time {
+  margin: 12px 0 0;
+  font-family: var(--mono); font-size: 11px; font-weight: 500;
+  letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted);
+}
 
 /* Copy page as Markdown: a squared outline button beside the title. */
 .md-copy {

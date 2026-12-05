@@ -61,3 +61,16 @@ doesn't exist. So if your page uses a new `html.elem`, give it a Markdown
 branch, or the build fails. The header's Markdown link is a full URL too, because
 `tola validate` checks a site path against its own page list, which holds no
 `.md` file.
+
+= Read time
+
+`www/utils/readtime.typ` counts the words in a page body, and `layout.typ`
+shows the estimate under the page's lede. Prose counts at 200 words a minute,
+and block code at 100. The counter skips tables, figures, equations, terminal
+captures, diagrams and LSP demos, because a reader looks those up rather than
+reads them end to end.
+
+Wrap any other section a reader skims in `#skim[...]`. The section stays
+visible, searchable and in the page's contents list, but doesn't add words.
+`www/utils/readtime-test.typ` pins the counter's rules, and #just.docs-check()
+runs it.

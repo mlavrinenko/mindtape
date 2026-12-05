@@ -1,9 +1,9 @@
 //! The advisory sweep rates every goal the project declares in each task it
-//! files. `contrib/ask-refactoring/goals.sh` builds that `== Goals` block from
-//! the two registries rather than from a list of its own. The block fills a
-//! required slot on every sweep template, so a goal the block omits fails the
-//! arm's `mt add`. A list written beside the arms once broke every arm at a
-//! rename, and nothing said so until a sweep ran.
+//! files. `contrib/ask-refactoring/goals.sh` builds the goal verdicts from the
+//! two registries rather than from a list of its own. The verdicts fill a
+//! required slot on every sweep template, whose body supplies the heading. A
+//! goal the verdicts omit fails the arm's `mt add`. A list written beside the
+//! arms once broke every arm at a rename, and nothing said so until a sweep ran.
 //!
 //! `the_goal_block_rates_each_registry_goal_once` reads the names the way the
 //! sweep does and checks the block against them: one `#Helps`, the rest
@@ -62,12 +62,10 @@ fn goal_names() -> Vec<String> {
         .collect()
 }
 
-/// The block rates `names` exactly once each: one help, every other goal
-/// neutral, in registry order and with no repeat.
+/// The verdict lines rate `names` exactly once each: one help, every other
+/// goal neutral, in registry order and with no repeat.
 fn assert_rates_each_once(block: &str, names: &[String]) {
     let mut lines = block.lines();
-    assert_eq!(lines.next(), Some("== Goals"));
-    assert_eq!(lines.next(), Some(""));
     let helps = format!("+ #Helps(maintainer, to: {HELPED})[because the test says so].");
     assert_eq!(lines.next(), Some(helps.as_str()));
     let neutral = lines
@@ -114,6 +112,10 @@ fn the_goal_block_rates_each_registry_goal_once() {
     let block = stdout(&format!(
         "{SOURCE}goals_with_one_helps maintainer {HELPED} 'because the test says so'"
     ));
+    assert!(
+        !block.contains("== Goals"),
+        "the template owns the heading: {block}"
+    );
     assert_rates_each_once(&block, &names);
 }
 

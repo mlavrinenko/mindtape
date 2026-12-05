@@ -131,14 +131,14 @@ A finding records one fact about one path, with the evidence that shows it.
   ```,
 )
 
+== Goals
+
 #slot(
   "goals",
   kind: "raw",
   required: true,
   prompt: "Under `== Goals`, rate every goal: one `#Helps` with a reason, then `#Neutral` for the rest",
   example: ```typ
-  == Goals
-
   + #Helps(adopter, to: guide-the-implementer)[because one template slot carries the whole goal block].
   + #Neutral(read-tasks-at-a-glance, run-checks-at-the-write, keep-the-engine-agnostic, adopt-in-one-line, beat-markdown, keep-plain-files, explain-itself, keep-changes-safe, match-docs-to-code, break-rather-than-hoard).
   ```,

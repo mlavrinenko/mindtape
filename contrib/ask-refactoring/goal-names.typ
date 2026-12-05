@@ -2,8 +2,8 @@
 // read from the registries that declare them.
 //
 // `contrib/ask-refactoring/goals.sh` queries this file with `typst query`, so
-// the `== Goals` block every arm hands to `mt add` carries each goal the
-// project declares. Importing the registries instead of matching their source
+// the goal verdicts every arm hands to `mt add` carry each goal the project
+// declares. Importing the registries instead of matching their source
 // means a reformatted registry still reads, and a key no marker could spell
 // fails the query rather than printing a name the arm's task cannot rate.
 //

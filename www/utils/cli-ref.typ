@@ -15,6 +15,7 @@
 // and `just docs::coverage` fails unless every command has a page.
 
 #import "ui.typ": commands, terminal
+#import "readtime.typ": skim, skim-inline
 #import "cli-notes.typ": cli-notes
 #import "set-command-notes.typ": set-command-notes
 #import "site.typ": MARKDOWN, cli-route, u
@@ -68,14 +69,14 @@
 // dimmed. clap's long help repeats the short line as its first paragraph, so
 // strip that prefix to avoid echoing it.
 #let _desc(short, long) = {
-  if short != none [#_inline(short)]
+  if short != none [#skim-inline(_inline(short))]
   if long != none {
     let extra = if short != none and long.starts-with(short) {
       long.slice(short.len()).trim(".", at: start, repeat: false).trim()
     } else if long != short { long } else { "" }
     if extra != "" {
       parbreak()
-      _dim[#_inline(extra)]
+      _dim[#skim-inline(_inline(extra))]
     }
   }
 }
@@ -161,7 +162,7 @@
     parbreak()
     note.prose
   }
-  _reach(cmd, path)
+  skim(_reach(cmd, path))
   _args-table(cmd.args, key)
   if note != none and "examples" in note { commands(note.examples) }
   _outputs(note)

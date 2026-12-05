@@ -42,6 +42,7 @@ check:
     bash post-build.sh
     pagefind --site public/mindtape --silent
     bash generate-md.sh
+    cd .. && typst query --root . --target html --features html www/utils/readtime-test.typ '<readtime-ok>' --field value --one >/dev/null
     out=$(tola validate 2>&1) || { printf '%s\n' "$out"; exit 1; }
 
 [doc("Render docs/src Typst sources to repo-root Markdown")]
