@@ -132,17 +132,18 @@ the same as `mindtape:budget`, so a project can adopt both. Your own
 
 = The rules in `mindtape:commits`
 
-`extends = ["mindtape:commits"]` applies two rules to each commit, and both
-are #link(u("/commit-rules/"))[commit rules]. A `Changelog: none` trailer says
-there's nothing to announce, and a `fixup!`, `squash!` or `amend!` subject is
-exempt, since autosquash folds it into a commit that has one.
+#let commits = toml("../../generated/packs/commits.toml")
+
+`extends = ["mindtape:commits"]` applies #commits.commits.rules.len() rules to
+each commit, and each is a #link(u("/commit-rules/"))[commit rule]. A
+`Changelog: none` trailer says there's nothing to announce, and a `fixup!`,
+`squash!` or `amend!` subject is exempt, since autosquash folds it into a
+commit that has one.
 
 The pack sets `[dicts.product]` to `**`, which counts every file as product.
 Replace it with your own `[dicts.product]`, such as `crates/**` and
 `!**/*_tests.rs`, to say what reaches a user. A project that keeps its
 changelog elsewhere overrides the rule by name.
-
-#let commits = toml("../../generated/packs/commits.toml")
 
 #rule-table(commits.commits.rules)
 
@@ -162,13 +163,13 @@ Dogfood section after Out of scope. List it after `mindtape:tasks`, since its
 
 = The rules in `mindtape:flow`
 
-`extends = ["mindtape:flow"]` gives you the six statuses of the floor, with the
-moves between them. `wip` and `done` refuse a task whose `depends-on` target
-lacks a terminal status. The pack also adds the
+#let flow = toml("../../generated/packs/flow.toml")
+
+`extends = ["mindtape:flow"]` gives you the #flow.tasks.status.len() statuses
+of the floor, with the moves between them. `wip` and `done` refuse a task whose
+`depends-on` target lacks a terminal status. The pack also adds the
 `review-stale-task-before-starting` hook, which refuses to start a task
 untouched for `days` days until `mt review` stamps it.
-
-#let flow = toml("../../generated/packs/flow.toml")
 
 #param-table(flow.params, (
   days: "How many days a task may sit untouched before mt refuses to start it.",

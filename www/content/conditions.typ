@@ -69,5 +69,5 @@ a literal, as in `weekday() >= 6` or `"review" == env("MODE")`. A bool has no
 comparison.
 
 In `examples/api-service` no rule matches, so a bare `mt ls` applies the
-default view. The line under the table says where the rows came from:
-#link(u("/cli/ls/#the-footer"))[The footer].
+default view. #link(u("/cli/ls/#the-footer"))[The footer] says where the rows
+came from.

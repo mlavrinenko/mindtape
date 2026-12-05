@@ -1,6 +1,7 @@
 #import "../utils/page.typ": page
 #import "../utils/ui.typ": callout, commands, exit-code, terminal, terminal-ansi
 #import "../utils/site.typ": u
+#import "../utils/filter-function-notes.typ": filter-function-notes
 #import "../utils/filter-field-notes.typ": filter-field-notes
 
 // The fields and which of them sort come from `FIELDS` and
@@ -126,76 +127,35 @@ with hours, minutes or seconds resolves to a timestamp instead, so
 
 = Functions
 
+#let functions = json("../generated/filter-functions.json").functions
+#let names = functions.map(f => f.name).sorted()
+#assert(
+  names == filter-function-notes.keys().sorted(),
+  message: "www/utils/filter-function-notes.typ and www/generated/filter-functions.json disagree: "
+    + names.join(", ")
+    + " vs "
+    + filter-function-notes.keys().sorted().join(", "),
+)
+// `0`, `1`, `2`, or `1+` for a variadic one.
+#let arity(f) = if f.max_args == none {
+  str(f.min_args) + "+"
+} else if f.min_args == f.max_args {
+  str(f.min_args)
+} else {
+  str(f.min_args) + "–" + str(f.max_args)
+}
 #table(
-  columns: 2,
-  table.header([Function], [Matches]),
-  [`has(field)`, `miss(field)`], [The task has the field, or doesn't.],
-  [`has(field, value)`],
-  [The field's list contains the value, its scalar equals it, or its dict has it as a key. `tags` and `estimate` read this way too.],
-
-  [`exists`],
-  [Inside `head(...)`, `staged(...)` or `worktree(...)` in a #link(u("/commit-rules/scope/#task-scope"))[task-scope commit rule]: the commit state includes the task's file. Any other filter refuses it.],
-
-  [`has_tag("name")`],
-  [The task has the tag, written or #link(u("/derived-tags/"))[derived].],
-
-  [`contains("text")`],
-  [The text appears in the title, the id or the body, ignoring case. `[ls] contains-fields` changes those fields.],
-
-  [`contains("text", field, ...)`],
-  [The text appears in one of the named fields. `note` (every link note) and `tags` are searchable too.],
-
-  [`starts_with("text", field)`],
-  [The named text field starts with the text, ignoring case. It takes exactly
-    one field, with no default haystack.],
-
-  [`old("field")`],
-  [The field's value before any `[[on.add]]` hook ran, read as a value. It can
-    appear inside `matches()`, `word()` or `in_dict()`, and only an add hook's
-    `when` has one. #link(u("/hooks/add/"))[Add hooks] lists the fields it
-    refuses.],
-
-  [`stale(N)`],
-  [The task wasn't reviewed in the last N days. With no `reviewed` date, its status date counts.],
-
-  [`links("kind")`],
-  [The task has a #link(u("/links/"))[`links:`] edge of that kind.],
-
-  [`in_view("name")`, `@name`],
-  [The named #link(u("/named-sets/"))[view]'s filter matches.],
-
-  [`ready`, `blocked`, `terminal`],
-  [Described in #link(u("/filters/functions/"))[Functions in depth]. Write
-    them bare or as `ready()`.],
-
-  [`len(field)`],
-  [How many items a list field contains. A missing field counts zero.],
-
-  [`count_paths(field, ...sets)`],
-  [How many distinct, normalized paths a `{ type = "array", items = "path" }`
-    field has inside the path sets, which are globs or `@name` sets as in
-    `changed()`.],
-
-  [`changed("states", ...globs)`],
-  [How many distinct paths git reports changed in those states, inside the
-    globs. A count, so it appears in a comparison.],
-
-  [`count(expr)`], [How many loaded tasks match the expression. A count too.],
-
-  [`date(value)`],
-  [The date part of a date or timestamp field or literal, `YYYY-MM-DD`, so
-    `date(modified) == status.date` matches a task whose file changed on the
-    day the status records. A value that is neither is an error naming
-    `date()`.],
+  columns: (auto, auto, 1fr),
+  table.header([Function], [Arity], [Matches]),
+  ..functions
+    .map(f => (raw(f.name), raw(arity(f)), filter-function-notes.at(f.name)))
+    .flatten(),
 )
 
 #commands("filters-functions")
 
 The functions that read more than the task's own fields (text, the dependency
 graph, git) are in #link(u("/filters/functions/"))[Functions in depth].
-
-`starts_with("text", field)` names one field, and the text must open it. The
-check folds case like `contains()`. A mixed-case needle matches too.
 
 #terminal("filters-starts-with")
 

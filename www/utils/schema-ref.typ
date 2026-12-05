@@ -114,13 +114,13 @@
   }
   table(
     columns: (auto, auto, auto, 1fr),
-    table.header([Schema], [Version], [Command], [Output]),
+    table.header([Schema], [Version], [Command], [Holds]),
     ..outputs
       .map(o => (
         raw(o.name),
         raw(str(o.version)),
         commands.at(o.name),
-        o.title,
+        schema-desc(o.description),
       ))
       .flatten(),
   )

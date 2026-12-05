@@ -58,11 +58,8 @@ layer's array are a config error that reports both. An `[[on.flip]]`,
 adopt a pack and drop a rule, are on #link(u("/packs/"))[Packs].
 
 `[go] editor` and `[add] editor` name a program that `mt` runs, as a checker
-or a flip `run` does. Both wait for #link(u("/cli/allow/"))[`mt allow`].
+or a flip `run` does. Both wait for #link(u("/cli/allow/"))[`mt allow`], and
 #link(u("/cli/go/"))[`mt go`] covers the fallback when neither key names one.
-
-Write a rule's `message` as the next step: an imperative in lower case, with no
-trailing period or em dash, such as `move Environment after AS-IS`.
 
 = Environment variables
 

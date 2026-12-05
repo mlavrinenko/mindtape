@@ -7,23 +7,18 @@
 # that www/generate-facts.sh and www/generate-site-pages.sh derive. The facts replace a
 # hand-maintained list. truth/tasks/derive-the-drift-prone-doc-facts-from-their-sources.typ
 # and truth/tasks/derive-site-pages-json-from-the-pages-page-meta-blocks.typ back this
-# gate. Ten arms: every crate in crate-map.json needs a www/utils/crate-notes.typ entry.
-# Every DSL field in dsl-fields.json needs a www/utils/dsl-field-notes.typ entry. Every
-# priority framework in frameworks.json needs a www/utils/framework-notes.typ entry
-# (truth/tasks/derive-the-built-in-priority-tables.typ). Every sweep flag in
-# sweep-flags.json needs a www/utils/sweep-flag-notes.typ entry
-# (truth/tasks/derive-the-ask-refactoring-flag-table-from-arg-attributes.typ). Every slot
-# kind in slot-kinds.json needs a www/utils/slot-kind-notes.typ entry. Every built-in
-# link kind in link-kinds.json needs a www/utils/link-kind-notes.typ entry. Every command
-# in set-commands.json needs a www/utils/set-command-notes.typ entry. Every filter field
-# in filter-fields.json opens a code span in the skill's filter reference. Every
-# www/content/**/*.typ page needs a route in site-pages.json and, when top-level, a `NAV`
-# entry in www/utils/site.typ as well. The first four arms read their Typst dict's keys
-# through the same target/-rooted driver trick as check-doc-coverage.sh, never by grepping
-# quoted strings. The pages arm reads a driver too (for `NAV`) and also compares against
-# the filesystem. It runs in three directions, each failing by name. A page whose own
-# declared route disagrees with its filename fails. A page with no `NAV` entry is
-# invisible in the sidebar. A `NAV` entry with no page shows a 404 in it.
+# gate. Most arms pair a generated fact with the Typst dictionary that gives it meaning,
+# as crate-map.json does with crate-notes.typ. The rest follow the same shape, from
+# dsl-fields to set-commands.
+# Two arms read the skill's filter reference instead, which an agent reads with no site
+# access. Every filter function and every filter field opens a code span there. One arm
+# compares the record fields with canonical-field-notes.typ. One checks that every
+# argument with a completion references a value source. The pages arms read a driver too
+# (for `NAV`) and compare against the filesystem as well, in three directions, each
+# failing by name. A page whose declared route disagrees with its filename fails. A page
+# with no `NAV` entry is invisible in the sidebar. A `NAV` entry with no page shows a 404
+# in it. The dictionary arms read their keys through the same target/-rooted driver trick
+# as check-doc-coverage.sh, never by grepping quoted strings.
 #
 # It regenerates its own inputs through `mmz just docs::gen` rather than trusting whatever
 # www/generated/ already holds. That runs www/generate.sh, which ends by calling
@@ -100,11 +95,11 @@ if [ -n "$missing_flags" ]; then
 fi
 
 # The filter-functions arm checks every predicate and function in the filter registry
-# (crates/mindtape/src/filter/eval.rs, read back through filter-functions.json). Each must
-# open a code span in the skill's reference, which an agent reads with no site access, and
-# on one of the site's two filter pages. A span opens with the name followed by a non-name
-# character, so `has_tag("x")` does not document `has`. The two site pages split
-# the registry, and the arm reads their union rather than demanding both.
+# (crates/mindtape/src/filter/eval.rs, read back through filter-functions.json). Each one
+# opens a code span in the skill's reference, which an agent reads with no site access.
+# Each one also has a note in www/utils/filter-function-notes.typ, which /filters/ renders.
+# A span opens with the name followed by a non-name character, so `has_tag("x")` does not
+# document `has`.
 fns=$(jq -r '.functions[].name' www/generated/filter-functions.json)
 missing_fns=$(while IFS= read -r name; do
     grep -qE "\`$name([^A-Za-z0-9_-]|\$)" skills/mindtape/references/filters.md ||
@@ -115,12 +110,13 @@ if [ -n "$missing_fns" ]; then
     while IFS= read -r name; do echo "  - $name" >&2; done <<<"$missing_fns"
     exit 1
 fi
-missing_fns=$(while IFS= read -r name; do
-    grep -qE "\`$name([^A-Za-z0-9_-]|\$)" www/content/filters.typ www/content/filters/functions.typ ||
-        echo "$name"
-done <<<"$fns")
+printf '#import "/www/utils/filter-function-notes.typ": filter-function-notes\n#metadata(filter-function-notes.keys()) <filter-function-notes-keys>\n' \
+    > "$tmp/filter-function-keys.typ"
+documented_fns=$(typst query --root . "$tmp/filter-function-keys.typ" '<filter-function-notes-keys>' \
+    --field value --one | jq -r '.[]')
+missing_fns=$(comm -23 <(sort <<<"$fns") <(sort <<<"$documented_fns"))
 if [ -n "$missing_fns" ]; then
-    echo "check-doc-facts: filter functions missing from the filter pages:" >&2
+    echo "check-doc-facts: filter functions with no www/utils/filter-function-notes.typ entry:" >&2
     while IFS= read -r name; do echo "  - $name" >&2; done <<<"$missing_fns"
     exit 1
 fi

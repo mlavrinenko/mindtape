@@ -138,7 +138,7 @@ cp "$REPO/schema/at.schema.json" "$OUT/at-schema.json"
 
 # Every machine output, off the committed files under schema/output/ that
 # `mt schema --check` holds to the Rust types. One row per output, at its newest
-# version, with the title the schema itself carries. /schema/ renders the table
+# version, with the description the schema itself carries. /schema/ renders the table
 # and gates its command column against this list, so a new output or a new
 # version cannot go unmentioned. The version comes from the file name. A bump
 # edits no page.
@@ -147,7 +147,7 @@ cp "$REPO/schema/at.schema.json" "$OUT/at-schema.json"
     jq -c --arg path "${f#"$REPO"/}" '{
       name: ($path | capture("schema/output/(?<n>[^/]+)/").n),
       version: ($path | capture("/(?<v>[0-9]+)\\.schema\\.json$").v | tonumber),
-      title: .title
+      description: .description
     }' "$f"
   done < <(find "$REPO/schema/output" -name '*.schema.json' | sort -V)
 } | jq -s 'group_by(.name) | map(last) | sort_by(.name)' >"$OUT/schema-outputs.json"

@@ -109,9 +109,3 @@ the field leaves the cell blank, as a built-in column's is.
     .map(c => (raw(c.name), raw(c.when), column-notes.at(c.name)))
     .flatten(),
 )
-
-= The stem hash
-
-The `slug#` column is the task's stem hash, and `file` is the task's path.
-#link(u("/columns/stem-hash/"))[The stem hash] covers both, the hyperlinks they
-carry, and `mt ls -i`.

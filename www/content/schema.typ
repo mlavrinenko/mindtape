@@ -101,9 +101,8 @@ The first key is `$schema`, a URL to this object's schema. `mt schema ls`
 prints the same bytes, so a program can check the URL it read. `mt import`
 accepts input without `$schema`, such as a bare array of records.
 
-Every object output has `$schema` first, with its payload keys flat
-beside it. `mt eval --json` wraps one task record under its own `eval` schema.
-The `task` schema describes the bare record `mt ls` puts in `tasks`.
+Every object output has `$schema` first, with its payload keys flat beside
+it.
 
 #schema-keys-table(
   json("../generated/schema-ls.json"),
@@ -128,8 +127,8 @@ leaves the old file, so a stored URL still resolves after an upgrade. The gates
 hold that split. A breaking edit to a recorded version fails until the tree
 adds a version and leaves the old file untouched. A new version whose change
 is compatible also fails, because that change belongs in the current file.
-`docs/contributing/gates.md` lists the compatibility rules. `task` describes
-one record, and every command output has its own file:
+`docs/contributing/gates.md` lists the compatibility rules. Every command
+output has its own file:
 
 #let cmd(s) = raw(s)
 #schema-outputs-table(json("../generated/schema-outputs.json"), (

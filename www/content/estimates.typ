@@ -104,11 +104,9 @@ with no `[tasks.estimate.queries]` entry takes a plain number only, and
 
 `ast_grep(language, pattern, glob?)` matches code structure rather than text.
 It distinguishes a call from a definition, a comment or a string, and it
-ignores code a macro expands to. This build supports `rust` (alias `rs`), and a
-query reads only `.rs` files. Write the pattern in
-#link("https://ast-grep.github.io/guide/pattern-syntax.html")[ast-grep syntax],
-as a raw block, where a backslash doesn't need an escape. The optional glob or
-`@name` set narrows the unit's paths, as it does for `grep`.
+ignores code a macro expands to. Write the pattern as a raw block, where a
+backslash doesn't need an escape. #link(u("/rules/collectors/"))[Collectors]
+covers the language, the pattern syntax and the glob.
 
 #raw(
   render-slices(
