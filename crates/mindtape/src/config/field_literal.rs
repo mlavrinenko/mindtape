@@ -7,6 +7,7 @@
 //! [`crate::model::field_descriptor::canonical_text`], the one normalization
 //! every reader shares, so this module carries no text accessor of its own.
 
+use std::collections::BTreeMap;
 use std::fmt;
 
 use schemars::json_schema;
@@ -18,7 +19,8 @@ use crate::config::schema::hand_written_schema;
 use crate::model::numeric::format_num;
 
 /// One literal a `[tasks.fields.<name>]` `enum`, `default` or `examples`
-/// writes: a string, an integer, a float or a boolean.
+/// writes: a string, an integer, a float, a boolean, a list of them or a record
+/// of them.
 ///
 /// The config's own spelling, not the field's type: a `number` field's
 /// `values = [1, 2]` holds two integers, and `values = ["1"]` holds a string
@@ -37,11 +39,16 @@ pub enum FieldLiteral {
     Float(f64),
     /// `true` or `false`.
     Bool(bool),
+    /// A list of literals, which a list field's `default` and `examples` hold.
+    List(Vec<Self>),
+    /// A record of named literals, which a record field's `default` and
+    /// `examples` hold.
+    Record(BTreeMap<String, Self>),
 }
 
-/// A literal is a string, a number or a boolean. Every other value a config
-/// writes is a mistake, and the refusal says so in a sentence rather than
-/// naming a serde variant.
+/// A literal is a string, a number, a boolean, a list of literals or a record
+/// of them, recursively. Every other value a config writes is a mistake, and
+/// the refusal says so in a sentence rather than naming a serde variant.
 impl TryFrom<toml::Value> for FieldLiteral {
     type Error = &'static str;
 
@@ -52,14 +59,16 @@ impl TryFrom<toml::Value> for FieldLiteral {
             toml::Value::Float(num) => Ok(Self::Float(num)),
             toml::Value::Boolean(flag) => Ok(Self::Bool(flag)),
             toml::Value::Datetime(date) => Ok(Self::Str(date.to_string())),
-            toml::Value::Array(_) => Err(
-                "a list is not a literal; `enum`, `default` and `examples` hold a string, \
-                 a number or a boolean",
-            ),
-            toml::Value::Table(_) => Err(
-                "a record is not a literal; `enum`, `default` and `examples` hold a string, \
-                 a number or a boolean",
-            ),
+            toml::Value::Array(items) => items
+                .into_iter()
+                .map(Self::try_from)
+                .collect::<Result<Vec<_>, _>>()
+                .map(Self::List),
+            toml::Value::Table(entries) => entries
+                .into_iter()
+                .map(|(name, entry)| Ok((name, Self::try_from(entry)?)))
+                .collect::<Result<BTreeMap<_, _>, _>>()
+                .map(Self::Record),
         }
     }
 }
@@ -73,6 +82,13 @@ impl FieldLiteral {
             Self::Int(num) => HVal::Int(*num),
             Self::Float(num) => HVal::Float(*num),
             Self::Bool(flag) => HVal::Bool(*flag),
+            Self::List(items) => HVal::Array(items.iter().map(Self::to_hval).collect()),
+            Self::Record(entries) => HVal::Dict(
+                entries
+                    .iter()
+                    .map(|(name, entry)| (name.clone(), entry.to_hval()))
+                    .collect(),
+            ),
         }
     }
 
@@ -82,15 +98,18 @@ impl FieldLiteral {
     pub(crate) fn dict_ref(&self) -> DictRef<'_> {
         match self {
             Self::Str(text) => dict_ref::read(text),
-            Self::Int(_) | Self::Float(_) | Self::Bool(_) => DictRef::Value,
+            Self::Int(_) | Self::Float(_) | Self::Bool(_) | Self::List(_) | Self::Record(_) => {
+                DictRef::Value
+            }
         }
     }
 }
 
 /// The literal as the config wrote it: text bare, a number canonically, a bool
-/// as `true` or `false`. A refusal shows an entry with this, and the reader sees
-/// what the project wrote rather than a Rust variant. It is a display form, not
-/// a normalization, and it doesn't read a field type.
+/// as `true` or `false`, a list as `[a, b]` and a record as `{k = v}`. A
+/// refusal shows an entry with this, and the reader sees what the project wrote
+/// rather than a Rust variant. It is a display form, not a normalization, and
+/// it doesn't read a field type.
 impl fmt::Display for FieldLiteral {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -98,6 +117,17 @@ impl fmt::Display for FieldLiteral {
             Self::Int(num) => write!(formatter, "{num}"),
             Self::Float(num) => formatter.write_str(&format_num(*num)),
             Self::Bool(flag) => write!(formatter, "{flag}"),
+            Self::List(items) => {
+                let entries: Vec<String> = items.iter().map(Self::to_string).collect();
+                write!(formatter, "[{}]", entries.join(", "))
+            }
+            Self::Record(entries) => {
+                let pairs: Vec<String> = entries
+                    .iter()
+                    .map(|(name, entry)| format!("{name} = {entry}"))
+                    .collect();
+                write!(formatter, "{{{}}}", pairs.join(", "))
+            }
         }
     }
 }
@@ -109,13 +139,22 @@ hand_written_schema!(
     _generator,
     {
         json_schema!({
-            "description": "One value a field's `type` spells: a string, a number or a \
-                boolean. A `string`, `path` or `date` field takes text, which the type \
-                reads; any other type takes its own literal.",
+            "description": "One value a field's `type` spells: a string, a number, a \
+                boolean, a list of them or a record of them. A `string`, `path` or `date` \
+                field takes text, which the type reads; any other type takes its own \
+                literal.",
             "oneOf": [
                 { "type": "string" },
                 { "type": "number" },
-                { "type": "boolean" }
+                { "type": "boolean" },
+                {
+                    "type": "array",
+                    "items": { "$ref": "#/$defs/FieldLiteral" }
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": { "$ref": "#/$defs/FieldLiteral" }
+                }
             ]
         })
     }

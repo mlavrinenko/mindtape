@@ -257,22 +257,71 @@ fn an_at_prefixed_default_is_still_a_literal() {
     );
 }
 
-/// A record's values belong to its leaves. The three literal keys draw their
-/// refusal on a record before it reads any entry. The message says `mt`
-/// doesn't support the key yet, and doesn't specify another spelling.
+/// A record's allowed values are a list of records, a separate feature. Its
+/// `enum` draws a refusal that says `mt` doesn't support the key yet, and
+/// doesn't specify another spelling.
 #[test]
-fn a_literal_on_a_record_is_not_supported_yet() {
-    let want = |key: &str| format!("tasks.fields.x-goals.{key}: not supported yet");
-    let cases: [(&str, FieldConfig); 3] = [
-        ("enum", valued_field(record(), &["a"])),
-        ("default", defaulted_field(record(), "a")),
-        ("examples", exampled_field(record(), "a")),
+fn an_enum_on_a_record_is_not_supported_yet() {
+    let drawn = validate_field_names(&tasks("x-goals", valued_field(record(), &["a"])));
+    assert_eq!(drawn.len(), 1);
+    assert_eq!(
+        drawn.first().unwrap().text,
+        "tasks.fields.x-goals.enum: not supported yet"
+    );
+}
+
+/// A record's `default` and `examples` read a record literal. Its leaves belong
+/// to its `type.properties`, and the constraint check that reads them is
+/// `check-a-field-example-against-its-type`'s.
+#[test]
+fn a_record_s_default_and_examples_pass() {
+    let literal = FieldLiteral::Record(std::collections::BTreeMap::from([(
+        "impact".to_owned(),
+        FieldLiteral::Int(3),
+    )]));
+    let cases: [(&str, FieldConfig); 2] = [
+        (
+            "default",
+            FieldConfig {
+                ty: record().into(),
+                default: Some(literal.clone()),
+                ..FieldConfig::default()
+            },
+        ),
+        (
+            "examples",
+            FieldConfig {
+                ty: record().into(),
+                examples: vec![literal],
+                ..FieldConfig::default()
+            },
+        ),
     ];
     for (key, field) in cases {
-        let drawn = validate_field_names(&tasks("x-goals", field));
-        assert_eq!(drawn.len(), 1, "{key}");
-        assert_eq!(drawn.first().unwrap().text, want(key), "{key}");
+        assert!(texts(&tasks("x-goals", field)).is_empty(), "{key}");
     }
+}
+
+/// A list field's `default` and `examples` read a list literal. A scalar field
+/// refuses one, naming the type it is not.
+#[test]
+fn a_list_literal_reads_on_a_list_field_only() {
+    let literal = FieldLiteral::List(vec![FieldLiteral::Str("alpha".to_owned())]);
+    let field = FieldConfig {
+        ty: strings().into(),
+        examples: vec![literal.clone()],
+        ..FieldConfig::default()
+    };
+    assert!(texts(&tasks("x-owners", field)).is_empty());
+    let scalar = FieldConfig {
+        ty: Shape::atom(Atom::String).into(),
+        default: Some(literal),
+        ..FieldConfig::default()
+    };
+    assert_eq!(
+        texts(&tasks("x-owner", scalar)),
+        ["tasks.fields.x-owner.default: `[alpha]` is not a string"]
+    );
 }
 
 /// A record with no literal key passes, so the refusal is about the keys and

@@ -11,7 +11,7 @@ use typst_harvest::HVal;
 
 use super::{Atom, Shape};
 use crate::config::field_names::validate_field_names;
-use crate::config::tasks::{FieldConfig, TasksConfig};
+use crate::config::tasks::TasksConfig;
 use crate::problem::Problem;
 use crate::test_support::{defaulted_field, dict, exampled_field, valued_field};
 
@@ -134,29 +134,32 @@ fn a_null_in_a_constraint_is_not_supported_yet() {
     );
 }
 
-/// A literal on a record says `mt` doesn't support it yet, and doesn't specify
-/// another spelling.
+/// A record's `enum` says `mt` doesn't support it yet, and doesn't specify
+/// another spelling. Its `default` and `examples` read a record literal, so
+/// neither draws a refusal.
 #[test]
-fn a_literal_on_a_record_is_not_supported_yet() {
+fn an_enum_on_a_record_is_not_supported_yet() {
     let record = Shape::record(BTreeMap::from([(
         "impact".to_owned(),
         Shape::atom(Atom::Number),
     )]));
-    let cases: [(&str, FieldConfig); 3] = [
-        ("enum", valued_field(record.clone(), &["a"])),
-        ("default", defaulted_field(record.clone(), "a")),
-        ("examples", exampled_field(record, "a")),
-    ];
-    for (key, field) in cases {
+    let mut tasks = TasksConfig::default();
+    tasks
+        .fields
+        .insert("x-goals".to_owned(), valued_field(record.clone(), &["a"]));
+    let drawn = validate_field_names(&tasks);
+    assert_eq!(drawn.len(), 1);
+    assert_eq!(
+        drawn.first().unwrap().text,
+        "tasks.fields.x-goals.enum: not supported yet"
+    );
+    for field in [
+        defaulted_field(record.clone(), "a"),
+        exampled_field(record, "a"),
+    ] {
         let mut tasks = TasksConfig::default();
         tasks.fields.insert("x-goals".to_owned(), field);
-        let drawn = validate_field_names(&tasks);
-        assert_eq!(drawn.len(), 1, "{key}");
-        assert_eq!(
-            drawn.first().unwrap().text,
-            format!("tasks.fields.x-goals.{key}: not supported yet"),
-            "{key}"
-        );
+        assert!(validate_field_names(&tasks).is_empty());
     }
 }
 

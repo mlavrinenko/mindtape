@@ -271,7 +271,7 @@ groups:
   cli-schema-docs:
     source:
       crates/mindtape-cli/src/cmd/schema/mod.rs: 72e9b963f5e90f2980d359a8fd55d072efa4edfca71a24d64bf1aacb000d9a6c
-      crates/mindtape-cli/src/cmd/schema/registry.rs: 76d7230e091474988deda19688d15597074648ceb393db0c7b7d5d9dfc83cc15
+      crates/mindtape-cli/src/cmd/schema/registry.rs: 46e65296f113253db2b9eda8ce25668256b70db1b8158a208f6fee6fb97d5fe2
       crates/mindtape-cli/src/render/envelope.rs: b2e40e62f1b6a3c6718c5f3eee733b07f5c6a3263fa15b09e5b649a5a2037225
     dependents:
       www/content/cli/schema.typ: 785e80631c633b5c2ee687b2f4843b339f20b61d351a932aeb0779dbea7f39d2

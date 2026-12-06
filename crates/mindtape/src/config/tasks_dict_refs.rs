@@ -180,12 +180,20 @@ fn push_unique<T: ListEntry>(
 
 /// One literal as the `enum` entry that spells it, the inverse of
 /// [`Constraints::enum_literals`](crate::config::value_type::Constraints::enum_literals).
+/// A list and a record recurse, and a nested entry keeps its shape.
 pub(crate) fn literal_value(literal: &FieldLiteral) -> Value {
     match literal {
         FieldLiteral::Str(text) => Value::String(text.clone()),
         FieldLiteral::Int(num) => Value::from(*num),
         FieldLiteral::Float(num) => Value::from(*num),
         FieldLiteral::Bool(flag) => Value::Bool(*flag),
+        FieldLiteral::List(items) => Value::Array(items.iter().map(literal_value).collect()),
+        FieldLiteral::Record(entries) => Value::Object(
+            entries
+                .iter()
+                .map(|(name, entry)| (name.clone(), literal_value(entry)))
+                .collect(),
+        ),
     }
 }
 

@@ -1089,7 +1089,7 @@
       "type": "object"
     },
     "FieldLiteral": {
-      "description": "One value a field's `type` spells: a string, a number or a boolean. A `string`, `path` or `date` field takes text, which the type reads; any other type takes its own literal.",
+      "description": "One value a field's `type` spells: a string, a number, a boolean, a list of them or a record of them. A `string`, `path` or `date` field takes text, which the type reads; any other type takes its own literal.",
       "oneOf": [
         {
           "type": "string"
@@ -1099,6 +1099,18 @@
         },
         {
           "type": "boolean"
+        },
+        {
+          "items": {
+            "$ref": "#/$defs/FieldLiteral"
+          },
+          "type": "array"
+        },
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/FieldLiteral"
+          },
+          "type": "object"
         }
       ]
     },

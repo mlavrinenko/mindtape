@@ -13,7 +13,7 @@ use crate::config::field_literal::FieldLiteral;
 use crate::config::schema_validator::{Refusal, SchemaValidator};
 use crate::config::value_type::{Atom, Shape};
 use crate::config::{Config, Requirement, RequirementRule};
-use crate::emit::format::typ_array;
+use crate::emit::format::{hval_to_typ, typ_array};
 use crate::filter::Filter;
 use crate::model::Task;
 use crate::model::fields::{FieldValue, from_extra};
@@ -141,7 +141,8 @@ fn literal(ty: &Shape, text: &str) -> String {
 
 /// A config literal as the Typst source `ty` spells. A string entry reads as
 /// the type first, so `"3"` on a `number` field renders `3`. Any other literal
-/// is already the value it denotes.
+/// is already the value it denotes, and a list or a record renders through
+/// [`hval_to_typ`], the same source a task file writes.
 #[must_use]
 pub(crate) fn literal_of(ty: &Shape, entry: &FieldLiteral) -> String {
     match entry {
@@ -149,6 +150,7 @@ pub(crate) fn literal_of(ty: &Shape, entry: &FieldLiteral) -> String {
         FieldLiteral::Int(num) => num.to_string(),
         FieldLiteral::Float(num) => format_num(*num),
         FieldLiteral::Bool(flag) => flag.to_string(),
+        FieldLiteral::List(_) | FieldLiteral::Record(_) => hval_to_typ(&entry.to_hval()),
     }
 }
 
@@ -190,10 +192,11 @@ fn date_literal(text: &str) -> String {
 }
 
 /// One `[tasks.fields.<name>] examples` entry as the Typst source a slot shows.
-/// A list field's value is a list, and the entry becomes a one-element list.
+/// A list field's value is a list, and a scalar entry becomes a one-element
+/// list. An entry that is already a list is the value itself.
 fn example_source(ty: &Shape, example: &FieldLiteral) -> String {
     let source = literal_of(ty, example);
-    if ty.is_list() {
+    if ty.is_list() && !matches!(example, FieldLiteral::List(_)) {
         typ_array(&[source])
     } else {
         source

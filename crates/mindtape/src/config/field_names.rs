@@ -132,24 +132,28 @@ fn is_path(ty: &Shape) -> bool {
 }
 
 /// An `enum`, `default` or `examples` entry the field's type cannot read. A
-/// record has no entry type, and its values belong to its leaves, which
-/// `type.properties` declares. A union with no scalar branch has no entry type
-/// either, and `mt` has no literal to read one as. The three keys draw their
-/// refusal before it reads any entry, or a record's `enum` would report "not a
-/// record" instead.
+/// record reads a record literal and a list reads a list literal, and the
+/// leaves of either are the constraint check's business. A record's `enum`
+/// stays refused, because its allowed values are a list of records, a separate
+/// feature. A union with no scalar branch has no entry type either, and `mt`
+/// has no literal to read one as. The keys draw their refusal before it reads
+/// any entry, or a record's `enum` would report "not a record" instead.
 fn literal_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
     let ty = field.ty.ty();
     let Some(entry) = ty.entry_type() else {
-        let reason = match ty.resolved() {
-            Shape::Record(..) => "not supported yet",
-            _ => "a union with no scalar branch is not supported yet",
+        return match ty.resolved() {
+            Shape::Record(..) => record_refusals(name, field),
+            _ => literal_refusals(
+                name,
+                field,
+                "a union with no scalar branch is not supported yet",
+            ),
         };
-        return literal_refusals(name, field, reason);
     };
     literals(field)
         .into_iter()
         .filter(|(key, literal)| *key != enum_key(ty) || !is_reference(literal))
-        .filter(|(_, literal)| canonical_text(ty, literal).is_none())
+        .filter(|(_, literal)| !reads(ty, literal))
         .map(|(key, literal)| {
             Problem::new(format!(
                 "tasks.fields.{name}.{key}: `{literal}` is not {}",
@@ -157,6 +161,25 @@ fn literal_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
             ))
         })
         .collect()
+}
+
+/// The refusal of a record's `enum`. A record's `default` and `examples` read a
+/// record literal, and its leaves belong to its `type.properties`.
+fn record_refusals(name: &str, field: &FieldConfig) -> Vec<Problem> {
+    written_literals(field)
+        .filter(|key| *key == "enum")
+        .map(|key| Problem::new(format!("tasks.fields.{name}.{key}: not supported yet")))
+        .collect()
+}
+
+/// Whether `ty` reads `literal` as a value it holds. A list reads a list
+/// literal, and every other literal reads through [`canonical_text`], which
+/// descends to a list's element type.
+fn reads(ty: &Shape, literal: &FieldLiteral) -> bool {
+    match literal {
+        FieldLiteral::List(_) => ty.is_list(),
+        _ => canonical_text(ty, literal).is_some(),
+    }
 }
 
 /// The refusal of an `@<name>` entry: the canonical spelling is
@@ -173,7 +196,11 @@ fn reference_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
                 DictRef::Bare(name) => Some(dict_ref::bare_problem(&label, name)),
                 DictRef::Value | DictRef::Dict(_) => None,
             },
-            FieldLiteral::Int(_) | FieldLiteral::Float(_) | FieldLiteral::Bool(_) => None,
+            FieldLiteral::Int(_)
+            | FieldLiteral::Float(_)
+            | FieldLiteral::Bool(_)
+            | FieldLiteral::List(_)
+            | FieldLiteral::Record(_) => None,
         })
         .collect()
 }

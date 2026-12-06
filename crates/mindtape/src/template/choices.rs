@@ -61,15 +61,20 @@ fn literal(expr: &ast::Expr<'_>) -> Option<FieldLiteral> {
 }
 
 /// One literal as the Typst source it spells: a string quoted, a number and a
-/// bool bare. A field's own type may spell a string differently, as a `date`
-/// does. [`crate::model::field_descriptor::literal_of`] reads the type first
-/// and falls back to this.
+/// bool bare, a list and a record through
+/// [`hval_to_typ`](crate::emit::format::hval_to_typ). A field's own type may
+/// spell a string differently, as a `date` does.
+/// [`crate::model::field_descriptor::literal_of`] reads the type first and
+/// falls back to this.
 pub(super) fn literal_source(literal: &FieldLiteral) -> String {
     match literal {
         FieldLiteral::Str(text) => format!("{text:?}"),
         FieldLiteral::Int(num) => num.to_string(),
         FieldLiteral::Float(num) => format_num(*num),
         FieldLiteral::Bool(flag) => flag.to_string(),
+        FieldLiteral::List(_) | FieldLiteral::Record(_) => {
+            crate::emit::format::hval_to_typ(&literal.to_hval())
+        }
     }
 }
 

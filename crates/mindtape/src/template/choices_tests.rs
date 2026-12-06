@@ -91,6 +91,25 @@ fn a_string_renders_quoted_and_a_number_bare() {
     assert_eq!(literal_source(&FieldLiteral::Bool(true)), "true");
 }
 
+/// A list and a record render as the Typst source a task file writes.
+#[test]
+fn a_list_and_a_record_render_as_typst_source() {
+    assert_eq!(
+        literal_source(&FieldLiteral::List(vec![
+            FieldLiteral::Int(1),
+            FieldLiteral::Str("two".to_owned())
+        ])),
+        r#"(1, "two")"#
+    );
+    assert_eq!(
+        literal_source(&FieldLiteral::Record(std::collections::BTreeMap::from([(
+            "impact".to_owned(),
+            FieldLiteral::Int(3)
+        )]))),
+        r#"("impact": 3)"#
+    );
+}
+
 #[test]
 fn a_quote_in_a_string_renders_escaped() {
     assert_eq!(

@@ -260,7 +260,8 @@ fn an_item_expands_to_its_value() {
     );
 }
 
-/// `literal_value` turns each literal into the JSON entry a shape writes.
+/// `literal_value` turns each literal into the JSON entry a shape writes, and a
+/// list and a record recurse.
 #[test]
 fn a_literal_writes_as_the_json_it_spells() {
     assert_eq!(
@@ -270,4 +271,18 @@ fn a_literal_writes_as_the_json_it_spells() {
     assert_eq!(literal_value(&FieldLiteral::Int(3)), Value::from(3));
     assert_eq!(literal_value(&FieldLiteral::Float(1.5)), Value::from(1.5));
     assert_eq!(literal_value(&FieldLiteral::Bool(true)), Value::Bool(true));
+    assert_eq!(
+        literal_value(&FieldLiteral::List(vec![
+            FieldLiteral::Int(1),
+            FieldLiteral::Str("two".into())
+        ])),
+        serde_json::json!([1, "two"])
+    );
+    assert_eq!(
+        literal_value(&FieldLiteral::Record(BTreeMap::from([(
+            "impact".to_owned(),
+            FieldLiteral::Int(3)
+        )]))),
+        serde_json::json!({ "impact": 3 })
+    );
 }

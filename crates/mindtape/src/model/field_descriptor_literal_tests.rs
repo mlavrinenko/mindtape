@@ -76,6 +76,59 @@ fn an_example_renders_by_the_declared_type() {
     assert_eq!(machine(&config(many)).example.as_deref(), Some("(1,)"));
 }
 
+/// A record example renders as the Typst source a task file writes: a dict with
+/// quoted keys, each leaf as its own literal.
+#[test]
+fn a_record_example_renders_as_typst_source() {
+    let record = Shape::record(BTreeMap::from([
+        ("impact".to_owned(), atom(Atom::Int)),
+        ("confidence".to_owned(), atom(Atom::Number)),
+    ]));
+    let field = FieldConfig {
+        ty: record.clone().into(),
+        examples: vec![FieldLiteral::Record(BTreeMap::from([
+            ("impact".to_owned(), FieldLiteral::Int(3)),
+            ("confidence".to_owned(), FieldLiteral::Float(0.9)),
+        ]))],
+        ..FieldConfig::default()
+    };
+    assert_eq!(
+        machine(&config(field)).example.as_deref(),
+        Some(r#"("confidence": 0.9, "impact": 3)"#)
+    );
+    let default = FieldConfig {
+        ty: record.clone().into(),
+        default: Some(FieldLiteral::Record(BTreeMap::from([(
+            "impact".to_owned(),
+            FieldLiteral::Int(3),
+        )]))),
+        ..FieldConfig::default()
+    };
+    assert_eq!(
+        machine(&config(default))
+            .default
+            .map(|value| literal_of(&record, &value))
+            .as_deref(),
+        Some(r#"("impact": 3)"#)
+    );
+}
+
+/// A list example that is already a list is the value itself, not a list of one
+/// list. A scalar example on a list field is the one-element list
+/// [`an_example_renders_by_the_declared_type`] holds.
+#[test]
+fn a_list_example_renders_as_one_array() {
+    let field = FieldConfig {
+        ty: list(Atom::Number).into(),
+        examples: vec![FieldLiteral::List(vec![
+            FieldLiteral::Int(1),
+            FieldLiteral::Int(2),
+        ])],
+        ..FieldConfig::default()
+    };
+    assert_eq!(machine(&config(field)).example.as_deref(), Some("(1, 2)"));
+}
+
 /// A date the type cannot read never reaches [`super::date_literal`] through
 /// [`super::literal`]. This test holds its fallback.
 #[test]

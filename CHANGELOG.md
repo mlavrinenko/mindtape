@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A field example holds a record.** A `[tasks.fields.<name>]` `default` and
+  `examples` entry is a scalar, a list or a record, recursively, so a record
+  field carries the value it holds and a list field carries a list. `mt check`
+  fills the slot `mt add` splices for a required record field from its example,
+  and `mt add` writes the record as the Typst source a task file writes:
+  `x-priority: ("confidence": 0.9, "ease": 6, "impact": 3)`. A record's `enum`
+  stays refused, because its allowed values are a list of records, a separate
+  feature. The config schema's `FieldLiteral` gains an array branch and an
+  object branch, each holding another literal.
+
 - **A collector scores a record with a formula.** `query = { formula = "…",
   field = "x-priority" }` evaluates an evalexpr expression over the leaves of
   one record field, so a pack carries a score without a Typst module and

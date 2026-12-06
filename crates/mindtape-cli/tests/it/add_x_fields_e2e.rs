@@ -254,6 +254,26 @@ fn a_record_field_names_the_hand_edit_and_a_dotted_path_writes() {
     support::check_ok(dir.path());
 }
 
+/// A record field's `default` reaches the file as the Typst source a task
+/// writes, not as a quoted string, and the task it files passes `mt check`.
+#[test]
+fn a_record_default_lands_as_typst_source() {
+    const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
+         [tasks.fields.x-priority]\n\
+         type = { type = \"object\", properties = { impact = \"integer\", ease = \"integer\" } }\n\
+         required = true\n\
+         default = { impact = 3, ease = 6 }\n";
+    let dir = support::project_with_template_and_config(CONFIG, TEMPLATE);
+    support::run_ok(
+        dir.path(),
+        &["add", "--name", "rated", "--set", "title=Rated"],
+    );
+    let written = read(dir.path(), "rated");
+    support::check_ok(dir.path());
+    let want = "x-priority: (\"ease\": 6, \"impact\": 3)";
+    assert!(written.contains(want), "{written}");
+}
+
 /// The refusal for an unknown key lists the project's declared `x-` fields
 /// beside the core ones. A near miss of one earns a suggestion.
 #[test]
