@@ -147,14 +147,22 @@ pub fn eval_predicate(when: &str, inputs: &InputValues) -> Result<bool, String> 
     ParsedFormula::default().predicate(when, inputs)
 }
 
+/// Parse `expr` into a tree without evaluating it, for a caller that reads the
+/// tree's own shape.
+///
+/// # Errors
+/// Returns a message if the expression fails to parse.
+pub(crate) fn parse_tree(expr: &str) -> Result<Tree, String> {
+    build_operator_tree::<DefaultNumericTypes>(expr)
+        .map_err(|err| format!("invalid expression '{expr}': {err}"))
+}
+
 /// Parse-check a formula or predicate without evaluating it.
 ///
 /// # Errors
 /// Returns a message if the expression fails to parse.
 pub fn parse_check(expr: &str) -> Result<(), String> {
-    build_operator_tree::<DefaultNumericTypes>(expr)
-        .map(|_| ())
-        .map_err(|err| format!("invalid expression '{expr}': {err}"))
+    parse_tree(expr).map(|_| ())
 }
 
 /// Interval-evaluate a `score` formula over the declared input bounds.

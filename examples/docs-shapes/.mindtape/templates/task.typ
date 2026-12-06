@@ -4,6 +4,7 @@
   title: slot("title", example: "Throttle failed logins per IP"),
   x-difficulty: slot("x-difficulty", kind: "int", default: 2),
   x-kind: slot("kind", example: "feat"),
+  x-score: (impact: 6, confidence: 0.9, ease: 6),
 )
 
 == AS-IS

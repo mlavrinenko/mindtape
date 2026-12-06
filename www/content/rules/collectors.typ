@@ -7,7 +7,7 @@
   route: "/rules/collectors/",
   label: "Collectors",
   title: "Collectors",
-  summary: "Derive a field from the task body, a code pattern or a Typst function, and read it from a rule.",
+  summary: "Derive a field from the task body, a code pattern, a Typst function or a record, and read it from a rule.",
 )
 #metadata(meta) <page-meta>
 
@@ -28,6 +28,9 @@
     "ast-grep",
     "ast-grep-source",
     "regex-collector",
+    "formula-record",
+    "formula-collector",
+    "collector-display",
     "check",
     "headers",
     "content",
@@ -98,6 +101,33 @@ function when the config loads. An eval error, a `panic()` or a value that does
 not match `returns` is a `Collector` violation at `derived.<name>`, so it fails
 `mt check` like any other breach.
 
+A formula collector scores a record. `field` names an `x-` record declared in
+`[tasks.fields]`, and each key of that record is a variable in an
+#link("https://docs.rs/evalexpr")[`evalexpr`] expression. A record of `impact`,
+`confidence` and `ease` becomes one number a rule can bound:
+
+#raw(
+  render-slices(
+    slices,
+    (
+      ("formula-record", "the record the formula reads"),
+      ("formula-collector", "the collector that scores it"),
+    ),
+    comment: "#",
+  ),
+  lang: "toml",
+  block: true,
+)
+
+The expression parses when the config loads, so a typo is one config error
+about the collector rather than one problem per task. A formula is an
+expression, not a statement, and config load refuses an assignment. A missing
+record, a `field` that is not a record, and a record without a key the formula
+reads each give one `Collector` violation at `derived.<name>`. A leaf that is
+not a number, a boolean or text gives one too. Each fails `mt check` like any
+other breach. A key the formula never reads is not a variable, so a record may
+carry a sub-record or a list beside the numbers it scores.
+
 `returns` is a type expression. The atoms are `boolean`, `integer`, `number`,
 `string`, `path` and `date`, and `path` and `date` are bare-string shorthands.
 Inside a `type` array, write `"string"` and set `format`, as in
@@ -106,6 +136,23 @@ Inside a `type` array, write `"string"` and set `format`, as in
 `{ type = "object", properties = … }`. A regex query returns a list of `string`
 or of `path`, and an ast-grep query returns a list of `path`. A task the `when`
 excludes has no field at all.
+
+`display` changes the table cell, not the value. A rule is
+`{ when = "…", value = "…", color = "…" }`, the rules run in order, and the
+first whose `when` matches wins. `when` is an expression over `value`, the
+collector's own value, and it compares the way a filter does. The raw value
+still backs a filter, a sort, `--json` and CSV. A banded score reads as a word
+in `mt ls` and as a number everywhere else:
+
+#raw(
+  render-slices(
+    slices,
+    (("collector-display", "the score collector's display rules"),),
+    comment: "#",
+  ),
+  lang: "toml",
+  block: true,
+)
 
 Collectors merge by name across layers and packs, exactly as rules do, and
 `disable` drops one by name. Two collectors with the same name in one source

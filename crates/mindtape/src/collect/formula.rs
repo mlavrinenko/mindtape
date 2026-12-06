@@ -2,19 +2,20 @@
 //! one record field and publishes the result as `derived.<name>`.
 //!
 //! The expression parses once, when the collector compiles, and each task binds
-//! its own record's leaves as variables. Three cases each give one [`Problem`]
+//! the variables it reads to its own record's leaves. A leaf the expression
+//! never reads is not a variable, so a record may carry a sub-record or a list
+//! beside the numbers a formula scores. Four cases each give one [`Problem`]
 //! that references the field. The first is a record the task lacks. The second
-//! is a leaf that is not a number, a boolean or text. The third is a variable
-//! the record does not carry. [`crate::validate()`] reports each as a
-//! `Collector` violation at `derived.<name>`. Config load refuses an expression
-//! that does not parse
-//! ([`crate::config::collect_formula::validate_formula`]).
+//! is a field that is not a record. The third is a variable the record does not
+//! carry. The fourth is a leaf that is not a number, a boolean or text.
+//! [`crate::validate()`] reports each as a `Collector` violation at
+//! `derived.<name>`. Config load refuses an expression that does not parse or
+//! assigns a variable, through
+//! [`crate::config::collect_formula::validate_formula`].
 //!
 //! The collector checks the result against its `returns`, as a Typst query does.
 //! An integral result of an integer `returns` becomes an [`HVal::Int`].
 //! `--json` and CSV then read `6` rather than `6.0`.
-
-use std::collections::BTreeMap;
 
 use evalexpr::{
     ContextWithMutableVariables, DefaultNumericTypes, HashMapContext, Node, Value,
@@ -56,8 +57,7 @@ impl CompiledFormula {
     /// field. A wrong-typed value is a problem too.
     pub(crate) fn evaluate(&self, task: &Task) -> Result<HVal, Problem> {
         let fail = |message: String| Problem::new(format!("derived.{}: {message}", self.name));
-        let leaves = self.leaves(task).map_err(fail)?;
-        let context = context_of(leaves).map_err(fail)?;
+        let context = self.context(task).map_err(fail)?;
         let value = self
             .tree
             .eval_with_context(&context)
@@ -66,10 +66,14 @@ impl CompiledFormula {
         super::checked(value, &self.returns).map_err(fail)
     }
 
-    /// The record `field` reads, as its leaves. A missing record, a field that
+    /// The evaluation context for `task`: each variable the expression reads,
+    /// bound to its leaf's typed value. A record the task lacks, a field that
     /// is not a record, and a variable the record does not carry each give a
-    /// message that states the key.
-    fn leaves<'a>(&self, task: &'a Task) -> Result<&'a BTreeMap<String, HVal>, String> {
+    /// message that states the key. So does a leaf that is not a number, a
+    /// boolean or text. A leaf the expression never reads is not a variable, so
+    /// a record may carry a sub-record or a list beside the numbers a formula
+    /// scores.
+    fn context(&self, task: &Task) -> Result<HashMapContext, String> {
         let Some(record) = crate::model::fields::walk(task, &self.field) else {
             return Err(format!("no `{}` record on the task", self.field));
         };
@@ -80,40 +84,34 @@ impl CompiledFormula {
                 record.to_typst()
             ));
         };
+        let mut context = HashMapContext::<DefaultNumericTypes>::new();
         for name in self.tree.iter_variable_identifiers() {
-            if !leaves.contains_key(name) {
+            let Some(leaf) = leaves.get(name) else {
                 return Err(format!(
                     "`{}` has no `{name}` key, and the formula reads it",
                     self.field
                 ));
-            }
+            };
+            // Fresh keys never clash, so a set error cannot occur here.
+            let _ = context.set_value(name.to_owned(), value_of(name, leaf)?);
         }
-        Ok(leaves)
+        Ok(context)
     }
 }
 
-/// The evaluation context binding each leaf to its typed value. A leaf that is
-/// not a number, a boolean or text has no variable, so it gives a message that
-/// states the key.
-fn context_of(leaves: &BTreeMap<String, HVal>) -> Result<HashMapContext, String> {
-    let mut context = HashMapContext::<DefaultNumericTypes>::new();
-    for (name, leaf) in leaves {
-        let value = match leaf {
-            HVal::Int(num) => Value::Int(*num),
-            HVal::Float(num) => Value::Float(*num),
-            HVal::Bool(flag) => Value::Boolean(*flag),
-            HVal::Str(text) | HVal::Date(text) => Value::String(text.clone()),
-            HVal::Null | HVal::Array(_) | HVal::Dict(_) => {
-                return Err(format!(
-                    "`{name}` is {}, and a formula reads a number, a boolean or text",
-                    leaf.to_typst()
-                ));
-            }
-        };
-        // Fresh keys never clash, so a set error cannot occur here.
-        let _ = context.set_value(name.clone(), value);
+/// `leaf` as an evalexpr value. A leaf that is not a number, a boolean or text
+/// has no variable, so it gives a message that states the key.
+fn value_of(name: &str, leaf: &HVal) -> Result<Value<DefaultNumericTypes>, String> {
+    match leaf {
+        HVal::Int(num) => Ok(Value::Int(*num)),
+        HVal::Float(num) => Ok(Value::Float(*num)),
+        HVal::Bool(flag) => Ok(Value::Boolean(*flag)),
+        HVal::Str(text) | HVal::Date(text) => Ok(Value::String(text.clone())),
+        HVal::Null | HVal::Array(_) | HVal::Dict(_) => Err(format!(
+            "`{name}` is {}, and a formula reads a number, a boolean or text",
+            leaf.to_typst()
+        )),
     }
-    Ok(context)
 }
 
 /// `value` as the collector publishes it. An integral result of an integer

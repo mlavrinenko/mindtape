@@ -4,6 +4,7 @@
   title: slot("title", example: "Fix the 404 page typo"),
   x-difficulty: slot("x-difficulty", kind: "int", default: 1),
   x-kind: "fix",
+  x-score: (impact: 2, confidence: 0.8, ease: 4),
 )
 
 == AS-IS

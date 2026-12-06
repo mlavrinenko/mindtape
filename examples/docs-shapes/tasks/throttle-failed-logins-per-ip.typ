@@ -5,6 +5,7 @@
   status: todo(2026, 9, 1),
   x-difficulty: 2,
   x-kind: "feat",
+  x-score: (impact: 6, confidence: 0.9, ease: 6),
 )
 
 == AS-IS

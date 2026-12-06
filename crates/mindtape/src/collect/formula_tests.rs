@@ -61,10 +61,12 @@ fn with_query(config: Config, formula: &str, atom: crate::config::Atom) -> Confi
     with_returns(with_formula(config, formula), atom)
 }
 
-/// The one problem a config declaring `query` reports at load.
+/// The one problem a config declaring `query` reports at load. The config
+/// declares the record `x-priority`, so only the query's own problem shows.
 fn query_refusal(query: &str) -> String {
     let text = format!(
-        "[[tasks.collectors]]\nname = \"priority\"\nquery = {query}\nreturns = \"integer\"\n"
+        "[tasks.fields.x-priority]\ntype = {{ type = \"object\", properties = {{ impact = \"integer\" }} }}\n\n\
+         [[tasks.collectors]]\nname = \"priority\"\nquery = {query}\nreturns = \"integer\"\n"
     );
     crate::config::parse_config(&text)
         .unwrap()
@@ -109,6 +111,15 @@ fn annotated(config: &Config, task: Task) -> Task {
         task.collector_problems
     );
     task
+}
+
+/// The one problem `formula` gives for a task scoring `impact`, `confidence`
+/// and `ease`.
+fn problem_of(formula: &str, impact: i64, confidence: f64, ease: i64) -> String {
+    problem(
+        &with_formula(config(), formula),
+        scored(impact, confidence, ease),
+    )
 }
 
 /// The one problem `config` reports for `task`, at `derived.<name>`.
@@ -189,12 +200,34 @@ fn an_integer_result_publishes_as_an_integer() {
     assert_eq!(task.derived["priority"], HVal::Int(80));
 }
 
+/// A fractional result of an integer `returns` is a problem, not a truncation.
+#[test]
+fn a_fractional_result_of_an_integer_returns_is_a_collector_problem() {
+    let problem = problem_of("impact * confidence", 3, 0.5, 8);
+    assert!(
+        problem.contains("returned 1.5; expected { type = \"integer\""),
+        "{problem}"
+    );
+}
+
 /// A tuple result is a problem: a collector publishes one value.
 #[test]
 fn a_tuple_result_is_a_collector_problem() {
-    let config = with_formula(config(), "(impact, ease)");
-    let problem = problem(&config, scored(10, 0.9, 8));
+    let problem = problem_of("(impact, ease)", 10, 0.9, 8);
     assert!(problem.contains("publishes one value"), "{problem}");
+}
+
+/// A leaf the formula never reads is not a variable, so a record may carry a
+/// sub-record or a list beside the numbers a formula scores.
+#[test]
+fn a_leaf_the_formula_never_reads_does_not_fail_the_collector() {
+    let task = with_leaf(
+        scored(10, 0.9, 8),
+        "meta",
+        HVal::Dict(BTreeMap::from([("a".to_owned(), HVal::Int(1))])),
+    );
+    let task = with_leaf(task, "tags", HVal::Array(vec![HVal::Str("x".to_owned())]));
+    assert_eq!(annotated(&config(), task).derived["priority"], HVal::Int(6));
 }
 
 /// A task the `when` excludes carries no field, and no problem either.
@@ -225,13 +258,14 @@ fn a_field_that_is_not_a_record_is_a_collector_problem() {
 }
 
 #[test]
-fn a_nested_leaf_is_a_collector_problem_naming_the_key() {
+fn a_nested_leaf_the_formula_reads_is_a_collector_problem_naming_the_key() {
+    let config = with_formula(config(), "impact + notes");
     let task = with_leaf(
         scored(10, 0.9, 8),
         "notes",
         HVal::Array(vec![HVal::Str("x".to_owned())]),
     );
-    let problem = problem(&config(), task);
+    let problem = problem(&config, task);
     assert!(problem.contains("`notes` is"), "{problem}");
     assert!(problem.contains("a number, a boolean or text"), "{problem}");
 }
@@ -291,9 +325,33 @@ fn an_empty_field_is_a_config_error() {
 #[test]
 fn a_formula_field_under_an_undeclared_root_is_refused() {
     assert_eq!(
-        query_refusal(r#"{ formula = "impact", field = "x-priority" }"#),
-        "tasks.collectors[0].query.field: undeclared x-field: x-priority; \
-         declare it in [tasks.fields.x-priority]"
+        query_refusal(r#"{ formula = "impact", field = "x-undeclared" }"#),
+        "tasks.collectors[0].query.field: undeclared x-field: x-undeclared; \
+         declare it in [tasks.fields.x-undeclared]"
+    );
+}
+
+/// A formula reads a record, so config load refuses a canonical field rather
+/// than failing on every task.
+#[test]
+fn a_canonical_field_is_refused() {
+    assert_eq!(
+        query_refusal(r#"{ formula = "title", field = "body" }"#),
+        "tasks.collectors[0].query.field: body is not an x-field; a formula reads a record, so \
+         name one declared in [tasks.fields]"
+    );
+}
+
+/// A formula is an expression, so an assignment is a config error rather than
+/// a per-task one.
+#[test]
+fn an_assignment_is_a_config_error() {
+    assert_eq!(
+        query_refusal(
+            r#"{ formula = "score = impact * confidence; score", field = "x-priority" }"#
+        ),
+        "tasks.collectors[0].query.formula: assigns `score`; a formula is an expression, not a \
+         statement"
     );
 }
 

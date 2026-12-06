@@ -26,6 +26,11 @@ type = { type = "string", enum = ["feat", "fix", "chore"] }
 [tasks.fields.x-goals]
 type = { type = "object", properties = { product = { type = "object", properties = { readable-tasks = { type = "object", properties = { effect = { type = "string", enum = ["helps", "hinders", "neutral"] } } } } } } }
 
+# docs:slice rules/formula-record
+[tasks.fields.x-score]
+type = { type = "object", properties = { impact = "integer", confidence = "number", ease = "integer" } }
+# docs:end
+
 # docs:slice rules/dir
 # The judgment split reads `x-difficulty`; declare it so the rule sees a number.
 [tasks.fields.x-difficulty]
@@ -73,6 +78,22 @@ name = "changes"
 when = "!terminal"
 query = { section = "Changes", pattern = "(?m)^\\s*-\\s+`([^`]+)`" }
 returns = { type = "array", items = "path" }
+# docs:end
+
+# docs:slice rules/formula-collector
+[[tasks.collectors]]
+name = "score"
+when = "!terminal"
+query = { formula = "round(impact * confidence * ease * 0.09)", field = "x-score" }
+returns = { type = "integer", minimum = 0, maximum = 9 }
+# docs:end
+# docs:slice rules/collector-display
+display = [
+  { when = "value <= 2", value = "🟢 low", color = "green" },
+  { when = "value <= 6", value = "🟡 normal", color = "yellow" },
+  { when = "value <= 9", value = "🔴 high", color = "red" },
+]
+# docs:end
 
 [dicts.source]
 case = "exact"

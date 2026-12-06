@@ -17,9 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of an integer `returns` publishes as an integer, so `--json` and CSV read `6`
   rather than `6.0`. A missing record, a leaf that is not a number, a boolean
   or text, a variable the record does not carry, and a result `returns`
-  refuses are each a `Collector` violation at `derived.<name>`. An expression
-  that does not parse fails the config load, naming
-  `tasks.collectors[<index>].query.formula`.
+  refuses are each a `Collector` violation at `derived.<name>`. A leaf the
+  formula never reads is not a variable, so a record may carry a sub-record or
+  a list beside the numbers it scores. An expression that does not parse or
+  assigns a variable fails the config load, naming
+  `tasks.collectors[<index>].query.formula`. So does a `field` that is not a
+  declared `x-` record root, naming `tasks.collectors[<index>].query.field`.
 
 - **A collector labels and colors its table cell.** `display` in
   `[[tasks.collectors]]` is a list of rules, first match wins, the same key a
