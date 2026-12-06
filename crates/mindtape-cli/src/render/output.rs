@@ -364,9 +364,9 @@ fn render_csv_groups(groups: &[(&[Task], RenderCtx<'_>)]) -> Result<String> {
 /// `StemHash`. There `id` describes the CSV cell's content (the task's stable
 /// id), where the table's `slug#` holds a hash that can lengthen.
 ///
-/// An `x-` column keeps its key, dotted path and all, rather than the table's
-/// short header or its `label`. The key is stable and unambiguous, and the
-/// short header is for a reader.
+/// A declared column keeps its key, dotted path and all, rather than the
+/// table's short header or its `label`. The key is stable and unambiguous, and
+/// the short header is for a reader.
 fn csv_header(id: &ColumnId) -> &str {
     match id {
         ColumnId::StemHash => "id",
@@ -393,6 +393,7 @@ fn csv_value(id: &ColumnId, task: &Task, ctx: RenderCtx<'_>) -> String {
         ColumnId::Progress => task.progress().map(|p| p.to_string()).unwrap_or_default(),
         ColumnId::File => task.file_key(),
         ColumnId::Extra(name) => extra::raw(task, name, config),
+        ColumnId::Derived(name) => extra::derived_raw(task, name, config),
     }
 }
 

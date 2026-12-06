@@ -350,7 +350,7 @@ fn apply_cli_overrides(
 fn column_hint(config: &Config) -> String {
     format!(
         "columns are {}",
-        mindtape::column_names(&config.tasks.fields).join(", ")
+        mindtape::column_names(&config.tasks).join(", ")
     )
 }
 
@@ -371,7 +371,7 @@ fn resolve_columns(spec: &str, config: &Config) -> Result<Vec<String>> {
             .collect()
     };
     for name in &names {
-        if !mindtape::is_column(name, &config.tasks.fields) {
+        if !mindtape::is_column(name, &config.tasks) {
             return Err(column_refusal(name, config));
         }
     }
@@ -383,14 +383,12 @@ fn resolve_columns(spec: &str, config: &Config) -> Result<Vec<String>> {
 /// nearest name, and failing that the full list.
 fn column_refusal(name: &str, config: &Config) -> Diag {
     let diag = Diag::usage("unknown column").value(name);
-    match mindtape::unknown_column(name, &config.tasks.fields).hint {
-        Some(hint) => diag.hint(Hint::library(&hint)),
-        None => diag.did_you_mean_or(
-            name,
-            &mindtape::column_names(&config.tasks.fields),
-            Hint::library(&column_hint(config)),
-        ),
+    if let Some(hint) = mindtape::unknown_column(name, &config.tasks).hint {
+        return diag.hint(Hint::library(&hint));
     }
+    let names = mindtape::column_names(&config.tasks);
+    let known: Vec<&str> = names.iter().map(String::as_str).collect();
+    diag.did_you_mean_or(name, &known, Hint::library(&column_hint(config)))
 }
 
 #[cfg(test)]

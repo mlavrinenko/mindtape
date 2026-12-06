@@ -6,6 +6,7 @@ use mindtape::{ConditionEnv, Readiness, today_iso};
 
 use super::super::TestCtx;
 use super::*;
+use crate::render::file_path::row_hyperlink_targets;
 
 fn rows<'a>(data: &[(&'a str, &'a Task)]) -> Vec<(String, &'a Task)> {
     data.iter().map(|(h, t)| (h.to_string(), *t)).collect()

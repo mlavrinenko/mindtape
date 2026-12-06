@@ -1,10 +1,13 @@
-//! The cell of a declared `x-` field in the `ls` table.
+//! The cell of a declared field in the `ls` table: an `x-<ns>` field, or a
+//! `derived.<name>` collector.
 //!
-//! A built-in column's cell is a Rust arm in [`crate::render::columns`]. An
-//! `x-` column has no arm: `[tasks.fields]` declares its type, and the cell
-//! renders by that type. One reader, [`mindtape::extra`], resolves the value
-//! and walks a dotted path, so a column and a filter agree on what a field
-//! holds and on which paths a declared type carries.
+//! A built-in column's cell is a Rust arm in [`crate::render::columns`]. A
+//! declared column has no arm: `[tasks.fields]` or the collector's `returns`
+//! declares its type, and the cell renders by that type. One reader per tier
+//! resolves the value and walks a dotted path: [`mindtape::extra`] for an
+//! `x-<ns>` field, [`mindtape::derived_extra`] for a derived one. A column and
+//! a filter then agree on what a field holds and on which paths a declared
+//! type carries.
 //!
 //! The table and CSV read the same value and differ in one place: a date. The
 //! table shows it through `[ls] date-format`, and CSV leaves its ISO text, the
@@ -12,7 +15,8 @@
 
 use mindtape::config::{Atom, Shape};
 use mindtape::{
-    Config, FieldValue, Task, extra, extra_type, format_iso, format_num, path_type, root_of,
+    Config, FieldValue, Task, derived_extra, derived_type, extra, extra_type, format_iso,
+    format_num, path_type, root_of,
 };
 
 use super::color::parse_color;
@@ -66,6 +70,29 @@ pub fn raw(task: &Task, name: &str, config: &Config) -> String {
     text(task, name, config, None)
 }
 
+/// The `ls` table's cell for the derived column `name`: the value read by the
+/// collector's `returns` type, rendered the way that type reads.
+///
+/// A number reads as its digits, a date through `[ls] date-format`, a list
+/// joined, and a string as written. A missing value is blank, as a built-in
+/// column's is. A record never reaches here: [`mindtape::is_column`] refuses
+/// one.
+#[must_use]
+pub fn derived_cell(task: &Task, name: &str, config: &Config) -> CellSpec {
+    CellSpec {
+        text: derived_text(task, name, config, Some(date_format(config))),
+        glyph: None,
+        color: None,
+    }
+}
+
+/// The plain value CSV emits for the derived column `name`: as
+/// [`derived_cell`], with a date left as its ISO text.
+#[must_use]
+pub fn derived_raw(task: &Task, name: &str, config: &Config) -> String {
+    derived_text(task, name, config, None)
+}
+
 /// `[ls] date-format`, or the default `YYYY-MM-DD`.
 fn date_format(config: &Config) -> &str {
     config.ls.date_format.as_deref().unwrap_or("YYYY-MM-DD")
@@ -77,6 +104,13 @@ fn text(task: &Task, name: &str, config: &Config, date_format: Option<&str>) -> 
     let ty = extra_type(config, name);
     let leaf = ty.and_then(|ty| path_type(ty, name));
     render(&extra(task, name, ty), leaf, date_format).unwrap_or_default()
+}
+
+/// [`text`] for a derived field: the collector's `returns` type is already the
+/// leaf, so it reads the value and renders it in one step.
+fn derived_text(task: &Task, name: &str, config: &Config, date_format: Option<&str>) -> String {
+    let ty = derived_type(config, name);
+    render(&derived_extra(task, name, ty), ty, date_format).unwrap_or_default()
 }
 
 /// One value as its column reads it, or `None` when it has none: a missing

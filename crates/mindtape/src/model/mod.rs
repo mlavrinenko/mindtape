@@ -3,6 +3,7 @@
 //! # Files
 //!
 //! - `canonical.rs`: the canonical task-JSON schema shared by `mt ls --json` and `mt import`.
+//! - `derived.rs`: the value a `[[tasks.collectors]]` entry computes, read as `derived.<name>`.
 //! - `dict_field.rs`: reading a dictionary item's property through a declared field.
 //! - `field_descriptor.rs`: one descriptor per described field and its allowed values.
 //! - `field_refusal.rs`: the refusal a field's rules give, in `mt`'s voice.
@@ -18,6 +19,7 @@
 //! - `writable_render.rs`: a writable value as a Typst literal, and a field's current value.
 
 pub mod canonical;
+pub(crate) mod derived;
 pub(crate) mod dict_field;
 pub(crate) mod field_descriptor;
 pub(crate) mod field_refusal;

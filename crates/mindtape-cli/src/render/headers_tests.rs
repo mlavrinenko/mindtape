@@ -93,6 +93,19 @@ fn a_mixed_order_shortens_only_the_x_columns() {
     );
 }
 
+/// A derived column reads the shortest suffix of its key, so `derived.score`
+/// reads `SCORE` with no new header code.
+#[test]
+fn a_derived_column_reads_its_suffix() {
+    assert_eq!(
+        of(&[
+            ColumnId::Title,
+            ColumnId::Derived("derived.score".to_owned()),
+        ]),
+        ["TITLE", "SCORE"]
+    );
+}
+
 #[test]
 fn an_empty_order_has_no_headers() {
     assert!(of(&[]).is_empty());

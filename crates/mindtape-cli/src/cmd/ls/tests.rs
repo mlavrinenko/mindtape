@@ -61,7 +61,7 @@ fn make_project(files: &[(&str, &str)]) -> (tempfile::TempDir, crate::util::Proj
     crate::test_util::make_project(files, Config::default())
 }
 
-fn default_args() -> LsArgs {
+pub(super) fn default_args() -> LsArgs {
     LsArgs {
         filter: None,
         flags: crate::cmd::ls::LsFlags {

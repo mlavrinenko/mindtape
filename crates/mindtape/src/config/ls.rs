@@ -11,11 +11,8 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::config::Config;
-use crate::config::ls_columns::{ColumnConfig, entry_record, unknown_column};
-use crate::config::tasks::FieldConfig;
-use crate::config::value_type::Shape;
+use crate::config::ls_columns::{ColumnConfig, unknown_column};
 use crate::config::views::ViewSpec;
-use crate::model::fields;
 use crate::problem::Problem;
 use crate::sort::validate_sort_spec_with;
 use crate::suggest::Unknown;
@@ -44,36 +41,10 @@ pub const LS_COLUMNS: [&str; 11] = [
     "file",
 ];
 
-/// Whether `name` names an `mt ls` column: a built-in [`LS_COLUMNS`] entry, a
-/// bare declared field, or a dotted path into a declared record.
-///
-/// A column needs a declaration, always. The vocabulary refuses a bare field
-/// the config does not declare. It refuses a dotted path whose root it does not
-/// declare, and one whose leaf the declared type does not carry. It refuses a
-/// declared record root too, and a list of records, because `--columns x-goals`
-/// would print an empty column. [`unknown_column`] supplies the words for every
-/// refusal.
-///
-/// A core field is no column either. `[tasks.fields.title]` would narrow a
-/// field the task model owns, and the cell renderer reads `task.extras`, which
-/// never holds a core field: `--columns title` would print a blank column under
-/// a header. Only a declared field reaches the renderer, so only one is a
-/// column.
-#[must_use]
-pub fn is_column(name: &str, fields: &BTreeMap<String, FieldConfig>) -> bool {
-    if LS_COLUMNS.contains(&name) {
-        return true;
-    }
-    fields::is_extra(name) && column_type(name, fields).is_some_and(|ty| entry_record(ty).is_none())
-}
-
-/// The type `name` resolves to under the field `[tasks.fields]` declares for
-/// its root, or `None` when the config doesn't declare that root or the path
-/// misses.
-fn column_type<'a>(name: &str, fields: &'a BTreeMap<String, FieldConfig>) -> Option<&'a Shape> {
-    let field = fields.get(fields::root_of(name))?;
-    fields::path_type(field.ty.ty(), name)
-}
+// The column-name vocabulary's predicate lives beside the rest of it, in
+// `ls_columns`, so the built-in list here and the declared names there answer
+// one question from one module.
+pub use crate::config::ls_columns::is_column;
 
 /// Defaults for `mt ls`.
 #[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, schemars::JsonSchema)]
@@ -379,10 +350,10 @@ fn validate_rule(
         &rule.columns,
         views,
         |col| {
-            if is_column(col, &config.tasks.fields) {
+            if is_column(col, &config.tasks) {
                 Ok(())
             } else {
-                Err(unknown_column(col, &config.tasks.fields))
+                Err(unknown_column(col, &config.tasks))
             }
         },
     ));
@@ -496,3 +467,6 @@ pub struct ReadyConfig {
 #[cfg(test)]
 #[path = "ls_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "ls_tests_derived.rs"]
+mod tests_derived;

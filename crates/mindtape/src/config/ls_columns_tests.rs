@@ -5,11 +5,11 @@ use std::collections::BTreeMap;
 use super::{ColumnConfig, column_names, validate_ls_columns};
 use crate::Problem;
 use crate::config::ls::LsConfig;
-use crate::config::tasks::FieldConfig;
+use crate::config::tasks::TasksConfig;
 use crate::parse_config;
 
 /// An `[ls]` config carrying one column with the given `when`.
-fn ls_with_when(column: &str, when: &str) -> LsConfig {
+pub(super) fn ls_with_when(column: &str, when: &str) -> LsConfig {
     LsConfig {
         columns: BTreeMap::from([(
             column.to_owned(),
@@ -32,7 +32,7 @@ fn only(problems: &[Problem]) -> &str {
 
 /// The problems `ls` draws with no `[tasks.fields]` declared.
 fn problems_of(ls: &LsConfig) -> Vec<Problem> {
-    validate_ls_columns(ls, &BTreeMap::new())
+    validate_ls_columns(ls, &TasksConfig::default())
 }
 
 /// The single problem a column `name` with `when` draws, as its message.
@@ -61,7 +61,7 @@ fn an_unparseable_when_names_the_column() {
 #[test]
 fn a_task_field_in_a_when_fails_at_load() {
     let ls = ls_with_when("title", r#"status == "wip""#);
-    let problems = validate_ls_columns(&ls, &BTreeMap::new());
+    let problems = validate_ls_columns(&ls, &TasksConfig::default());
     let msg = only(&problems);
     assert!(msg.contains("ls.columns.title.when"), "{msg}");
 }
@@ -148,16 +148,16 @@ fn the_floor_gives_every_column_a_when() {
 // --- a declared `x-` field is a column, and each refusal names its next step
 // (`truth/tasks/2026-11/accept-an-x-field-as-a-column-name.typ`) --
 
-/// The `[tasks.fields]` table `toml` declares.
-fn fields(toml: &str) -> BTreeMap<String, FieldConfig> {
-    crate::parse_config(toml).unwrap().tasks.fields
+/// The `[tasks]` block `toml` declares: its fields and its collectors.
+pub(super) fn tasks(toml: &str) -> TasksConfig {
+    crate::parse_config(toml).unwrap().tasks
 }
 
 /// The single problem `column` draws over the `[tasks.fields]` table `toml`
 /// declares.
-fn column_refusal(column: &str, toml: &str) -> Problem {
+pub(super) fn column_refusal(column: &str, toml: &str) -> Problem {
     let ls = ls_with_when(column, "nonempty()");
-    let problems = validate_ls_columns(&ls, &fields(toml));
+    let problems = validate_ls_columns(&ls, &tasks(toml));
     assert_eq!(problems.len(), 1, "{problems:?}");
     problems.into_iter().next().unwrap()
 }
@@ -165,9 +165,9 @@ fn column_refusal(column: &str, toml: &str) -> Problem {
 #[test]
 fn a_declared_x_column_passes() {
     let ls = ls_with_when("x-machine", "nonempty()");
-    let fields =
-        fields("[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n");
-    assert!(validate_ls_columns(&ls, &fields).is_empty());
+    let tasks =
+        tasks("[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n");
+    assert!(validate_ls_columns(&ls, &tasks).is_empty());
 }
 
 /// A dotted key needs quoting in TOML, or it nests tables instead of naming
@@ -188,9 +188,9 @@ fn a_declared_x_column_in_columns_order_passes() {
         columns_order: vec!["x-machine".to_owned(), "title".to_owned()],
         ..LsConfig::default()
     };
-    let fields =
-        fields("[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n");
-    assert!(validate_ls_columns(&ls, &fields).is_empty());
+    let tasks =
+        tasks("[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n");
+    assert!(validate_ls_columns(&ls, &tasks).is_empty());
 }
 
 /// The refusal lists the built-ins and the project's declared `x-` fields. A
@@ -316,10 +316,10 @@ fn a_record_root_with_no_column_leaf_names_the_type() {
 /// cell renderer reads `task.extras`, which holds it. The name is a column.
 #[test]
 fn a_declared_x_kind_is_a_column() {
-    let fields = fields("[tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"feat\"] }\n");
-    assert!(crate::config::ls::is_column("x-kind", &fields));
+    let tasks = tasks("[tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"feat\"] }\n");
+    assert!(crate::config::ls::is_column("x-kind", &tasks));
     let ls = ls_with_when("x-kind", "nonempty()");
-    assert!(validate_ls_columns(&ls, &fields).is_empty());
+    assert!(validate_ls_columns(&ls, &tasks).is_empty());
 }
 
 #[test]
@@ -337,33 +337,22 @@ fn a_path_a_declared_type_lacks_names_the_type() {
 /// `use one of:` list would earn a second refusal.
 #[test]
 fn column_names_lists_the_builtins_then_the_accepted_fields() {
-    let fields = fields(
+    let tasks = tasks(
         "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = \"string\" } }\n\
          [tasks.fields.x-records]\ntype = { type = \"array\", items = { type = \"object\", properties = { a = \"string\" } } }\n\
          [tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n",
     );
-    let names = column_names(&fields);
+    let names = column_names(&tasks);
     let (builtins, declared) = names.split_at(crate::config::ls::LS_COLUMNS.len());
     assert_eq!(builtins, crate::config::ls::LS_COLUMNS);
     assert_eq!(declared, ["x-machine"]);
-}
-
-/// The enumeration offers a declared `x-kind` beside the other `x-<ns>`
-/// fields.
-#[test]
-fn column_names_lists_a_declared_x_kind() {
-    let fields = fields("[tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"feat\"] }\n");
-    let names = column_names(&fields);
-    let (builtins, declared) = names.split_at(crate::config::ls::LS_COLUMNS.len());
-    assert_eq!(builtins, crate::config::ls::LS_COLUMNS);
-    assert_eq!(declared, ["x-kind"]);
 }
 
 // --- a label sets an `x-` column's header
 // (`truth/tasks/2026-11/label-an-x-column.typ`) --
 
 /// An `[ls]` config carrying one column with the given `label`.
-fn ls_with_label(column: &str, label: &str) -> LsConfig {
+pub(super) fn ls_with_label(column: &str, label: &str) -> LsConfig {
     LsConfig {
         columns: BTreeMap::from([(
             column.to_owned(),
@@ -379,7 +368,7 @@ fn ls_with_label(column: &str, label: &str) -> LsConfig {
 /// The single problem `ls` draws over the `[tasks.fields]` table `toml`
 /// declares.
 fn only_problem(ls: &LsConfig, toml: &str) -> Problem {
-    let problems = validate_ls_columns(ls, &fields(toml));
+    let problems = validate_ls_columns(ls, &tasks(toml));
     assert_eq!(problems.len(), 1, "{problems:?}");
     problems.into_iter().next().unwrap()
 }
@@ -390,7 +379,7 @@ const TWO_FIELDS: &str = "[tasks.fields.x-machine]\ntype = { type = \"string\", 
 #[test]
 fn a_label_that_matches_no_header_passes() {
     let ls = ls_with_label("x-machine", "MACHINE");
-    assert!(validate_ls_columns(&ls, &fields(TWO_FIELDS)).is_empty());
+    assert!(validate_ls_columns(&ls, &tasks(TWO_FIELDS)).is_empty());
 }
 
 /// A built-in header never changes. A label there would do nothing, and the

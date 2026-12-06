@@ -462,3 +462,6 @@ fn check_sort_spec(spec: &str, config: &Config) -> std::result::Result<(), Diag>
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+#[path = "tests_derived.rs"]
+mod tests_derived;

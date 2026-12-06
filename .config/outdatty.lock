@@ -203,8 +203,8 @@ groups:
       www/utils/cli-notes.typ: 48bb8cd575c63ee49666392cc35b555b5954ec6084823f289dc5f51906334a4b
   cli-ls-docs:
     source:
-      crates/mindtape-cli/src/cmd/ls/mod.rs: b363af58f49b8630729153eb710d69f04d14e45abb436be6c84ca517d829bc22
-      crates/mindtape-cli/src/cmd/ls/rules.rs: 3eb1349e5c6877170000830d40525fd0c7c7844e3e1cfe61a764ffbc343c37cf
+      crates/mindtape-cli/src/cmd/ls/mod.rs: b80f1df256e913d0a2b6eb8c9ae55fd33ada7c4cb850c1ebeee1701f084044c5
+      crates/mindtape-cli/src/cmd/ls/rules.rs: d02af53e368ef20ddfd96fd41b8591e544b4cc6caf5a232517171778f8ef79a7
       crates/mindtape-cli/src/cmd/ls/rules_applied.rs: a968a4f463d193e29fbe29b891efd2889f9f10faa9418940d8e8eb4065ddc077
     dependents:
       docs/src/skill.typ: ec987418aed29834a8a1a68f64d26563a7ccc1f5008abff6fd18edd40c2ee51d
@@ -212,7 +212,7 @@ groups:
       skills/mindtape/evals/evals.json: e20f3ddc419cf07593a0fdd862142fdc4fc02a994db5bcbe15a60b12a484ca73
       skills/mindtape/references/filters.md: 9d1edc3a05260e99848e75c39400cb3cfc8a13f60c688ace38984ce44c9b8c87
       www/content/agents.typ: 1b4efa44ad9d6cc90d85383168c036bb266fc9d7ef213f723643f15eee61de84
-      www/content/cli/ls.typ: 3254049873bf6ba7dad61544431ae19fb813e84367f3645ed056bc4873e6d41c
+      www/content/cli/ls.typ: ed1842c5642a8d8fc45a3b164983cf774f62da4bcfd8366b8b1f91a27633a633
       www/content/filters.typ: b6a720c6a4c07cd646555a800ac616b146d85ccdc1ab956baa513744c81c7048
       www/content/named-sets.typ: 25fb9ac096c1b8a752d01fd91d12fbceadbec2c51aebfadf25d7e2c3c725c32b
       www/content/schema.typ: f7aff275a776bbdff0e09016ee2f63ef1790db5a33f88770ec43d29b250012bc
@@ -239,14 +239,14 @@ groups:
       www/content/quickstart.typ: 42bbadd7446c9cd2d27f16b44dadf1d9bd57d92cefa0b07cc31d1ca9af1789cb
   cli-output-docs:
     source:
-      crates/mindtape-cli/src/render/output.rs: fea086105da622b6e9511dcbac5a5b565d6226b5a967be2eee09573525b95c6f
+      crates/mindtape-cli/src/render/output.rs: 2269a86b44f977981af2af96c60709c6804dd48929bce8b9511b2b94bc3ed152
       crates/mindtape-cli/src/render/payload.rs: 083a661071e3b6b401fbd8380074d6f030a9124383ffbab34fa2ab0d3f719593
     dependents:
-      www/content/agents.typ: cffdfb91aa063873ec7b19caa7b70515944a4a9b2a4afdc0372310e079314b3f
-      www/content/cli/ls.typ: ae6b60afffa620496d4590a2c2c728fd748917d71e1ede6e04c34d9c435df38c
-      www/content/import-export.typ: b4b6a8478218d4877cc904def9d9a7322b52f17ca9e20643dd2465e4010248af
-      www/content/read-many-projects.typ: 51fa3b1cff5ec97d1cf8c283a1c604f60afe0c5a84879be61350371b407ff425
-      www/content/schema.typ: 43e52cc5551ac50eabd2246c0fad1065e46b6dc087a2298dfa14fc5d6d5e1a9b
+      www/content/agents.typ: 1b4efa44ad9d6cc90d85383168c036bb266fc9d7ef213f723643f15eee61de84
+      www/content/cli/ls.typ: ed1842c5642a8d8fc45a3b164983cf774f62da4bcfd8366b8b1f91a27633a633
+      www/content/import-export.typ: 2808bcd75abdf6cad85a08e6ac24fb9e9b990c4ef7c8531c98765d8d1f7789cf
+      www/content/read-many-projects.typ: f466560a40507024e754a84e5e873f28768c6e95790761ad590989156f1bfa66
+      www/content/schema.typ: f7aff275a776bbdff0e09016ee2f63ef1790db5a33f88770ec43d29b250012bc
   cli-preset-docs:
     source:
       crates/mindtape-cli/src/cmd/preset.rs: 536d07a02f4ed14e726df271e52178d6ef498e674c8de9db8b1676d8a2976461
@@ -407,10 +407,10 @@ groups:
       www/content/filters.typ: b6a720c6a4c07cd646555a800ac616b146d85ccdc1ab956baa513744c81c7048
   filter-fields-docs:
     source:
-      crates/mindtape/src/model/fields.rs: 1ef0307b4a7ed29b22c202ed4358efca6013a599f4486c40b332ce09673c8fc2
+      crates/mindtape/src/model/fields.rs: 84168d1d3fe103222114b3f158534917bd1a7370b0fcfec3ca951040933f4761
     dependents:
       skills/mindtape/references/filters.md: 9d1edc3a05260e99848e75c39400cb3cfc8a13f60c688ace38984ce44c9b8c87
-      www/content/cli/ls.typ: 3254049873bf6ba7dad61544431ae19fb813e84367f3645ed056bc4873e6d41c
+      www/content/cli/ls.typ: ed1842c5642a8d8fc45a3b164983cf774f62da4bcfd8366b8b1f91a27633a633
       www/utils/filter-field-notes.typ: 3a6474b284c82896bf15fa20176542896038de6a8a023175162be22bfb8893f4
   flow-preset-docs:
     source:

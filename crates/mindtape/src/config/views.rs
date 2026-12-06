@@ -84,10 +84,9 @@ pub fn validate_views_with(views: &BTreeMap<String, ViewSpec>, config: &Config) 
             }
         }
         for col in &spec.columns {
-            if !is_column(col, &config.tasks.fields) {
+            if !is_column(col, &config.tasks) {
                 problems.push(
-                    unknown_column(col, &config.tasks.fields)
-                        .under(&format!("views.{name}.columns")),
+                    unknown_column(col, &config.tasks).under(&format!("views.{name}.columns")),
                 );
             }
         }

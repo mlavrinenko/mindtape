@@ -12,8 +12,9 @@ use mindtape::Task;
 
 use super::RenderCtx;
 use super::color::{Painter, is_color_active};
-use super::columns::{ColumnId, joined_rows, resolve_order, row_hyperlink_targets, rows};
+use super::columns::{ColumnId, joined_rows, resolve_order, rows};
 use super::field::{CellSpec, DensityMode, cell_content, content_width, render_cell};
+use super::file_path::row_hyperlink_targets;
 use super::glyph::GlyphMode;
 use super::headers::headers;
 use super::link::Linker;

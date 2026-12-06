@@ -8,7 +8,7 @@
   route: "/columns/",
   label: "Columns",
   title: "Columns",
-  summary: "Which columns `mt ls` prints, how a header resolves, and how a declared field becomes a column.",
+  summary: "Which columns `mt ls` prints, how a header resolves, and how a declared or derived field becomes a column.",
 )
 #metadata(meta) <page-meta>
 
@@ -82,6 +82,14 @@ An `x-` column's cell renders by the field's declared `type`: a number as its
 digits, a `bool` as `true` or `false`, a `date` through `[ls] date-format`, a
 list joined with commas, and a `string` as written. A task with no value for
 the field leaves the cell blank, as a built-in column's is.
+
+A `derived.<name>` column reads a value the project's
+#link(u("/rules/collectors/"))[collector] computes. Its cell renders by the
+collector's `returns` type, the way an `x-` column renders by its declared
+`type`. A record and a list of records are no column, as a declared record is
+none. `[ls.columns."derived.<name>"]` takes a `label` and a `when` like any
+other column, and the key needs quoting for the same reason a dotted `x-` key
+does.
 
 == The built-in columns
 

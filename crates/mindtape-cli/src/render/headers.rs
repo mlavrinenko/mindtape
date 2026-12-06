@@ -1,11 +1,12 @@
 //! The table header of each resolved `ls` column.
 //!
 //! A built-in column keeps one header: `slug#` reads `SLUG#` and `due` reads
-//! `DUE`. An `x-` column reads the `label` its `[ls.columns]` entry sets. With
-//! no label it reads the shortest suffix of its key that no other column in
-//! the same table shares, with the `x-` prefix dropped. A reader sees
+//! `DUE`. A declared column reads the `label` its `[ls.columns]` entry sets.
+//! With no label it reads the shortest suffix of its key that no other column
+//! in the same table shares, with the `x-` prefix dropped. A reader sees
 //! `MACHINE` rather than `X-MACHINE`, and `PRODUCT.EFFECT` rather than
-//! `X-GOALS.PRODUCT.EFFECT`.
+//! `X-GOALS.PRODUCT.EFFECT`. A `derived.<name>` column takes the same rule, so
+//! `derived.score` reads `SCORE`.
 //!
 //! The header is a property of the whole resolved order, not of one column. A
 //! lone `x-goals.product.readable-tasks.effect` reads `EFFECT`, and the same
@@ -42,7 +43,7 @@ pub const WORKED_BUILT_IN: [(&str, &str); 2] =
     [("x-status", "X-STATUS"), ("x-a.status", "A.STATUS")];
 
 /// One header per column in `order`. A built-in column keeps its fixed label.
-/// An `x-` column reads its configured `label`, and one with none reads the
+/// A declared column reads its configured `label`, and one with none reads the
 /// shortest suffix of its key that no other column in the order shares.
 ///
 /// Every `x-` column starts at one segment. While two columns share a header,
@@ -63,7 +64,7 @@ pub fn headers(order: &[ColumnId], config: &Config) -> Vec<String> {
     let fixed: Vec<Option<String>> = order.iter().map(|id| configured(id, config)).collect();
     let mut depths: Vec<usize> = order
         .iter()
-        .map(|id| usize::from(matches!(id, ColumnId::Extra(_))))
+        .map(|id| usize::from(matches!(id, ColumnId::Extra(_) | ColumnId::Derived(_))))
         .collect();
     loop {
         let labels: Vec<String> = order
@@ -79,7 +80,7 @@ pub fn headers(order: &[ColumnId], config: &Config) -> Vec<String> {
         for (((id, depth), label), fixed) in
             order.iter().zip(depths.iter_mut()).zip(&labels).zip(&fixed)
         {
-            let ColumnId::Extra(key) = id else {
+            let (ColumnId::Extra(key) | ColumnId::Derived(key)) = id else {
                 continue;
             };
             // A label never changes, so a labelled column has nowhere to
@@ -106,14 +107,14 @@ pub fn headers(order: &[ColumnId], config: &Config) -> Vec<String> {
 /// The label `[ls.columns]` sets for `id`, or `None` when the column keeps the
 /// derived header. A built-in column has no label: its header never changes.
 fn configured(id: &ColumnId, config: &Config) -> Option<String> {
-    let ColumnId::Extra(key) = id else {
+    let (ColumnId::Extra(key) | ColumnId::Derived(key)) = id else {
         return None;
     };
     config.ls.columns.get(key)?.label.clone()
 }
 
 /// The header `id` reads at `depth` segments, when `[ls.columns]` has no label
-/// for it. A built-in reads its key in upper case, and an `x-` column reads
+/// for it. A built-in reads its key in upper case, and a declared column reads
 /// its suffix.
 ///
 /// Every built-in's header is its key in upper case, so `slug#` reads `SLUG#`
@@ -121,12 +122,12 @@ fn configured(id: &ColumnId, config: &Config) -> Option<String> {
 /// tables from drifting, and the header test pins all twelve.
 fn label(id: &ColumnId, depth: usize) -> String {
     match id {
-        ColumnId::Extra(key) => suffix(key, depth),
+        ColumnId::Extra(key) | ColumnId::Derived(key) => suffix(key, depth),
         builtin => builtin.key().to_uppercase(),
     }
 }
 
-/// The last `depth` segments of an `x-` key, in upper case and joined with
+/// The last `depth` segments of a declared key, in upper case and joined with
 /// `.`. The first segment loses its `x-` prefix. A key with fewer than `depth`
 /// segments reads whole, `x-` prefix included: the fallback a column takes when
 /// it runs out of segments while still colliding.

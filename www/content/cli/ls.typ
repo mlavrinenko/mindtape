@@ -19,7 +19,8 @@ listing. #link(u("/concepts/#which-files-count-as-tasks"))[Which files count as
 
 `--sort` also takes a scalar `derived.<name>` a project's
 #link(u("/rules/collectors/"))[collector] computes. `mt ls` refuses a
-derived field that is a list or a record.
+derived field that is a list or a record. `--columns` takes one too, and
+#link(u("/columns/"))[Columns] says how its cell renders.
 
 Filter, sort and columns are the three facets of a listing. An `[[ls.rules]]` entry,
 a view and a command-line argument each set only the facets they name.

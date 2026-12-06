@@ -34,6 +34,19 @@ pub fn make_project_in(dir: &Path, files: &[(&str, &str)], config: Config) -> Pr
     }
 }
 
+/// A config declaring the collectors a derived column reads: `score` a
+/// number, `reviewed` a date, `changes` a list of paths. Each `when` is
+/// `false`, which keeps the loader from computing anything. A test supplies the
+/// values it wants on `task.derived`.
+pub fn derived_config() -> Config {
+    parse_config(
+        "[[tasks.collectors]]\nname = \"score\"\nwhen = \"false\"\nquery = { section = \"Changes\", pattern = \"x\" }\nreturns = \"number\"\n\
+         [[tasks.collectors]]\nname = \"reviewed\"\nwhen = \"false\"\nquery = { section = \"Changes\", pattern = \"x\" }\nreturns = \"date\"\n\
+         [[tasks.collectors]]\nname = \"changes\"\nwhen = \"false\"\nquery = { section = \"Changes\", pattern = \"x\" }\nreturns = { type = \"array\", items = \"path\" }\n",
+    )
+    .unwrap()
+}
+
 /// [`make_project_with_lib_in`] a fresh tempdir, which the caller keeps alive.
 pub fn make_project_with_lib(
     prelude: &str,

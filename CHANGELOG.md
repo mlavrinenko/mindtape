@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A derived field is a column.** `--columns derived.<name>` renders a value a
+  `[[tasks.collectors]]` entry computes, and so does a view's `columns` or an
+  `[[ls.rules]]` override. The cell renders by the collector's `returns` type:
+  a number as digits, a date through `[ls] date-format`, a list joined, and a
+  missing value blank. `--json` and CSV carry the same value, with a date left
+  as its ISO text and a list joined in CSV. A record and a list of records are
+  no column, as a declared record is none, and the refusal names a leaf that is
+  one. `[ls.columns."derived.<name>"]` takes a `label` and
+  a `when` like any other column. The unknown-column hint now lists each column
+  once, where `x-assignee` used to appear twice.
+
 - **A `field` reads a record leaf.** A Typst collector's or a `check` rule's
   `field` takes a dotted name, so `field = "x-priority.impact"` hands the
   function the leaf's value and `field = "x-priority"` still hands it the

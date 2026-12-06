@@ -70,6 +70,12 @@ use crate::config::{Atom, Config, PriorityConfig, Shape};
 use crate::model::Task;
 use crate::model::numeric::NumValue;
 
+// The computed tier reads beside the authored one, so a caller that already
+// holds this registry reaches a derived field through it too.
+pub use crate::model::derived::{
+    derived, derived_extra, derived_hval, derived_type, derived_type_in, is_derived,
+};
+
 /// A resolved field value. String fields compare lexicographically
 /// (ISO-correct for dates), and numeric fields compare as numbers. `Missing`
 /// is unequal to every filter literal (see `filter::compare`) and, for sort,
@@ -359,73 +365,15 @@ pub fn root_of(name: &str) -> &str {
     split_path(name).0
 }
 
-/// Whether `name` names a derived field: `derived.<collector>` or a record
-/// path inside one.
-#[must_use]
-pub fn is_derived(name: &str) -> bool {
-    name.starts_with("derived.")
-}
-
-/// The declared type of `name`, when it is a derived field. `None` for an
-/// undeclared collector or an undeclared record field, so a filter that
-/// references one fails load.
-#[must_use]
-pub fn derived_type<'a>(config: &'a Config, name: &str) -> Option<&'a crate::config::Shape> {
-    derived_type_in(&config.tasks.collectors, name)
-}
-
-/// [`derived_type`] over the collectors alone, for a caller that doesn't hold
-/// a whole config (sort validation).
-#[must_use]
-pub fn derived_type_in<'a>(
-    collectors: &'a [crate::config::CollectorSpec],
-    name: &str,
-) -> Option<&'a crate::config::Shape> {
-    let rest = name.strip_prefix("derived.")?;
-    let (collector, sub) = split_path(rest);
-    let spec = collectors.iter().find(|spec| spec.name == collector)?;
-    let mut ty = &spec.returns;
-    if let Some(sub) = sub {
-        for field in sub.split('.') {
-            ty = ty.field(field)?;
-        }
-    }
-    Some(ty)
-}
-
-/// The raw value of a derived field on `task`, or `None` when the collector's
-/// filter excludes the task, the config lacks the collector, or the record path
-/// misses.
-#[must_use]
-pub fn derived_hval<'a>(task: &'a Task, name: &str) -> Option<&'a HVal> {
-    let rest = name.strip_prefix("derived.")?;
-    let (collector, sub) = split_path(rest);
-    let mut value = task.derived.get(collector)?;
-    if let Some(sub) = sub {
-        for field in sub.split('.') {
-            value = value.get(field)?;
-        }
-    }
-    Some(value)
-}
-
-/// A derived field as a [`FieldValue`]: a scalar, a list, a record, or
-/// missing.
-#[must_use]
-pub fn derived(task: &Task, name: &str, config: &Config) -> Option<FieldValue> {
-    derived_type(config, name)?;
-    Some(derived_hval(task, name).map_or(FieldValue::Missing, from_hval))
-}
-
 /// Split `name` at its first `.` into the part before it and the record path
 /// after it. A name without a `.` has no path.
-fn split_path(name: &str) -> (&str, Option<&str>) {
+pub(crate) fn split_path(name: &str) -> (&str, Option<&str>) {
     name.split_once('.')
         .map_or((name, None), |(head, rest)| (head, Some(rest)))
 }
 
 /// Any harvested value as a [`FieldValue`]. A dict is a record, not a list.
-fn from_hval(value: &HVal) -> FieldValue {
+pub(crate) fn from_hval(value: &HVal) -> FieldValue {
     match value {
         HVal::Null => FieldValue::Missing,
         HVal::Bool(flag) => FieldValue::Str(flag.to_string()),

@@ -19,7 +19,29 @@
 use std::path::{Component, Path, PathBuf};
 use std::sync::OnceLock;
 
+use mindtape::Task;
+
+use super::RenderCtx;
 use super::file_uri;
+
+/// Per-row hyperlink target URIs, shared by every column OSC 8 wraps (`slug#`
+/// and `file`). See `render/link.rs`. The target is a property of the row (the
+/// task's file), not of any one column. The render builds it once and attaches
+/// the same list to both columns. It comes from `[ls] hyperlink-target`,
+/// defaulting to [`DEFAULT_HYPERLINK_TARGET`]. `table.rs` decides whether to
+/// apply it (`--hyperlinks`).
+#[must_use]
+pub fn row_hyperlink_targets(rows: &[(String, &Task)], ctx: RenderCtx<'_>) -> Vec<String> {
+    let template = ctx
+        .config
+        .ls
+        .hyperlink_target
+        .as_deref()
+        .unwrap_or(DEFAULT_HYPERLINK_TARGET);
+    rows.iter()
+        .map(|(_, task)| hyperlink_target(ctx.root, &task.file, template))
+        .collect()
+}
 
 /// The process working directory, read once and [`resolved`]. `None` when
 /// the OS will not say, which leaves paths root-relative rather than failing

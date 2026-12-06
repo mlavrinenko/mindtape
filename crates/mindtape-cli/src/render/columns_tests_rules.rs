@@ -260,31 +260,58 @@ fn the_default_order_puts_declared_fields_before_file() {
     );
 }
 
+/// A declared column, `x-` or derived, stays hidden until the caller names it.
 #[test]
-fn a_declared_x_column_stays_hidden_until_named() {
-    let machine = ColumnId::Extra("x-machine".to_owned());
-    let tasks = [titled("t", "T")];
-    assert!(!captured(declared_fields_config(), &tasks, &machine));
-    let mut named = declared_fields_config();
-    named.ls.columns_order = vec!["slug#".to_owned(), "x-machine".to_owned()];
-    assert!(captured(named, &tasks, &machine));
+fn a_declared_column_stays_hidden_until_named() {
+    for (config, column) in [
+        (
+            declared_fields_config(),
+            ColumnId::Extra("x-machine".to_owned()),
+        ),
+        (
+            crate::test_util::derived_config(),
+            ColumnId::Derived("derived.score".to_owned()),
+        ),
+    ] {
+        let tasks = [titled("t", "T")];
+        assert!(!captured(config.clone(), &tasks, &column), "{column:?}");
+        let mut named = config;
+        named.ls.columns_order = vec!["slug#".to_owned(), column.key().to_owned()];
+        assert!(captured(named, &tasks, &column), "{column:?}");
+    }
 }
 
+/// A declared column shows on a bare listing once `[ls.columns]` gives it a
+/// `when` that holds.
 #[test]
-fn a_declared_x_column_shows_on_a_bare_listing_when_its_when_holds() {
-    let mut config = declared_fields_config();
-    config.ls.columns.insert(
-        "x-machine".to_owned(),
-        ColumnConfig {
-            when: Some("nonempty()".to_owned()),
-            ..ColumnConfig::default()
-        },
-    );
-    let machine = ColumnId::Extra("x-machine".to_owned());
-    let mut task = titled("t", "T");
-    task.extras
+fn a_declared_column_shows_on_a_bare_listing_when_its_when_holds() {
+    let mut machine = titled("t", "T");
+    machine
+        .extras
         .insert("x-machine".to_owned(), HVal::Str("alpha".to_owned()));
-    assert!(captured(config, &[task], &machine));
+    let mut scored = titled("t", "T");
+    scored.derived.insert("score".to_owned(), HVal::Int(6));
+    for (mut config, column, task) in [
+        (
+            declared_fields_config(),
+            ColumnId::Extra("x-machine".to_owned()),
+            machine,
+        ),
+        (
+            crate::test_util::derived_config(),
+            ColumnId::Derived("derived.score".to_owned()),
+            scored,
+        ),
+    ] {
+        config.ls.columns.insert(
+            column.key().to_owned(),
+            ColumnConfig {
+                when: Some("nonempty()".to_owned()),
+                ..ColumnConfig::default()
+            },
+        );
+        assert!(captured(config, &[task], &column), "{column:?}");
+    }
 }
 
 #[test]
@@ -298,6 +325,19 @@ fn from_key_mints_an_extra_for_a_declared_name() {
         ColumnId::from_key("x-goals.impact", &config),
         Some(ColumnId::Extra("x-goals.impact".to_owned()))
     );
+}
+
+// --- a derived field is a column
+// (`truth/tasks/2026-12/let-a-derived-field-be-a-column.typ`) --
+
+#[test]
+fn from_key_mints_a_derived_for_a_collector() {
+    let config = crate::test_util::derived_config();
+    assert_eq!(
+        ColumnId::from_key("derived.score", &config),
+        Some(ColumnId::Derived("derived.score".to_owned()))
+    );
+    assert_eq!(ColumnId::from_key("derived.nope", &config), None);
 }
 
 #[test]

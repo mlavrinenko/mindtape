@@ -53,13 +53,54 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::config::ls::{LS_COLUMNS, LsConfig, is_column};
-use crate::config::tasks::FieldConfig;
+use crate::config::ls::{LS_COLUMNS, LsConfig};
+use crate::config::tasks::TasksConfig;
 use crate::config::value_type::Shape;
 use crate::filter::condition::Condition;
 use crate::model::fields;
 use crate::problem::Problem;
 use crate::suggest::Unknown;
+
+/// Whether `name` names an `mt ls` column: a built-in [`LS_COLUMNS`] entry, a
+/// bare declared field, a dotted path into a declared record, or a
+/// `derived.<name>` collector.
+///
+/// A column needs a declaration, always. The vocabulary refuses a bare field
+/// the config does not declare. It refuses a dotted path whose root it does not
+/// declare, and one whose leaf the declared type does not carry. It refuses a
+/// declared record root too, and a list of records, because `--columns x-goals`
+/// would print an empty column. A derived field takes the same rule: its
+/// collector's `returns` decides, so a record or a list of records is no
+/// column. [`unknown_column`] supplies the words for every refusal.
+///
+/// A core field is no column either. `[tasks.fields.title]` would narrow a
+/// field the task model owns, and the cell renderer reads `task.extras`, which
+/// never holds a core field: `--columns title` would print a blank column under
+/// a header. Only a declared field reaches the renderer, so only one is a
+/// column.
+#[must_use]
+pub fn is_column(name: &str, tasks: &TasksConfig) -> bool {
+    LS_COLUMNS.contains(&name) || declared_column(name, tasks)
+}
+
+/// Whether `name` is a declared field's column: an `x-<ns>` field or a
+/// `derived.<name>` collector, whose type renders a cell.
+fn declared_column(name: &str, tasks: &TasksConfig) -> bool {
+    (fields::is_extra(name) || fields::is_derived(name))
+        && column_type(name, tasks).is_some_and(|ty| entry_record(ty).is_none())
+}
+
+/// The type `name` resolves to: the `returns` of the collector a
+/// `derived.<name>` path names, or the type `[tasks.fields]` declares for an
+/// `x-<ns>` root. `None` when the config doesn't declare that root or the path
+/// misses.
+fn column_type<'a>(name: &str, tasks: &'a TasksConfig) -> Option<&'a Shape> {
+    if fields::is_derived(name) {
+        return fields::derived_type_in(&tasks.collectors, name);
+    }
+    let field = tasks.fields.get(fields::root_of(name))?;
+    fields::path_type(field.ty.ty(), name)
+}
 
 /// Display settings for one column.
 #[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, schemars::JsonSchema)]
@@ -93,20 +134,20 @@ pub struct ColumnConfig {
 /// column that does not appear looks exactly like a column that was not meant
 /// to.
 #[must_use]
-pub fn validate_ls_columns(ls: &LsConfig, fields: &BTreeMap<String, FieldConfig>) -> Vec<Problem> {
+pub fn validate_ls_columns(ls: &LsConfig, tasks: &TasksConfig) -> Vec<Problem> {
     let mut problems = Vec::new();
     for (name, column) in &ls.columns {
-        if is_column(name, fields) {
+        if is_column(name, tasks) {
             validate_column_when(name, column, &mut problems);
         } else {
-            problems.push(unknown_column(name, fields).under(&format!("ls.columns.{name}")));
+            problems.push(unknown_column(name, tasks).under(&format!("ls.columns.{name}")));
         }
     }
-    validate_labels(ls, fields, &mut problems);
+    validate_labels(ls, tasks, &mut problems);
     let mut seen = BTreeSet::new();
     for name in &ls.columns_order {
-        if !is_column(name, fields) {
-            problems.push(unknown_column(name, fields).under("ls.columns-order"));
+        if !is_column(name, tasks) {
+            problems.push(unknown_column(name, tasks).under("ls.columns-order"));
         } else if !seen.insert(name.as_str()) {
             problems.push(Problem::new(format!(
                 "ls.columns-order: duplicate column: {}",
@@ -129,17 +170,13 @@ pub fn validate_ls_columns(ls: &LsConfig, fields: &BTreeMap<String, FieldConfig>
 /// case. The table prints one header per column, and a reader cannot tell two
 /// columns apart by case alone. A column the vocabulary refuses draws its own
 /// problem and takes no part here.
-fn validate_labels(
-    ls: &LsConfig,
-    fields: &BTreeMap<String, FieldConfig>,
-    problems: &mut Vec<Problem>,
-) {
+fn validate_labels(ls: &LsConfig, tasks: &TasksConfig, problems: &mut Vec<Problem>) {
     let mut labelled: Vec<(&str, &str)> = Vec::new();
     for (name, column) in &ls.columns {
         let Some(label) = column.label.as_deref() else {
             continue;
         };
-        if !is_column(name, fields) {
+        if !is_column(name, tasks) {
             continue;
         }
         if LS_COLUMNS.contains(&name.as_str()) {
@@ -237,21 +274,32 @@ fn validate_column_when(name: &str, column: &ColumnConfig, problems: &mut Vec<Pr
     }
 }
 
-/// Every legal column name: the built-in [`LS_COLUMNS`] entries, then the
-/// `x-<ns>` fields `[tasks.fields]` declares that [`is_column`] accepts, in
-/// name order. What [`unknown_column`] offers a caller to pick from.
+/// Every legal column name, each once: the built-in [`LS_COLUMNS`] entries,
+/// then the `x-<ns>` fields `[tasks.fields]` declares and the
+/// `derived.<name>` fields `[[tasks.collectors]]` declares, in name order.
+/// What [`unknown_column`] offers a caller to pick from.
 ///
 /// The filter is [`is_column`]'s own. The enumeration never offers a name the
 /// validator refuses, and a declared record root or a list of records stays
-/// out of it.
+/// out of it. A name the built-ins already carry appears once: `x-assignee` is
+/// both a built-in column and a declared field, and the hint lists it once.
 #[must_use]
-pub fn column_names(fields: &BTreeMap<String, FieldConfig>) -> Vec<&str> {
-    let mut names: Vec<&str> = LS_COLUMNS.to_vec();
+pub fn column_names(tasks: &TasksConfig) -> Vec<String> {
+    let mut names: Vec<String> = LS_COLUMNS.iter().map(|name| (*name).to_owned()).collect();
     names.extend(
-        fields
+        tasks
+            .fields
             .keys()
-            .filter(|name| fields::is_extra(name) && is_column(name, fields))
-            .map(String::as_str),
+            .filter(|name| fields::is_extra(name) && !LS_COLUMNS.contains(&name.as_str()))
+            .filter(|name| is_column(name, tasks))
+            .cloned(),
+    );
+    names.extend(
+        tasks
+            .collectors
+            .iter()
+            .map(|spec| format!("derived.{}", spec.name))
+            .filter(|name| is_column(name, tasks)),
     );
     names
 }
@@ -292,36 +340,37 @@ pub(crate) fn entry_record(ty: &Shape) -> Option<&BTreeMap<String, Shape>> {
 ///
 /// [`LS_COLUMNS`]: crate::config::ls::LS_COLUMNS
 #[must_use]
-pub fn unknown_column(name: &str, fields: &BTreeMap<String, FieldConfig>) -> Problem {
+pub fn unknown_column(name: &str, tasks: &TasksConfig) -> Problem {
     let problem = Problem::new(format!("unknown column: {}", crate::config::quote(name)));
+    if let Some(ty) = fields::derived_type_in(&tasks.collectors, name) {
+        return problem.hint(declared_hint(name, name, ty, tasks));
+    }
     let root = fields::root_of(name);
     if fields::is_extra(root)
-        && let Some(field) = fields.get(root)
+        && let Some(field) = tasks.fields.get(root)
     {
-        return problem.hint(declared_hint(name, root, field.ty.ty(), fields));
+        return problem.hint(declared_hint(name, root, field.ty.ty(), tasks));
     }
     if fields::is_extra(root) {
-        let unknown = Unknown::among(name, column_names(fields));
+        let unknown = Unknown::among(name, column_names(tasks).iter().map(String::as_str));
         if unknown.nearest.is_some() {
             return problem.with(unknown);
         }
         return problem.hint(format!("declare [tasks.fields.{root}] first"));
     }
-    problem.with(Unknown::among(name, column_names(fields)))
+    problem.with(Unknown::among(
+        name,
+        column_names(tasks).iter().map(String::as_str),
+    ))
 }
 
 /// The next step for a name whose root `[tasks.fields]` declares as an `x-`
 /// field. A bare record root names a leaf that is a column. A list of records
 /// has no column spelling at all, so it says so. Any other miss gets the type
 /// the root holds.
-fn declared_hint(
-    name: &str,
-    root: &str,
-    ty: &Shape,
-    fields: &BTreeMap<String, FieldConfig>,
-) -> String {
+fn declared_hint(name: &str, root: &str, ty: &Shape, tasks: &TasksConfig) -> String {
     if name == root
-        && let Some(leaf) = column_leaf(root, ty, fields)
+        && let Some(leaf) = column_leaf(root, ty, tasks)
     {
         return format!("name a leaf, such as {leaf}");
     }
@@ -340,16 +389,16 @@ fn declared_hint(
 /// A record's leaf is a column only when the path resolves to a scalar. A leaf
 /// that is itself a record, or a list of records, has no cell. Naming it would
 /// earn a second refusal, which is what this hint exists to avoid.
-fn column_leaf(root: &str, ty: &Shape, fields: &BTreeMap<String, FieldConfig>) -> Option<String> {
+fn column_leaf(root: &str, ty: &Shape, tasks: &TasksConfig) -> Option<String> {
     let Shape::Record(record, _) = ty.resolved() else {
         return None;
     };
     record.properties().keys().find_map(|leaf| {
         let path = format!("{root}.{leaf}");
-        if is_column(&path, fields) {
+        if is_column(&path, tasks) {
             Some(path)
         } else {
-            column_leaf(&path, record.properties().get(leaf)?, fields)
+            column_leaf(&path, record.properties().get(leaf)?, tasks)
         }
     })
 }
@@ -364,3 +413,6 @@ fn is_list_of_records(ty: &Shape) -> bool {
 #[cfg(test)]
 #[path = "ls_columns_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "ls_columns_tests_derived.rs"]
+mod tests_derived;

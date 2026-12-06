@@ -39,7 +39,8 @@
 
 Some fields are cheaper to compute than to write twice. A
 `[[tasks.collectors]]` entry reads the task and publishes the result as
-`derived.<name>`, and a rule reads it like any other field. A regex collector
+`derived.<name>`. A rule, a filter, a `--sort` spec and an `mt ls` column read
+it like any other field. A regex collector
 reads a body section, so a size cap can read the files a task's Changes section
 names instead of a separate estimate:
 

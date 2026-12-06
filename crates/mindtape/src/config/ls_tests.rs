@@ -6,7 +6,7 @@ use super::{Facet, LsConfig, LsRule, is_column, parse_import_view, validate_ls_r
 use crate::Problem;
 use crate::config::Config;
 use crate::config::ls_columns::{ColumnConfig, validate_ls_columns};
-use crate::config::tasks::FieldConfig;
+use crate::config::tasks::TasksConfig;
 use crate::config::views::ViewSpec;
 use crate::parse_config;
 
@@ -336,7 +336,7 @@ fn problems_for_column_key(name: &str) -> Vec<Problem> {
         columns: BTreeMap::from([(name.to_owned(), ColumnConfig::default())]),
         ..LsConfig::default()
     };
-    validate_ls_columns(&ls, &BTreeMap::new())
+    validate_ls_columns(&ls, &TasksConfig::default())
 }
 
 /// The problems one `[ls] columns-order` entry draws, with no `[tasks.fields]`
@@ -344,7 +344,7 @@ fn problems_for_column_key(name: &str) -> Vec<Problem> {
 fn problems_for_columns_order(name: &str) -> Vec<Problem> {
     let mut ls = LsConfig::default();
     ls.columns_order.push(name.to_owned());
-    validate_ls_columns(&ls, &BTreeMap::new())
+    validate_ls_columns(&ls, &TasksConfig::default())
 }
 
 /// A `[ls.columns]` key and a `columns-order` entry take one vocabulary. Both
@@ -364,51 +364,54 @@ fn an_unknown_ls_column_lists_the_names_to_pick_from() {
 // path into a declared record
 // (`truth/tasks/2026-11/accept-an-x-field-as-a-column-name.typ`) --
 
-/// The `[tasks.fields]` table `toml` declares.
-fn fields(toml: &str) -> BTreeMap<String, FieldConfig> {
-    parse_config(toml).unwrap().tasks.fields
+/// The `[tasks]` block `toml` declares: its fields and its collectors.
+pub(super) fn tasks(toml: &str) -> TasksConfig {
+    parse_config(toml).unwrap().tasks
 }
 
 #[test]
 fn every_builtin_name_is_a_column() {
     for name in super::LS_COLUMNS {
-        assert!(is_column(name, &BTreeMap::new()), "{name}");
+        assert!(is_column(name, &TasksConfig::default()), "{name}");
     }
 }
 
 #[test]
 fn a_declared_x_field_is_a_column() {
-    let fields =
-        fields("[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n");
-    assert!(is_column("x-machine", &fields));
+    let tasks =
+        tasks("[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n");
+    assert!(is_column("x-machine", &tasks));
 }
 
 #[test]
 fn a_dotted_path_into_a_declared_record_is_a_column() {
-    let fields = fields(
+    let tasks = tasks(
         "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = { type = \"object\", properties = { effect = \"string\" } } } }\n",
     );
-    assert!(is_column("x-goals.product.effect", &fields));
+    assert!(is_column("x-goals.product.effect", &tasks));
 }
 
 #[test]
 fn an_undeclared_x_field_is_not_a_column() {
-    assert!(!is_column("x-machine", &BTreeMap::new()));
+    assert!(!is_column("x-machine", &TasksConfig::default()));
 }
 
 #[test]
 fn a_dotted_path_with_an_undeclared_root_is_not_a_column() {
-    assert!(!is_column("x-goals.product.effect", &BTreeMap::new()));
+    assert!(!is_column(
+        "x-goals.product.effect",
+        &TasksConfig::default()
+    ));
 }
 
 /// `--columns x-goals` would print an empty column, so a record root is no
 /// column even though `[tasks.fields]` declares it.
 #[test]
 fn a_declared_record_root_is_not_a_column() {
-    let fields = fields(
+    let tasks = tasks(
         "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = \"string\" } }\n",
     );
-    assert!(!is_column("x-goals", &fields));
+    assert!(!is_column("x-goals", &tasks));
 }
 
 /// A list of records is the same empty column as a record root: the `x-` cell
@@ -416,32 +419,31 @@ fn a_declared_record_root_is_not_a_column() {
 /// column of nothing.
 #[test]
 fn a_declared_list_of_records_is_not_a_column() {
-    let fields = fields(
+    let tasks = tasks(
         "[tasks.fields.x-records]\ntype = { type = \"array\", items = { type = \"object\", properties = { a = \"string\" } } }\n",
     );
-    assert!(!is_column("x-records", &fields));
+    assert!(!is_column("x-records", &tasks));
 }
 
 #[test]
 fn a_path_a_declared_scalar_does_not_carry_is_not_a_column() {
-    let fields = fields("[tasks.fields.x-machine]\ntype = \"string\"\n");
-    assert!(!is_column("x-machine.foo", &fields));
+    let tasks = tasks("[tasks.fields.x-machine]\ntype = \"string\"\n");
+    assert!(!is_column("x-machine.foo", &tasks));
 }
 
 #[test]
 fn a_path_a_declared_record_does_not_carry_is_not_a_column() {
-    let fields = fields(
+    let tasks = tasks(
         "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = \"string\" } }\n",
     );
-    assert!(!is_column("x-goals.nope", &fields));
+    assert!(!is_column("x-goals.nope", &tasks));
 }
 
 /// A declared list is a column: its cell is the joined text, not a record.
 #[test]
 fn a_declared_list_field_is_a_column() {
-    let fields =
-        fields("[tasks.fields.x-owners]\ntype = { type = \"array\", items = \"string\" }\n");
-    assert!(is_column("x-owners", &fields));
+    let tasks = tasks("[tasks.fields.x-owners]\ntype = { type = \"array\", items = \"string\" }\n");
+    assert!(is_column("x-owners", &tasks));
 }
 
 /// A `[[ls.rules]]` `columns` entry takes the same vocabulary as `--columns`.

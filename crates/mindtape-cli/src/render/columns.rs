@@ -1,8 +1,9 @@
 //! Column descriptors for the `ls` table.
 //!
 //! One place maps each [`mindtape::LS_COLUMNS`] name to its per-task
-//! [`CellSpec`] builder, and each declared `x-` field to the cell its declared
-//! type reads. `table.rs` drives rendering off a resolved list of these, so
+//! [`CellSpec`] builder, and each declared field to the cell its declared type
+//! reads: an `x-<ns>` field from `task.extras`, a `derived.<name>` collector
+//! from `task.derived`. `table.rs` drives rendering off a resolved list of these, so
 //! column order and visibility are data, not hardcoded control flow.
 //!
 //! # Why visibility resolves here
@@ -17,7 +18,7 @@
 //!
 //! No visibility policy lives in this file. The per-column defaults are lines
 //! of `crates/mindtape/src/config/defaults.toml`, and a column with no `when` at all
-//! does not render. The one exception is an `x-` column, which has no floor
+//! does not render. The one exception is a declared column, which has no floor
 //! entry: with no `[ls.columns]` entry of its own it defaults to `named()`, so
 //! a bare `mt ls` keeps its built-in look.
 
@@ -35,7 +36,7 @@ use super::fields::{Status as StatusField, priority_cell_spec};
 use super::file_path;
 use crate::diag::Diag;
 
-/// The `when` an `x-` column falls back to when `[ls.columns]` does not
+/// The `when` a declared column falls back to when `[ls.columns]` does not
 /// describe it: it shows only when the caller named it.
 const NAMED: &str = "named()";
 
@@ -60,6 +61,11 @@ pub enum ColumnId {
     /// payload is the key the config accepted, so `[ls.columns]` and CSV both
     /// read it back verbatim.
     Extra(String),
+    /// A `derived.<name>` collector, or a dotted path into the record one
+    /// returns. The payload is the name the config accepted, read back
+    /// verbatim by `[ls.columns]` and CSV, and the cell comes from
+    /// `task.derived` rather than `task.extras`.
+    Derived(String),
 }
 
 /// Built-in column order, used when `[ls] columns-order` is unset. `File` is
@@ -87,8 +93,8 @@ const BUILTIN: [ColumnId; 10] = [
 /// The declared field whose column keeps the old core `assignee` position.
 const X_ASSIGNEE: &str = "x-assignee";
 
-/// The render order for one run: [`BUILTIN`] with the `x-` fields
-/// `[tasks.fields]` declares inserted before `File`.
+/// The render order for one run: [`BUILTIN`] with the declared fields
+/// inserted before `File`.
 ///
 /// A declared field lands in the tail rather than beside the built-in it
 /// resembles, because nothing says which built-in that is. Its `when` decides
@@ -110,16 +116,15 @@ pub fn order(config: &Config) -> Vec<ColumnId> {
     order
 }
 
-/// The `x-` fields `[tasks.fields]` declares that a column can show, in name
-/// order. A declared record root is not one: [`is_column`] refuses it, because
-/// it would print an empty column.
+/// The declared fields a column can show, in name order: the `x-` fields
+/// `[tasks.fields]` declares, then the `derived.<name>` collectors. A declared
+/// record root is not one: [`is_column`] refuses it, because it would print an
+/// empty column.
 fn declared(config: &Config) -> impl Iterator<Item = ColumnId> + '_ {
-    column_names(&config.tasks.fields)
+    column_names(&config.tasks)
         .into_iter()
-        .filter(|name| {
-            !mindtape::LS_COLUMNS.contains(name) && is_column(name, &config.tasks.fields)
-        })
-        .map(|name| ColumnId::Extra(name.to_owned()))
+        .filter(|name| !mindtape::LS_COLUMNS.contains(&name.as_str()))
+        .map(|name| ColumnId::named(&name))
 }
 
 impl ColumnId {
@@ -139,7 +144,17 @@ impl ColumnId {
             ColumnId::Children => "children",
             ColumnId::Progress => "progress",
             ColumnId::File => "file",
-            ColumnId::Extra(name) => name,
+            ColumnId::Extra(name) | ColumnId::Derived(name) => name,
+        }
+    }
+
+    /// The column a config name resolves to once [`is_column`] accepts it: a
+    /// `derived.<name>` collector, or a declared `x-<ns>` field.
+    fn named(key: &str) -> Self {
+        if mindtape::is_derived(key) {
+            Self::Derived(key.to_owned())
+        } else {
+            Self::Extra(key.to_owned())
         }
     }
 
@@ -151,9 +166,7 @@ impl ColumnId {
             .iter()
             .find(|col| col.key() == key)
             .cloned()
-            .or_else(|| {
-                is_column(key, &config.tasks.fields).then(|| ColumnId::Extra(key.to_owned()))
-            })
+            .or_else(|| is_column(key, &config.tasks).then(|| ColumnId::named(key)))
     }
 
     /// The flex column absorbs remaining terminal width, and the rest size to
@@ -181,6 +194,7 @@ impl ColumnId {
             ColumnId::Progress => plain(progress_text(task)),
             ColumnId::File => plain(file_path::cell_text(ctx.root, &task.file)),
             ColumnId::Extra(name) => extra::cell(task, name, config),
+            ColumnId::Derived(name) => extra::derived_cell(task, name, config),
         }
     }
 
@@ -203,6 +217,7 @@ impl ColumnId {
         for (hash, task) in rows {
             let text = match self {
                 ColumnId::Extra(name) => extra::raw(task, name, ctx.config),
+                ColumnId::Derived(name) => extra::derived_raw(task, name, ctx.config),
                 _ => self.cell(hash, task, ctx).text,
             };
             facts.nonempty |= !text.is_empty();
@@ -223,8 +238,8 @@ impl ColumnId {
     /// A built-in column the config does not describe, with no entry or an
     /// entry with no `when`, does not render. The embedded floor carries one
     /// per built-in, so reaching that case means a config layer deleted the
-    /// column's answer, not that a built-in one is waiting. An `x-` column has
-    /// no floor entry, so it falls back to [`NAMED`].
+    /// column's answer, not that a built-in one is waiting. A declared column
+    /// has no floor entry, so it falls back to [`NAMED`].
     ///
     /// # Errors
     /// Returns an error that specifies the column if the expression fails to
@@ -239,7 +254,7 @@ impl ColumnId {
             .and_then(|column| column.when.as_deref())
         {
             Some(expr) => expr,
-            None if matches!(self, ColumnId::Extra(_)) => NAMED,
+            None if matches!(self, ColumnId::Extra(_) | ColumnId::Derived(_)) => NAMED,
             None => return Ok(false),
         };
         Condition::parse(expr)
@@ -355,26 +370,6 @@ pub fn union_order(shown: &[Vec<ColumnId>]) -> Vec<ColumnId> {
         }
     }
     union
-}
-
-/// Per-row hyperlink target URIs, shared by every column OSC 8 wraps (`slug#`
-/// and `file`). See `render/link.rs`. The target is a property of the row (the
-/// task's file), not of any one column. The render builds it once and attaches
-/// the same list to both columns rather than recomputing it per column. It
-/// comes from `[ls] hyperlink-target`, defaulting to
-/// [`file_path::DEFAULT_HYPERLINK_TARGET`]. `table.rs` decides whether to
-/// actually apply it (`--hyperlinks`).
-#[must_use]
-pub fn row_hyperlink_targets(rows: &[(String, &Task)], ctx: RenderCtx<'_>) -> Vec<String> {
-    let template = ctx
-        .config
-        .ls
-        .hyperlink_target
-        .as_deref()
-        .unwrap_or(file_path::DEFAULT_HYPERLINK_TARGET);
-    rows.iter()
-        .map(|(_, task)| file_path::hyperlink_target(ctx.root, &task.file, template))
-        .collect()
 }
 
 fn plain(text: String) -> CellSpec {
