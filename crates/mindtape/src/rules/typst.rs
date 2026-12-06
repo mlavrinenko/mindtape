@@ -47,11 +47,12 @@
 //! `datetime(year:, month:, day:)` call, not the quoted string
 //! [`crate::emit::format::hval_to_typ`] writes into a task file. Only `field`
 //! has anything to preserve there, and it reads straight off
-//! [`crate::model::Task::extras`] (never round-tripped through JSON, so a
-//! nested date the author wrote survives as [`HVal::Date`]). The no-`field`
-//! whole-task case comes from the same canonical shape `mt eval --json`
-//! prints, whose date-shaped fields are already plain `YYYY-MM-DD` strings by
-//! the time [`crate::model::Task`] holds them.
+//! [`crate::model::Task::extras`] through [`crate::model::fields::walk`]. A
+//! dotted name then hands the function a record's leaf, and a nested date the
+//! author wrote survives as [`HVal::Date`] (never round-tripped through JSON).
+//! The no-`field` whole-task case comes from the same canonical shape
+//! `mt eval --json` prints, whose date-shaped fields are already plain
+//! `YYYY-MM-DD` strings by the time [`crate::model::Task`] holds them.
 //!
 //! # Rules a pack declares
 //!
@@ -322,10 +323,13 @@ fn validate_module(
 /// The value `check.function` receives for `task`. `markers` is the one
 /// reserved input, read straight off [`Task::markers`] before anything else: no
 /// canonical field and no `x-<ns>` slot carries it. Otherwise the value is the
-/// raw extras value when `field` names an `x-<ns>` slot (see the module doc's
-/// "Value literal" section for why that keeps a nested [`HVal::Date`] intact).
+/// raw extras value when `field` names an `x-<ns>` slot, or a record leaf of
+/// one, through [`crate::model::fields::walk`]. The module doc's "Value
+/// literal" section says why that keeps a nested [`HVal::Date`] intact.
 /// Without such a slot it is a lookup into the same canonical shape
-/// `mt eval --json` prints, or, with no `field`, the whole canonical task.
+/// `mt eval --json` prints, or, with no `field`, the whole canonical task. A
+/// leaf the record does not carry falls through to the canonical lookup, which
+/// misses it too, so a missing leaf is `none` exactly as a missing root is.
 fn field_value(task: &Task, config: &Config, field: Option<&str>) -> HVal {
     let Some(name) = field else {
         return canonical_hval(task, config);
@@ -333,7 +337,7 @@ fn field_value(task: &Task, config: &Config, field: Option<&str>) -> HVal {
     if name == super::MARKERS {
         return markers_hval(&task.markers);
     }
-    if let Some(value) = task.extras.get(name) {
+    if let Some(value) = crate::model::fields::walk(task, name) {
         return value.clone();
     }
     canonical_hval(task, config)

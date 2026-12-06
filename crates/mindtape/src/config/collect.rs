@@ -286,7 +286,7 @@ pub(crate) fn validate_collectors(config: &Config) -> Vec<Problem> {
         }
         match &spec.query {
             CollectorQuery::Regex(query) => validate_regex(query, spec, &path, &mut problems),
-            CollectorQuery::Typst(query) => validate_typst(query, &path, &mut problems),
+            CollectorQuery::Typst(query) => validate_typst(query, &path, config, &mut problems),
             CollectorQuery::AstGrep(query) => {
                 validate_ast_grep(query, spec, &path, config, &mut problems);
             }
@@ -313,7 +313,7 @@ pub(crate) fn validate_collectors(config: &Config) -> Vec<Problem> {
     problems
 }
 
-fn validate_typst(query: &TypstQuery, path: &str, problems: &mut Vec<Problem>) {
+fn validate_typst(query: &TypstQuery, path: &str, config: &Config, problems: &mut Vec<Problem>) {
     if query.typst.trim().is_empty() {
         problems.push(Problem::new(format!(
             "{path}.query.typst: must name a Typst module"
@@ -323,6 +323,14 @@ fn validate_typst(query: &TypstQuery, path: &str, problems: &mut Vec<Problem>) {
         problems.push(Problem::new(format!(
             "{path}.query.function: must name a function"
         )));
+    }
+    if let Some(field) = &query.field {
+        let root = crate::model::fields::root_of(field);
+        if crate::model::fields::is_extra(root) && !config.tasks.declares(root) {
+            problems.push(Problem::new(format!(
+                "{path}.query.field: undeclared x-field: {field}; declare it in [tasks.fields.{root}]"
+            )));
+        }
     }
 }
 
@@ -450,3 +458,7 @@ mod derived_tests;
 #[cfg(test)]
 #[path = "collect_query_tests.rs"]
 mod query_tests;
+
+#[cfg(test)]
+#[path = "collect_field_tests.rs"]
+mod field_tests;

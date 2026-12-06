@@ -14630,7 +14630,7 @@
     {
       "file": "crates/mindtape/src/config/collect.rs",
       "function": "valid_name",
-      "line": 432,
+      "line": 440,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -14639,7 +14639,7 @@
     {
       "file": "crates/mindtape/src/config/collect.rs",
       "function": "validate_ast_grep",
-      "line": 372,
+      "line": 380,
       "cyclomatic": 7.0,
       "coverage": 100.0,
       "crap": 7.0,
@@ -14657,7 +14657,7 @@
     {
       "file": "crates/mindtape/src/config/collect.rs",
       "function": "validate_regex",
-      "line": 329,
+      "line": 337,
       "cyclomatic": 8.0,
       "coverage": 100.0,
       "crap": 8.0,
@@ -14667,15 +14667,15 @@
       "file": "crates/mindtape/src/config/collect.rs",
       "function": "validate_typst",
       "line": 316,
-      "cyclomatic": 3.0,
+      "cyclomatic": 6.0,
       "coverage": 100.0,
-      "crap": 3.0,
+      "crap": 6.0,
       "crate": "mindtape"
     },
     {
       "file": "crates/mindtape/src/config/collect.rs",
       "function": "warn_on_later_reads",
-      "line": 404,
+      "line": 412,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -28058,7 +28058,7 @@
     {
       "file": "crates/mindtape/src/rules/typst.rs",
       "function": "CompiledCheck::evaluate",
-      "line": 119,
+      "line": 120,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -28067,7 +28067,7 @@
     {
       "file": "crates/mindtape/src/rules/typst.rs",
       "function": "CompiledCheck::evaluate_value",
-      "line": 130,
+      "line": 131,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -28076,7 +28076,7 @@
     {
       "file": "crates/mindtape/src/rules/typst.rs",
       "function": "CompiledCheck::new",
-      "line": 105,
+      "line": 106,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -28085,7 +28085,7 @@
     {
       "file": "crates/mindtape/src/rules/typst.rs",
       "function": "TypstCall::call",
-      "line": 191,
+      "line": 192,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -28094,7 +28094,7 @@
     {
       "file": "crates/mindtape/src/rules/typst.rs",
       "function": "TypstCall::new",
-      "line": 165,
+      "line": 166,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -28103,7 +28103,7 @@
     {
       "file": "crates/mindtape/src/rules/typst.rs",
       "function": "TypstCall::rooted_at",
-      "line": 180,
+      "line": 181,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -28112,7 +28112,7 @@
     {
       "file": "crates/mindtape/src/rules/typst.rs",
       "function": "add_argument",
-      "line": 409,
+      "line": 413,
       "cyclomatic": 2.0,
       "coverage": 100.0,
       "crap": 2.0,
@@ -28121,7 +28121,7 @@
     {
       "file": "crates/mindtape/src/rules/typst.rs",
       "function": "add_unsafe",
-      "line": 397,
+      "line": 401,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -28130,7 +28130,7 @@
     {
       "file": "crates/mindtape/src/rules/typst.rs",
       "function": "breaches_from",
-      "line": 429,
+      "line": 433,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -28139,7 +28139,7 @@
     {
       "file": "crates/mindtape/src/rules/typst.rs",
       "function": "canonical",
-      "line": 88,
+      "line": 89,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -28148,7 +28148,7 @@
     {
       "file": "crates/mindtape/src/rules/typst.rs",
       "function": "canonical_hval",
-      "line": 368,
+      "line": 372,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -28157,7 +28157,7 @@
     {
       "file": "crates/mindtape/src/rules/typst.rs",
       "function": "check_module",
-      "line": 284,
+      "line": 285,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -28166,7 +28166,7 @@
     {
       "file": "crates/mindtape/src/rules/typst.rs",
       "function": "field_value",
-      "line": 329,
+      "line": 333,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -28175,7 +28175,7 @@
     {
       "file": "crates/mindtape/src/rules/typst.rs",
       "function": "markers_hval",
-      "line": 349,
+      "line": 353,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -28184,7 +28184,7 @@
     {
       "file": "crates/mindtape/src/rules/typst.rs",
       "function": "string_or_literal",
-      "line": 436,
+      "line": 440,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -28193,7 +28193,7 @@
     {
       "file": "crates/mindtape/src/rules/typst.rs",
       "function": "validate_call",
-      "line": 268,
+      "line": 269,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -28202,7 +28202,7 @@
     {
       "file": "crates/mindtape/src/rules/typst.rs",
       "function": "validate_collector_load",
-      "line": 223,
+      "line": 224,
       "cyclomatic": 5.0,
       "coverage": 100.0,
       "crap": 5.0,
@@ -28211,7 +28211,7 @@
     {
       "file": "crates/mindtape/src/rules/typst.rs",
       "function": "validate_load",
-      "line": 245,
+      "line": 246,
       "cyclomatic": 5.0,
       "coverage": 100.0,
       "crap": 5.0,
@@ -28220,7 +28220,7 @@
     {
       "file": "crates/mindtape/src/rules/typst.rs",
       "function": "validate_module",
-      "line": 296,
+      "line": 297,
       "cyclomatic": 5.0,
       "coverage": 100.0,
       "crap": 5.0,

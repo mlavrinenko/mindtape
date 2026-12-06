@@ -336,3 +336,87 @@ fn an_absent_markers_field_is_an_empty_array() {
     let found = breaches(dir.path(), "check-no-markers", "markers", &task);
     assert!(found.is_empty(), "{found:?}");
 }
+
+/// A task carrying the `x-priority` record the ice framework writes, with
+/// `impact` as `impact` holds it.
+fn task_with_priority(impact: HVal) -> Task {
+    use std::collections::BTreeMap;
+
+    let mut record = BTreeMap::new();
+    record.insert("impact".to_owned(), impact);
+    record.insert("confidence".to_owned(), HVal::Float(0.9));
+    record.insert("ease".to_owned(), HVal::Int(6));
+    let mut task = bare_task("a");
+    task.extras
+        .insert("x-priority".to_owned(), HVal::Dict(record));
+    task
+}
+
+/// Assert that a rule calling `function` over `field` passes `task`.
+fn passes(dir: &Path, function: &str, field: &str, task: &Task) {
+    let found = breaches(dir, function, field, task);
+    assert!(found.is_empty(), "{field}: {found:?}");
+}
+
+/// A `field` naming a record leaf hands the function the leaf's value, not
+/// `none`. The dotted name is the one a filter, a sort and a column already
+/// carry.
+#[test]
+fn a_record_leaf_reaches_the_function() {
+    let dir = project(
+        "#let check-leaf(value) = if value == 3 { () } else { (\"expected 3: \" + repr(value),) }\n",
+    );
+    passes(
+        dir.path(),
+        "check-leaf",
+        "x-priority.impact",
+        &task_with_priority(HVal::Int(3)),
+    );
+}
+
+/// A `field` naming the record's root still hands the function the whole
+/// record.
+#[test]
+fn a_record_root_still_reaches_the_function_as_the_record() {
+    let dir = project(
+        "#let check-record(value) = if value.impact == 3 and value.ease == 6 { () } else { (\"unexpected: \" + repr(value),) }\n",
+    );
+    passes(
+        dir.path(),
+        "check-record",
+        "x-priority",
+        &task_with_priority(HVal::Int(3)),
+    );
+}
+
+/// A leaf two keys below the slot reaches the function too. The walk is not
+/// one level deep.
+#[test]
+fn a_record_leaf_at_any_depth_reaches_the_function() {
+    use std::collections::BTreeMap;
+
+    let dir = project(
+        "#let check-deep(value) = if value == 6 { () } else { (\"expected 6: \" + repr(value),) }\n",
+    );
+    let impact = HVal::Dict(BTreeMap::from([("score".to_owned(), HVal::Int(6))]));
+    passes(
+        dir.path(),
+        "check-deep",
+        "x-priority.impact.score",
+        &task_with_priority(impact),
+    );
+}
+
+/// A leaf the record does not carry is `none`, exactly as a missing root is.
+#[test]
+fn a_missing_record_leaf_is_none() {
+    let dir =
+        project("#let check-none(value) = if value == none { (\"was none\",) } else { () }\n");
+    let found = breaches(
+        dir.path(),
+        "check-none",
+        "x-priority.nope",
+        &task_with_priority(HVal::Int(3)),
+    );
+    assert_eq!(found, vec!["was none"]);
+}

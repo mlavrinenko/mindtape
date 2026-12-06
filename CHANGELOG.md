@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A `field` reads a record leaf.** A Typst collector's or a `check` rule's
+  `field` takes a dotted name, so `field = "x-priority.impact"` hands the
+  function the leaf's value and `field = "x-priority"` still hands it the
+  record. Any depth works, and a missing leaf is `none` as a missing root is.
+  A collector whose root `[tasks.fields]` doesn't declare fails the config
+  load naming the root.
+
 - **A declared field labels and colors its table cell.** `display` in
   `[tasks.fields.<name>]` is a list of rules, first match wins. A rule's `when`
   is an expression over `value`, `value` replaces the cell text, and `color`

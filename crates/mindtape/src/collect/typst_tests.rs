@@ -47,6 +47,16 @@ fn strings(task: &Task, name: &str) -> Vec<String> {
         .collect()
 }
 
+/// Annotate `tasks` with `config`, asserting no collector reported a problem.
+fn annotate_clean(tasks: &mut [Task], config: &Config) {
+    super::annotate(tasks, config);
+    assert!(
+        tasks[0].collector_problems.is_empty(),
+        "{:?}",
+        tasks[0].collector_problems
+    );
+}
+
 #[test]
 fn a_typst_collector_reads_the_whole_task_or_one_field() {
     let (_tmp, config) = project(
@@ -66,12 +76,7 @@ returns = "string"
 "#,
     );
     let mut tasks = vec![task()];
-    super::annotate(&mut tasks, &config);
-    assert!(
-        tasks[0].collector_problems.is_empty(),
-        "{:?}",
-        tasks[0].collector_problems
-    );
+    annotate_clean(&mut tasks, &config);
     assert_eq!(
         tasks[0].derived["title"],
         typst_harvest::HVal::Str("The title".to_owned())
@@ -224,4 +229,38 @@ returns = "string"
     );
     let err = load_config_layered_from(&project, Some(&home), None).unwrap_err();
     assert!(err.to_string().contains("does not exist"), "{err}");
+}
+
+/// A task carrying the `x-priority` record the ice framework writes.
+fn task_with_priority() -> Task {
+    let mut task = task();
+    task.extras.insert(
+        "x-priority".to_owned(),
+        typst_harvest::HVal::Dict(std::collections::BTreeMap::from([
+            ("impact".to_owned(), typst_harvest::HVal::Int(3)),
+            ("confidence".to_owned(), typst_harvest::HVal::Float(0.9)),
+            ("ease".to_owned(), typst_harvest::HVal::Int(6)),
+        ])),
+    );
+    task
+}
+
+/// A collector's `field` reads a record leaf, the same dotted name a filter, a
+/// sort and a column carry. The function receives the leaf's value, not `none`.
+#[test]
+fn a_typst_collector_reads_a_record_leaf() {
+    let (_tmp, config) = project(
+        r#"
+[tasks.fields.x-priority]
+type = { type = "object", properties = { impact = "integer", confidence = "number", ease = "integer" } }
+
+[[tasks.collectors]]
+name = "impact"
+query = { typst = "lib.typ", function = "field", field = "x-priority.impact" }
+returns = "integer"
+"#,
+    );
+    let mut tasks = vec![task_with_priority()];
+    annotate_clean(&mut tasks, &config);
+    assert_eq!(tasks[0].derived["impact"], typst_harvest::HVal::Int(3));
 }
