@@ -20,22 +20,14 @@ use typst_harvest::HVal;
 
 /// Every core field a shape error can empty, so a mask covering only some of
 /// them fails loudly rather than passing on the one case a test happened to pick.
-const EMPTIABLE: [&str; 6] = [
-    "status",
-    "priority",
-    "difficulty",
-    "estimate",
-    "x-assignee",
-    "x-kind",
-];
+const EMPTIABLE: [&str; 5] = ["status", "priority", "estimate", "x-assignee", "x-kind"];
 
 /// A config requiring all [`EMPTIABLE`]: the shared legend and priority
-/// scale, plus `difficulty`, `estimate`, `x-assignee` and an `x-kind` enum
-/// field all made mandatory.
+/// scale, plus `estimate`, `x-assignee` and an `x-kind` enum field all made
+/// mandatory.
 fn demanding_config() -> Config {
     let mut cfg = config();
     let always = Requirement::Always;
-    cfg.tasks.difficulty.required = always.clone();
     cfg.tasks.estimate.required = always.clone();
     cfg.tasks.priority.field.required = always.clone();
     cfg.tasks.fields.insert(
@@ -65,7 +57,6 @@ fn complete_task() -> Task {
         note: None,
     });
     t.priority = Some(NumValue::Num(8.0));
-    t.difficulty = Some(NumValue::Num(3.0));
     t.estimate = BTreeMap::from([("hours".to_owned(), 8.0)]);
     t.extras
         .insert("x-assignee".to_owned(), HVal::Str("ada".to_owned()));
@@ -80,7 +71,6 @@ fn emptied(name: &str) -> Task {
     match name {
         "status" => t.status = None,
         "priority" => t.priority = None,
-        "difficulty" => t.difficulty = None,
         "estimate" => t.estimate = BTreeMap::new(),
         "x-assignee" => {
             t.extras.remove("x-assignee");

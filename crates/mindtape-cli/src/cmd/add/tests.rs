@@ -356,19 +356,19 @@ fn outside_root_failure_names_the_file_kept_on_disk() {
 fn field_aliases_skip_a_source_without_a_task_call_or_an_unnamed_arg() {
     let config = mindtape::Config::default();
     assert!(super::pipeline::field_aliases("not a task", &config).is_empty());
-    let source = mindtape::typst_task!(r#"("positional", difficulty: slot("type"))"#);
+    let source = mindtape::typst_task!(r#"("positional", priority: slot("type"))"#);
     let aliases = super::pipeline::field_aliases(source, &config);
-    assert_eq!(aliases.get("type").map(String::as_str), Some("difficulty"));
+    assert_eq!(aliases.get("type").map(String::as_str), Some("priority"));
 }
 
 #[test]
 fn field_aliases_find_whole_value_slots_only() {
     let source = mindtape::typst_task!(
-        r#"(title: slot("headline"), difficulty: slot("type"), tags: ("base",) + slot("tags"))"#
+        r#"(title: slot("headline"), priority: slot("type"), tags: ("base",) + slot("tags"))"#
     );
     let aliases = super::pipeline::field_aliases(source, &mindtape::Config::default());
     assert_eq!(aliases.get("headline").map(String::as_str), Some("title"));
-    assert_eq!(aliases.get("type").map(String::as_str), Some("difficulty"));
+    assert_eq!(aliases.get("type").map(String::as_str), Some("priority"));
     assert!(!aliases.contains_key("tags"), "{aliases:?}");
 }
 
@@ -376,11 +376,11 @@ fn field_aliases_find_whole_value_slots_only() {
 fn routing_fills_an_aliased_slot_by_its_core_name() {
     use mindtape::model::writable::FieldOp;
 
-    let source = mindtape::typst_task!(r#"(title: slot("headline"), difficulty: slot("type"))"#);
+    let source = mindtape::typst_task!(r#"(title: slot("headline"), priority: slot("type"))"#);
     let aliases = super::pipeline::field_aliases(source, &mindtape::Config::default());
     let mut ops = vec![
         (
-            "difficulty".to_owned(),
+            "priority".to_owned(),
             FieldOp::Set(RawValue::Str("ann".to_owned())),
         ),
         (

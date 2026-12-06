@@ -59,7 +59,7 @@ pub struct Mapped {
 
 /// Reverse-project a canonical task-JSON record onto a [`Task`], reconciling
 /// it against `config`'s policy. The policy covers the status legend, the
-/// priority/difficulty scale and framework strictness and the tag allow-list.
+/// priority scale and framework strictness and the tag allow-list.
 /// It also covers the `x-<ns>` extras discipline and the body-header "every
 /// file passes `mt check`" guarantee. A declared field's own constraints,
 /// `x-kind` included, belong to [`mod@crate::validate`]. See the module doc for
@@ -70,7 +70,6 @@ pub fn map_canonical(canonical: &CanonicalTask, config: &Config, opts: &MapOptio
 
     let status = status::map_status(canonical.status.as_ref(), config, opts, &mut entries);
     let priority = priority::map_priority(canonical.priority.as_ref(), config, &mut entries);
-    let difficulty = priority::map_difficulty(canonical.difficulty.as_ref(), config, &mut entries);
     let tags = enum_fields::map_tags(canonical.tags.clone(), config, opts, &mut entries);
     let body = body::map_body(canonical, config, &mut entries);
     let (extras, carried_extras) = extras::map_extras(&canonical.extras, config, &mut entries);
@@ -86,7 +85,6 @@ pub fn map_canonical(canonical: &CanonicalTask, config: &Config, opts: &MapOptio
         title: canonical.title.clone(),
         status,
         priority,
-        difficulty,
         estimate: canonical.estimate.clone(),
         estimate_counts,
         links,

@@ -1,6 +1,6 @@
 //! `required`: whether a core field must carry a value, expressed as a filter.
 //!
-//! `[tasks.priority] required` (and its `difficulty`, `estimate` and
+//! `[tasks.priority] required` (and its `estimate` and
 //! `[tasks.fields.<name>]` siblings) takes `true`, `false`, or a filter
 //! expression that selects exactly the tasks which must carry the field. The
 //! idiom the repo uses is `required = "!terminal"`, required until the task
@@ -160,7 +160,6 @@ impl RequirementRule {
 #[derive(Debug, Clone)]
 pub struct RequiredRules {
     priority: RequirementRule,
-    difficulty: RequirementRule,
     estimate: RequirementRule,
 }
 
@@ -171,7 +170,6 @@ impl RequiredRules {
         let tasks = &config.tasks;
         Self {
             priority: RequirementRule::compile(&tasks.priority.field.required),
-            difficulty: RequirementRule::compile(&tasks.difficulty.required),
             estimate: RequirementRule::compile(&tasks.estimate.required),
         }
     }
@@ -180,12 +178,6 @@ impl RequiredRules {
     #[must_use]
     pub fn priority(&self, task: &Task, config: &Config) -> bool {
         self.priority.applies(task, config)
-    }
-
-    /// Whether `task` must carry a difficulty.
-    #[must_use]
-    pub fn difficulty(&self, task: &Task, config: &Config) -> bool {
-        self.difficulty.applies(task, config)
     }
 
     /// Whether `task` must carry an estimate.
@@ -265,10 +257,6 @@ fn requirements(config: &Config) -> Vec<(String, &Requirement)> {
         (
             "tasks.priority.required".to_owned(),
             &tasks.priority.field.required,
-        ),
-        (
-            "tasks.difficulty.required".to_owned(),
-            &tasks.difficulty.required,
         ),
         (
             "tasks.estimate.required".to_owned(),

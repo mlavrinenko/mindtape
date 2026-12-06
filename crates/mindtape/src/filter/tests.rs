@@ -21,7 +21,6 @@ pub(super) fn sample() -> Task {
             note: None,
         }),
         priority: Some(NumValue::Num(8.0)),
-        difficulty: Some(NumValue::Num(6.0)),
         estimate: BTreeMap::from([("hours".to_owned(), 8.0)]),
         estimate_counts: BTreeMap::new(),
         links: vec![noted_edge("other.typ", "related", "context")],
@@ -137,8 +136,6 @@ fn numeric_fields_compare_as_numbers() {
     assert!(hit("priority > 5", &task));
     assert!(!hit("priority < 8", &task));
     assert!(hit("priority >= 8", &task));
-    assert!(hit("difficulty == 6", &task));
-    assert!(hit("difficulty <= 6", &task));
 }
 
 #[test]

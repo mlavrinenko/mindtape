@@ -104,7 +104,7 @@ a glob counts once. A milestone is exempt from the cap.
 
 #param-table(budget.params, (
   max-files: "The most source files a judgment task may plan.",
-  min-difficulty: "The lowest difficulty that counts as judgment work.",
+  min-difficulty: "The lowest `x-difficulty` that counts as judgment work.",
 ))
 
 #rule-table(budget.tasks.rules)

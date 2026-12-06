@@ -159,9 +159,9 @@ fn reports_a_priority_that_is_no_numeric_value_at_all() {
 fn reports_a_dict_priority_carrying_no_framework_name() {
     let value = dict(vec![("impact", HVal::Int(8))]);
     assert_reports_shape_error(
-        "difficulty",
+        "priority",
         value,
-        "difficulty",
+        "priority",
         "expected a number, a label, or a framework value like `ice(...)`, found a dict",
     );
 }

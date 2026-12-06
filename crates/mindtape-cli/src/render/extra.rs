@@ -11,8 +11,11 @@
 //! way the `due` column's CSV cell does.
 
 use mindtape::config::{Atom, Shape};
-use mindtape::{Config, FieldValue, Task, extra, extra_type, format_iso, format_num, path_type};
+use mindtape::{
+    Config, FieldValue, Task, extra, extra_type, format_iso, format_num, path_type, root_of,
+};
 
+use super::color::parse_color;
 use super::field::CellSpec;
 
 /// What a list cell joins its elements with. The same separator
@@ -24,11 +27,33 @@ const LIST_SEP: &str = ", ";
 ///
 /// A number reads as its digits, a bool as `true` or `false`, a date through
 /// `[ls] date-format`, a list joined, and a string as written. A missing value
-/// is blank, as a built-in column's is.
+/// is blank, as a built-in column's is. A root field with a matching `display`
+/// rule shows the rule's text and color instead. A dotted path renders by its
+/// type.
 #[must_use]
 pub fn cell(task: &Task, name: &str, config: &Config) -> CellSpec {
+    let ty = extra_type(config, name);
+    let value = extra(task, name, ty);
+    if name == root_of(name)
+        && let Some(rule) = config
+            .tasks
+            .fields
+            .get(name)
+            .and_then(|field| field.display_for(&value))
+    {
+        return CellSpec {
+            text: rule.value.clone(),
+            glyph: None,
+            color: rule.color.as_deref().and_then(parse_color),
+        };
+    }
     CellSpec {
-        text: text(task, name, config, Some(date_format(config))),
+        text: render(
+            &value,
+            ty.and_then(|ty| path_type(ty, name)),
+            Some(date_format(config)),
+        )
+        .unwrap_or_default(),
         glyph: None,
         color: None,
     }

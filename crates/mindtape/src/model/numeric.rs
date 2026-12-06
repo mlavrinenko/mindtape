@@ -1,9 +1,8 @@
 //! Numeric-field primitive: scale, classification, resolve and display.
 //!
 //! The numeric cousin of the [`Legend`](crate::config::Legend) primitive. It
-//! owns the machinery shared by the scalar numeric fields (priority,
-//! difficulty). Both fields then share the scale, the numeric value and the
-//! classification layer, and each stays independent of the other.
+//! owns the machinery a scalar numeric field (`priority`) uses: the scale, the
+//! numeric value and the classification layer.
 //!
 //! A [`NumericField`] is a `[min, max]` scale (`int` or `real`) plus one
 //! classification style:
@@ -46,7 +45,7 @@ pub enum InputValue {
 pub enum NumValue {
     /// A raw number on the scale, such as `priority: 4`.
     Num(f64),
-    /// A band or anchor label, such as `difficulty: "senior"`.
+    /// A band or anchor label, such as `priority: "high"`.
     Label(String),
     /// A framework invocation, such as `priority: ice(impact: 8, ...)`, holding
     /// the framework name plus its named inputs. The score resolves against the

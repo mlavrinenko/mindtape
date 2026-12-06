@@ -59,7 +59,6 @@ def to_canonical:
       else null end
     ),
     priority: (if .priority then (tw_priority_map[.priority] // null) else null end),
-    difficulty: null,
     kind: null,
     estimate: {},
     links: [],

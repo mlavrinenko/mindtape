@@ -236,6 +236,19 @@ pub(crate) fn refuse_assignee(assignee: Option<&String>) -> Result<()> {
         )))
 }
 
+/// Refuse the removed `--difficulty` flag, naming the declared field that
+/// replaces it.
+pub(crate) fn refuse_difficulty(difficulty: Option<&String>) -> Result<()> {
+    if difficulty.is_none() {
+        return Ok(());
+    }
+    Err(Diag::usage("this flag is gone")
+        .value("--difficulty")
+        .hint(Hint::new(
+            "use --set x-difficulty=<value> instead of --difficulty",
+        )))
+}
+
 /// Warn when `dest` lands outside every configured root, since recursive loading
 /// only sees files under a root.
 pub(crate) fn warn_if_outside_roots(project: &util::Project, dest: &Path) {

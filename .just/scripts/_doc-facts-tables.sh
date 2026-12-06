@@ -20,7 +20,7 @@
 # build time, so a tag with no note fails the page compile too.
 #
 # The control runs first, because this gate's failure mode is a false green:
-# an arm that reads nothing looks the same as an arm that passes. It builds
+# an arm that doesn't read anything looks the same as an arm that passes. It builds
 # synthetic facts and pages under target/ and requires both answers from each
 # arm. It lives in this file rather than a sibling because it calls the arm
 # functions below, not a separate scanner, so there is no self-call to avoid.
@@ -29,7 +29,7 @@ set -eo pipefail
 tmp=$(mktemp -d -p target)
 trap 'rm -rf "$tmp"' EXIT
 
-# The set difference in both directions, and the failure message naming each
+# The set difference in both directions, and the failure message that reports each
 # side. `$1` is the label, `$2` the fact's names, `$3` the page's, and the
 # last two the words each side's failure ends with.
 compare() { # <label> <fact-names> <page-names> <missing> <extra>
@@ -49,7 +49,8 @@ compare() { # <label> <fact-names> <page-names> <missing> <extra>
 
 # The hook-env arm checks every `MINDTAPE_*` variable a hook's `run` command
 # sees. The names come from `HOOK_ENV` in
-# crates/mindtape-cli/src/cmd/hook_env.rs, read back through hook-env.json.
+# crates/mindtape-cli/src/cmd/hook_env.rs. The arm reads them back through
+# hook-env.json.
 # /hooks/ builds its table from the fact and marks each row it renders.
 hook_env_arm() { # <root> <page> <fact>
     local root=$1 page=$2 fact=$3
@@ -102,9 +103,9 @@ expect() { # <label> <want> <arm> <args>...
     exit 1
 }
 
-# The control: each arm passes on a fact and a page that name the same set,
-# and fails on a page that drops a name and on one that adds a name the fact
-# doesn't hold. The pages are the real shape, a marker inside each rendered
+# The control proves each arm passes on a fact and a page that name the same
+# set. It also proves an arm fails on a page that drops a name, and on one
+# that adds a name the fact doesn't hold. The pages are the real shape, a marker inside each rendered
 # row, so a page that stops rendering a name stops emitting its marker.
 control() {
     local d=$tmp/control

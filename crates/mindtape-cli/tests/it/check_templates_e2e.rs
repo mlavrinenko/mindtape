@@ -162,7 +162,7 @@ fn a_text_slot_example_with_markup_names_the_slot() {
 #[test]
 fn a_slot_added_for_a_required_field_fills_from_config() {
     let config = format!(
-        "{CONFIG}[tasks.difficulty]\nrequired = true\nexample = 5\n\
+        "{CONFIG}[tasks.fields.x-difficulty]\ntype = \"integer\"\nrequired = true\nexamples = [5]\n\
          [tasks.priority]\nframework = \"ice\"\nallow-manual = false\nrequired = true\n\
          [tasks.estimate]\nunits = [\"src-files\"]\nrequired = true\nexample = {{ src-files = 2 }}\n\
          [tasks.fields.x-assignee]\ntype = {{ type = \"string\", enum = [\"max\", \"agent\"] }}\nrequired = \"!terminal\"\nexamples = [\"max\"]\n\

@@ -27,8 +27,8 @@
       example: 6,
     ),
   ),
-  difficulty: slot(
-    "difficulty",
+  x-difficulty: slot(
+    "x-difficulty",
     kind: "int",
     prompt: "0-9 on the judgment scale",
     example: 2,

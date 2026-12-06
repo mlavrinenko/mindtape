@@ -29,7 +29,6 @@ fn from_marker_reads_core_fields() {
         ("title", HVal::Str("Build".to_owned())),
         ("status", status),
         ("priority", HVal::Int(8)),
-        ("difficulty", HVal::Str("senior".to_owned())),
         (
             "estimate",
             dict(vec![("days", HVal::Int(5)), ("hours", HVal::Int(5))]),
@@ -62,7 +61,6 @@ fn from_marker_reads_core_fields() {
         Some("2026-06-14")
     );
     assert_eq!(task.priority, Some(NumValue::Num(8.0)));
-    assert_eq!(task.difficulty, Some(NumValue::Label("senior".to_owned())));
     assert_eq!(task.estimate.get("days"), Some(&5.0));
     assert_eq!(task.estimate.get("hours"), Some(&5.0));
     assert_eq!(

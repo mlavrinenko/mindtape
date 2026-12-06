@@ -2,7 +2,7 @@
 //!
 //! The config is a white-list. `Mindtape` constrains only the keys this file and
 //! the embedded floor (`defaults.toml`) declare, plus a built-in default for the
-//! status legend, priority/difficulty scale, `roots`, `[templates]` and
+//! status legend, priority scale, `roots`, `[templates]` and
 //! `[rm]`/`[ls]`. Omit one to inherit the floor. Set it empty (`status = []`) to
 //! unconstrain it. Every other section stays unconstrained when omitted.
 //!
@@ -16,6 +16,7 @@
 //! - `defaults.toml`: the embedded floor every config layers over.
 //! - `dicts.rs`, `dict_ref.rs`: `[dicts.<name>]`, named sets of items with properties, and the `@dicts.<name>` reference an `enum` or allowed list writes.
 //! - `dicts_compile.rs`/`dicts_parse.rs`: reading, merging and shape-checking the section.
+//! - `display.rs`: `[tasks.fields.<name>] display`, the rules that label and color a declared field's cell.
 //! - `error.rs`: `ConfigError`, what a layer that fails to load reports.
 //! - `estimate.rs`: `[tasks.estimate]` unit allow-list.
 //! - `expression_keys.rs`: every expression key, read from the config schema.
@@ -65,6 +66,7 @@ mod dict_ref;
 pub(crate) mod dicts;
 mod dicts_compile;
 mod dicts_parse;
+pub mod display;
 pub mod error;
 pub(crate) mod estimate;
 pub(crate) mod expression_keys;
@@ -133,6 +135,7 @@ pub use crate::config::dicts::{
     BUILTIN_PREFIX, Dict, DictCache, DictCase, DictItem, DictSource, DictSpec, DictValue, Dicts,
     builtin_dict_names, compile_dicts, validate_dicts,
 };
+pub use crate::config::display::DisplayRule;
 pub use crate::config::field_literal::FieldLiteral;
 pub use crate::config::format::FormatConfig;
 pub use crate::config::go::GoConfig;
@@ -161,7 +164,7 @@ pub use crate::config::{retired::RetiredConfig, tags::TagsConfig};
 
 /// The embedded config floor holds canonical default values for the sections
 /// that carry an opinionated built-in default (status legend,
-/// priority/difficulty scale and classification, roots, templates, `rm`/`ls`
+/// priority scale and classification, roots, templates, `rm`/`ls`
 /// defaults). The loader deep-merges it as the base under the user's config
 /// before typed deserialization, see [`parse_config`]. It mirrors
 /// `BUILTIN_FRAMEWORKS` (`framework/mod.rs`). It is also the lowest layer in

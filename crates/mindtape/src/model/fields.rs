@@ -13,7 +13,7 @@
 //! `status` and `ready`: a comparison reads the lifecycle name or the
 //! readiness predicate, and an ordering reads the legend position or the
 //! readiness rank. `sort.rs` special-cases
-//! `status`/`ready`/`priority`/`difficulty` before falling back to this
+//! `status`/`ready`/`priority` before falling back to this
 //! registry for everything else.
 //!
 //! A declared `x-<ns>` field whose `enum` references a dictionary reads an
@@ -131,10 +131,6 @@ pub const FIELDS: &[FieldDef] = &[
     FieldDef {
         name: "priority",
         get: |task, config| num_field(task.priority.as_ref(), Some(&config.tasks.priority)),
-    },
-    FieldDef {
-        name: "difficulty",
-        get: |task, _config| num_field(task.difficulty.as_ref(), None),
     },
     FieldDef {
         name: "title",
@@ -480,7 +476,7 @@ fn dir_field(task: &Task, _config: &Config) -> FieldValue {
     FieldValue::Str(parent_dir(&task.file_key()))
 }
 
-/// A numeric scalar field (`priority`/`difficulty`) as a comparable value. A
+/// A numeric scalar field (`priority`) as a comparable value. A
 /// raw number compares numerically, and a label falls back to a string compare,
 /// so `priority == "high"` matches the written label. A framework value
 /// resolves its score through `priority` when given the priority config.

@@ -19,7 +19,7 @@ Four layers can validate a task. A check in the wrong one never runs:
   notes, a status note, framework inputs). Rust can't report these mistakes,
   because a file that makes them doesn't produce a marker.
 - Rust checks everything that reaches the marker: the status legend, the
-  priority and difficulty scales, the priority frameworks and their scoring,
+  priority scale, the priority frameworks and their scoring,
   the edge kinds and their rules. It also checks the `required` rules (a
   filter expression per field), bounds, and link resolution. It checks types
   too.

@@ -185,7 +185,7 @@ and an open task fails with a hint to its `x-` spelling
 (#link(u("/config/extension-fields/#retired-fields"))[Retired fields]).
 
 `mt check` checks everything else against the project's config: the
-#link(u("/statuses/"))[status legend], the priority and difficulty scales,
+#link(u("/statuses/"))[status legend], the priority scale and the declared fields,
 required fields, links, recurrence and the type of every value. It states the
 field and shows where the wrong value is, such as `tags[1]`.
 

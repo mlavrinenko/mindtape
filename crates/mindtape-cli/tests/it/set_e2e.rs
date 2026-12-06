@@ -289,7 +289,6 @@ fn every_writable_field_can_be_set() {
     for (token, expected) in [
         ("title=Renamed", "title: \"Renamed\""),
         ("priority=7", "priority: 7"),
-        ("difficulty=3", "difficulty: 3"),
         ("x-kind=feat", "x-kind: \"feat\""),
         ("x-assignee=ada", "x-assignee: \"ada\""),
         ("waits-on=ci:abc", "waits-on: (\"ci:abc\",)"),

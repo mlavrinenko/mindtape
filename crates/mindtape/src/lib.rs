@@ -127,7 +127,7 @@ pub use loader::{
 };
 pub use loader::{Loaded, load_many, load_one, map_parallel};
 pub use model::canonical::CanonicalTask;
-pub use model::fields::{FieldValue, extra, extra_type, field_names, path_type};
+pub use model::fields::{FieldValue, extra, extra_type, field_names, path_type, root_of};
 pub use model::handle::{Resolution, StemHashes};
 pub use model::marker::ShapeError;
 pub use model::numeric::{
@@ -144,7 +144,7 @@ pub use plural::{count, plural};
 pub use problem::Problem;
 pub use query::Query;
 pub use rules::{CheckSpec, RuleSpec};
-pub use sort::{default_order, default_order_with, difficulty_value, sort_by_specs};
+pub use sort::{default_order, default_order_with, sort_by_specs};
 pub use suggest::{Unknown, nearest};
 pub use task_source::{RESERVED_COMPONENTS, TaskPath, TaskPathKind, TaskSource};
 pub use template::add_slots::{

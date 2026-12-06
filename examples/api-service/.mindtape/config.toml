@@ -15,6 +15,18 @@ tasks.status = [
   { value = "done", terminal = true, unblocked = true },
 ]
 
+# The judgment split reads `x-difficulty`; declare it so the rule sees a number.
+[tasks.fields.x-difficulty]
+type = { type = "integer", minimum = 0, maximum = 9 }
+required = false
+
+# The templates have no `x-kind` slot, which the pack requires of an open task.
+[tasks.fields.x-kind]
+required = false
+
+[tasks.fields.x-goals]
+type = { type = "object", additionalProperties = true }
+
 [[tasks.rules]]
 name = "one-milestone"
 when = 'status == "wip" && x-kind == "milestone"'
@@ -45,7 +57,7 @@ severity = "error"
 # docs:slice api-service/split-oversized-tasks
 [[tasks.rules]]
 name = "judgment-stays-small"
-when = "!terminal && difficulty >= 3"
+when = "!terminal && x-difficulty >= 3"
 assert = 'count_paths(derived.changes, "@source") <= 5'
 message = "split the decision from the mechanical edits, so each task plans 5 source files or fewer"
 severity = "error"
@@ -105,13 +117,6 @@ run = "scripts/locked {id}"
 # The tasks hold `docs:` slice markers as comments, which the pack bans.
 [tasks.comments]
 allow-pattern = "^docs:"
-
-# The templates have no `x-kind` slot, which the pack requires of an open task.
-[tasks.fields.x-kind]
-required = false
-
-[tasks.fields.x-goals]
-type = { type = "object", additionalProperties = true }
 
 # docs:slice api-service/split-oversized-tasks-source
 [dicts.source]

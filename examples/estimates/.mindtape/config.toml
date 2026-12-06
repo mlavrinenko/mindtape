@@ -4,7 +4,7 @@
 #
 # Its one job is estimates: a `files` unit that takes `count(...)`, whose
 # `rename-the-harvest-cache` task greps `src/`, then the caps and the working-tree
-# budget as plain `[[tasks.rules]]` entries — a ceiling gated on `difficulty`,
+# budget as plain `[[tasks.rules]]` entries — a ceiling gated on `x-difficulty`,
 # an unconditional one, a floor, and a `changed()` budget. The page slices
 # those groups out of this file instead of retyping them, so a cap
 # `mt check` would refuse can no longer be printed as a cap to copy.
@@ -20,19 +20,17 @@
 # that does not parse, an unknown git state, a malformed glob or a unit outside
 # `units` each fail `mt check` here.
 #
-# Deliberately thin otherwise: roots and a four-value legend. The `difficulty`
-# scale the ceiling's `when` reads is the embedded floor's 0..9, undeclared
-# here on purpose — a project needs no scale of its own to gate a rule on it.
-
-# Resolve @local/mindtape from lib/ two levels up — the prelude under test —
-# rather than the machine-global symlink; same entry and reasoning as the other
-# checked examples.
-[[typst.local-packages]]
-name = "mindtape"
-path = "../../lib"
+# Deliberately thin otherwise: roots and a four-value legend. The
+# `x-difficulty` field is declared above so the ceiling's `when` reads a
+# number; a project that extends `mindtape:budget` gets the same table.
 
 [tasks]
 roots = ["tasks"]
+
+# The judgment split reads `x-difficulty`; declare it so the rule sees a number.
+[tasks.fields.x-difficulty]
+type = { type = "integer", minimum = 0, maximum = 9 }
+required = false
 
 # docs:slice estimates/queries
 [tasks.estimate]
@@ -45,14 +43,14 @@ files = "**/src/**"
 # docs:slice estimates/caps
 [[tasks.rules]]
 name = "judgment-stays-small"
-when = "!terminal && difficulty >= 3"
+when = "!terminal && x-difficulty >= 3"
 assert = "estimate.files <= 5"
 message = "split the task into 5 files or fewer, or lower its difficulty"
 severity = "error"
 
 [[tasks.rules]]
 name = "mechanical-cap"
-when = "!terminal && !(difficulty >= 3)"
+when = "!terminal && !(x-difficulty >= 3)"
 assert = "estimate.files <= 15"
 severity = "error"
 
@@ -93,3 +91,10 @@ value = "cancelled"
 glyph = "🚫"
 color = "magenta"
 terminal = true
+
+# Resolve @local/mindtape from lib/ two levels up — the prelude under test —
+# rather than the machine-global symlink; same entry and reasoning as the other
+# checked examples.
+[[typst.local-packages]]
+name = "mindtape"
+path = "../../lib"

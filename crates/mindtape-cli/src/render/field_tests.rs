@@ -298,7 +298,6 @@ fn stub_task() -> Task {
         title: "My task".to_owned(),
         status: None,
         priority: None,
-        difficulty: None,
         estimate: Default::default(),
         estimate_counts: Default::default(),
         links: vec![],

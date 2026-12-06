@@ -201,7 +201,10 @@ impl ColumnId {
         };
         let mut first: Option<String> = None;
         for (hash, task) in rows {
-            let text = self.cell(hash, task, ctx).text;
+            let text = match self {
+                ColumnId::Extra(name) => extra::raw(task, name, ctx.config),
+                _ => self.cell(hash, task, ctx).text,
+            };
             facts.nonempty |= !text.is_empty();
             match &first {
                 None => first = Some(text),

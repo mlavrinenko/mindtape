@@ -164,12 +164,16 @@ fn a_removed_field_and_a_property_refusal_name_the_next_step() {
         "error: unknown field: 'role'\n\
          hint: read the property through the field: has(x-assignee.roles, \"maintainer\")\n"
     );
-    let assignee = Diag::from(FilterError::UnknownField("assignee".to_owned()));
-    assert_eq!(
-        plain(&assignee),
-        "error: unknown field: 'assignee'\n\
-         hint: use x-assignee instead; declare it in [tasks.fields.x-assignee]\n"
-    );
+    for (old, new) in [("assignee", "x-assignee"), ("difficulty", "x-difficulty")] {
+        let removed = Diag::from(FilterError::UnknownField(old.to_owned()));
+        assert_eq!(
+            plain(&removed),
+            format!(
+                "error: unknown field: '{old}'\n\
+                 hint: use {new} instead; declare it in [tasks.fields.{new}]\n"
+            )
+        );
+    }
     let property = filter(
         FilterError::UnknownProperty {
             name: "x-assignee.nope".to_owned(),

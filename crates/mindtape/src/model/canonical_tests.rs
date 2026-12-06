@@ -7,7 +7,7 @@ use crate::query::Query;
 use crate::recur::{CanonicalRule, PeriodUnit, Recur, Rule};
 use crate::test_support::{bare_task, ice_priority};
 
-use super::{CanonicalCount, CanonicalNum, CanonicalTask};
+use super::{CanonicalCount, CanonicalTask};
 
 #[test]
 fn framework_priority_serializes_with_framework_inputs_and_score() {
@@ -78,7 +78,6 @@ fn round_trips_a_scalar_priority_task() {
     let config = Config::default();
     let mut task = bare_task("t2");
     task.priority = Some(NumValue::Num(3.0));
-    task.difficulty = Some(NumValue::Label("senior".to_owned()));
     let ct = CanonicalTask::from_task(&task, &config);
     let value = serde_json::to_value(&ct).unwrap();
     let round_tripped: CanonicalTask = serde_json::from_value(value).unwrap();
@@ -169,23 +168,6 @@ fn non_recurring_task_serializes_recur_as_null() {
     let ct = CanonicalTask::from_task(&task, &config);
     let value = serde_json::to_value(&ct).unwrap();
     assert!(value["recur"].is_null());
-}
-
-#[test]
-fn difficulty_projects_into_canonical_output() {
-    // num_to_canonical must carry the authored difficulty through; a stub that
-    // dropped it (returning None) would leave `difficulty` null. The round-trip
-    // tests miss this — both sides collapse to None symmetrically.
-    let config = Config::default();
-    let mut task = bare_task("t1");
-    task.difficulty = Some(NumValue::Label("senior".to_owned()));
-    let ct = CanonicalTask::from_task(&task, &config);
-    assert_eq!(
-        ct.difficulty,
-        Some(CanonicalNum::Label("senior".to_owned()))
-    );
-    let value = serde_json::to_value(&ct).unwrap();
-    assert_eq!(value["difficulty"], "senior");
 }
 
 #[test]

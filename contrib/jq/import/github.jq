@@ -51,7 +51,6 @@ def to_canonical:
       else null end
     ),
     priority: null,
-    difficulty: null,
     kind: null,
     estimate: {},
     links: [],

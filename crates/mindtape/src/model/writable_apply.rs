@@ -195,7 +195,6 @@ fn set_scalar(
     match field.name {
         "title" => task.title = text,
         "priority" => task.priority = Some(num_value(field.name, &text)?),
-        "difficulty" => task.difficulty = Some(num_value(field.name, &text)?),
         "due" => task.due = Some(date_value(field.name, &text)?),
         "start" => task.start = Some(date_value(field.name, &text)?),
         _ => {

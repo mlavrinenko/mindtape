@@ -1,7 +1,5 @@
 #![allow(clippy::unwrap_used)]
 
-use std::collections::BTreeMap;
-
 use super::{Requirement, RequirementRule};
 use crate::config::{Config, parse_config};
 use crate::model::numeric::NumValue;
@@ -142,36 +140,6 @@ fn an_expression_can_require_a_field_for_one_kind_only() {
 }
 
 #[test]
-fn an_expression_governs_difficulty_and_estimate_too() {
-    let config = parse_config(
-        r#"
-[[tasks.status]]
-value = "wip"
-[[tasks.status]]
-value = "done"
-terminal = true
-
-[tasks.difficulty]
-required = "!terminal"
-
-[tasks.estimate]
-required = "!terminal"
-"#,
-    )
-    .unwrap();
-    let fields: Vec<String> = validate(&[task("a", "wip")], &config)
-        .iter()
-        .map(|violation| violation.field.clone())
-        .collect();
-    assert!(fields.contains(&"difficulty".to_owned()), "{fields:?}");
-    assert!(fields.contains(&"estimate".to_owned()), "{fields:?}");
-
-    let mut done = task("b", "done");
-    done.estimate = BTreeMap::new();
-    assert!(validate(&[done], &config).is_empty());
-}
-
-#[test]
 fn an_expression_governs_an_enum_field() {
     let config = parse_config(
         r#"
@@ -240,7 +208,8 @@ fn the_non_terminal_string_fails_at_load_naming_the_field_not_a_replacement() {
 fn the_non_terminal_string_is_reported_under_every_field_path() {
     let config = parse_config(
         r#"
-[tasks.difficulty]
+[tasks.fields.x-difficulty]
+type = "integer"
 required = "non-terminal"
 
 [tasks.estimate]
@@ -253,7 +222,7 @@ required = "non-terminal"
     .unwrap();
     let problems = config.validate().unwrap_err();
     for path in [
-        "tasks.difficulty.required",
+        "tasks.fields.x-difficulty.required",
         "tasks.estimate.required",
         "tasks.fields.x-kind.required",
     ] {

@@ -7,7 +7,7 @@ use typst_harvest::HVal;
 
 use super::*;
 use crate::config::{Config, parse_config};
-use crate::model::canonical::{CanonicalLink, CanonicalNum, CanonicalPriority, CanonicalTask};
+use crate::model::canonical::{CanonicalLink, CanonicalPriority, CanonicalTask};
 use crate::model::numeric::{InputValue, NumValue};
 use crate::recur::{CanonicalRecur, CanonicalRule};
 use crate::test_support::task_kind;
@@ -135,25 +135,6 @@ fn strict_framework_project_rejects_scalar_priority() {
     let mapped = map_canonical(&c, &strict_ice_config(), &MapOptions::default());
     assert_eq!(mapped.task.priority, Some(NumValue::Num(5.0)));
     assert_violated_with(&mapped, "priority", "manual");
-}
-
-// difficulty
-
-#[test]
-fn difficulty_out_of_scale_is_reported_but_kept() {
-    let mut c = canonical("x");
-    c.difficulty = Some(CanonicalNum::Num(999.0));
-    let mapped = map_canonical(&c, &config(), &MapOptions::default());
-    assert_eq!(mapped.task.difficulty, Some(NumValue::Num(999.0)));
-    assert_violated(&mapped, "difficulty");
-}
-
-#[test]
-fn difficulty_in_scale_is_clean() {
-    let mut c = canonical("x");
-    c.difficulty = Some(CanonicalNum::Num(3.0));
-    let mapped = map_canonical(&c, &config(), &MapOptions::default());
-    assert!(!mapped.report.has_violations());
 }
 
 // tags

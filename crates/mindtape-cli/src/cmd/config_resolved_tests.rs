@@ -66,15 +66,14 @@ allow-manual = false
 required = "!terminal"
 example = 5.0
 
-[[tasks.difficulty.anchors]]
-value = 0.0
-label = "easy"
-
-[[tasks.difficulty.anchors]]
-value = 0.75
-label = "hard"
-glyph = "!"
-color = "red"
+[tasks.fields.x-difficulty]
+type = { type = "integer", minimum = 0, maximum = 9 }
+required = "!terminal"
+examples = [3]
+display = [
+  { when = "value < 3", value = "junior", color = "green" },
+  { value = "senior", color = "red" },
+]
 
 [tasks.fields.x-kind]
 type = { type = "string", enum = ["bug"] }

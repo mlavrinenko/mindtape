@@ -130,22 +130,7 @@ fn sort_by_specs_orders_by_priority_ascending() {
     assert_eq!(ids_by(tasks, "priority", &cfg), vec!["p-low", "p-high"]);
 }
 
-#[test]
-fn sort_by_specs_orders_by_difficulty_ascending() {
-    let cfg = config();
-    // Distinct resolved difficulties, input hard-first: a constant or absent
-    // `difficulty_value` would leave the input order and fail this.
-    let mut hard = bare_task("d-hard");
-    hard.difficulty = Some(NumValue::Num(8.0));
-    let mut easy = bare_task("d-easy");
-    easy.difficulty = Some(NumValue::Num(2.0));
-    assert_eq!(
-        ids_by(vec![hard, easy], "difficulty", &cfg),
-        vec!["d-easy", "d-hard"]
-    );
-}
-
-// Priority/difficulty resolve *labels* through the configured bands to a scale
+// Priority resolves *labels* through the configured bands to a scale
 // point, so `--sort` orders by that numeric point. A label's lexicographic
 // order can disagree with its numeric order — the wedge that pins the
 // `compare_field` arms: `high`(6) sorts after `low`(1) numerically but before
@@ -173,18 +158,6 @@ label = "high"
 min = 6
 max = 10
 
-[tasks.difficulty]
-min = 1
-max = 10
-anchors = []
-[[tasks.difficulty.bands]]
-label = "soft"
-min = 1
-max = 5
-[[tasks.difficulty.bands]]
-label = "hard"
-min = 6
-max = 10
 "#,
     )
     .unwrap()
@@ -202,21 +175,6 @@ fn sort_by_specs_orders_priority_labels_numerically() {
     assert_eq!(
         ids_by(vec![high, low], "priority", &cfg),
         vec!["p-low", "p-high"]
-    );
-}
-
-#[test]
-fn sort_by_specs_orders_difficulty_labels_numerically() {
-    let cfg = inverted_label_config();
-    let mut hard = bare_task("d-hard");
-    hard.difficulty = Some(NumValue::Label("hard".to_owned()));
-    let mut soft = bare_task("d-soft");
-    soft.difficulty = Some(NumValue::Label("soft".to_owned()));
-    // `hard` = 6 > `soft` = 1 numerically, but `hard` < `soft` as strings: the
-    // numeric arm sorts soft first, a deleted arm would sort hard first.
-    assert_eq!(
-        ids_by(vec![hard, soft], "difficulty", &cfg),
-        vec!["d-soft", "d-hard"]
     );
 }
 
@@ -345,7 +303,7 @@ fn sort_by_specs_sorts_missing_generic_field_last_ascending() {
     // *first* ascending — inconsistent with every numeric field's
     // missing-sorts-last rule. A missing `x-kind` must trail a present one
     // ascending, and (since `:desc` reverses the whole comparison, same as
-    // `priority`/`difficulty`) lead it descending.
+    // `priority`) lead it descending.
     let cfg = config();
     let mut has_kind = bare_task("k-has");
     set_kind(&mut has_kind, Some("bug"));

@@ -3,13 +3,19 @@
     "id": "",
     "file": "",
     "title": "Login page throws 500 on empty password",
-    "status": { "name": "proposed", "date": "2026-06-01", "note": null },
+    "status": {
+      "name": "proposed",
+      "date": "2026-06-01",
+      "note": null
+    },
     "priority": null,
-    "difficulty": null,
     "kind": null,
     "estimate": {},
     "links": [],
-    "tags": ["bug", "backend"],
+    "tags": [
+      "bug",
+      "backend"
+    ],
     "derived_tags": [],
     "due": null,
     "start": "2026-06-01",
@@ -19,7 +25,9 @@
       "x-gh": {
         "number": 101,
         "url": "https://github.com/acme/widget/issues/101",
-        "assignees": ["octocat"]
+        "assignees": [
+          "octocat"
+        ]
       }
     }
   },
@@ -27,13 +35,18 @@
     "id": "",
     "file": "",
     "title": "Add dark mode toggle",
-    "status": { "name": "done", "date": "2026-04-12", "note": null },
+    "status": {
+      "name": "done",
+      "date": "2026-04-12",
+      "note": null
+    },
     "priority": null,
-    "difficulty": null,
     "kind": null,
     "estimate": {},
     "links": [],
-    "tags": ["enhancement"],
+    "tags": [
+      "enhancement"
+    ],
     "derived_tags": [],
     "due": null,
     "start": "2026-04-12",
@@ -51,9 +64,12 @@
     "id": "",
     "file": "",
     "title": "Investigate memory leak in worker pool",
-    "status": { "name": "proposed", "date": "2026-01-20", "note": null },
+    "status": {
+      "name": "proposed",
+      "date": "2026-01-20",
+      "note": null
+    },
     "priority": null,
-    "difficulty": null,
     "kind": null,
     "estimate": {},
     "links": [],
@@ -67,7 +83,10 @@
       "x-gh": {
         "number": 5,
         "url": "https://github.com/acme/widget/issues/5",
-        "assignees": ["grace", "lin"]
+        "assignees": [
+          "grace",
+          "lin"
+        ]
       }
     }
   }

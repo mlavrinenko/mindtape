@@ -11,7 +11,7 @@ use crate::model::numeric::{Anchor, Band, NumericField, ScaleKind};
 
 /// The priority scale and its scoring frameworks.
 ///
-/// It takes the same scale, bands and anchors as `[tasks.difficulty]`. When
+/// It takes a scale, bands and anchors. When
 /// `framework` names a framework, `mt` computes a task's priority from that
 /// framework's inputs. `allow-manual` decides whether a raw integer is still
 /// accepted. `frameworks` holds the built-in frameworks merged with any the

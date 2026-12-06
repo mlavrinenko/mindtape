@@ -193,6 +193,7 @@ const PRODUCTION_GOALS: &str = "+ #Helps(adopter, to: guide-the-implementer)[bec
 const ESTIMATE_REQUIRED_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
      [tasks.priority]\nframework = \"ice\"\n\
      [tasks.fields.x-kind]\ntype = \"string\"\n\
+     [tasks.fields.x-difficulty]\ntype = \"integer\"\n\
      [tasks.estimate]\nunits = [\"src-files\"]\nrequired = \"!terminal\"\n\
      example = { src-files = 2 }\n\
      [[tasks.rules]]\nassert = \"estimate.src-files <= 5\"\nseverity = \"error\"\n";

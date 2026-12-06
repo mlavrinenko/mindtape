@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A declared field labels and colors its table cell.** `display` in
+  `[tasks.fields.<name>]` is a list of rules, first match wins. A rule's `when`
+  is an expression over `value`, `value` replaces the cell text, and `color`
+  colors it. The raw value still backs a filter, a sort, `--json` and CSV, and
+  `nonempty()`/`contested()` read it. A malformed `when`, a name other than
+  `value`, or a function call fails the config load. `mindtape:budget` uses it
+  to label `x-difficulty` with the old junior/mid/senior/staff anchors.
+
 - **`mt _cli --json` exports the hook environment, the pack tags and the
   reserved path components.** `hook_env` lists each `MINDTAPE_*` variable a
   hook's `run` command sees with what it carries, `pack_tags` lists every tag
@@ -715,6 +723,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   will be deprecated in a later release.
 
 ### Removed
+
+- **The core `difficulty` field.** A project declares `x-difficulty` in
+  `[tasks.fields.x-difficulty]` instead, and `mindtape:budget` ships the 0..9
+  integer, its `required = "!terminal"` rule and the junior/mid/senior/staff
+  labels. `mt ls`, `mt set`, `mt add --set` and `mt import` read the declared
+  field; `--difficulty` refuses with a hint to `--set x-difficulty=`. A
+  terminal task keeps `difficulty:` through `[tasks.retired]`, and an open one
+  migrates. The prelude drops the argument at 0.8.0, and 0.7.0 stays readable.
 
 - **The `[[actors]]` and `[[roles]]` registry.** A project's own vocabulary
   lives in `[dicts.<name>]`: `x-assignee` reads `@dicts.actors`, and

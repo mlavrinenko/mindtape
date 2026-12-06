@@ -11,12 +11,27 @@
 # proves each one loads and holds. www/generate.sh runs the refused writes
 # against a copy.
 
-[[typst.local-packages]]
-name = "mindtape"
-path = "../../lib"
-
 [tasks]
 roots = ["tasks"]
+
+# The judgment split reads `x-difficulty`; declare it so the rule sees a number.
+[tasks.fields.x-difficulty]
+type = { type = "integer", minimum = 0, maximum = 9 }
+required = false
+
+[tasks.fields.x-acceptance]
+type = { type = "array", items = "string" }
+
+# docs:slice rules/required
+[tasks.fields.x-kind]
+type = { type = "string", enum = ["feat", "bug"] }
+required = "!terminal"
+
+[tasks.fields.x-assignee]
+type = { type = "string", enum = ["ada", "lin"] }
+required = "!terminal"
+examples = ["lin"]
+noun = "assignee"
 
 [[tasks.status]]
 value = "todo"
@@ -40,20 +55,6 @@ glyph = "🚫"
 color = "magenta"
 terminal = true
 
-[tasks.fields.x-acceptance]
-type = { type = "array", items = "string" }
-
-# docs:slice rules/required
-[tasks.fields.x-kind]
-type = { type = "string", enum = ["feat", "bug"] }
-required = "!terminal"
-
-[tasks.fields.x-assignee]
-type = { type = "string", enum = ["ada", "lin"] }
-required = "!terminal"
-examples = ["lin"]
-noun = "assignee"
-
 [tasks.priority]
 required = "!terminal"
 
@@ -73,7 +74,7 @@ returns = { type = "array", items = "path" }
 
 [[tasks.rules]]
 name = "callers-stay-local"
-when = "!terminal && difficulty >= 3"
+when = "!terminal && x-difficulty >= 3"
 assert = 'count_paths(derived.callers, "@source") <= 3'
 message = "keep the parse-task fan-out small"
 severity = "error"
@@ -149,6 +150,10 @@ message = "cut the paragraph to one em-dash at most"
 policy = "forbid"
 allow-pattern = "^TODO:"
 # docs:end
+
+[[typst.local-packages]]
+name = "mindtape"
+path = "../../lib"
 
 # docs:slice rules/ast-grep-source
 [dicts.source]

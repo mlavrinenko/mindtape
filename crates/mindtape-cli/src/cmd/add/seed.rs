@@ -75,7 +75,6 @@ pub(super) fn seed(
 fn flag_ops(args: &super::AddArgs) -> Vec<(String, FieldOp)> {
     [
         ("priority", &args.priority),
-        ("difficulty", &args.difficulty),
         ("due", &args.due),
         ("start", &args.start),
     ]

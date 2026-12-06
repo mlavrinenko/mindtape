@@ -10,7 +10,7 @@
 
 use std::collections::BTreeMap;
 
-use mindtape::config::{Atom, Shape};
+use mindtape::config::{Atom, DisplayRule, Shape};
 use mindtape::test_support::{bare_task, declared_fields_config, typed_field};
 use mindtape::{Config, FieldValue, Task};
 use typst_harvest::HVal;
@@ -180,4 +180,103 @@ fn an_x_cell_carries_no_glyph_or_colour() {
     let spec = cell(&task, "x-machine", &declared_fields_config());
     assert!(spec.glyph.is_none());
     assert!(spec.color.is_none());
+}
+
+/// A config declaring `name` with `rules` as its `display`.
+fn displaying(name: &str, ty: Shape, rules: Vec<DisplayRule>) -> Config {
+    let mut config = declared_fields_config();
+    let mut field = typed_field(ty);
+    field.display = rules;
+    config.tasks.fields.insert(name.to_owned(), field);
+    config
+}
+
+fn rule(when: Option<&str>, value: &str, color: Option<&str>) -> DisplayRule {
+    DisplayRule {
+        when: when.map(str::to_owned),
+        value: value.to_owned(),
+        color: color.map(str::to_owned),
+    }
+}
+
+#[test]
+fn a_display_rule_replaces_the_cell_text() {
+    let config = displaying(
+        "x-difficulty",
+        Shape::atom(Atom::Int),
+        vec![
+            rule(Some("value < 3"), "junior", None),
+            rule(None, "senior", None),
+        ],
+    );
+    assert_eq!(
+        text(
+            &holding("x-difficulty", HVal::Int(2)),
+            "x-difficulty",
+            &config
+        ),
+        "junior"
+    );
+    assert_eq!(
+        text(
+            &holding("x-difficulty", HVal::Int(7)),
+            "x-difficulty",
+            &config
+        ),
+        "senior"
+    );
+}
+
+#[test]
+fn a_display_rule_colors_the_cell() {
+    let config = displaying(
+        "x-difficulty",
+        Shape::atom(Atom::Int),
+        vec![rule(None, "junior", Some("green"))],
+    );
+    let spec = cell(
+        &holding("x-difficulty", HVal::Int(2)),
+        "x-difficulty",
+        &config,
+    );
+    assert_eq!(spec.text, "junior");
+    assert!(spec.color.is_some());
+}
+
+#[test]
+fn a_dotted_path_ignores_the_root_display() {
+    let config = displaying(
+        "x-goals",
+        Shape::record(BTreeMap::from([(
+            "impact".to_owned(),
+            Shape::atom(Atom::Number),
+        )])),
+        vec![rule(None, "root", None)],
+    );
+    let task = holding(
+        "x-goals",
+        HVal::Dict(BTreeMap::from([("impact".to_owned(), HVal::Int(3))])),
+    );
+    assert_eq!(text(&task, "x-goals.impact", &config), "3");
+}
+
+#[test]
+fn a_missing_value_ignores_the_display() {
+    let config = displaying(
+        "x-difficulty",
+        Shape::atom(Atom::Int),
+        vec![rule(None, "junior", None)],
+    );
+    assert_eq!(text(&bare_task("t"), "x-difficulty", &config), "");
+}
+
+#[test]
+fn csv_keeps_the_raw_value() {
+    let config = displaying(
+        "x-difficulty",
+        Shape::atom(Atom::Int),
+        vec![rule(None, "junior", None)],
+    );
+    let task = holding("x-difficulty", HVal::Int(2));
+    assert_eq!(raw(&task, "x-difficulty", &config), "2");
 }

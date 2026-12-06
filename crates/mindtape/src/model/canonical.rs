@@ -16,7 +16,6 @@
 //! | `title`         | authored |                                                      |
 //! | `status`        | authored | `{name, date, note}`, null when unset               |
 //! | `priority`      | authored | see below                                           |
-//! | `difficulty`    | authored | number, label string, or framework-name fallback    |
 //! | `estimate`      | authored | opaque `unit -> quantity` map, `count(...)` units resolved |
 //! | `estimate_counts` | authored | `count(...)` units as `{count, queries, problem}`, import reads `count`, `queries` |
 //! | `links`         | authored | `[{task, kind, note}]`                              |
@@ -48,9 +47,7 @@
 //! - A scalar or label value stays a **bare number or string** (such as
 //!   `"priority": 8`), matching `mt ls --json`'s historical shape, not an
 //!   `{"value": ...}` wrapper. This is the one place the schema is
-//!   shape-polymorphic. `difficulty` mirrors the non-framework arm: a framework
-//!   difficulty, structurally possible but never authored in practice, falls
-//!   back to its framework name as a label string.
+//!   shape-polymorphic.
 
 use std::collections::BTreeMap;
 
@@ -83,8 +80,6 @@ pub struct CanonicalTask {
     /// Priority: authored framework object, or a bare scalar/label. See the
     /// module doc's "Priority parity" section.
     pub priority: Option<CanonicalPriority>,
-    /// Difficulty: a bare number or label string.
-    pub difficulty: Option<CanonicalNum>,
     /// Opaque `unit -> quantity` estimate map.
     #[serde(default)]
     pub estimate: BTreeMap<String, f64>,
@@ -168,21 +163,9 @@ pub struct CanonicalLink {
     pub note: Option<String>,
 }
 
-/// A plain numeric-field value in the canonical schema: a scale point or a
-/// band/anchor label. Used for `difficulty`, and for `priority`'s
-/// non-framework arm.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
-#[serde(untagged)]
-pub enum CanonicalNum {
-    /// A raw number on the scale.
-    Num(f64),
-    /// A band/anchor label, or a framework's bare name (fallback only).
-    Label(String),
-}
-
-/// `priority:` in the canonical schema: either a plain numeric-field value
-/// (see [`CanonicalNum`]) or an authored framework invocation. See the module
-/// doc's "Priority parity" section.
+/// `priority:` in the canonical schema: a raw number, a band or anchor label,
+/// or an authored framework invocation. See the module doc's "Priority parity"
+/// section.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(untagged)]
 pub enum CanonicalPriority {
@@ -332,7 +315,6 @@ impl CanonicalTask {
             title: task.title.clone(),
             status: task.status.as_ref().map(canonical_status),
             priority: priority_to_canonical(task.priority.as_ref(), config),
-            difficulty: num_to_canonical(task.difficulty.as_ref()),
             estimate: task.estimate.clone(),
             estimate_counts: task
                 .estimate_counts
@@ -376,18 +358,6 @@ fn canonical_link(link: &Link) -> CanonicalLink {
         kind: link.kind.clone(),
         note: link.note.clone(),
     }
-}
-
-/// Project a numeric-field value into its plain canonical form. A framework
-/// value falls back to its name. Framework priorities route through
-/// [`priority_to_canonical`] instead, and this arm only fires for a
-/// structurally possible but never-authored framework difficulty.
-fn num_to_canonical(value: Option<&NumValue>) -> Option<CanonicalNum> {
-    value.map(|value| match value {
-        NumValue::Num(num) => CanonicalNum::Num(*num),
-        NumValue::Label(label) => CanonicalNum::Label(label.clone()),
-        NumValue::Framework { name, .. } => CanonicalNum::Label(name.clone()),
-    })
 }
 
 /// Project a priority value into its canonical form. A framework value becomes

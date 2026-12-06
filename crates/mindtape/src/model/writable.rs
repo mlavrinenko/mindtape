@@ -271,10 +271,6 @@ pub const WRITABLE: &[WritableField] = &[
         shape: Shape::Num,
     },
     WritableField {
-        name: "difficulty",
-        shape: Shape::Num,
-    },
-    WritableField {
         name: "waits-on",
         shape: Shape::List(ListSource::Core(|task| &task.waits_on)),
     },

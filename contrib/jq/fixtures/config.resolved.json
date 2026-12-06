@@ -1,4 +1,5 @@
 {
+  "$schema": "file://<repo>/schema/output/config-show/8.schema.json",
   "config": {
     "add": {
       "comments": false,
@@ -946,40 +947,6 @@
         "separator": ":",
         "slugify": true
       },
-      "difficulty": {
-        "anchors": [
-          {
-            "color": "green",
-            "glyph": "🟢",
-            "label": "junior",
-            "value": 0.0
-          },
-          {
-            "color": "cyan",
-            "glyph": "🔵",
-            "label": "mid",
-            "value": 3.0
-          },
-          {
-            "color": "yellow",
-            "glyph": "🟡",
-            "label": "senior",
-            "value": 6.0
-          },
-          {
-            "color": "red",
-            "glyph": "🔴",
-            "label": "staff",
-            "value": 9.0
-          }
-        ],
-        "bands": [],
-        "example": 3.0,
-        "kind": "int",
-        "max": 9.0,
-        "min": 0.0,
-        "required": "!terminal"
-      },
       "emit-imports": [
         "/truth/prelude/2/lib.typ"
       ],
@@ -1010,6 +977,39 @@
               "agent",
               "max"
             ]
+          }
+        },
+        "x-difficulty": {
+          "display": [
+            {
+              "color": "green",
+              "value": "🟢 junior",
+              "when": "value < 3"
+            },
+            {
+              "color": "cyan",
+              "value": "🔵 mid",
+              "when": "value < 6"
+            },
+            {
+              "color": "yellow",
+              "value": "🟡 senior",
+              "when": "value < 9"
+            },
+            {
+              "color": "red",
+              "value": "🔴 staff"
+            }
+          ],
+          "examples": [
+            3
+          ],
+          "noun": "difficulty",
+          "required": "!terminal",
+          "type": {
+            "maximum": 9,
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "x-goals": {
@@ -1268,7 +1268,8 @@
       },
       "retired": {
         "fields": [
-          "assignee"
+          "assignee",
+          "difficulty"
         ]
       },
       "roots": [
@@ -1313,7 +1314,7 @@
           "message": "split the decision from the mechanical fan-out instead of widening the cap",
           "name": "cap-judgment-work-at-max-source-files",
           "severity": "error",
-          "when": "!terminal && x-kind != \"milestone\" && difficulty >= 3"
+          "when": "!terminal && x-kind != \"milestone\" && x-difficulty >= 3"
         },
         {
           "assert": "changed(\"staged+worktree\", \"@source\") <= count_paths(derived.changes, \"@source\")",

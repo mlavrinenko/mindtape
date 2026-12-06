@@ -140,7 +140,7 @@ fn the_file_field_is_an_unknown_field_inside_contains() {
 #[test]
 fn depth_field_dispatches_as_a_number() {
     // depth is always numeric (a root task is 0), so it compares numerically and
-    // its value walks the same dispatch as priority/difficulty.
+    // its value walks the same dispatch as priority.
     let mut task = sample(); // depth 0
     assert!(hit("depth == 0", &task));
     assert!(hit("depth < 1", &task));

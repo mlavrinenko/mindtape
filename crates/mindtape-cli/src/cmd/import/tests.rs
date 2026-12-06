@@ -84,7 +84,6 @@ fn fixture_tasks() -> Vec<Task> {
     beta.title = "Task Beta".to_owned();
     beta.status = Some(status("done", "2026-05-20"));
     beta.priority = Some(NumValue::Num(5.0));
-    beta.difficulty = Some(NumValue::Num(3.0));
     beta.due = Some("2026-07-01".to_owned());
     beta.body = "== Summary\n\nFinish beta.".to_owned();
 

@@ -323,38 +323,6 @@ fn assignee_disallowed_value_flags() {
 }
 
 #[test]
-fn difficulty_out_of_scale_flags() {
-    let mut t = task("a", "wip");
-    t.difficulty = Some(NumValue::Num(42.0));
-    assert!(on_field(&validate(&[t], &config()), "difficulty"));
-}
-
-#[test]
-fn difficulty_min_boundary_passes() {
-    let mut t = task("a", "wip");
-    t.difficulty = Some(NumValue::Num(0.0));
-    assert!(!on_field(&validate(&[t], &config()), "difficulty"));
-}
-
-#[test]
-fn difficulty_max_boundary_passes() {
-    let mut t = task("a", "wip");
-    t.difficulty = Some(NumValue::Num(9.0));
-    assert!(!on_field(&validate(&[t], &config()), "difficulty"));
-}
-
-#[test]
-fn flags_unknown_difficulty_label() {
-    let mut t = task("a", "wip");
-    t.difficulty = Some(NumValue::Label("expert".to_owned()));
-    let violations = validate(&[t], &config());
-    assert!(
-        flags(&violations, "difficulty", "not a known difficulty value"),
-        "an unresolvable difficulty label should be flagged, got: {violations:?}"
-    );
-}
-
-#[test]
 fn priority_framework_score_outside_custom_scale_flags() {
     let mut t = task("a", "wip");
     t.priority = Some(ice_priority(10.0, 1.0, 10.0));

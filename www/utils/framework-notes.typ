@@ -4,7 +4,7 @@
 // Everything else on those tables comes from www/generated/frameworks.json,
 // which www/generate-facts.sh derives from crates/mindtape/src/framework/frameworks.toml
 // and defaults.toml: the framework list, each input's name, type and bounds,
-// the score formula or categories, the shipped bands and difficulty anchors.
+// the score formula or categories, and the shipped bands.
 // So a note here never restates a bound or a formula. `just docs::facts`
 // fails on a framework in frameworks.json with no note here.
 //
@@ -116,18 +116,5 @@
       b.glyph,
       raw(b.color),
     ))
-    .flatten(),
-)
-
-// The shipped difficulty anchors, one row per `[[tasks.difficulty.anchors]]`
-// entry.
-#let anchors-table(fact) = table(
-  columns: 4,
-  table.header([`value`], [`label`], [`glyph`], [`color`]),
-  ..fact
-    .scales
-    .difficulty
-    .anchors
-    .map(a => (str(a.value), raw(a.label), a.glyph, raw(a.color)))
     .flatten(),
 )

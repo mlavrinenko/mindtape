@@ -1,5 +1,5 @@
 // docs:slice showcase
-#import "@local/mindtape:0.7.0": *
+#import "@local/mindtape:0.8.0": *
 #show: task.with(
   title: "Throttle failed logins per IP",
   x-kind: "feat",

@@ -165,10 +165,9 @@ pub(super) fn status(name: &str, date: &str) -> Status {
 }
 
 #[test]
-fn round_trips_scalar_priority_and_difficulty() {
+fn round_trips_scalar_priority() {
     let mut task = wip_task("scalar-priority");
     task.priority = Some(NumValue::Num(4.0));
-    task.difficulty = Some(NumValue::Num(6.0));
     assert_round_trips(&task, CONFIG, &[]);
 }
 
@@ -401,7 +400,7 @@ fn round_trips_a_body_that_calls_a_project_helper() {
 fn an_empty_import_list_writes_the_unchanged_file() {
     let mut task = wip_task("no-imports");
     task.body = "== Summary\n\nSome prose.".to_owned();
-    let expected = "#import \"@local/mindtape:0.7.0\": *\n\n\
+    let expected = "#import \"@local/mindtape:0.8.0\": *\n\n\
          #show: task.with(\n  title: \"no-imports\",\n  status: wip(2026, 6, 1),\n)\n\n\
          == Summary\n\nSome prose.\n";
     assert_eq!(emit_task_with(&task, &[]), expected);
@@ -422,7 +421,7 @@ fn emits_configured_imports_in_order_before_the_prelude() {
     );
     let expected = "#import \"/truth/prelude/2/lib.typ\": *\n\
          #import \"/helpers/labels.typ\": *\n\
-         #import \"@local/mindtape:0.7.0\": *\n\n\
+         #import \"@local/mindtape:0.8.0\": *\n\n\
          #show: task.with(\n";
     assert!(source.starts_with(expected), "{source}");
 }

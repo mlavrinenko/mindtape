@@ -1,4 +1,4 @@
-#import "@local/mindtape:0.7.0": *
+#import "@local/mindtape:0.8.0": *
 
 #show: task.with(
   titel: "Fix the login redirect",

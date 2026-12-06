@@ -20,7 +20,7 @@
 # work is capped,
 # because the decomposition pressure a cap exists to create belongs on
 # unbounded judgment, not on size. Judgment work (`min-difficulty` and up on
-# the difficulty rubric) plans at most `max-files` source files, since a design
+# `x-difficulty`) plans at most `max-files` source files, since a design
 # decision spread wider than that is two decisions. Mechanical work has no
 # cap: a fully specified change carries one decision however many files it
 # touches, and splitting it only copies that decision into several tasks. A
@@ -41,7 +41,7 @@
 [params]
 # The most source files a judgment task may plan.
 max-files = 5
-# The lowest difficulty that counts as judgment work.
+# The lowest `x-difficulty` that counts as judgment work.
 min-difficulty = 3
 
 [tasks.estimate]
@@ -55,6 +55,36 @@ units = ["src-files"]
 # together.
 [tasks.fields.x-kind]
 
+# Difficulty says which model tier and reasoning effort a task wants, before
+# anyone starts it. The scale and its junior/mid/senior/staff labels live
+# here, with the rule that reads them. No vendor or model name belongs in an
+# artifact: mapping a number onto a model is the reader's policy.
+#
+# Score JUDGMENT REQUIRED, not size. A prediction is what an agent fills
+# plausibly rather than truthfully, and a written rubric both a human and an
+# agent apply the same way is the difference between a routing signal and a
+# decorative number.
+#
+#   0-2  mechanical: the change is fully specified; no decision is left open.
+#   3-5  local judgment: one module, one obvious approach, tests fall out of it.
+#   6-8  cross-cutting design: several defensible approaches, and picking one
+#        constrains later work.
+#   9    the approach itself is the open question.
+#
+# `!terminal` mirrors priority: a closed task is exempt, so finishing work never
+# means backfilling a prediction nobody will route on.
+[tasks.fields.x-difficulty]
+type = { type = "integer", minimum = 0, maximum = 9 }
+required = "!terminal"
+examples = [3]
+noun = "difficulty"
+display = [
+  { when = "value < 3", value = "🟢 junior", color = "green" },
+  { when = "value < 6", value = "🔵 mid", color = "cyan" },
+  { when = "value < 9", value = "🟡 senior", color = "yellow" },
+  { value = "🔴 staff", color = "red" },
+]
+
 [[tasks.collectors]]
 name = "changes"
 when = "!terminal"
@@ -63,7 +93,7 @@ returns = { type = "array", items = "path" }
 
 [[tasks.rules]]
 name = "cap-judgment-work-at-max-source-files"
-when = '!terminal && x-kind != "milestone" && difficulty >= param("min-difficulty")'
+when = '!terminal && x-kind != "milestone" && x-difficulty >= param("min-difficulty")'
 assert = 'count_paths(derived.changes, "@source") <= param("max-files")'
 message = "split the decision from the mechanical fan-out instead of widening the cap"
 severity = "error"

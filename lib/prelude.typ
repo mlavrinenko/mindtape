@@ -7,7 +7,7 @@
 //   - enforces the extension discipline: any non-core slot must be `x-<ns>`
 //     or a name the project retired
 // The Rust layer, driven by `.mindtape/config.toml`, owns the rest:
-//   - the status legend, the numeric priority/difficulty scales,
+//   - the status legend, the numeric priority scale,
 //     required-unless-terminal
 //   - identity (filename stem), the filter language
 // Keeping the prelude config-free means the same package serves every project.
@@ -431,17 +431,6 @@
   } else { none }
 }
 
-// A numeric field (difficulty) as text: `ice · impact 6 …` for a framework, the
-// raw value otherwise.
-#let _num-field(v) = {
-  if v == none { return none }
-  let fw = _framework-name(v)
-  if fw != none {
-    let d = _fmt-inputs(v.at("inputs", default: (:)))
-    if d == none { fw } else { fw + " · " + d }
-  } else if type(v) == int or type(v) == float { str(v) } else { none }
-}
-
 // One `count(...)` query as text: `grep fn \w+ in src/**`, `glob docs/*` or
 // `ast-grep rust parse_task($$$ARGS) in crates/**`.
 #let _fmt-query(q) = if type(q) != dictionary { _scalar(q) } else if (
@@ -682,7 +671,6 @@
     (
       ("status", _status-detail(status)),
       ("priority", _priority-detail(m.at("priority", default: none))),
-      ("difficulty", _num-field(m.at("difficulty", default: none))),
       ("estimate", _fmt-estimate(m.at("estimate", default: (:)))),
       ("due", _fmt-date(m.at("due", default: none))),
       ("start", _fmt-date(m.at("start", default: none))),
@@ -776,7 +764,6 @@
   title: "",
   status: none,
   priority: none,
-  difficulty: none,
   estimate: (:),
   links: (),
   waits-on: (),
@@ -798,7 +785,6 @@
     title: title,
     status: status,
     priority: priority,
-    difficulty: difficulty,
     estimate: estimate,
     links: _flat-links(links),
     waits-on: waits-on,

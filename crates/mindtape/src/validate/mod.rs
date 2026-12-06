@@ -62,13 +62,6 @@ pub fn validate(tasks: &[Task], config: &Config) -> Vec<Violation> {
             &config.tasks.priority,
             still_required(required.priority(task, config), task, "priority"),
         ));
-        out.extend(check_numeric(
-            task,
-            "difficulty",
-            &task.difficulty,
-            &config.tasks.difficulty,
-            still_required(required.difficulty(task, config), task, "difficulty"),
-        ));
         let must_estimate = still_required(required.estimate(task, config), task, "estimate");
         check_estimate(task, config, must_estimate, &mut out);
         crate::validate::recur::check_all(task, config, &mut out);
@@ -354,26 +347,11 @@ fn at_leaf(name: &str, leaf: Option<&str>) -> String {
     }
 }
 
-/// Validate a numeric-field value: presence when `required`, a known label, and
-/// in-scale bounds. Returns at most one violation.
-fn check_numeric(
-    task: &Task,
-    name: &str,
-    value: &Option<NumValue>,
-    config: &NumericField,
-    required: bool,
-) -> Option<Violation> {
-    let Some(value) = value else {
-        return required.then(|| violation(task, name, "required field is missing".to_owned()));
-    };
-    check_in_scale(task, name, value, config)
-}
-
 /// Resolve a value and check it lands on the scale. Returns at most one violation.
 ///
-/// Shared by [`check_numeric`] (difficulty and any other plain numeric field)
-/// and [`crate::validate::priority`] (priority's manual-value path and its
-/// framework score both land on the same [`NumericField`] scale machinery).
+/// [`crate::validate::priority`] reads it for priority's manual-value path and
+/// its framework score, which both land on the same [`NumericField`] scale
+/// machinery.
 pub(crate) fn check_in_scale(
     task: &Task,
     name: &str,

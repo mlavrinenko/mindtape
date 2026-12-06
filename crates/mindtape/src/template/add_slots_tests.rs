@@ -46,16 +46,6 @@ fn priority_required_yields_real_slot_for_real_kind() {
 }
 
 #[test]
-fn difficulty_required_yields_real_slot_for_real_kind() {
-    let config =
-        parse_config("[tasks.difficulty]\nkind = \"real\"\nmin = 0\nmax = 9\nrequired = true\n")
-            .unwrap();
-    let slot = single(&config);
-    assert_eq!(slot.field, "difficulty");
-    assert!(slot.call.contains("kind: \"real\""), "{}", slot.call);
-}
-
-#[test]
 fn non_terminal_requirement_counts_as_required() {
     let config = parse_config(
         "[tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = \"!terminal\"\n",
@@ -207,10 +197,9 @@ fn required_estimate_yields_text_slot_with_unit_hint() {
 }
 
 #[test]
-fn order_is_priority_difficulty_estimate_x_assignee_x_kind() {
+fn order_is_priority_estimate_x_assignee_x_kind() {
     let config = parse_config(
         "[tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
-         [tasks.difficulty]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
          [tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"a\"] }\nrequired = true\n\
          [tasks.fields.x-assignee]\ntype = \"string\"\nrequired = true\n\
          [tasks.estimate]\nrequired = true\n",
@@ -218,7 +207,7 @@ fn order_is_priority_difficulty_estimate_x_assignee_x_kind() {
     .unwrap();
     assert_eq!(
         fields(&config),
-        vec!["priority", "difficulty", "estimate", "x-assignee", "x-kind"]
+        vec!["priority", "estimate", "x-assignee", "x-kind"]
     );
 }
 
@@ -248,7 +237,6 @@ fn required_assignee_yields_env_backed_plain_slot() {
 fn required_slots_carry_their_resolution() {
     let config = parse_config(
         "[tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
-         [tasks.difficulty]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
          [tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"feature\"] }\nrequired = true\ndefault = \"feature\"\n\
          [tasks.fields.x-assignee]\ntype = \"string\"\nrequired = true\nenv = \"MINDTAPE_PRINCIPAL\"\n\
          [tasks.estimate]\nrequired = true\n",
@@ -264,12 +252,11 @@ fn required_slots_carry_their_resolution() {
     assert_eq!(slot("x-kind").default.as_deref(), Some("\"feature\""));
     assert_eq!(slot("x-kind").config_path, "[tasks.fields.x-kind]");
     assert_eq!(slot("x-assignee").env, Some("MINDTAPE_PRINCIPAL"));
-    for field in ["priority", "difficulty", "estimate"] {
+    for field in ["priority", "estimate"] {
         assert_eq!(slot(field).env, None, "{field}");
         assert_eq!(slot(field).default, None, "{field}");
     }
     assert_eq!(slot("priority").config_path, "[tasks.priority]");
-    assert_eq!(slot("difficulty").config_path, "[tasks.difficulty]");
     assert_eq!(slot("estimate").config_path, "[tasks.estimate]");
 }
 
@@ -298,7 +285,7 @@ fn required_assignee_with_allowed_yields_choice_slot() {
 #[test]
 fn a_terminal_status_drops_what_only_open_tasks_need() {
     let config = parse_config(
-        "[tasks.difficulty]\nrequired = \"!terminal\"\n\
+        "[tasks.fields.x-difficulty]\ntype = \"integer\"\nrequired = \"!terminal\"\n\
          [tasks.estimate]\nunits = [\"days\"]\nrequired = 'status == \"proposed\" && x-kind == \"bug\"'\n",
     )
     .unwrap();
@@ -309,5 +296,5 @@ fn a_terminal_status_drops_what_only_open_tasks_need() {
             .collect::<Vec<_>>()
     };
     assert_eq!(at("done"), ["estimate"]);
-    assert_eq!(at("proposed"), ["difficulty", "estimate"]);
+    assert_eq!(at("proposed"), ["estimate", "x-difficulty"]);
 }

@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: slot("title", example: "Fix the 404 page typo"),
-  difficulty: slot("difficulty", kind: "int", default: 1),
+  x-difficulty: slot("x-difficulty", kind: "int", default: 1),
   x-kind: "fix",
 )
 

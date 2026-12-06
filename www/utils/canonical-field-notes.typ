@@ -32,10 +32,6 @@
     kind: "authored",
     note: [A number, a label, or a framework object.],
   ),
-  difficulty: (
-    kind: "authored",
-    note: [A number or a label. A framework value prints as the framework's name.],
-  ),
   estimate: (
     kind: "authored",
     note: [A map from unit to quantity. A `count(...)` unit contains the number it resolved to.],

@@ -1,7 +1,7 @@
 //! Synthetic `slot(...)` calls for config-required core fields.
 //!
 //! `mt add` files tasks from a template, but a project's config may require
-//! core fields (priority, difficulty, estimate) or declared fields
+//! core fields (priority, estimate) or declared fields
 //! (`kind`, `x-<ns>`) the chosen template never declares. This module derives
 //! the slot-bearing expressions those fields need, so a CLI can splice them
 //! into `task.with(…)`. It surfaces them in the fill scaffold and the
@@ -70,7 +70,7 @@ pub struct RequiredSlot<'a> {
 }
 
 /// The required field slots a config demands at task-creation time, in a
-/// stable order (`priority`, `difficulty`, `estimate`, then each declared
+/// stable order (`priority`, `estimate`, then each declared
 /// field by name: `x-kind` and each other `x-<ns>` slot).
 ///
 /// A field counts as required unless its requirement is `false`, or `status`,
@@ -98,15 +98,6 @@ pub fn required_core_slots<'a>(config: &'a Config, status: Option<&str>) -> Vec<
             field: "priority".to_owned(),
             config_path: "[tasks.priority]".to_owned(),
             call,
-            env: None,
-            default: None,
-        });
-    }
-    if may_apply(&tasks.difficulty.required) {
-        out.push(RequiredSlot {
-            field: "difficulty".to_owned(),
-            config_path: "[tasks.difficulty]".to_owned(),
-            call: scale_slot("difficulty", &tasks.difficulty),
             env: None,
             default: None,
         });

@@ -15,15 +15,7 @@ use super::{
 fn the_table_is_the_emitters_field_order() {
     assert_eq!(
         names().collect::<Vec<_>>(),
-        [
-            "title",
-            "priority",
-            "difficulty",
-            "waits-on",
-            "tags",
-            "due",
-            "start",
-        ]
+        ["title", "priority", "waits-on", "tags", "due", "start",]
     );
 }
 

@@ -930,6 +930,35 @@
       ],
       "description": "A `dir` action's value: a static template, or a path a Typst function\nderives."
     },
+    "DisplayRule": {
+      "additionalProperties": false,
+      "description": "A display rule carries the condition that selects it, the text it shows,\nand the color it takes.",
+      "properties": {
+        "color": {
+          "description": "The cell's color, a name the render layer knows. An unknown name renders\nuncolored, the same as a legend's color.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "description": "The text the cell shows in place of the value.",
+          "type": "string"
+        },
+        "when": {
+          "description": "The expression over `value` that selects this rule. Absent matches every\nvalue.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-expression": "filter"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
     "EstimateConfig": {
       "additionalProperties": false,
       "description": "The legal estimate units, and whether a task must carry one.",
@@ -999,6 +1028,13 @@
             }
           ],
           "description": "Value `mt add` fills in when the field is mandatory and neither the\ntemplate nor the caller sets it. `mt check` never applies it."
+        },
+        "display": {
+          "description": "The rules that show the field's value in the table, first match wins.\nA rule replaces the cell text and may color it. The raw value still\nbacks a filter, a sort, `--json` and CSV.",
+          "items": {
+            "$ref": "#/$defs/DisplayRule"
+          },
+          "type": "array"
         },
         "env": {
           "description": "The environment variable a required field's `mt add` slot reads when\nthe caller doesn't set a value. An optional field has no slot, so the\nkey has no effect there.",
@@ -1770,60 +1806,6 @@
         }
       ]
     },
-    "NumericField": {
-      "additionalProperties": false,
-      "description": "A numeric scalar field with a `[min, max]` scale and, optionally, one\nclassification style, either contiguous bands or labeled anchor points.\nDefaults to an integer `0..9` scale without a classification.",
-      "properties": {
-        "anchors": {
-          "default": [],
-          "description": "Anchor classification (mutually exclusive with `bands`).",
-          "items": {
-            "$ref": "#/$defs/Anchor"
-          },
-          "type": "array"
-        },
-        "bands": {
-          "default": [],
-          "description": "Band classification (mutually exclusive with `anchors`).",
-          "items": {
-            "$ref": "#/$defs/Band"
-          },
-          "type": "array"
-        },
-        "example": {
-          "description": "The value `mt check` files a spliced slot with. A required field with\nno `example` leaves that slot unfillable.",
-          "format": "double",
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "kind": {
-          "$ref": "#/$defs/ScaleKind",
-          "default": "int",
-          "description": "Whether the scale is integer or real."
-        },
-        "max": {
-          "default": 9.0,
-          "description": "Inclusive scale maximum.",
-          "format": "double",
-          "type": "number"
-        },
-        "min": {
-          "default": 0.0,
-          "description": "Inclusive scale minimum.",
-          "format": "double",
-          "type": "number"
-        },
-        "required": {
-          "$ref": "#/$defs/Requirement",
-          "default": false,
-          "description": "Whether the field must carry a value.",
-          "x-expression": "filter"
-        }
-      },
-      "type": "object"
-    },
     "OnConfig": {
       "additionalProperties": false,
       "description": "Hooks keyed by the event that fires them.",
@@ -1934,7 +1916,7 @@
     },
     "PriorityConfig": {
       "additionalProperties": false,
-      "description": "The priority scale and its scoring frameworks.\n\nIt takes the same scale, bands and anchors as `[tasks.difficulty]`. When\n`framework` names a framework, `mt` computes a task's priority from that\nframework's inputs. `allow-manual` decides whether a raw integer is still\naccepted. `frameworks` holds the built-in frameworks merged with any the\nproject declares.",
+      "description": "The priority scale and its scoring frameworks.\n\nIt takes a scale, bands and anchors. When\n`framework` names a framework, `mt` computes a task's priority from that\nframework's inputs. `allow-manual` decides whether a raw integer is still\naccepted. `frameworks` holds the built-in frameworks merged with any the\nproject declares.",
       "properties": {
         "allow-manual": {
           "default": true,
@@ -2603,18 +2585,6 @@
           },
           "description": "Project-wide folder-derived-tag policy."
         },
-        "difficulty": {
-          "$ref": "#/$defs/NumericField",
-          "default": {
-            "anchors": [],
-            "bands": [],
-            "kind": "int",
-            "max": 9.0,
-            "min": 0.0,
-            "required": false
-          },
-          "description": "The difficulty scale and its labeled anchors or bands."
-        },
         "emit-imports": {
           "default": [],
           "description": "Typst modules every writer imports into a task file it rebuilds, each a\nroot-absolute path to a `.typ` module. `mt import` writes\n`#import \"<path>\": *` for each entry, before the prelude import and the\nbody, so a project wildcard cannot shadow a core helper. A project with\nno entry gets the file writers always wrote.",
@@ -3049,14 +3019,6 @@
           "enabled": false,
           "separator": ":",
           "slugify": true
-        },
-        "difficulty": {
-          "anchors": [],
-          "bands": [],
-          "kind": "int",
-          "max": 9.0,
-          "min": 0.0,
-          "required": false
         },
         "emit-imports": [],
         "estimate": {

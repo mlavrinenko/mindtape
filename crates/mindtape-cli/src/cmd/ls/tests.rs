@@ -394,12 +394,19 @@ fn next_command_hint_names_the_set_it_listed() {
     );
 }
 
-/// The core carries no `assignee`. A project declares `x-assignee`, and a sort
-/// on `assignee` points at the replacement rather than the core-field list.
+/// The core carries no `assignee` and dropped `difficulty`. A project declares
+/// the `x-` replacement, and a sort on the old name points at it rather than
+/// the core-field list.
 #[test]
-fn an_assignee_sort_points_at_x_assignee() {
-    let config = mindtape::parse_config("[tasks.fields.x-assignee]\ntype = \"string\"\n").unwrap();
-    let err = super::check_sort_spec("assignee", &config).unwrap_err();
-    let text = crate::diag::plain(&err);
-    assert!(text.contains("use x-assignee instead"), "{text}");
+fn a_removed_field_sort_points_at_its_x_replacement() {
+    for (old, new, ty) in [
+        ("assignee", "x-assignee", "string"),
+        ("difficulty", "x-difficulty", "integer"),
+    ] {
+        let config =
+            mindtape::parse_config(&format!("[tasks.fields.{new}]\ntype = \"{ty}\"\n")).unwrap();
+        let err = super::check_sort_spec(old, &config).unwrap_err();
+        let text = crate::diag::plain(&err);
+        assert!(text.contains(&format!("use {new} instead")), "{text}");
+    }
 }

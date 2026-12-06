@@ -3,60 +3,94 @@
     "id": "",
     "file": "",
     "title": "Fix the login timeout bug @office",
-    "status": { "name": "proposed", "date": "2026-06-01", "note": null },
+    "status": {
+      "name": "proposed",
+      "date": "2026-06-01",
+      "note": null
+    },
     "priority": 8,
-    "difficulty": null,
     "kind": null,
     "estimate": {},
     "links": [],
-    "tags": ["work", "backend"],
+    "tags": [
+      "work",
+      "backend"
+    ],
     "derived_tags": [],
     "due": "2026-07-15",
     "start": null,
     "reviewed": null,
     "body": "== Summary\n\nFix the login timeout bug @office",
     "extras": {
-      "x-todotxt": { "priority": "A", "contexts": ["office"], "kv": {} }
+      "x-todotxt": {
+        "priority": "A",
+        "contexts": [
+          "office"
+        ],
+        "kv": {}
+      }
     }
   },
   {
     "id": "",
     "file": "",
     "title": "Renew domain registration next:asap",
-    "status": { "name": "done", "date": "2026-06-10", "note": null },
+    "status": {
+      "name": "done",
+      "date": "2026-06-10",
+      "note": null
+    },
     "priority": 5,
-    "difficulty": null,
     "kind": null,
     "estimate": {},
     "links": [],
-    "tags": ["admin"],
+    "tags": [
+      "admin"
+    ],
     "derived_tags": [],
     "due": null,
     "start": null,
     "reviewed": null,
     "body": "== Summary\n\nRenew domain registration next:asap",
     "extras": {
-      "x-todotxt": { "priority": "B", "contexts": [], "kv": { "next": "asap" } }
+      "x-todotxt": {
+        "priority": "B",
+        "contexts": [],
+        "kv": {
+          "next": "asap"
+        }
+      }
     }
   },
   {
     "id": "",
     "file": "",
     "title": "Investigate flaky CI job (duplicate of #2 filed elsewhere) @ci",
-    "status": { "name": "done", "date": "2026-04-25", "note": null },
+    "status": {
+      "name": "done",
+      "date": "2026-04-25",
+      "note": null
+    },
     "priority": null,
-    "difficulty": null,
     "kind": null,
     "estimate": {},
     "links": [],
-    "tags": ["eng"],
+    "tags": [
+      "eng"
+    ],
     "derived_tags": [],
     "due": null,
     "start": null,
     "reviewed": null,
     "body": "== Summary\n\nInvestigate flaky CI job (duplicate of \\#2 filed elsewhere) @ci",
     "extras": {
-      "x-todotxt": { "priority": null, "contexts": ["ci"], "kv": {} }
+      "x-todotxt": {
+        "priority": null,
+        "contexts": [
+          "ci"
+        ],
+        "kv": {}
+      }
     }
   }
 ]

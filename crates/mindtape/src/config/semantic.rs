@@ -22,7 +22,6 @@ impl Config {
     /// Returns the collected problems when the numeric fields are inconsistent.
     pub fn validate(&self) -> Result<(), Problem> {
         let mut problems: Vec<Problem> = plain(self.tasks.priority.validate("priority")).collect();
-        problems.extend(plain(self.tasks.difficulty.validate("difficulty")));
         problems.extend(self.tasks.status.transition_problems());
         problems.extend(plain(crate::loader::derive::validate_root_globs(self)));
         for spec in &self.ls.default_sort {
@@ -44,6 +43,7 @@ impl Config {
         problems.extend(unknown_extra_paths(self));
         problems.extend(crate::config::required::validate_requirements(self));
         problems.extend(crate::config::required::validate_values_when(self));
+        problems.extend(crate::config::display::validate_display(self));
         problems.extend(plain(crate::config::links_validate::validate_link_kinds(
             self,
         )));

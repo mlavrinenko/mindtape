@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Throttle failed logins per IP",
   status: todo(2026, 9, 1),
-  difficulty: 2,
+  x-difficulty: 2,
   x-kind: "feat",
 )
 

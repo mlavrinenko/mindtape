@@ -148,7 +148,6 @@ leaves out.
   ),
   ("tasks.status", "[[tasks.status]]", p("/statuses/", "Statuses")),
   ("tasks.priority", "[tasks.priority]", p("/priority/", "Priority")),
-  ("tasks.difficulty", "[tasks.difficulty]", p("/priority/", "Priority")),
   ("tasks.estimate", "[tasks.estimate]", p("/estimates/", "Estimates")),
   ("tasks.recur", "[tasks.recur]", p("/recurring/", "Recurring tasks")),
   ("tasks.naming", "[tasks.naming]", p("/cli/add/", "`mt add`")),

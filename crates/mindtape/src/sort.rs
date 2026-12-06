@@ -126,16 +126,29 @@ fn unknown_sort_field(field: &str) -> Problem {
     .with(Unknown::near(field, &sort_fields()))
 }
 
+/// The `x-` field that replaces a removed core sort name, when the project
+/// declares it. `assignee` and `difficulty` left the core, so a sort on either
+/// points at the declared field instead of the core-field list.
+#[must_use]
+pub fn removed_sort_replacement(field: &str, config: &Config) -> Option<&'static str> {
+    let replacement = match field {
+        "assignee" => "x-assignee",
+        "difficulty" => "x-difficulty",
+        _ => return None,
+    };
+    config.tasks.declares(replacement).then_some(replacement)
+}
+
 /// [`unknown_sort_field`] over a project's config: an `x-` root the config
 /// does not declare names the table to add, since no core field can be a
 /// useful suggestion for it.
 fn unknown_sort_field_with(field: &str, config: &Config) -> Problem {
-    if field == "assignee" && config.tasks.declares("x-assignee") {
+    if let Some(replacement) = removed_sort_replacement(field, config) {
         return Problem::new(format!(
             "unknown sort field: {}",
             crate::config::quote(field)
         ))
-        .hint("use x-assignee instead");
+        .hint(format!("use {replacement} instead"));
     }
     if field.starts_with("x-") {
         let root = field.split_once('.').map_or(field, |(root, _)| root);
@@ -148,14 +161,6 @@ fn unknown_sort_field_with(field: &str, config: &Config) -> Problem {
         }
     }
     unknown_sort_field(field)
-}
-
-/// A task's difficulty resolved to a number on its scale, if set and resolvable.
-#[must_use]
-pub fn difficulty_value(task: &Task, config: &Config) -> Option<f64> {
-    task.difficulty
-        .as_ref()
-        .and_then(|value| config.tasks.difficulty.resolve(value))
 }
 
 /// Sort `tasks` by `specs` with a stable multi-key sort that applies the last
@@ -194,7 +199,7 @@ fn parse_spec(spec: &str) -> (&str, bool) {
 /// Compare two tasks on `field` ascending. Callers reverse the result for a
 /// descending spec.
 ///
-/// `status`, `ready`, `priority` and `difficulty` need config- or
+/// `status`, `ready` and `priority` need config- or
 /// readiness-aware ordering that a raw field value can't express: legend
 /// position, readiness band, a resolved numeric scale point. They stay
 /// special-cased. Every other field falls through to the shared registry,
@@ -210,10 +215,6 @@ fn compare_field(
         "status" => status_index(left, config).cmp(&status_index(right, config)),
         "ready" => ready_rank(left, readiness).cmp(&ready_rank(right, readiness)),
         "priority" => cmp_num_asc(priority_value(left, config), priority_value(right, config)),
-        "difficulty" => cmp_num_asc(
-            difficulty_value(left, config),
-            difficulty_value(right, config),
-        ),
         _ => cmp_field_value(
             &registry_value(left, field, config),
             &registry_value(right, field, config),
@@ -246,7 +247,7 @@ fn registry_value(task: &Task, field: &str, config: &Config) -> FieldValue {
 /// missing value after every present one. That is the missing-last convention
 /// [`cmp_num_asc`] already uses, and every field orders missing values the same
 /// way. `sort_by_specs` reverses the whole comparison for `:desc`. There a
-/// missing value sorts first, the same as `priority` and `difficulty`, whose
+/// missing value sorts first, the same as `priority`, whose
 /// `cmp_num_asc` arms follow the identical rule.
 ///
 /// Both values come from the same field name, and a core field's values hold

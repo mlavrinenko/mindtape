@@ -9,7 +9,7 @@
 //! the dotted properties of a nested value (`status.name`, `status.date`,
 //! `status.note`, `status.index`), plus a dictionary item's property through a
 //! declared `x-<ns>` field (`x-assignee.roles`, see
-//! `crate::model::dict_field`). `priority` and `difficulty` are numeric, so
+//! `crate::model::dict_field`). `priority` is numeric, so
 //! they compare numerically against a number literal, such as
 //! `priority >= 7`. The `estimate` dict itself supports presence only
 //! (`has(estimate)` / `miss(estimate)`). One unit of it reads as a number,

@@ -62,9 +62,12 @@ pub(super) fn parse_records(source: &str, raw: &str) -> Result<Vec<CanonicalTask
         .enumerate()
         .map(|(idx, item)| {
             refuse_removed_assignee(&item, idx).map_err(|diag| diag.at_file(place))?;
-            serde_json::from_value(migrate_legacy_kind(item)).map_err(|err| {
-                Diag::verbatim(Kind::Failed, format!("record #{}: {err}", idx + 1)).at_file(place)
-            })
+            serde_json::from_value(migrate_legacy_difficulty(migrate_legacy_kind(item))).map_err(
+                |err| {
+                    Diag::verbatim(Kind::Failed, format!("record #{}: {err}", idx + 1))
+                        .at_file(place)
+                },
+            )
         })
         .collect()
 }
@@ -98,6 +101,26 @@ fn migrate_legacy_kind(mut item: Value) -> Value {
         .or_insert_with(|| Value::Object(serde_json::Map::new()));
     if let Value::Object(extras) = extras {
         extras.entry("x-kind").or_insert(Value::String(kind));
+    }
+    item
+}
+
+/// Move a schema-v1 record's top-level `difficulty` under
+/// `extras.x-difficulty`. The core leaves the field to `extras`, and an export
+/// from an older `mt` carries it at the top level. An explicit
+/// `extras.x-difficulty` wins over the legacy key.
+fn migrate_legacy_difficulty(mut item: Value) -> Value {
+    let Value::Object(map) = &mut item else {
+        return item;
+    };
+    let Some(difficulty @ Value::Number(_)) = map.remove("difficulty") else {
+        return item;
+    };
+    let extras = map
+        .entry("extras")
+        .or_insert_with(|| Value::Object(serde_json::Map::new()));
+    if let Value::Object(extras) = extras {
+        extras.entry("x-difficulty").or_insert(difficulty);
     }
     item
 }
@@ -144,6 +167,12 @@ mod tests {
         value.get("extras").and_then(|extras| extras.get("x-kind"))
     }
 
+    fn x_difficulty_of(value: &serde_json::Value) -> Option<&serde_json::Value> {
+        value
+            .get("extras")
+            .and_then(|extras| extras.get("x-difficulty"))
+    }
+
     #[test]
     fn an_older_records_top_level_kind_moves_under_x_kind() {
         let raw = r#"[{"title":"Solo","kind":"fix","extras":{}}]"#;
@@ -163,6 +192,24 @@ mod tests {
     fn a_record_without_kind_is_unchanged() {
         let value = migrated(r#"[{"title":"Solo","extras":{}}]"#);
         assert_eq!(x_kind_of(&value), None);
+    }
+
+    #[test]
+    fn an_older_records_top_level_difficulty_moves_under_x_difficulty() {
+        let raw = r#"[{"title":"Solo","difficulty":3,"extras":{}}]"#;
+        let value = migrated(raw);
+        assert_eq!(x_difficulty_of(&value), Some(&json!(3)));
+        assert!(value.get("difficulty").is_none());
+    }
+
+    /// A schema-v1 export writes `difficulty: null` for a task that carries
+    /// none. Moving that null under `x-difficulty` would make every such
+    /// record name an undeclared extra. The migration drops the null instead.
+    #[test]
+    fn a_null_difficulty_is_dropped_rather_than_migrated() {
+        let value = migrated(r#"[{"title":"Solo","difficulty":null,"extras":{}}]"#);
+        assert_eq!(x_difficulty_of(&value), None);
+        assert!(value.get("difficulty").is_none());
     }
 
     #[test]

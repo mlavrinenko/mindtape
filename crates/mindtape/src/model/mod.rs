@@ -46,20 +46,9 @@ use crate::model::numeric::NumValue;
 /// Every marker field the core owns, as `Task::from_marker` reads them. The
 /// list rejects a core field because the core reads that name itself. A retired
 /// name is one the core leaves to `extras`.
-pub(crate) const CORE_FIELDS: [&str; 13] = [
-    "title",
-    "status",
-    "priority",
-    "difficulty",
-    "estimate",
-    "links",
-    "waits-on",
-    "tags",
-    "due",
-    "start",
-    "reviewed",
-    "recur",
-    "id",
+pub(crate) const CORE_FIELDS: [&str; 12] = [
+    "title", "status", "priority", "estimate", "links", "waits-on", "tags", "due", "start",
+    "reviewed", "recur", "id",
 ];
 
 /// A task's status, holding a lifecycle name, the date the task entered it, and
@@ -105,9 +94,6 @@ pub struct Task {
     pub status: Option<Status>,
     /// Priority as a numeric-field value (a point on the scale or a band label).
     pub priority: Option<NumValue>,
-    /// Difficulty as a numeric-field value (a point on the scale or an anchor
-    /// label).
-    pub difficulty: Option<NumValue>,
     /// Estimate as an opaque `unit -> quantity` map (such as
     /// `{days: 5, hours: 5}` or `{points: 8}`). Units are free labels, never
     /// converted or compared.
@@ -271,7 +257,6 @@ impl Task {
             title: field_str(fields, "title", &mut errors).unwrap_or_default(),
             status: parse_status(field(fields, "status"), &mut errors),
             priority: parse_num_value(field(fields, "priority"), "priority", &mut errors),
-            difficulty: parse_num_value(field(fields, "difficulty"), "difficulty", &mut errors),
             estimate,
             estimate_counts,
             links,

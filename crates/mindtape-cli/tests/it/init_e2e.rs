@@ -120,7 +120,7 @@ const ANSWER_SETS: &[(&[&str], &[&str], &[&str])] = &[
             "--estimate",
             "days-hours",
         ],
-        &["--set", "difficulty=3"],
+        &["--set", "x-difficulty=3"],
         &["wip", "done"],
     ),
     (&["--workflow", "personal"], &[], &["next", "done"]),

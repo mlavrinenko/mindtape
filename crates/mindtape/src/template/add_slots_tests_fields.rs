@@ -60,7 +60,6 @@ fn a_spliced_slot_shows_its_configured_example_and_invents_none() {
             "\"ada\"",
         ),
         ("priority", "[tasks.priority]\nrequired = true\n", "4"),
-        ("difficulty", "[tasks.difficulty]\nrequired = true\n", "1.5"),
         (
             "estimate",
             "[tasks.estimate]\nunits = [\"src-files\"]\nrequired = true\n",
@@ -72,7 +71,6 @@ fn a_spliced_slot_shows_its_configured_example_and_invents_none() {
         ("x-team", "examples = [\"core\"]"),
         ("x-assignee", "examples = [\"ada\"]"),
         ("priority", "example = 4"),
-        ("difficulty", "example = 1.5"),
         ("estimate", "example = { src-files = 2 }"),
     ];
     for ((field, toml, shown), (_, configured)) in cases.into_iter().zip(examples) {

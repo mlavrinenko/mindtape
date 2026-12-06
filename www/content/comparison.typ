@@ -214,7 +214,7 @@
   tasks in the repo too, but none of them checks a hand-edited task against
   your rules.
 - #strong[You set the rules.] One #link(u("/config/"))[config] sets the
-  statuses, the priority and difficulty scales, the allowed tags and estimate
+  statuses, the priority scale, the declared fields, the allowed tags and estimate
   units, and #link(u("/rules/"))[rules] you write as filter expressions or
   Typst functions. `mt check` applies them in CI, and every command that writes
   a task applies them first.

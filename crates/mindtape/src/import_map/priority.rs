@@ -1,4 +1,4 @@
-//! `priority:`/`difficulty:` policy mapping: reverse the canonical schema's
+//! `priority:` policy mapping: reverse the canonical schema's
 //! framework/scalar shape into [`NumValue`], then report scale and
 //! strict-framework problems via the same pure checks `validate/mod.rs` uses
 //! ([`crate::framework::Framework::check_input_values`],
@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use serde_json::Value;
 
 use crate::config::{Config, PriorityConfig};
-use crate::model::canonical::{CanonicalNum, CanonicalPriority};
+use crate::model::canonical::CanonicalPriority;
 use crate::model::numeric::{InputValue, NumValue, NumericField, format_num};
 
 use super::report::ReportEntry;
@@ -35,22 +35,6 @@ pub(crate) fn map_priority(
         },
     };
     check_priority(&value, priority_cfg, out);
-    Some(value)
-}
-
-/// Reverse a canonical `difficulty` into its authored [`NumValue`] form
-/// (never a framework, since the canonical schema never authors one, see
-/// `model/canonical.rs::num_to_canonical`), reporting scale violations.
-pub(crate) fn map_difficulty(
-    canonical: Option<&CanonicalNum>,
-    config: &Config,
-    out: &mut Vec<ReportEntry>,
-) -> Option<NumValue> {
-    let value = match canonical? {
-        CanonicalNum::Num(num) => NumValue::Num(*num),
-        CanonicalNum::Label(label) => NumValue::Label(label.clone()),
-    };
-    check_scale(&value, "difficulty", &config.tasks.difficulty, out);
     Some(value)
 }
 
@@ -153,7 +137,7 @@ fn push_if_out_of_scale(point: f64, field: &str, scale: &NumericField, out: &mut
 #[cfg(test)]
 mod tests {
     use crate::config::{Config, PriorityConfig, TasksConfig};
-    use crate::model::canonical::{CanonicalNum, CanonicalPriority};
+    use crate::model::canonical::CanonicalPriority;
     use crate::model::numeric::{InputValue, NumValue};
 
     #[test]
@@ -173,30 +157,6 @@ mod tests {
         let result = super::map_priority(Some(&CanonicalPriority::Num(5.0)), &config, &mut out);
         assert_eq!(result, Some(NumValue::Num(5.0)));
         assert!(out.is_empty(), "expected no report entries, got {out:?}",);
-    }
-
-    #[test]
-    fn difficulty_at_min_is_in_scale() {
-        let config = Config::default();
-        let mut out = Vec::new();
-        let result = super::map_difficulty(Some(&CanonicalNum::Num(0.0)), &config, &mut out);
-        assert_eq!(result, Some(NumValue::Num(0.0)));
-        assert!(
-            out.is_empty(),
-            "expected no report entries for difficulty at min, got {out:?}",
-        );
-    }
-
-    #[test]
-    fn difficulty_at_max_is_in_scale() {
-        let config = Config::default();
-        let mut out = Vec::new();
-        let result = super::map_difficulty(Some(&CanonicalNum::Num(9.0)), &config, &mut out);
-        assert_eq!(result, Some(NumValue::Num(9.0)));
-        assert!(
-            out.is_empty(),
-            "expected no report entries for difficulty at max, got {out:?}",
-        );
     }
 
     #[test]

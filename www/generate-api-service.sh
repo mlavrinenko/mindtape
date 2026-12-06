@@ -50,7 +50,7 @@ capture --exit 1 --expect 'rules\.judgment-stays-small' split-oversized-tasks "$
     cat <<'CMD'
 mt add -f - <<'EOF'
 title: Sign in with Google and GitHub
-difficulty: 6
+x-difficulty: 6
 as-is: |
   Login offers only a password form, so a Google user must make a password first.
 
@@ -75,7 +75,7 @@ capture split-oversized-tasks "$P" "$(
     cat <<'CMD'
 mt add -f - <<'EOF'
 title: Rename the User type to Account
-difficulty: 1
+x-difficulty: 1
 as-is: |
   The type is `User`, while the API, the database and the UI say account.
 

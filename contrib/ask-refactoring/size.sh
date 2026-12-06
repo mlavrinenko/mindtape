@@ -214,7 +214,7 @@ emit_size() {
         --set "impact=$impact"
         --set "confidence=$confidence"
         --set "ease=$ease"
-        --set "difficulty=$difficulty"
+        --set "x-difficulty=$difficulty"
         --set "goals=$(goals_with_one_helps maintainer keep-changes-safe 'a file under its cap changes without reading its neighbors')"
         "${tags[@]}"
     )

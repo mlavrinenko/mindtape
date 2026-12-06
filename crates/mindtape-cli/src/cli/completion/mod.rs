@@ -147,13 +147,13 @@ pub const SOURCES: &[(&str, &str, Source)] = &[
     ),
     (
         "add",
-        "difficulty",
-        Source::None("a value on the project's numeric scale"),
+        "assignee",
+        Source::None("a removed flag whose replacement is `--set x-assignee=`"),
     ),
     (
         "add",
-        "assignee",
-        Source::None("a removed flag whose replacement is `--set x-assignee=`"),
+        "difficulty",
+        Source::None("a removed flag whose replacement is `--set x-difficulty=`"),
     ),
     ("add", "due", Source::None("a YYYY-MM-DD date")),
     ("add", "start", Source::None("a YYYY-MM-DD date")),

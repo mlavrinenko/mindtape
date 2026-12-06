@@ -66,7 +66,7 @@ fn a_text_value_is_escaped() {
 #[test]
 fn a_numeric_field_renders_a_bare_number() {
     assert_renders("priority=8", "8");
-    assert_renders("difficulty=2.5", "2.5");
+    assert_renders("priority=2.5", "2.5");
 }
 
 #[test]

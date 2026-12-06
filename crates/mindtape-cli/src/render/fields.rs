@@ -1,7 +1,7 @@
 //! `Field` implementations for the displayable task fields.
 //!
 //! Legend-backed discrete fields ([`Status`]) resolve through the status
-//! legend. Numeric fields ([`Priority`], [`Difficulty`]) resolve through their
+//! legend. Numeric fields ([`Priority`]) resolve through their
 //! [`NumericField`] classification. `kind` and `tags` adopt the legend pattern
 //! when they gain display columns.
 
@@ -74,22 +74,6 @@ fn cell_from(cell: Option<NumCell>, fallback: String) -> CellSpec {
     }
 }
 
-/// The `difficulty` field, displayed through its `[tasks.difficulty]` anchor
-/// classification.
-pub struct Difficulty;
-
-impl Field for Difficulty {
-    const NAME: &'static str = "DIFFICULTY";
-
-    fn values(task: &Task) -> Vec<Cow<'_, str>> {
-        numeric_values(task.difficulty.as_ref())
-    }
-
-    fn cell_spec(value: &str, config: &Config) -> CellSpec {
-        numeric_cell(value, &config.tasks.difficulty)
-    }
-}
-
 fn numeric_values(value: Option<&NumValue>) -> Vec<Cow<'_, str>> {
     value
         .map(|value| Cow::Owned(value.as_display()))
@@ -126,12 +110,10 @@ mod tests {
     use mindtape::model::numeric::NumValue;
     use mindtape::test_support::bare_task;
 
-    use super::{Difficulty, Priority, Status};
+    use super::{Priority, Status};
     use crate::render::field::Field;
 
     const PRIORITY_CONFIG: &str = "[tasks.priority]\nmin = 0\nmax = 9\n[[tasks.priority.bands]]\nlabel = \"low\"\nmin = 0\nmax = 4\nglyph = \"🟢\"\ncolor = \"green\"\n[[tasks.priority.bands]]\nlabel = \"high\"\nmin = 5\nmax = 9\nglyph = \"🔴\"\ncolor = \"red\"\n";
-
-    const DIFFICULTY_CONFIG: &str = "[tasks.difficulty]\nmin = 0\nmax = 9\n[[tasks.difficulty.anchors]]\nvalue = 0\nlabel = \"junior\"\nglyph = \"🟢\"\ncolor = \"green\"\n[[tasks.difficulty.anchors]]\nvalue = 6\nlabel = \"senior\"\nglyph = \"🟡\"\ncolor = \"yellow\"\n";
 
     #[test]
     fn priority_cell_uses_band_glyph_and_label() {
@@ -140,14 +122,6 @@ mod tests {
         assert_eq!(cell.text, "high");
         assert_eq!(cell.glyph.as_deref(), Some("🔴"));
         assert!(cell.color.is_some());
-    }
-
-    #[test]
-    fn difficulty_cell_derives_between_anchors() {
-        let config = parse_config(DIFFICULTY_CONFIG).unwrap();
-        let cell = Difficulty::cell_spec("7", &config);
-        assert_eq!(cell.text, "senior+");
-        assert_eq!(cell.glyph.as_deref(), Some("🟡"));
     }
 
     #[test]
@@ -186,22 +160,6 @@ mod tests {
     fn priority_values_empty_when_unset() {
         let task = bare_task("t");
         let vals = Priority::values(&task);
-        assert!(vals.is_empty());
-    }
-
-    #[test]
-    fn difficulty_values_returns_numeric_display_for_set_difficulty() {
-        let mut task = bare_task("t");
-        task.difficulty = Some(NumValue::Num(6.0));
-        let vals = Difficulty::values(&task);
-        assert_eq!(vals.len(), 1);
-        assert_eq!(vals[0].as_ref(), "6");
-    }
-
-    #[test]
-    fn difficulty_values_empty_when_unset() {
-        let task = bare_task("t");
-        let vals = Difficulty::values(&task);
         assert!(vals.is_empty());
     }
 }

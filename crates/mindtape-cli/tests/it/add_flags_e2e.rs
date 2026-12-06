@@ -15,7 +15,6 @@ const CASES: &[(&str, &str, &str, &str, &str)] = &[
         "",
     ),
     ("--priority", "6", "priority: 6", "prioritised", ""),
-    ("--difficulty", "3", "difficulty: 3", "difficult", ""),
 ];
 
 #[test]
@@ -30,18 +29,28 @@ fn every_scalar_flag_writes_its_field() {
     }
 }
 
-/// `mt add` refuses the removed `--assignee` by name, with the declared-field
-/// spelling that replaces it rather than clap's generic unknown argument.
-#[test]
-fn the_removed_assignee_flag_points_at_x_assignee() {
+/// Assert that `mt add` refuses the removed `flag` by name, with the
+/// declared-field spelling that replaces it rather than clap's generic unknown
+/// argument.
+fn assert_removed_flag(flag: &str, value: &str, replacement: &str) {
     let dir = support::scaffold();
     let stderr = support::failed(
         dir.path(),
-        &["add", "--assignee", "ada", "Flagged"],
-        "--assignee must be refused",
+        &["add", flag, value, "Flagged"],
+        &format!("{flag} must be refused"),
     );
-    assert!(stderr.contains("--assignee"), "{stderr}");
-    assert!(stderr.contains("--set x-assignee=<name>"), "{stderr}");
+    assert!(stderr.contains(flag), "{stderr}");
+    assert!(stderr.contains(replacement), "{stderr}");
+}
+
+#[test]
+fn the_removed_assignee_flag_points_at_x_assignee() {
+    assert_removed_flag("--assignee", "ada", "--set x-assignee=<name>");
+}
+
+#[test]
+fn the_removed_difficulty_flag_points_at_x_difficulty() {
+    assert_removed_flag("--difficulty", "3", "--set x-difficulty=<value>");
 }
 
 /// `status` has its own add flag, so the generic writer's `mt flip` hint would

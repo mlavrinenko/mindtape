@@ -33,7 +33,6 @@ use crate::config::serialize_labels;
 use crate::config::status::Legend;
 use crate::config::tags::TagsConfig;
 use crate::config::value_type::DeclaredType;
-use crate::model::numeric::NumericField;
 
 /// Where tasks live and how the config constrains them.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, schemars::JsonSchema)]
@@ -55,8 +54,6 @@ pub struct TasksConfig {
     /// The priority scale, its bands, and an optional scoring framework that
     /// computes priority from inputs.
     pub priority: PriorityConfig,
-    /// The difficulty scale and its labeled anchors or bands.
-    pub difficulty: NumericField,
     /// Allowed values, default and requirement for `kind` and for each
     /// `x-<ns>` extension field, keyed by field name. Any other key fails
     /// config load.
@@ -110,7 +107,6 @@ impl Default for TasksConfig {
             emit_imports: Vec::new(),
             status: Legend::default(),
             priority: PriorityConfig::default(),
-            difficulty: NumericField::default(),
             fields: BTreeMap::new(),
             retired: RetiredConfig::default(),
             schema: crate::config::tasks_schema::SchemaConfig::default(),
@@ -230,6 +226,11 @@ pub struct FieldConfig {
     /// names this table.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub examples: Vec<FieldLiteral>,
+    /// The rules that show the field's value in the table, first match wins.
+    /// A rule replaces the cell text and may color it. The raw value still
+    /// backs a filter, a sort, `--json` and CSV.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub display: Vec<crate::config::display::DisplayRule>,
     /// The environment variable a required field's `mt add` slot reads when
     /// the caller doesn't set a value. An optional field has no slot, so the
     /// key has no effect there.
@@ -254,6 +255,7 @@ impl Default for FieldConfig {
             multiple: None,
             values: None,
             examples: Vec::new(),
+            display: Vec::new(),
             env: None,
             example: None,
         }

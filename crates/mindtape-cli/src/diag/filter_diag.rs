@@ -81,14 +81,23 @@ fn unknown_field(name: &str, expr: Option<&str>) -> Diag {
     let diag = Diag::usage("unknown field").value(name);
     let diag = if name == "role" {
         diag.hint(Hint::new(mindtape::filter::ROLE_HINT))
-    } else if name == "assignee" {
-        diag.hint(Hint::library(
-            "use x-assignee instead; declare it in [tasks.fields.x-assignee]",
-        ))
+    } else if let Some(replacement) = removed_field(name) {
+        diag.hint(Hint::library(&format!(
+            "use {replacement} instead; declare it in [tasks.fields.{replacement}]"
+        )))
     } else {
         quote_hint(diag, expr, name)
     };
     in_filter(diag, expr)
+}
+
+/// The `x-` field that replaces a removed core field, if `name` is one.
+fn removed_field(name: &str) -> Option<&'static str> {
+    match name {
+        "assignee" => Some("x-assignee"),
+        "difficulty" => Some("x-difficulty"),
+        _ => None,
+    }
 }
 
 /// A dotted name the dictionary a field references does not carry.

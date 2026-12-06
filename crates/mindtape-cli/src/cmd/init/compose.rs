@@ -11,8 +11,8 @@
 //! hatch. The fold deep-merges it over the composed base last, so whatever the
 //! axes cannot express (custom link kinds, named views, body-header rules) still
 //! wins. And when two ordinary fragments both bind the same array-valued
-//! section, such as a status legend, priority bands, difficulty anchors or
-//! roots, the fold hard-errors. The error reports both fragment names. An array
+//! section, such as a status legend, priority bands, a declared field's display
+//! or roots, the fold hard-errors. The error reports both fragment names. An array
 //! replaces wholesale, so one would silently win. The one array exempt from that
 //! rule is the top-level `extends`: each fragment may adopt packs, and the fold
 //! joins their entries into one array.

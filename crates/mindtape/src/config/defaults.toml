@@ -83,36 +83,6 @@ max = 9
 glyph = "🔴"
 color = "red"
 
-# Difficulty: a number on a scale, classified by sparse labeled anchors.
-[tasks.difficulty]
-kind = "int"
-min = 0
-max = 9
-
-[[tasks.difficulty.anchors]]
-value = 0
-label = "junior"
-glyph = "🟢"
-color = "green"
-
-[[tasks.difficulty.anchors]]
-value = 3
-label = "mid"
-glyph = "🔵"
-color = "cyan"
-
-[[tasks.difficulty.anchors]]
-value = 6
-label = "senior"
-glyph = "🟡"
-color = "yellow"
-
-[[tasks.difficulty.anchors]]
-value = 9
-label = "staff"
-glyph = "🔴"
-color = "red"
-
 [templates]
 dirs = [".mindtape/templates"]
 default = "task"

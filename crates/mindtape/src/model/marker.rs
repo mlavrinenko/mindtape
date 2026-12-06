@@ -52,7 +52,7 @@ pub struct ShapeError {
     pub message: String,
 }
 
-/// What a numeric field (`priority`, `difficulty`) accepts.
+/// What a numeric field (`priority`) accepts.
 const NUM_EXPECTED: &str = "a number, a label, or a framework value like `ice(...)`";
 /// What the `status:` field accepts.
 const STATUS_EXPECTED: &str = "a status like `wip(2026, 6, 14)`";

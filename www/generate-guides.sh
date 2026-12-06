@@ -84,8 +84,8 @@ required = true
 [[tasks.rules]]
 name = "dev-sets-difficulty"
 when = 'x-kind == "dev"'
-assert = 'x-kind != "dev" || difficulty == 3'
-message = "a dev chore carries difficulty 3"
+assert = 'x-kind != "dev" || x-difficulty == 3'
+message = "a dev chore carries x-difficulty 3"
 severity = "error"
 TOML
 cat >"$T/.mindtape/templates/dev.typ" <<'TYP'
@@ -93,7 +93,7 @@ cat >"$T/.mindtape/templates/dev.typ" <<'TYP'
 #show: task.with(
   title: slot("title"),
   x-kind: "dev",
-  difficulty: 3,
+  x-difficulty: 3,
 )
 TYP
 capture --exit 1 --expect 'hint: ' add-template-hint "$T" 'mt add --name t --set title=T --set x-kind=dev'

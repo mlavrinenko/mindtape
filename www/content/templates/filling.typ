@@ -35,10 +35,10 @@ under `hooks`.
   table.header([Source], [Example]),
   [A values file, YAML or JSON], [`mt add -f values.yaml`],
   [Values on stdin], [`mt add -f -`],
-  [A token], [`mt add --set difficulty=2`, or `mt add -- difficulty=2`],
+  [A token], [`mt add --set x-difficulty=2`, or `mt add -- x-difficulty=2`],
   [Title words], [`mt add Log slow database queries`],
-  [An environment variable], [`MINDTAPE_ADD_DIFFICULTY=2 mt add`],
-  [The slot's `default`], [`slot("difficulty", kind: "int", default: 1)`],
+  [An environment variable], [`MINDTAPE_ADD_X_DIFFICULTY=2 mt add`],
+  [The slot's `default`], [`slot("x-difficulty", kind: "int", default: 1)`],
 )
 
 A later `=` wins, and a later `+=` appends to what the earlier source set.
@@ -112,7 +112,7 @@ otherwise. A later `-f` file replaces an earlier one, and `null` clears it.
 - `id`: a new UUID when `[tasks.id] format` is `uuid-v4` or `uuid-v7`. Any
   other format makes the file name the identity.
 - Required fields the template leaves out. If the config requires `priority`,
-  `difficulty`, `estimate` or an `x-<ns>` field such as `x-assignee` and the
+  `x-difficulty`, `estimate` or an `x-<ns>` field such as `x-assignee` and the
   template doesn't set it, `mt add` adds a slot for it, and it shows up in
   `--describe` and the editor. A required declared field reads the variable
   its `[tasks.fields.<name>]` `env` names, as this repo's `x-assignee` reads

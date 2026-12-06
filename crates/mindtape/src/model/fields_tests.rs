@@ -50,15 +50,7 @@ fn unknown_name_is_none() {
 fn bare_task_fields_are_missing() {
     let cfg = config();
     let task = bare_task("t");
-    for name in [
-        "status",
-        "priority",
-        "difficulty",
-        "due",
-        "start",
-        "reviewed",
-        "modified",
-    ] {
+    for name in ["status", "priority", "due", "start", "reviewed", "modified"] {
         assert!(
             matches!((get(name).unwrap().get)(&task, &cfg), FieldValue::Missing),
             "{name} must be Missing on a bare task"

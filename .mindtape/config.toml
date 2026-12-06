@@ -59,10 +59,10 @@ type = { type = "object", additionalProperties = true }
 # human-vs-model: `max` holds the work no agent can finish — a render loaded in
 # a browser, a decision the maintainer owns — and `agent` holds everything
 # else. Which MODEL takes an agent task is the reader's routing policy, read off
-# `difficulty`, which is why one `agent` actor is enough and no vendor or model
+# `x-difficulty`, which is why one `agent` actor is enough and no vendor or model
 # name belongs here either.
 #
-# `required = "!terminal"` mirrors priority/difficulty/estimate: an open task
+# `required = "!terminal"` mirrors priority/estimate: an open task
 # says who is working it, a closed one is exempt, so finishing work never means
 # backfilling a name onto history. The allowed names come from `[dicts.actors]`,
 # so a misspelling cannot reach a task; `[tasks.retired]` lets a terminal task
@@ -133,29 +133,6 @@ before = ["Dogfood"]
 after = ["Goals"]
 when = "!terminal"
 message = "move Goals after Dogfood"
-
-# Difficulty says which model tier and reasoning effort a task wants, before
-# anyone starts it. The scale and its junior/mid/senior/staff anchors come from
-# the embedded floor; only the rubric and `required` are set here. No vendor or
-# model name belongs in an artifact — mapping a number onto a model is the
-# reader's policy, which is what the field was designed for.
-#
-# Score JUDGMENT REQUIRED, not size. A prediction is what an agent fills
-# plausibly rather than truthfully, and a written rubric both a human and an
-# agent apply the same way is the difference between a routing signal and a
-# decorative number.
-#
-#   0-2  mechanical — the change is fully specified; no decision is left open.
-#   3-5  local judgment — one module, one obvious approach, tests fall out of it.
-#   6-8  cross-cutting design — several defensible approaches, and picking one
-#        constrains later work.
-#   9    the approach itself is the open question.
-#
-# `!terminal` mirrors priority: a closed task is exempt, so finishing work never
-# means backfilling a prediction nobody will route on.
-[tasks.difficulty]
-required = "!terminal"
-example = 3
 
 # An estimate is optional here. The size rules read `derived.changes`, the
 # first backticked path on every Changes bullet, so a new task declares its
@@ -266,7 +243,7 @@ allowed = [
 ]
 
 [tasks.retired]
-fields = ["assignee"]
+fields = ["assignee", "difficulty"]
 
 [dicts.actors]
 path = ".mindtape/actors.toml"

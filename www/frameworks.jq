@@ -8,7 +8,7 @@
 #
 # Subject: the baked-in priority frameworks and the scales they land on
 # (truth/tasks/2026-09/derive-the-built-in-priority-tables.typ). /priority/ used to
-# hand-type the five names, their input lists, and the shipped difficulty
+# hand-type the five names, their input lists, and the shipped
 # anchors, so adding, renaming or re-ranging any of them shipped a page that
 # still described the old one. Everything MECHANICAL is derived here — names,
 # input names and types and bounds, the score formula, the category labels,
@@ -53,7 +53,7 @@ def check_shape:
 # program as a null rather than as a missing input, and would emit a fact
 # whose ranges are silently empty. Fail by name instead.
 def check_scales:
-  [ "priority", "difficulty" ]
+  [ "priority" ]
   | map(select($scales[.] == null))
   | if length > 0 then
       ("frameworks.jq: no [tasks." + (join(", tasks.")) + "] in defaults.toml\n")
@@ -82,4 +82,4 @@ check_scales,
                     inputs: (.value | input_rows),
                     categories: (.value | category_rows) } ],
   scales: { priority: $scales.priority,
-            difficulty: $scales.difficulty } }
+            } }

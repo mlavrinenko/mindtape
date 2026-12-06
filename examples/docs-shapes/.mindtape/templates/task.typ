@@ -2,7 +2,7 @@
 
 #show: task.with(
   title: slot("title", example: "Throttle failed logins per IP"),
-  difficulty: slot("difficulty", kind: "int", default: 2),
+  x-difficulty: slot("x-difficulty", kind: "int", default: 2),
   x-kind: slot("kind", example: "feat"),
 )
 

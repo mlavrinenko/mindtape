@@ -118,7 +118,7 @@ fn budget_ships_both_rules_with_their_defaults() {
     assert_eq!(
         rule(&config, "cap-judgment-work-at-max-source-files"),
         (
-            r#"!terminal && x-kind != "milestone" && difficulty >= 3"#.to_owned(),
+            r#"!terminal && x-kind != "milestone" && x-difficulty >= 3"#.to_owned(),
             r#"count_paths(derived.changes, "@source") <= 5"#.to_owned()
         )
     );
@@ -177,7 +177,7 @@ fn budget_takes_the_cap_and_the_difficulty_floor_as_parameters() {
         "extends = [{ pack = \"mindtape:budget\", with = { max-files = 8, min-difficulty = 4 } }]\n",
     );
     let (when, assertion) = rule(&config, "cap-judgment-work-at-max-source-files");
-    assert!(when.ends_with("difficulty >= 4"), "{when}");
+    assert!(when.ends_with("x-difficulty >= 4"), "{when}");
     assert_eq!(assertion, r#"count_paths(derived.changes, "@source") <= 8"#);
 }
 

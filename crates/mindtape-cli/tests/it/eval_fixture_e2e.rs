@@ -58,7 +58,7 @@ fn the_fixture_template_has_the_slots_eval_one_names() {
     let slots = support::describe_slot_names(&fixture());
     for name in [
         "title",
-        "difficulty",
+        "x-difficulty",
         "tags",
         "as-is",
         "to-be",

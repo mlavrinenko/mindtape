@@ -6,7 +6,7 @@ use crate::model::numeric::NumValue;
 use crate::model::{Status, Task};
 use crate::test_support::{bare_task, dep_edge};
 
-/// Status legend and priority/difficulty scales shared by every test in this
+/// Status legend and priority scale shared by every test in this
 /// file and its `sort_compare_tests.rs` sibling (which imports them via
 /// `use super::tests::{config, task}`).
 pub(super) fn config() -> Config {
@@ -21,10 +21,6 @@ value = "done"
 terminal = true
 
 [tasks.priority]
-min = 0
-max = 9
-
-[tasks.difficulty]
 min = 0
 max = 9
 
@@ -407,4 +403,14 @@ fn an_assignee_sort_points_at_the_declared_x_replacement() {
     let problem = super::unknown_sort_field_with("assignee", &config());
     assert!(problem.text.contains("assignee"), "{}", problem.text);
     assert_eq!(problem.hint.as_deref(), Some("use x-assignee instead"));
+}
+
+/// The core dropped `difficulty`. A sort on it points at the declared
+/// replacement instead of the core-field list.
+#[test]
+fn a_difficulty_sort_points_at_the_declared_x_replacement() {
+    let cfg = parse_config("[tasks.fields.x-difficulty]\ntype = \"integer\"\n").unwrap();
+    let problem = super::unknown_sort_field_with("difficulty", &cfg);
+    assert!(problem.text.contains("difficulty"), "{}", problem.text);
+    assert_eq!(problem.hint.as_deref(), Some("use x-difficulty instead"));
 }

@@ -66,7 +66,6 @@ fn a_number_and_a_date_render_their_own_literal() {
     let task = bare_task("subject");
     for (name, value, expected) in [
         ("priority", "8", "8"),
-        ("difficulty", "2.5", "2.5"),
         ("due", "2026-07-01", "on(2026, 7, 1)"),
         ("start", "2026-07-02", "on(2026, 7, 2)"),
     ] {

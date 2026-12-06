@@ -48,17 +48,18 @@ a file.
 
 = Rule details
 
-`difficulty` rates how much judgment a task takes, from 0 for a mechanical edit
-to 9 for an open question. The template has a difficulty field and fills in 3
-when you don't rate the task. A task filed without a rating gets the cap.
-#link(u("/priority/#difficulty"))[Priority] covers the scale.
+`x-difficulty` rates how much judgment a task takes, from 0 for a mechanical
+edit to 9 for an open question. The template has an `x-difficulty` field and
+fills in 3 when you don't rate the task. A task filed without a rating gets the
+cap. #link(u("/packs/built-in/#the-rules-in-mindtape-budget"))[`mindtape:budget`]
+carries the scale and the rubric.
 
 The `judgment-stays-small` rule reads
 `count_paths(derived.changes, "@source")`: the distinct paths in the Changes
 section that fall inside the project's `source` path set. Its `when` picks the
 open tasks rated 3 and up, so a closed task is not collected and a mechanical
 one has no cap. For a ladder, add a rule for each rung, such as
-`difficulty >= 6` with a cap of 2. With `severity = "error"`, every command
+`x-difficulty >= 6` with a cap of 2. With `severity = "error"`, every command
 that writes a task refuses one that breaks a rule. If you edit a task file by
 hand, `mt check` fails on it instead. #link(u("/rules/"))[Rules] covers the
 rule keys, and #link(u("/filters/"))[Filter language] covers the expressions.

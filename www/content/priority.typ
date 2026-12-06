@@ -2,21 +2,19 @@
 #import "../utils/ui.typ": exit-code, terminal
 #import "../utils/site.typ": u
 #import "../utils/slices.typ": checked-slices, render-slices
-#import "../utils/framework-notes.typ": (
-  anchors-table, bands-table, framework-table, scale-span,
-)
+#import "../utils/framework-notes.typ": bands-table, framework-table, scale-span
 
 #let meta = (
   route: "/priority/",
   label: "Priority",
   title: "Priority",
-  summary: "How priority and difficulty work as numbers on a configured scale, set by hand or scored by a framework.",
+  summary: "How priority works as a number on a configured scale, set by hand or scored by a framework.",
 )
 #metadata(meta) <page-meta>
 
 #show: page.with(..meta)
 
-// The scales, bands, anchors and framework table come from
+// The scale, bands and framework table come from
 // www/generated/frameworks.json (www/generate-facts.sh). The two blocks are
 // slices of examples/priority, which `just check-examples` validates, and
 // www/generate-reference.sh runs the listing and the refused write there.
@@ -51,15 +49,6 @@ The default scale runs from #scale-span(fw.scales.priority). Each band is a
 Bands you declare replace the default list. `mt config show --defaults`
 prints the default values, and #link(u("/config/"))[Configuration] lists every
 key.
-
-= Difficulty
-
-`difficulty` is a second number with the same `kind`, `min`, `max` and
-`required` keys, under `[tasks.difficulty]`. Its scale runs from
-#scale-span(fw.scales.difficulty), and it's labeled by anchors instead of
-bands. A value between two anchors takes the lower anchor's label:
-
-#anchors-table(fw)
 
 = Frameworks
 

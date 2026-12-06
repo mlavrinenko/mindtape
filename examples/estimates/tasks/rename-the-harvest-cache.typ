@@ -4,7 +4,7 @@
   title: "Rename the harvest cache",
   status: todo(2026, 9, 1),
   priority: 4,
-  difficulty: 3,
+  x-difficulty: 3,
   // docs:slice count
   // Two new files, plus every file that names the type today.
   estimate: (files: count(2, grep(`HarvestCache`))),

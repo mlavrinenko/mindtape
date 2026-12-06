@@ -100,7 +100,6 @@ def report($c):
       roots: [$c.tasks.roots[] | { path, tag: .name, exclude, "derive-tags" }],
       statuses: $c.tasks.status,
       priority: priority($c.tasks.priority),
-      difficulty: $c.tasks.difficulty,
       estimate: $c.tasks.estimate,
       kinds: $c.tasks.fields.kind,
       "link-kinds": $c.tasks.links.kinds,

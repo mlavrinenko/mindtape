@@ -69,9 +69,8 @@ assertion holds the folder layout a hook chooses:
 
 `required` takes `true`, `false`, or a #link(u("/filters/"))[filter
   expression]. With an expression, the expression requires the field on exactly
-the tasks it matches. You can set it on `[tasks.priority]`, `[tasks.difficulty]`,
-`[tasks.estimate]` and each `[tasks.fields.<name>]`, including a project's
-`x-assignee`:
+the tasks it matches. You can set it on `[tasks.priority]`, `[tasks.estimate]`
+and each `[tasks.fields.<name>]`, including a project's `x-assignee`:
 
 #raw(
   render-slices(

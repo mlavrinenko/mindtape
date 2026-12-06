@@ -149,7 +149,7 @@ first of these that has it:
   columns: (auto, auto),
   table.header([Table], [Key]),
   [`[tasks.fields.<name>]`], [`examples`],
-  [`[tasks.estimate]`, `[tasks.priority]` or `[tasks.difficulty]`], [`example`],
+  [`[tasks.estimate]`, `[tasks.priority]` or a declared field], [`example`],
   [the field itself], [`default`],
 )
 

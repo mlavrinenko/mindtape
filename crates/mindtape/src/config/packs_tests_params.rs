@@ -129,9 +129,6 @@ filter = 'i == param("p")'
 [tasks.priority]
 required = 'j == param("p")'
 
-[tasks.difficulty]
-required = 'k == param("p")'
-
 [tasks.estimate]
 required = 'l == param("p")'
 
@@ -141,6 +138,10 @@ values-when = 'o == param("p")'
 [tasks.fields.risk]
 required = 'q == param("p")'
 values-when = 'r == param("p")'
+
+[[tasks.fields.risk.display]]
+when = 'aa == param("p")'
+value = "shown"
 
 [tasks.priority.frameworks.half]
 score = 's == param("p")'

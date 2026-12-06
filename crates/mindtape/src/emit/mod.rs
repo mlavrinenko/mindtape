@@ -97,7 +97,7 @@ fn emit_list(name: &str, items: &[String]) -> Option<String> {
 }
 
 /// Every set field, in the fixed emission order: title, status, priority,
-/// difficulty, estimate, links, waits-on, tags, due/start/reviewed,
+/// estimate, links, waits-on, tags, due/start/reviewed,
 /// recur, then the declared fields in their `BTreeMap` key order.
 fn emit_fields(task: &Task) -> Vec<String> {
     let mut fields = vec![format!("title: {}", typ_str(&task.title))];
@@ -106,9 +106,6 @@ fn emit_fields(task: &Task) -> Vec<String> {
     }
     if let Some(priority) = &task.priority {
         fields.push(emit_num_field("priority", priority));
-    }
-    if let Some(difficulty) = &task.difficulty {
-        fields.push(emit_num_field("difficulty", difficulty));
     }
     if let Some(estimate) = emit_estimate(task) {
         fields.push(estimate);
@@ -151,7 +148,7 @@ fn emit_date_field(name: &str, value: Option<&str>) -> Option<String> {
     Some(format!("{name}: on({year}, {month}, {day})"))
 }
 
-/// A numeric-field value (`priority`/`difficulty`): a raw scalar, a label
+/// A numeric-field value (`priority`): a raw scalar, a label
 /// string, or a framework invocation.
 fn emit_num_field(name: &str, value: &NumValue) -> String {
     match value {

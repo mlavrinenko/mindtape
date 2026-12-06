@@ -20,8 +20,8 @@ first N rows after the sort, and `mt ls @view` uses one of the views that
 
 - `status`, `x-kind`, `x-assignee`, `title` and `id` are strings. A `status`
   value the legend does not declare is an error, with the nearest status named.
-- `priority` and `difficulty` are numbers. A framework priority such as
-  `ice(...)` compares as its score.
+- `priority` and a declared numeric field such as `x-difficulty` are numbers.
+  A framework priority such as `ice(...)` compares as its score.
 - `due`, `start`, `reviewed` and `status.date` are ISO dates and compare as
   strings. `now()` on the right side is today: `due < now()`.
 - `modified` is the task file's mtime as a local timestamp,

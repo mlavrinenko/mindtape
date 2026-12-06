@@ -428,10 +428,10 @@ fn check_sort_spec(spec: &str, config: &Config) -> std::result::Result<(), Diag>
         .split_once(':')
         .map_or((spec, None), |(field, direction)| (field, Some(direction)));
     if !mindtape::sort::is_sort_field_with(field, config) {
-        if field == "assignee" && config.tasks.declares("x-assignee") {
+        if let Some(replacement) = mindtape::sort::removed_sort_replacement(field, config) {
             return Err(Diag::usage("unknown sort field")
                 .value(field)
-                .hint(Hint::new("use x-assignee instead")));
+                .hint(Hint::library(&format!("use {replacement} instead"))));
         }
         if field.starts_with("x-") {
             let root = field.split_once('.').map_or(field, |(root, _)| root);
