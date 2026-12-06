@@ -18,8 +18,8 @@
 # calls generate.sh rather than this script. www/generate-site-pages.sh
 # derives that one and needs generate.sh's own captures. See both headers.
 #
-# Seventeen artifacts, each read back from the source that owns it. A block
-# below argues each.
+# Twenty artifacts, each read back from the source that owns it. A block below
+# argues each, and the last three live in www/generate-facts-tables.sh.
 #
 # linecop-caps.json is the one artifact without a consumer. This script derives
 # it beside gates.json, which docs/src/contributing.typ's gate table reads.
@@ -179,6 +179,8 @@ jq -s -f "$SCRIPT_DIR/filter-fields.jq" "$OUT/cli.json" "$OUT/config-resolved.js
 # off `BUILTIN_KINDS` in crates/mindtape/src/link/mod.rs. The links page
 # doesn't hold a kind name or count by hand.
 jq '{kinds: .link_kinds}' "$OUT/cli.json" | emit link-kinds.json
+
+bash "$SCRIPT_DIR/generate-facts-tables.sh"
 
 # set-commands.json
 # The flattened path of every leaf command marked `runs_on_set`, in `mt --help`

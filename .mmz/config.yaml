@@ -485,6 +485,8 @@ scopes:
     - ".just/scripts/check-doc-coverage.sh"
   script-check-doc-facts:
     - ".just/scripts/check-doc-facts.sh"
+  script-doc-facts-tables:
+    - ".just/scripts/_doc-facts-tables.sh"
   script-check-doc-recipes:
     - ".just/scripts/check-doc-recipes.sh"
   script-check-code-prose:
@@ -859,11 +861,13 @@ commands:
   # `gates-meta` carries the gate-table shape www/generate-facts.sh's
   # gates.json reads back out of the Justfile. `script-nav-diff` is here because
   # check-doc-facts.sh's `NAV` arm shells out to .just/scripts/_nav-diff.sh
-  # directly. Arm two of script-scope-check walks that hop instead of taking it
-  # on trust, so the input is derived and dropping it fails by name.
+  # directly, and `script-doc-facts-tables` because the three arms that read a
+  # page's rendered rows live in .just/scripts/_doc-facts-tables.sh. Arm two of
+  # script-scope-check walks both hops instead of taking them on trust, so each
+  # input is derived and dropping it fails by name.
   - name: just docs::facts
     tags: [gate]
-    inputs: [rust, policy, file-size-config, docs, gates-meta, script-check-doc-facts, script-nav-diff]
+    inputs: [rust, policy, file-size-config, docs, gates-meta, script-check-doc-facts, script-nav-diff, script-doc-facts-tables]
 
   # Scans the doc sources (`docs`) for a hand-typed `just <recipe>` mention that
   # skips www/generated/just.typ, against the recipe/alias names `just --dump`

@@ -15,11 +15,9 @@ use mindtape::shell::ConfigCommand;
 
 use crate::cmd::flip::batch::Landed;
 use crate::cmd::flip::chain::Chain;
+use crate::cmd::hook_env::{ENV_FILE, ENV_STATUS, ENV_STEM, ENV_TASKS};
 
-use super::{
-    BatchCtx, CommandReport, ENV_FILE, ENV_STATUS, ENV_STEM, ENV_TASKS, RunCtx, run_batch_command,
-    run_command,
-};
+use super::{BatchCtx, CommandReport, RunCtx, run_batch_command, run_command};
 
 /// `text` as a shell line, the form every case below uses.
 fn line(text: &str) -> ConfigCommand {

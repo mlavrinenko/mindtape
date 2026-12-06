@@ -75,7 +75,7 @@ pub use config::layers::{
     LayerSource, load_config_layered, load_config_layered_from, load_config_layered_in,
     merged_config_table,
 };
-pub use config::pack_registry::{PackOrigin, RuleOrigin, RuleOriginEntry};
+pub use config::pack_registry::{PackOrigin, PackTag, RuleOrigin, RuleOriginEntry, pack_tags};
 pub use config::resolved::load_config_checked;
 pub use config::schema::{SCHEMA_URL, config_schema_json};
 pub use config::{
@@ -146,7 +146,7 @@ pub use query::Query;
 pub use rules::{CheckSpec, RuleSpec};
 pub use sort::{default_order, default_order_with, difficulty_value, sort_by_specs};
 pub use suggest::{Unknown, nearest};
-pub use task_source::{TaskPath, TaskPathKind, TaskSource};
+pub use task_source::{RESERVED_COMPONENTS, TaskPath, TaskPathKind, TaskSource};
 pub use template::add_slots::{
     RequiredSlot, inherit_field_choices, required_core_slots, template_fields,
 };

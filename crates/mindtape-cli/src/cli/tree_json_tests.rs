@@ -418,3 +418,40 @@ fn root_after_help_names_the_at_name_prefix() {
     assert!(after.contains("mt flip --list"));
     assert!(after.contains("`@name`"), "{after}");
 }
+
+#[test]
+fn hook_env_carries_every_variable_a_run_command_sees() {
+    let t = tree();
+    let rows = arr(&t, "hook_env");
+    assert_eq!(rows.len(), crate::cmd::hook_env::HOOK_ENV.len());
+    let names: Vec<_> = rows.iter().map(|row| field(row, "name")).collect();
+    assert!(names.contains(&"MINDTAPE_TASK_FILE") && names.contains(&"MINDTAPE_FLIP_CHAIN"));
+    for row in rows {
+        assert!(!field(row, "carries").is_empty(), "{row}");
+    }
+}
+
+#[test]
+fn pack_tags_carry_every_tag_a_builtin_pack_reads() {
+    let t = tree();
+    let dumped: Vec<(String, String)> = arr(&t, "pack_tags")
+        .iter()
+        .map(|row| (field(row, "tag").to_owned(), field(row, "pack").to_owned()))
+        .collect();
+    let registry: Vec<(String, String)> = mindtape::pack_tags()
+        .into_iter()
+        .map(|entry| (entry.tag, entry.pack))
+        .collect();
+    assert_eq!(dumped, registry);
+    assert!(dumped.contains(&("stateful".to_owned(), "mindtape:tasks".to_owned())));
+}
+
+#[test]
+fn reserved_components_carry_the_loader_rule() {
+    let t = tree();
+    let dumped: Vec<&str> = arr(&t, "reserved_components")
+        .iter()
+        .map(|name| name.as_str().expect("a component"))
+        .collect();
+    assert_eq!(dumped, mindtape::RESERVED_COMPONENTS);
+}

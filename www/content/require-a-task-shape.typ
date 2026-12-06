@@ -2,6 +2,25 @@
 #import "../utils/ui.typ": exit-code, terminal
 #import "../utils/site.typ": u
 #import "../utils/recipes.typ": own-config, pack-excerpt, recipe-config
+#import "../utils/pack-tag-notes.typ": pack-tag-notes
+
+// Every tag a built-in pack's `when` or `assert` reads through `has_tag`, off
+// `pack_tags()` in crates/mindtape/src/config/pack_registry.rs. The table
+// below takes the names from here and the meanings from pack-tag-notes.typ,
+// and the two must name the same set.
+#let pack-tags = json("../generated/pack-tags.json").pack_tags
+#let tags = pack-tags.map(entry => entry.tag)
+#let missing-notes = tags.filter(tag => tag not in pack-tag-notes)
+#let stray-notes = pack-tag-notes.keys().filter(tag => tag not in tags)
+#let tag-problems = (
+  missing-notes.map(tag => tag + " has no note")
+    + stray-notes.map(tag => tag + " is not a pack tag")
+)
+#assert(
+  tag-problems.len() == 0,
+  message: "www/utils/pack-tag-notes.typ and www/generated/pack-tags.json disagree: "
+    + tag-problems.join(", "),
+)
 
 #let meta = (
   route: "/require-a-task-shape/",
@@ -41,24 +60,13 @@ one sentence instead of steps, and `mt add` refuses it again:
 
 = Tags
 
-Four tags tune the shape. `[tasks.tags] allowed` lists them, and
+The built-in packs read these tags. `[tasks.tags] allowed` lists them, and
 `mt config show --resolved` shows the rules that read them:
 
 #table(
   columns: (auto, 1fr),
   table.header([Tag], [What it says]),
-  [raw("stateful")],
-  [The change keeps state. The task has one Rollback section saying how to undo it.],
-
-  [raw("stateless")],
-  [The change doesn't keep state. The task has no Rollback.],
-
-  [raw("no-repro")],
-  [The `AS-IS` has no runnable repro. The tag waives the fenced block.],
-
-  [raw("no-ui-ux")],
-  [The `TO-BE` has no screen or output to show. The tag waives the fenced
-    example.],
+  ..tags.map(tag => (raw(tag), pack-tag-notes.at(tag))).flatten(),
 )
 
 The `statefulness` and `examples` parameters turn the tag rule and the two

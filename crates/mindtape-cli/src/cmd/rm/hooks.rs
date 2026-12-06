@@ -28,6 +28,7 @@ use mindtape::config::hooks::{FlipAction, matching_rm_hooks};
 use mindtape::shell::ConfigCommand;
 use mindtape::{Readiness, Task};
 
+use crate::cmd::hook_env::{ENV_FILE, ENV_STEM};
 use crate::cmd::hooks::{Presenter, RunAction, present};
 use crate::diag::{Diag, Hint, Result};
 use crate::util::Project;
@@ -53,12 +54,6 @@ pub(super) struct Hooks<'a> {
 /// What a `run` action that fails without gating says when it doesn't declare
 /// a `message`: the removal goes ahead, so the command is the user's to rerun.
 const DEFAULT_ADVICE: &str = "fix it, then run the command yourself; the removal is not blocked";
-
-/// Absolute path of the task the removal targets.
-const ENV_FILE: &str = "MINDTAPE_TASK_FILE";
-/// Identity of the task the removal targets (its file stem, unless `id:`
-/// overrides).
-const ENV_STEM: &str = "MINDTAPE_TASK_STEM";
 
 impl<'a> Hooks<'a> {
     /// Build the runner for one removal: the project, the ids of the tasks it

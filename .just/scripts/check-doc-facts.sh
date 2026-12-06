@@ -9,7 +9,8 @@
 # and truth/tasks/derive-site-pages-json-from-the-pages-page-meta-blocks.typ back this
 # gate. Most arms pair a generated fact with the Typst dictionary that gives it meaning,
 # as crate-map.json does with crate-notes.typ. The rest follow the same shape, from
-# dsl-fields to set-commands.
+# dsl-fields to set-commands. The three that read a page's own rendered rows live in
+# .just/scripts/_doc-facts-tables.sh, which this script's line cap pushed them out of.
 # Two arms read the skill's filter reference instead, which an agent reads with no site
 # access. Every filter function and every filter field opens a code span there. One arm
 # compares the record fields with canonical-field-notes.typ. One checks that every
@@ -184,6 +185,8 @@ if [ -n "$missing_link_kinds" ]; then
     while IFS= read -r name; do echo "  - $name" >&2; done <<<"$missing_link_kinds"
     exit 1
 fi
+
+bash .just/scripts/_doc-facts-tables.sh
 
 # The set-commands arm checks every command the registry marks `runs_on_set` (read back
 # through set-commands.json). Each needs a www/utils/set-command-notes.typ entry, so no

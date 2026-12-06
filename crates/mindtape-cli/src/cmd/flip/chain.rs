@@ -13,11 +13,8 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
+use crate::cmd::hook_env::ENV_CHAIN;
 use crate::diag::{Diag, Hint, Note};
-
-/// The variable every `run` command gets: one flip in progress per line,
-/// outermost first, as `<status>\t<id>\t<path>`.
-pub(crate) const ENV_CHAIN: &str = "MINDTAPE_FLIP_CHAIN";
 
 /// How many flips may be in progress above a flip before `mt flip` refuses it.
 pub(crate) const MAX_DEPTH: usize = 16;

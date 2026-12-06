@@ -863,6 +863,7 @@ groups:
     source:
       - .just/scripts/check-doc-coverage.sh
       - .just/scripts/check-doc-facts.sh
+      - .just/scripts/_doc-facts-tables.sh
       - .just/scripts/check-doc-recipes.sh
       - .just/scripts/check-code-prose.sh
       - .just/scripts/check-doc-blocks.sh

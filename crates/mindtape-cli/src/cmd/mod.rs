@@ -17,6 +17,8 @@
 //!   `board.rs`: one file each.
 //! - `hooks.rs`: the `show` / `list` presentation `mt flip` and `mt rm` share
 //!   before they run a hook's `run` action.
+//! - `hook_env.rs`: the `MINDTAPE_*` variables a hook's `run` command sees, in
+//!   one table the three call sites and `/hooks/` read.
 //! - `write_guard.rs`: the destination guard `mt add`, `mt import` and
 //!   `mt recur` share before they create a file.
 
@@ -33,6 +35,7 @@ pub(crate) mod fix;
 pub(crate) mod flip;
 pub(crate) mod go;
 pub(crate) mod graph;
+pub(crate) mod hook_env;
 pub(crate) mod hooks;
 pub(crate) mod import;
 pub(crate) mod init;

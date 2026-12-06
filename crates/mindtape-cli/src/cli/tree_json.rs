@@ -112,7 +112,41 @@ fn dump(root: &Command) -> Value {
         "slot_kinds": slot_kinds(),
         "fields": fields(),
         "link_kinds": link_kinds(),
+        "hook_env": hook_env(),
+        "pack_tags": pack_tags(),
+        "reserved_components": reserved_components(),
     })
+}
+
+/// The `MINDTAPE_*` variables a hook's `run` command sees, in the order
+/// `/hooks/` lists them, off `HOOK_ENV` in `cmd/hook_env.rs`, which the three
+/// call sites read. The page doesn't hold a name by hand.
+fn hook_env() -> Vec<Value> {
+    crate::cmd::hook_env::HOOK_ENV
+        .iter()
+        .map(|row| json!({"name": row.name, "carries": row.carries}))
+        .collect()
+}
+
+/// Every tag a built-in pack's `when` or `assert` reads through `has_tag`,
+/// with the pack that reads it, off `pack_tags()` in
+/// `crates/mindtape/src/config/pack_registry.rs`. `/require-a-task-shape/`
+/// renders the names and `www/utils/pack-tag-notes.typ` the meanings.
+fn pack_tags() -> Vec<Value> {
+    mindtape::pack_tags()
+        .iter()
+        .map(|entry| json!({"tag": entry.tag, "pack": entry.pack}))
+        .collect()
+}
+
+/// The path components no task source may sit under, off
+/// `RESERVED_COMPONENTS` in `crates/mindtape/src/task_source.rs`, which the
+/// loader compares against. `/concepts/` renders the row.
+fn reserved_components() -> Vec<Value> {
+    mindtape::RESERVED_COMPONENTS
+        .iter()
+        .map(|name| json!(name))
+        .collect()
 }
 
 /// The arrays that merge by name across layers and packs, as dotted TOML

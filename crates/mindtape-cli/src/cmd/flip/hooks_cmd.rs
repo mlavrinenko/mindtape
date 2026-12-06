@@ -15,18 +15,9 @@ use std::path::Path;
 use mindtape::shell::ConfigCommand;
 
 use crate::cmd::flip::batch::Landed;
-use crate::cmd::flip::chain::{Chain, ENV_CHAIN};
+use crate::cmd::flip::chain::Chain;
+use crate::cmd::hook_env::{ENV_CHAIN, ENV_FILE, ENV_STATUS, ENV_STEM, ENV_TASKS};
 use crate::diag::{Diag, Result};
-
-/// Absolute path of the task the flip targets.
-pub(crate) const ENV_FILE: &str = "MINDTAPE_TASK_FILE";
-/// Identity of the task the flip targets (its file stem, unless `id:` overrides).
-pub(crate) const ENV_STEM: &str = "MINDTAPE_TASK_STEM";
-/// The status the flip stamps, taken from the transition's `into(...)`.
-pub(crate) const ENV_STATUS: &str = "MINDTAPE_TASK_STATUS";
-/// The tasks an after-the-write command runs for, one id per line, in the order
-/// they landed. A pre-write command sets none.
-pub(crate) const ENV_TASKS: &str = "MINDTAPE_FLIP_TASKS";
 
 /// The transition a command runs for, as the command sees it.
 pub(crate) struct RunCtx<'a> {

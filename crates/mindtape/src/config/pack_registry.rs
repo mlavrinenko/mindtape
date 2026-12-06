@@ -1,13 +1,16 @@
 //! The packs compiled into the binary and the types that say where a rule
 //! came from: [`EMBEDDED_PACKS`] under the one source known without a
 //! declaration, [`EMBEDDED_SOURCE`], and the origin types `mt config show
-//! --origin` prints. [`crate::config::pack_resolve`] looks a `<source>:<pack>`
-//! entry up here. [`crate::config::packs`] folds what it returns.
+//! --origin` prints. [`pack_tags`] reads the tags those packs test for.
+//! [`crate::config::pack_resolve`] looks a `<source>:<pack>` entry up here.
+//! [`crate::config::packs`] folds what it returns.
 
+use std::collections::BTreeSet;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
 use crate::config::layers::LayerSource;
+use crate::filter::Filter;
 
 /// The source of the packs compiled into the binary. An `extends` entry
 /// `mindtape:<pack>` references one. It is the one source known without a
@@ -30,6 +33,72 @@ pub(crate) const EMBEDDED_PACKS: &[(&str, &str)] = &[
     ("flow", include_str!("../packs/flow.toml")),
     ("ice", include_str!("../packs/ice.toml")),
 ];
+
+/// One tag a built-in pack reads through `has_tag`, and the pack that reads
+/// it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PackTag {
+    /// The tag's spelling.
+    pub tag: String,
+    /// The pack's `<source>:<pack>` name.
+    pub pack: String,
+}
+
+/// Every tag a built-in pack's `when` or `assert` reads through `has_tag`,
+/// with the pack that reads it, sorted by tag then pack.
+///
+/// The walk parses each expression with the filter parser. A tag a pack
+/// spells any other way, or one a project's own pack reads, is not a fact
+/// here. `/require-a-task-shape/` renders the names, and
+/// `www/utils/pack-tag-notes.typ` the meanings.
+#[must_use]
+pub fn pack_tags() -> Vec<PackTag> {
+    let mut found: BTreeSet<(String, String)> = BTreeSet::new();
+    for &(pack, text) in EMBEDDED_PACKS {
+        collect_pack_tags_in(pack, text, &mut found);
+    }
+    found
+        .into_iter()
+        .map(|(tag, pack)| PackTag { tag, pack })
+        .collect()
+}
+
+/// Add every tag `text`'s `when` or `assert` strings read through `has_tag` to
+/// `found`, under `mindtape:<pack>`. A pack that doesn't parse stops here,
+/// because the config load refuses it before any rule runs.
+fn collect_pack_tags_in(pack: &str, text: &str, found: &mut BTreeSet<(String, String)>) {
+    let Ok(table) = text.parse::<toml::Table>() else {
+        return;
+    };
+    let name = format!("{EMBEDDED_SOURCE}:{pack}");
+    collect_pack_tags(&toml::Value::Table(table), &name, found);
+}
+
+/// Add every tag `value`'s `when` or `assert` strings read through `has_tag`
+/// to `found`, under `pack`.
+fn collect_pack_tags(value: &toml::Value, pack: &str, found: &mut BTreeSet<(String, String)>) {
+    match value {
+        toml::Value::Table(table) => {
+            for (key, child) in table {
+                if matches!(key.as_str(), "when" | "assert")
+                    && let Some(expr) = child.as_str()
+                    && let Ok(filter) = Filter::parse(expr)
+                {
+                    for tag in filter.tag_reads() {
+                        found.insert((tag, pack.to_owned()));
+                    }
+                }
+                collect_pack_tags(child, pack, found);
+            }
+        }
+        toml::Value::Array(items) => {
+            for item in items {
+                collect_pack_tags(item, pack, found);
+            }
+        }
+        _ => {}
+    }
+}
 
 /// Where one resolved pack came from, for `mt config show --origin`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -133,3 +202,7 @@ pub struct RuleOriginEntry {
     /// or `None` when the source writes the array inline.
     pub line: Option<usize>,
 }
+
+#[cfg(test)]
+#[path = "pack_registry_tests.rs"]
+mod tests;

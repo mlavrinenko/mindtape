@@ -14,6 +14,13 @@
 
 #show: page.with(..meta)
 
+// The path components no task source may sit under, off `RESERVED_COMPONENTS`
+// in crates/mindtape/src/task_source.rs, which the loader compares against.
+// The table below holds no name by hand.
+#let reserved-rows = json(
+  "../generated/reserved-components.json",
+).reserved_components
+
 // The task file is a copy of examples/api-service/tasks/add-redis-client.typ,
 // and the transcripts are runs against a copy of examples/links/. Both come
 // from www/generate-model.sh.
@@ -42,13 +49,22 @@ handles a path as text: it folds `.` and `..` without touching the
 filesystem. A root doesn't need a trailing slash, and whether a file is a task
 depends only on its resolved path. These rules narrow that base:
 
+// Each name carries its own marker, so `just docs::facts` reads back the row
+// this table renders rather than the fact it was built from. A name the row
+// drops takes its marker with it, and the gate fails.
+#let reserved-cell = (
+  reserved-rows
+    .map(name => [#raw(name)#metadata(name)<reserved-component>])
+    .join(", ")
+)
+
 #table(
   columns: (auto, 1fr),
   table.header([Rule], [Effect]),
   [`*.typ`], [The extension is case-sensitive, so `TASK.TYP` is not a task.],
-  [`.mindtape`, `.git`],
-  [No path component may be either, in any ASCII case. The project's metadata
-    directory never contains a task.],
+  [#reserved-cell],
+  [No path component may be one of them, in any ASCII case. The project's
+    metadata directory never contains a task.],
 
   [`[templates] dirs`],
   [A file under one is a #link(u("/templates/"))[template], not a task. `mt check`

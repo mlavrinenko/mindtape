@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`mt _cli --json` exports the hook environment, the pack tags and the
+  reserved path components.** `hook_env` lists each `MINDTAPE_*` variable a
+  hook's `run` command sees with what it carries, `pack_tags` lists every tag
+  a built-in pack's `when` or `assert` reads through `has_tag` with the pack
+  that reads it, and `reserved_components` lists the path components no task
+  source may sit under. `/hooks/`, `/require-a-task-shape/` and `/concepts/`
+  render from them, and `just docs::facts` fails when a page and its fact
+  disagree.
+
 - **A declared field fills from an environment variable.** `env` in
   `[tasks.fields.<name>]` names the variable a required field's `mt add` slot
   reads when the caller doesn't set a value, and the fill note names the table

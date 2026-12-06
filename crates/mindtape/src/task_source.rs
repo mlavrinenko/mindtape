@@ -27,6 +27,10 @@ const RESERVED_MESSAGE: &str = "`task.with` call in a reserved path";
 /// The hint attached to the reserved-path warning.
 const RESERVED_HINT: &str = "`.mindtape`, `.git` and `[templates] dirs` hold no task sources";
 
+/// The path components no task source may sit under, in any ASCII case: the
+/// tool's own metadata directory and Git's. `/concepts/` renders the row.
+pub const RESERVED_COMPONENTS: [&str; 2] = [".mindtape", ".git"];
+
 /// What a [`TaskPath`] names on disk.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TaskPathKind {
@@ -408,13 +412,15 @@ fn is_typ(path: &Path) -> bool {
     path.extension().and_then(OsStr::to_str) == Some("typ")
 }
 
-/// Whether any component of `path` is the tool's `.mindtape` or `.git`
-/// metadata directory, in any ASCII case.
+/// Whether any component of `path` is one of [`RESERVED_COMPONENTS`], in any
+/// ASCII case.
 pub(crate) fn has_reserved_component(path: &Path) -> bool {
     (path.components()).any(|component| match component {
         Component::Normal(name) => {
             let name = name.to_string_lossy();
-            name.eq_ignore_ascii_case(".mindtape") || name.eq_ignore_ascii_case(".git")
+            RESERVED_COMPONENTS
+                .iter()
+                .any(|reserved| name.eq_ignore_ascii_case(reserved))
         }
         _ => false,
     })

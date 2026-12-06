@@ -34,7 +34,7 @@
 //! - `pack_dirs.rs`: a directory pack's `templates/`, appended to `templates.dirs`.
 //! - `pack_files.rs`: a pack's check files and dictionary paths, resolved from its directory.
 //! - `pack_fold.rs`: one layer's packs, folded into the sub-layer below it.
-//! - `pack_registry.rs`: the packs compiled into the binary and the origin types.
+//! - `pack_registry.rs`: the packs compiled into the binary, the tags they read and the origin types.
 //! - `pack_resolve.rs`: resolving one `extends` entry to a validated pack table.
 //! - `pack_sources/`: `[pack-sources]` and `.mindtape/packs.lock`.
 //! - `packs.rs`: `extends` and `disable`, merging packs into each layer.

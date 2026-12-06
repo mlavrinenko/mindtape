@@ -17,6 +17,11 @@
 
 #let schema = json("../generated/config-schema.json")
 
+// The `MINDTAPE_*` variables a `run` command sees, off `HOOK_ENV` in
+// crates/mindtape-cli/src/cmd/hook_env.rs, which the three call sites read.
+// The table below holds no name by hand.
+#let hook-env-rows = json("../generated/hook-env.json").hook_env
+
 // The run-less gate is a slice of the `mindtape:flow` pack file.
 #let own = checked-slices(
   json("../generated/hooks-config.json"),
@@ -108,23 +113,18 @@ gate with no `run`. `mt rm` has no `--force`.
 A `run` command, gate or not, runs from the project root with these
 variables set:
 
+// Each row carries its own name as `<hook-env-name>`, so `just docs::facts`
+// reads back the rows this table renders rather than the fact it was built
+// from. A row the table drops takes its marker with it, and the gate fails.
 #table(
   columns: 2,
   table.header([Variable], [Value]),
-  [`MINDTAPE_TASK_FILE`],
-  [The absolute path of the task file. Unset for an `after` action, which runs for a batch.],
-
-  [`MINDTAPE_TASK_STEM`],
-  [The task's `id` is its file stem, unless `id:` sets one. Unset for an `after` action.],
-
-  [`MINDTAPE_TASK_STATUS`],
-  [The status `mt` is stamping. A removal stamps none, so it is unset.],
-
-  [`MINDTAPE_FLIP_TASKS`],
-  [The tasks an `after` action runs for, one id per line, in the order they landed. A pre-write action sets none.],
-
-  [`MINDTAPE_FLIP_CHAIN`],
-  [The flips in progress, this one last, one per line. `mt` reads it, so leave it be. A removal sets none.],
+  ..hook-env-rows
+    .map(row => (
+      [#metadata(row.name) <hook-env-name>#raw(row.name)],
+      eval(row.carries, mode: "markup"),
+    ))
+    .flatten(),
 )
 
 An array doesn't get a shell, so `$MINDTAPE_TASK_FILE` in one of its items stays

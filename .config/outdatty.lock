@@ -38,7 +38,7 @@ groups:
       skills/mindtape/evals/README.md: 1d42d470984ba44ffce0420bffcfb4f843e6625882bd0085b440d43d8f60eb47
       skills/mindtape/evals/evals.json: a6fe5a4f3fea2a582733ae17d0e7feda6cf3184da368d3491487b645f1c30c5c
       www/content/limit-work-in-progress.typ: 5d4988e65ab70a731d777917cbc9709e6261015320bc27c38526c9370d2b0a71
-      www/content/require-a-task-shape.typ: 3cc80261e15e16459bbf3b6dd7c4e10b32f78e229e3b6501cb132bdf932bac0a
+      www/content/require-a-task-shape.typ: 5fa83d2f63346b3db20c6bdbc271b62d6bb347c9a6b1f4c32475c0f3de1f84e7
       www/content/split-oversized-tasks.typ: 3f1eb29f4fe3808fa58bdd87a9c9ebd83141e0c0441f0fac5e654849c8149126
       www/content/start-titles-with-a-verb.typ: c55ba88ff5645a2eb6c99b9957f6908cf5389e807b89693e1e844dfba70cd802
       www/content/trace-commits-to-tasks.typ: fd060b241c34cc9152327ea06689a368afa54f42253629a89120d093979166fb
@@ -65,7 +65,7 @@ groups:
       skills/mindtape/evals/README.md: 1d42d470984ba44ffce0420bffcfb4f843e6625882bd0085b440d43d8f60eb47
       skills/mindtape/evals/evals.json: 658cdbd32c6a2c9671be99a6e9da99a0651b9ddedf59413004deca0e88d0004a
       www/content/cli/allow.typ: 18cd635359176628455a95445c17084a149738642915f239c6c9fdf708d97eca
-      www/content/hooks.typ: b4760a22aedc82bfc4ae2bd7c8ce13e47f2d6636bc69e8a210574ab74b394ae3
+      www/content/hooks.typ: 297d009fd39f9375faebabe8a8ae1f6fe3329006c547f53f38708eebba384dc7
       www/content/wait-on-upstream.typ: 7ca6183faaa31d78c2885276ac4c27ad15dba8336a59e4d74c122cd41e6f0d8e
       www/utils/cli-notes.typ: 1800945800ab58b472b83c75a82d8e90c5b459f874cc408964ff4a13453a779a
   cli-check-docs:
@@ -133,17 +133,17 @@ groups:
     source:
       crates/mindtape-cli/src/cmd/flip/guards.rs: e94f7f12df73f6aefeaffbb6073e34b89d6f668086168ccc870d9c94313f2126
       crates/mindtape-cli/src/cmd/flip/hooks.rs: 1ce2965c2a5d9272327d1adb79c624d2f052e10c3323e3643f3cd690cdca75c9
-      crates/mindtape-cli/src/cmd/flip/hooks_cmd.rs: 759acc56851097704e2512ce0b1bfc1c39d0a29d63976974bbac5f1afb9e430a
+      crates/mindtape-cli/src/cmd/flip/hooks_cmd.rs: ea7bd050bb05f8c704bde3b1fa73c6e4e86a85eca7b1fdb5b782ef79e3b22c58
       crates/mindtape-cli/src/cmd/flip/mod.rs: d08c70ac5c04105044254e3ce5f06cc3362dd70d6e779119489f45b98c7736f4
     dependents:
-      docs/src/skill.typ: f8bb51218dbcf18f257cc8cd43a10eeccd621d92443b412df72de54b3687f341
-      skills/mindtape/evals/evals.json: 658cdbd32c6a2c9671be99a6e9da99a0651b9ddedf59413004deca0e88d0004a
+      docs/src/skill.typ: ec987418aed29834a8a1a68f64d26563a7ccc1f5008abff6fd18edd40c2ee51d
+      skills/mindtape/evals/evals.json: a6fe5a4f3fea2a582733ae17d0e7feda6cf3184da368d3491487b645f1c30c5c
       www/content/cli/flip.typ: 91b648123dc153ae7ef64d3666aeba37993fe8ed722027912cf62451b4d7166b
-      www/content/hooks.typ: b4760a22aedc82bfc4ae2bd7c8ce13e47f2d6636bc69e8a210574ab74b394ae3
-      www/content/links.typ: 0d27e778be846c07b2f32eb50ce8b14e77126b2a7cb16b7ad56efce11f270415
-      www/content/quickstart.typ: 42bbadd7446c9cd2d27f16b44dadf1d9bd57d92cefa0b07cc31d1ca9af1789cb
-      www/content/statuses.typ: 4d7130a064c883caacf439d5e8c2ba117391836ab8dec864468bbb5559d8e689
-      www/utils/cli-notes.typ: 1800945800ab58b472b83c75a82d8e90c5b459f874cc408964ff4a13453a779a
+      www/content/hooks.typ: 297d009fd39f9375faebabe8a8ae1f6fe3329006c547f53f38708eebba384dc7
+      www/content/links.typ: d2d0f3f5c62ce1aa6f317ccf23db328e7977376d55d024d6211e2cc959fa2d5c
+      www/content/quickstart.typ: e5ba00283aae770cd0c781c2dbfab55cb21aef5e8d609adc9a23e365f0bfdec1
+      www/content/statuses.typ: ab5b2a12c2d30b794cb52f5caba4ddd74e5de02a0feee989ad4be5f62c5f72ea
+      www/utils/cli-notes.typ: 6187512c4bb3f638ec9e8dc32e0d3ef2350499b20a9ef38be689cb12bda86591
   cli-globals-docs:
     source:
       crates/mindtape-cli/src/cli/mod.rs: c69fedca82b1b4dca2da88bdc46968099d682e232352699a179a1d2ea8bb4d96
@@ -221,7 +221,7 @@ groups:
       crates/mindtape-cli/src/cmd/mv.rs: 14061454fbda50916f0c5cbe8757fc4a99a74fd3deae8f68f2950c883549d508
     dependents:
       www/content/cli/mv.typ: dc46ab77e4a0b17d742f5cf729e6dab8f9b9b05f49fc4c05f2e143b703735a53
-      www/content/concepts.typ: 3fabb320eda4bd887c9479501406d4dd49a4ced1dc720cb3652772b3da302d4a
+      www/content/concepts.typ: 7bdee53de5987e033683027837273a2d841832f04f7976756cc7cf572f345993
       www/utils/cli-notes.typ: 48bb8cd575c63ee49666392cc35b555b5954ec6084823f289dc5f51906334a4b
   cli-name:
     source:
@@ -378,11 +378,12 @@ groups:
   doc-gate-scripts-docs:
     source:
       .just/scripts/_doc-blocks-lib.sh: 9008373e83889c042142fbd4468c74b9b160af1bb504054b09b59a2c1dc9e6d7
+      .just/scripts/_doc-facts-tables.sh: ee167d0f49a8e1ccff1a72bdd9fe487dfee265a70dca91d179f82ef6773df3d2
       .just/scripts/check-code-prose.sh: 7b1b58831f237872797e0b2d953dd17cc6cd836c734c1f4ca04a5ff11e854d8a
       .just/scripts/check-doc-anchors.sh: c2758152df29b37ba8efb5ed791a10ac9939ff0d9559e76945ad57d31ac966b8
       .just/scripts/check-doc-blocks.sh: 4aacad15bd43895e421ba1c51f507b807ae5a22506d0e0bff03666ad6fe8c064
       .just/scripts/check-doc-coverage.sh: 36139364bb5c4e3393a77a56cb075c0976645c42d8ee4f02ff12021c74235669
-      .just/scripts/check-doc-facts.sh: 80536aa8dade0fdac1cba75795da948b940236cd5cc6dc2cfbf228676e849063
+      .just/scripts/check-doc-facts.sh: cf2fa0881e21de70d31b83c9bad6f9f7a8857628555e855f9e92e44931ff8377
       .just/scripts/check-doc-prose-budget.sh: 30100578bc0888aeabed0422a70bcec8abf51e06505c840ebd3cdb7259b97572
       .just/scripts/check-doc-recipes.sh: 3034dc67fb07abbe5ce5491770ace0c43e8982196169e6894d4a7cda3fb701e5
       .just/scripts/check-doc-spans.jq: 41528a59d42cc6f3721798ecc4547ea559bbfbddfdf6103edaf449294da3bd84
@@ -503,7 +504,7 @@ groups:
       docs/src/agents.typ: 00145250ff54485a9e402b48b11f1fd9dbd50f08671da6ab7d02bd00604fd2d7
       docs/src/skill.typ: ec987418aed29834a8a1a68f64d26563a7ccc1f5008abff6fd18edd40c2ee51d
       skills/mindtape/references/add-slots.md: 653e4272d9012e96bbb0b800cdef49af35cf81c96b2b78f81502f04cdef506b1
-      www/content/concepts.typ: 3fabb320eda4bd887c9479501406d4dd49a4ced1dc720cb3652772b3da302d4a
+      www/content/concepts.typ: 7bdee53de5987e033683027837273a2d841832f04f7976756cc7cf572f345993
       www/content/dsl.typ: 9437481d48d8b44a50e2f08ae2272082ff5a4e7d7d5536435a01f73c9e8965e8
       www/content/index.typ: 51e40a79c361c7133e639b79c4a1e3d626cdea5fea1d1ab9ef71c69128451a5d
       www/content/links.typ: 0d27e778be846c07b2f32eb50ce8b14e77126b2a7cb16b7ad56efce11f270415

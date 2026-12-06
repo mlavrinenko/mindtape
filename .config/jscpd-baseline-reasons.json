@@ -394,6 +394,7 @@
   "4e3464432e1a195e": "a window of the run of `note_required_*` tests at crates/mindtape-cli/src/cmd/flip/tests_note_required.rs:18-45; the block is one clone, and the window adds no statement of its own",
   "4e8c91f4851a4bd5": "an overlapping window of the block at mindtape/src/validate/tests_fields.rs:304-312; the two windows share their statements, so a helper would remove nothing",
   "4ebe287ddbd00d8b": "a window of the run of `note_required_*` tests at crates/mindtape-cli/src/cmd/flip/tests_note_required.rs:18-45; the block is one clone, and the window adds no statement of its own",
+  "4eda0dc9483118d4": "a window of the `dump` key list at crates/mindtape-cli/src/cli/tree_json.rs:107-117; each line names a different fact, so no helper removes it",
   "4ee5d5ab4787ba75": "a window of the `coerce_*` family at crates/mindtape/src/template/fill/mod.rs:368-416, spanning the `coerce_int`/`coerce_float` boundary; each function matches a different arm set, so the window holds no shared statement",
   "4efd272d9f3eebb6": "a window across two adjacent extra tests: one test's three `!hit` assertions, the next test's header and `Filter::parse` setup; the filter expressions differ, so no helper removes it",
   "4f32fbdb84c2e0c2": "a test header, a `kind` assignment, the `map_canonical` call and the assertion; the kind value and the assertion differ, so a helper would only move them into arguments",
