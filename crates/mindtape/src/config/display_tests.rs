@@ -145,15 +145,20 @@ fn a_malformed_when_is_a_config_error() {
 
 #[test]
 fn validate_display_names_the_rule() {
-    let config = config(
-        r#"[
-  { when = "value < 3", value = "junior" },
-  { when = "other < 3", value = "broken" },
-]"#,
+    let field = config(
+        r#"[{ when = "value < 3", value = "junior" }, { when = "other < 3", value = "broken" }]"#,
     );
-    let error = config.validate().unwrap_err().to_string();
+    let error = field.validate().unwrap_err().to_string();
     assert!(
         error.contains("tasks.fields.x-difficulty.display[1].when"),
+        "{error}"
+    );
+    let collector = collector_config(
+        r#"[{ when = "value <= 2", value = "low" }, { when = "other <= 2", value = "broken" }]"#,
+    );
+    let error = collector.validate().unwrap_err().to_string();
+    assert!(
+        error.contains("tasks.collectors.priority.display[1].when"),
         "{error}"
     );
 }
@@ -225,4 +230,54 @@ fn a_tuple_literal_matches_nothing() {
 fn a_tuple_literal_is_not_a_comparable_literal() {
     let tuple = evalexpr::Value::Tuple(vec![evalexpr::Value::Int(1)]);
     assert!(super::literal(&tuple).is_err());
+}
+
+/// A config declaring the `priority` collector with `display` rules.
+fn collector_config(display: &str) -> crate::config::Config {
+    parse_config(&format!(
+        r#"
+[[tasks.collectors]]
+name = "priority"
+when = "false"
+query = {{ section = "Changes", pattern = "x" }}
+returns = {{ type = "integer", minimum = 0, maximum = 9 }}
+display = {display}
+"#
+    ))
+    .unwrap()
+}
+
+/// The rule the `priority` collector selects for `value`.
+fn collector_rule<'a>(
+    config: &'a crate::config::Config,
+    value: &FieldValue,
+) -> Option<&'a DisplayRule> {
+    config.tasks.collectors.first().unwrap().display_for(value)
+}
+
+#[test]
+fn a_collector_rule_labels_its_band() {
+    let config = collector_config(
+        r#"[
+  { when = "value <= 2", value = "low", color = "green" },
+  { when = "value <= 6", value = "normal", color = "yellow" },
+  { when = "value <= 9", value = "high", color = "red" },
+]"#,
+    );
+    for (value, expected) in [(1.0, "low"), (6.0, "normal"), (9.0, "high")] {
+        assert_eq!(
+            collector_rule(&config, &FieldValue::Num(value))
+                .unwrap()
+                .value,
+            expected,
+            "{value}"
+        );
+    }
+    assert!(collector_rule(&config, &FieldValue::Num(10.0)).is_none());
+}
+
+#[test]
+fn a_missing_value_matches_no_collector_rule() {
+    let config = collector_config(r#"[{ value = "any" }]"#);
+    assert!(collector_rule(&config, &FieldValue::Missing).is_none());
 }

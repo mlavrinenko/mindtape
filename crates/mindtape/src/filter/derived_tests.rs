@@ -19,6 +19,7 @@ fn config() -> Config {
             group: None,
         }),
         returns: Shape::list(Shape::atom(Atom::Path)),
+        display: Vec::new(),
         root: None,
     });
     config.tasks.collectors.push(CollectorSpec {
@@ -33,6 +34,7 @@ fn config() -> Config {
             ("count".to_owned(), Shape::atom(Atom::Number)),
             ("name".to_owned(), Shape::atom(Atom::String)),
         ])),
+        display: Vec::new(),
         root: None,
     });
     config

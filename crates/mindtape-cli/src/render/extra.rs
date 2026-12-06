@@ -9,14 +9,16 @@
 //! a filter then agree on what a field holds and on which paths a declared
 //! type carries.
 //!
-//! The table and CSV read the same value and differ in one place: a date. The
-//! table shows it through `[ls] date-format`, and CSV leaves its ISO text, the
-//! way the `due` column's CSV cell does.
+//! The table and CSV read the same value and differ in two places: a date and a
+//! `display` rule. The table shows a date through `[ls] date-format`, and CSV
+//! leaves its ISO text, the way the `due` column's CSV cell does. A matching
+//! `display` rule replaces the table's cell text and color, and CSV keeps the
+//! raw value.
 
-use mindtape::config::{Atom, Shape};
+use mindtape::config::{Atom, DisplayRule, Shape};
 use mindtape::{
-    Config, FieldValue, Task, derived_extra, derived_type, extra, extra_type, format_iso,
-    format_num, path_type, root_of,
+    CollectorSpec, Config, FieldValue, Task, derived_extra, derived_type, extra, extra_type,
+    format_iso, format_num, path_type, root_of,
 };
 
 use super::color::parse_color;
@@ -45,11 +47,7 @@ pub fn cell(task: &Task, name: &str, config: &Config) -> CellSpec {
             .get(name)
             .and_then(|field| field.display_for(&value))
     {
-        return CellSpec {
-            text: rule.value.clone(),
-            glyph: None,
-            color: rule.color.as_deref().and_then(parse_color),
-        };
+        return displayed(rule);
     }
     CellSpec {
         text: render(
@@ -75,15 +73,45 @@ pub fn raw(task: &Task, name: &str, config: &Config) -> String {
 ///
 /// A number reads as its digits, a date through `[ls] date-format`, a list
 /// joined, and a string as written. A missing value is blank, as a built-in
-/// column's is. A record never reaches here: [`mindtape::is_column`] refuses
-/// one.
+/// column's is. A collector with a matching `display` rule shows the rule's
+/// text and color instead. A record never reaches here: [`mindtape::is_column`]
+/// refuses one.
 #[must_use]
 pub fn derived_cell(task: &Task, name: &str, config: &Config) -> CellSpec {
+    let ty = derived_type(config, name);
+    let value = derived_extra(task, name, ty);
+    if let Some(rule) = collector(config, name).and_then(|spec| spec.display_for(&value)) {
+        return displayed(rule);
+    }
     CellSpec {
-        text: derived_text(task, name, config, Some(date_format(config))),
+        text: render(&value, ty, Some(date_format(config))).unwrap_or_default(),
         glyph: None,
         color: None,
     }
+}
+
+/// The cell a matching `display` rule renders: its text, in its color.
+fn displayed(rule: &DisplayRule) -> CellSpec {
+    CellSpec {
+        text: rule.value.clone(),
+        glyph: None,
+        color: rule.color.as_deref().and_then(parse_color),
+    }
+}
+
+/// The collector `name` reads, when `name` is a collector's own field rather
+/// than a record path inside one. A `display` rule sits on the collector. A
+/// dotted path carries none.
+fn collector<'a>(config: &'a Config, name: &str) -> Option<&'a CollectorSpec> {
+    let rest = name.strip_prefix("derived.")?;
+    if rest.contains('.') {
+        return None;
+    }
+    config
+        .tasks
+        .collectors
+        .iter()
+        .find(|spec| spec.name == rest)
 }
 
 /// The plain value CSV emits for the derived column `name`: as

@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A collector labels and colors its table cell.** `display` in
+  `[[tasks.collectors]]` is a list of rules, first match wins, the same key a
+  declared field carries. A rule's `when` is an expression over `value`, `value`
+  replaces the cell text, and `color` colors it. The raw value still backs a
+  filter, a sort, `--json` and CSV, and a missing value matches no rule. A
+  malformed `when`, a name other than `value`, or a function call fails the
+  config load, naming `tasks.collectors.<name>.display[<index>].when`. A dotted
+  path inside a collector's record carries no rule: the collector does.
+
 - **A derived field is a column.** `--columns derived.<name>` renders a value a
   `[[tasks.collectors]]` entry computes, and so does a view's `columns` or an
   `[[ls.rules]]` override. The cell renders by the collector's `returns` type:

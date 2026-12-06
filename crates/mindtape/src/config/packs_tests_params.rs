@@ -94,6 +94,10 @@ when = 'y == param("p")'
 query = { section = "Changes", pattern = "x" }
 returns = { type = "array", items = "string" }
 
+[[tasks.collectors.display]]
+when = 'ab == param("p")'
+value = "shown"
+
 [[tasks.rules]]
 name = "r"
 when = 'a == param("p")'

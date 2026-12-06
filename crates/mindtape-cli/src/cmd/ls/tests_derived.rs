@@ -4,6 +4,7 @@
 //! under the repo's line cap.
 
 use mindtape::Config;
+use mindtape::config::DisplayRule;
 use mindtape::test_support::TASK_SRC as TASK;
 use serde_json::json;
 use typst_harvest::HVal;
@@ -74,22 +75,27 @@ fn a_derived_column_renders_by_its_returns_type() {
     assert!(!blank.contains("06.12.2026"), "{blank}");
 }
 
+/// `listing` rendered as CSV and as JSON.
+fn csv_and_json(listing: &Listing) -> (String, serde_json::Value) {
+    let csv = rendered(listing, OutputFormat::Csv);
+    let json = rendered(listing, OutputFormat::Json);
+    (csv, serde_json::from_str(&json).unwrap())
+}
+
 /// `--json` and CSV carry the same value, and a missing one is blank in both.
 /// CSV leaves a date as its ISO text, so the same `[ls] date-format` the table
 /// applies does not reach it.
 #[test]
 fn csv_and_json_carry_the_same_derived_value() {
     let (_dir, listing) = derived_listing(dated_config(), "title,derived.score,derived.reviewed");
-    let csv = rendered(&listing, OutputFormat::Csv);
+    let (csv, payload) = csv_and_json(&listing);
     let mut lines = csv.lines();
     assert_eq!(lines.next(), Some("title,derived.score,derived.reviewed"));
     assert_eq!(lines.next(), Some("Task X,6,2026-12-06"));
     assert_eq!(lines.next(), Some("Task X,,"));
-    let json = rendered(&listing, OutputFormat::Json);
-    let value: serde_json::Value = serde_json::from_str(&json).unwrap();
-    assert_eq!(value.pointer("/0/derived/score"), Some(&json!(6)));
+    assert_eq!(payload.pointer("/0/derived/score"), Some(&json!(6)));
     assert_eq!(
-        value.pointer("/0/derived/reviewed"),
+        payload.pointer("/0/derived/reviewed"),
         Some(&json!("2026-12-06"))
     );
 }
@@ -110,4 +116,70 @@ fn a_derived_record_root_is_refused() {
         &err,
         "error: unknown column: 'derived.goals'\nhint: name a leaf, such as derived.goals.effect\n",
     );
+}
+
+// --- a collector carries a display
+// (`truth/tasks/2026-12/let-a-collector-carry-a-display.typ`) --
+
+/// [`dated_config`] with the `score` collector's `display` rules: one band per
+/// value, so a cell that ignores them prints the digits.
+fn labelled_config() -> Config {
+    let mut config = dated_config();
+    let spec = config.tasks.collectors.first_mut().unwrap();
+    spec.display = vec![
+        display_rule("value <= 2", "🟢 low", "green"),
+        display_rule("value <= 6", "🟡 normal", "yellow"),
+        display_rule("value <= 9", "🔴 high", "red"),
+    ];
+    config
+}
+
+fn display_rule(when: &str, value: &str, color: &str) -> DisplayRule {
+    DisplayRule {
+        when: Some(when.to_owned()),
+        value: value.to_owned(),
+        color: Some(color.to_owned()),
+    }
+}
+
+/// The table shows the rule's text in place of the derived value.
+#[test]
+fn a_derived_display_rule_labels_the_table_cell() {
+    let (_dir, listing) = derived_listing(labelled_config(), "title,derived.score");
+    let table = rendered(&listing, OutputFormat::Table);
+    let mut lines = table.lines();
+    assert!(lines.next().unwrap().contains("SCORE"));
+    let filled = lines.next().unwrap();
+    assert!(filled.contains("🟡 normal"), "{filled}");
+    assert!(!filled.contains('6'), "{filled}");
+}
+
+/// CSV and `--json` carry the raw value, not the rule's text.
+#[test]
+fn csv_and_json_keep_the_raw_derived_value() {
+    let (_dir, listing) = derived_listing(labelled_config(), "title,derived.score");
+    let (csv, payload) = csv_and_json(&listing);
+    assert_eq!(csv, "title,derived.score\nTask X,6\nTask X,\n");
+    assert_eq!(payload.pointer("/0/derived/score"), Some(&json!(6)));
+}
+
+/// A sort orders by the raw value. The labels sort the other way round, since
+/// `🔴` precedes `🟡`, so a label-backed sort would put the lower score first.
+#[test]
+fn a_sort_reads_the_raw_derived_value() {
+    let (_dir, mut listing) = derived_listing(labelled_config(), "title,derived.score");
+    let second = listing.tasks.get_mut(1).unwrap();
+    second.derived.insert("score".to_owned(), HVal::Int(9));
+    mindtape::sort::sort_by_specs(
+        &mut listing.tasks,
+        &["derived.score:desc".to_owned()],
+        &listing.config,
+        &listing.readiness,
+    )
+    .unwrap();
+    let table = rendered(&listing, OutputFormat::Table);
+    let mut lines = table.lines();
+    lines.next();
+    assert!(lines.next().unwrap().contains("🔴 high"));
+    assert!(lines.next().unwrap().contains("🟡 normal"));
 }

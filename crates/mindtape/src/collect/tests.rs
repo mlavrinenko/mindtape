@@ -356,6 +356,7 @@ fn regex_spec(name: &str, when: Option<&str>) -> CollectorSpec {
             group: None,
         }),
         returns: Shape::list(Shape::atom(Atom::Path)),
+        display: Vec::new(),
         root: None,
     }
 }

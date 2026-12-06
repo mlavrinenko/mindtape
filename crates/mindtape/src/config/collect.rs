@@ -1,7 +1,7 @@
 //! `[[tasks.collectors]]`: derived task fields, read as `derived.<name>`.
 //!
-//! A collector specifies its field, an optional `when`, a `query` and a
-//! `returns` type expression. The collection itself lives in
+//! A collector specifies its field, an optional `when`, a `query`, a `returns`
+//! type expression and optional `display` rules. The collection itself lives in
 //! [`crate::collect`]. This module is config shape and load-time checks.
 //! Collectors merge by name across layers and packs exactly as the rule arrays
 //! do ([`crate::config::packs`]).
@@ -43,6 +43,11 @@ pub struct CollectorSpec {
     pub query: CollectorQuery,
     /// The type of the value the collector produces.
     pub returns: Shape,
+    /// The rules that show the value in the table, first match wins. A rule
+    /// replaces the cell text and may color it. The raw value still backs a
+    /// filter, a sort, `--json` and CSV.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub display: Vec<crate::config::display::DisplayRule>,
     /// The directory a pack-declared collector's `typst` module resolves from.
     /// `None` means the project root. Set at load, never read from config.
     #[serde(skip)]
@@ -64,6 +69,7 @@ impl CollectorSpec {
             when,
             query,
             returns,
+            display: Vec::new(),
             root: None,
         }
     }

@@ -50,6 +50,7 @@ fn the_schema_tags_every_expression_key_with_its_language() {
         ("rm.default-filter", true),
         ("tasks.body.content.rules.*.when", true),
         ("tasks.body.headers.rules.*.when", true),
+        ("tasks.collectors.*.display.*.when", true),
         ("tasks.collectors.*.when", true),
         ("tasks.estimate.required", true),
         ("tasks.fields.*.display.*.when", true),

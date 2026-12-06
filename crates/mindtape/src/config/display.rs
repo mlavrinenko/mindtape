@@ -1,5 +1,5 @@
-//! `[tasks.fields.<name>] display`: how the table shows a declared field's
-//! value.
+//! `display`: how the table shows a value, on a declared field
+//! (`[tasks.fields.<name>]`) or on a collector (`[[tasks.collectors]]`).
 //!
 //! A rule is `{ when = "...", value = "...", color = "..." }`. The rules run
 //! in order, and the first one whose `when` matches wins. `when` is an
@@ -72,8 +72,22 @@ impl crate::config::tasks::FieldConfig {
     /// declares none or none matches.
     #[must_use]
     pub fn display_for(&self, value: &FieldValue) -> Option<&DisplayRule> {
-        self.display.iter().find(|rule| rule.matches(value))
+        first_match(&self.display, value)
     }
+}
+
+impl crate::config::CollectorSpec {
+    /// The first display rule that selects `value`, or `None` when the
+    /// collector declares none or none matches.
+    #[must_use]
+    pub fn display_for(&self, value: &FieldValue) -> Option<&DisplayRule> {
+        first_match(&self.display, value)
+    }
+}
+
+/// The first rule in `rules` that selects `value`.
+fn first_match<'a>(rules: &'a [DisplayRule], value: &FieldValue) -> Option<&'a DisplayRule> {
+    rules.iter().find(|rule| rule.matches(value))
 }
 
 /// A parsed `when` expression over `value`.
@@ -218,19 +232,36 @@ fn literal(value: &Value<DefaultNumericTypes>) -> Result<FieldValue, String> {
     }
 }
 
-/// Load-time check of every `display` rule in `config`.
+/// Load-time check of every `display` rule in `config`: a declared field's and
+/// a collector's.
 pub(crate) fn validate_display(config: &Config) -> Vec<Problem> {
     let mut problems = Vec::new();
     for (name, field) in &config.tasks.fields {
-        for (index, rule) in field.display.iter().enumerate() {
-            if let Err(text) = rule.check() {
-                problems.push(Problem::new(format!(
-                    "tasks.fields.{name}.display[{index}].when: {text}"
-                )));
-            }
-        }
+        problems.extend(rule_problems(
+            &field.display,
+            &format!("tasks.fields.{name}"),
+        ));
+    }
+    for spec in &config.tasks.collectors {
+        problems.extend(rule_problems(
+            &spec.display,
+            &format!("tasks.collectors.{}", spec.name),
+        ));
     }
     problems
+}
+
+/// The problems in one `display` list, each naming the rule's own path.
+fn rule_problems(rules: &[DisplayRule], at: &str) -> Vec<Problem> {
+    rules
+        .iter()
+        .enumerate()
+        .filter_map(|(index, rule)| {
+            rule.check()
+                .err()
+                .map(|text| Problem::new(format!("{at}.display[{index}].when: {text}")))
+        })
+        .collect()
 }
 
 #[cfg(test)]

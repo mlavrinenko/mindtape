@@ -374,6 +374,13 @@
       "additionalProperties": false,
       "description": "One `[[tasks.collectors]]` entry.",
       "properties": {
+        "display": {
+          "description": "The rules that show the value in the table, first match wins. A rule\nreplaces the cell text and may color it. The raw value still backs a\nfilter, a sort, `--json` and CSV.",
+          "items": {
+            "$ref": "#/$defs/DisplayRule"
+          },
+          "type": "array"
+        },
         "name": {
           "description": "The derived field's name, read as `derived.<name>`.",
           "type": "string"

@@ -15,7 +15,7 @@ use mindtape::test_support::{bare_task, declared_fields_config, typed_field};
 use mindtape::{Config, FieldValue, Task};
 use typst_harvest::HVal;
 
-use super::{cell, raw, render};
+use super::{cell, derived_cell, derived_raw, raw, render};
 
 /// [`declared_fields_config`] with `[ls] date-format` set.
 fn dated(date_format: &str) -> Config {
@@ -279,4 +279,85 @@ fn csv_keeps_the_raw_value() {
     );
     let task = holding("x-difficulty", HVal::Int(2));
     assert_eq!(raw(&task, "x-difficulty", &config), "2");
+}
+
+/// [`crate::test_util::derived_config`] with `rules` as the `score` collector's
+/// `display`.
+fn displaying_score(rules: Vec<DisplayRule>) -> Config {
+    let mut config = crate::test_util::derived_config();
+    let spec = config.tasks.collectors.first_mut().unwrap();
+    spec.display = rules;
+    config
+}
+
+/// A task carrying `derived.score` as `value`.
+fn scored(value: HVal) -> Task {
+    let mut task = bare_task("t");
+    task.derived.insert("score".to_owned(), value);
+    task
+}
+
+#[test]
+fn a_derived_display_rule_replaces_the_cell_text() {
+    let config = displaying_score(vec![
+        rule(Some("value <= 2"), "low", None),
+        rule(Some("value <= 6"), "normal", None),
+        rule(None, "high", None),
+    ]);
+    for (value, expected) in [(1, "low"), (6, "normal"), (9, "high")] {
+        assert_eq!(
+            derived_cell(&scored(HVal::Int(value)), "derived.score", &config).text,
+            expected,
+            "{value}"
+        );
+    }
+}
+
+#[test]
+fn a_derived_display_rule_colors_the_cell() {
+    let config = displaying_score(vec![rule(None, "normal", Some("yellow"))]);
+    let spec = derived_cell(&scored(HVal::Int(6)), "derived.score", &config);
+    assert_eq!(spec.text, "normal");
+    assert!(spec.color.is_some());
+}
+
+#[test]
+fn a_missing_derived_value_ignores_the_display() {
+    let config = displaying_score(vec![rule(None, "normal", None)]);
+    assert_eq!(
+        derived_cell(&bare_task("t"), "derived.score", &config).text,
+        ""
+    );
+}
+
+#[test]
+fn csv_keeps_the_raw_derived_value() {
+    let config = displaying_score(vec![rule(None, "normal", Some("yellow"))]);
+    assert_eq!(
+        derived_raw(&scored(HVal::Int(6)), "derived.score", &config),
+        "6"
+    );
+}
+
+#[test]
+fn a_dotted_derived_path_ignores_the_collector_display() {
+    let config = mindtape::parse_config(
+        "[[tasks.collectors]]\nname = \"goals\"\nwhen = \"false\"\n\
+         query = { section = \"Changes\", pattern = \"x\" }\n\
+         returns = { type = \"object\", properties = { effect = \"string\" } }\n\
+         display = [{ value = \"root\" }]\n",
+    )
+    .unwrap();
+    let mut task = bare_task("t");
+    task.derived.insert(
+        "goals".to_owned(),
+        HVal::Dict(BTreeMap::from([(
+            "effect".to_owned(),
+            HVal::Str("big".to_owned()),
+        )])),
+    );
+    assert_eq!(
+        derived_cell(&task, "derived.goals.effect", &config).text,
+        "big"
+    );
 }

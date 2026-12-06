@@ -18,10 +18,11 @@ use super::render_effective;
 /// and every `ContentAssert` form.
 ///
 /// It also declares the three collector queries with their three `returns`
-/// forms, a `DedupMode`, both `ConfigCommand` shapes, and the untagged
-/// `RootSpec`, `DeriveTags`, `SectionSpec` and `AddValue` enums. Each of those
-/// hand-writes its `Deserialize`, so a derived `Serialize` cannot mirror it on
-/// its own. The round trip below checks each one.
+/// forms, a fourth collector carrying `display` rules, a `DedupMode`, both
+/// `ConfigCommand` shapes, and the untagged `RootSpec`, `DeriveTags`,
+/// `SectionSpec` and `AddValue` enums. Each of those hand-writes its
+/// `Deserialize`, so a derived `Serialize` cannot mirror it on its own. The
+/// round trip below checks each one.
 ///
 /// It extends `team/pack.toml`, whose `check.typst` is the one pack-relative
 /// path here: the resolved view has to print it from the project root, or
@@ -122,6 +123,16 @@ returns = { type = "object", properties = { module = "string", names = { type = 
 name = "todo"
 query = { ast_grep = { language = "rust", pattern = "todo!()", glob = "**/*.rs" } }
 returns = { type = "array", items = "path" }
+
+[[tasks.collectors]]
+name = "priority"
+query = { typst = "tools.typ", function = "priority" }
+returns = { type = "integer", minimum = 0, maximum = 9 }
+display = [
+  { when = "value <= 2", value = "low", color = "green" },
+  { when = "value <= 6", value = "normal", color = "yellow" },
+  { value = "high", color = "red" },
+]
 
 [tasks.body.headers]
 rules = [
@@ -295,7 +306,7 @@ fn rich_project() -> tempfile::TempDir {
     write_file(
         dir.path(),
         "tools.typ",
-        "#let module(body) = (module: \"core\", names: (\"a\",))\n",
+        "#let module(body) = (module: \"core\", names: (\"a\",))\n#let priority(task) = 3\n",
     );
     write_file(
         dir.path(),

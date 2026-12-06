@@ -161,6 +161,7 @@ fn a_scalar_derived_field_sorts() {
             group: None,
         }),
         returns: Shape::atom(Atom::Number),
+        display: Vec::new(),
         root: None,
     };
     let mut config = crate::config::Config::default();
@@ -251,6 +252,7 @@ fn every_type_atom_describes_itself() {
             group: None,
         }),
         returns: record.clone(),
+        display: Vec::new(),
         root: None,
     };
     assert_eq!(crate::returns_of(&spec), record.describe());
