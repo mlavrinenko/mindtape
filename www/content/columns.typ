@@ -21,18 +21,20 @@
 Each column shows when its `[ls.columns.<name>] when` expression holds. The
 expression uses the #link(u("/conditions/"))[condition language], and `mt`
 evaluates it against the rows it's about to print. A built-in
-column with no `when` never shows. An `x-` column with no `when` of its own
+column with no `when` never shows. A declared column with no `when` of its own
 shows only when you name it, so a bare `mt ls` keeps its built-in look. A
 #link(u("/config/#layers"))[config layer] replaces a `when` whole, so
 `when = 'false'` hides a column.
 
-A column name is one of the built-ins, or a field your config declares in
-`[tasks.fields]`. `--columns x-machine` accepts a declared field,
-and so does a view's `columns` and an `[[ls.rules]]` `columns` override. A
-dotted path reads a leaf of a declared record, as in
-`--columns x-goals.product.effect`. A dotted path into a record needs its key
-quoted in `[ls.columns]`, because an unquoted dotted key nests tables instead
-of naming one column:
+A column name is one of the built-ins, a field your config declares in
+`[tasks.fields]`, or a `derived.<name>` a
+#link(u("/rules/collectors/"))[collector] computes. `--columns x-machine`
+accepts a declared field, and so does a view's `columns` and an `[[ls.rules]]`
+`columns` override. A dotted path reads a leaf of a declared record, as in
+`--columns x-goals.product.effect`, and `--columns derived.goals.effect` reads
+a leaf of a record a collector returns. A dotted path into a record needs its
+key quoted in `[ls.columns]`, because an unquoted dotted key nests tables
+instead of naming one column:
 
 #slice-block(
   "ls-config",
@@ -44,12 +46,13 @@ A column needs a declaration, always. A
 name your config doesn't declare draws the nearest declared one as a
 hint, or names the table to declare when nothing is near. A dotted path
 whose root it doesn't declare names the table to declare. A declared record root draws a leaf to name instead, because
-`--columns x-goals` would print an empty column. A list of records has no
-column at all: a dotted path doesn't descend into a list, and its refusal
-points at a filter or a sort.
+`--columns x-goals` would print an empty column, and a collector's record root
+draws one the same way. A list of records has no column at all: a dotted path
+doesn't descend into a list, and its refusal points at a filter or a sort.
 
-An `x-` column's header is the shortest suffix of its key that no other column
-in the table shares, with the `x-` prefix dropped:
+A declared column's header is the shortest suffix of its key that no other
+column in the table shares, with the `x-` prefix dropped. A `derived.<name>`
+column takes the same rule, so `derived.score` reads `SCORE`:
 
 #let examples = json("../generated/header-examples.json").examples
 
@@ -78,18 +81,12 @@ its header, and config load refuses a label there.
 The header is for a reader. `--format csv` emits the column under its key
 instead, which is stable and unambiguous.
 
-An `x-` column's cell renders by the field's declared `type`: a number as its
-digits, a `bool` as `true` or `false`, a `date` through `[ls] date-format`, a
-list joined with commas, and a `string` as written. A task with no value for
-the field leaves the cell blank, as a built-in column's is.
-
-A `derived.<name>` column reads a value the project's
-#link(u("/rules/collectors/"))[collector] computes. Its cell renders by the
-collector's `returns` type, the way an `x-` column renders by its declared
-`type`. A record and a list of records are no column, as a declared record is
-none. `[ls.columns."derived.<name>"]` takes a `label` and a `when` like any
-other column, and the key needs quoting for the same reason a dotted `x-` key
-does.
+A declared column's cell renders by its declared type: a number as its digits,
+a `bool` as `true` or `false`, a `date` through `[ls] date-format`, a list
+joined with commas, and a `string` as written. An `x-` column reads the `type`
+in `[tasks.fields]`, and a `derived.<name>` column reads the collector's
+`returns`. A task with no value for the field leaves the cell blank, as a
+built-in column's is.
 
 == The built-in columns
 

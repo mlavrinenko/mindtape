@@ -3,6 +3,7 @@
 //! The derived-column half of [`super::tests`], split out so each file stays
 //! under the repo's line cap.
 
+use mindtape::Config;
 use mindtape::test_support::TASK_SRC as TASK;
 use serde_json::json;
 use typst_harvest::HVal;
@@ -14,13 +15,22 @@ use crate::render::output::OutputFormat;
 // --- a derived field is a column
 // (`truth/tasks/2026-12/let-a-derived-field-be-a-column.typ`) --
 
+/// The date format both render tests set, so a cell that ignores
+/// `[ls] date-format` prints `2026-12-06` and fails the assertion.
+const DATE_FORMAT: &str = "DD.MM.YYYY";
+
+/// [`crate::test_util::derived_config`] with a non-default `[ls] date-format`.
+fn dated_config() -> Config {
+    let mut config = crate::test_util::derived_config();
+    config.ls.date_format = Some(DATE_FORMAT.to_owned());
+    config
+}
+
 /// A listing over two tasks, the first carrying every derived value and the
 /// second none, with `columns` requested through `--columns`.
-fn derived_listing(columns: &str) -> (tempfile::TempDir, super::Listing) {
-    let (dir, project) = crate::test_util::make_project(
-        &[("a.typ", TASK), ("b.typ", TASK)],
-        crate::test_util::derived_config(),
-    );
+fn derived_listing(config: Config, columns: &str) -> (tempfile::TempDir, Listing) {
+    let (dir, project) =
+        crate::test_util::make_project(&[("a.typ", TASK), ("b.typ", TASK)], config);
     let mut args = default_args();
     args.flags.columns = Some(columns.to_owned());
     let mut listing = resolve_and_select(&args, project).unwrap();
@@ -45,7 +55,10 @@ fn rendered(listing: &Listing, format: OutputFormat) -> String {
 /// missing value blank.
 #[test]
 fn a_derived_column_renders_by_its_returns_type() {
-    let (_dir, listing) = derived_listing("title,derived.score,derived.reviewed,derived.changes");
+    let (_dir, listing) = derived_listing(
+        dated_config(),
+        "title,derived.score,derived.reviewed,derived.changes",
+    );
     let table = rendered(&listing, OutputFormat::Table);
     let mut lines = table.lines();
     let header = lines.next().unwrap();
@@ -53,18 +66,20 @@ fn a_derived_column_renders_by_its_returns_type() {
         assert!(header.contains(label), "{header}");
     }
     let filled = lines.next().unwrap();
-    for cell in ["6", "2026-12-06", "src/a.rs"] {
+    for cell in ["6", "06.12.2026", "src/a.rs"] {
         assert!(filled.contains(cell), "{filled}");
     }
     let blank = lines.next().unwrap();
     assert!(!blank.contains('6'), "{blank}");
-    assert!(!blank.contains("2026-12-06"), "{blank}");
+    assert!(!blank.contains("06.12.2026"), "{blank}");
 }
 
 /// `--json` and CSV carry the same value, and a missing one is blank in both.
+/// CSV leaves a date as its ISO text, so the same `[ls] date-format` the table
+/// applies does not reach it.
 #[test]
 fn csv_and_json_carry_the_same_derived_value() {
-    let (_dir, listing) = derived_listing("title,derived.score,derived.reviewed");
+    let (_dir, listing) = derived_listing(dated_config(), "title,derived.score,derived.reviewed");
     let csv = rendered(&listing, OutputFormat::Csv);
     let mut lines = csv.lines();
     assert_eq!(lines.next(), Some("title,derived.score,derived.reviewed"));
