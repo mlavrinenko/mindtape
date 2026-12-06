@@ -10,6 +10,7 @@ use serde_json::json;
 use typst_harvest::HVal;
 
 use super::{Atom, Shape};
+use crate::config::Config;
 use crate::config::field_names::validate_field_names;
 use crate::config::tasks::TasksConfig;
 use crate::problem::Problem;
@@ -23,6 +24,14 @@ fn read(schema: &serde_json::Value) -> Shape {
 /// The refusal `schema` earns.
 pub(super) fn refused(schema: &serde_json::Value) -> String {
     Shape::from_schema(schema).unwrap_err().text
+}
+
+/// `tasks` as a config built in memory, which carries no compiled validator.
+fn config(tasks: &TasksConfig) -> Config {
+    Config {
+        tasks: tasks.clone(),
+        ..Config::default()
+    }
 }
 
 /// A bare value that is no schema at all.
@@ -147,7 +156,7 @@ fn an_enum_on_a_record_is_not_supported_yet() {
     tasks
         .fields
         .insert("x-goals".to_owned(), valued_field(record.clone(), &["a"]));
-    let drawn = validate_field_names(&tasks);
+    let drawn = validate_field_names(&config(&tasks));
     assert_eq!(drawn.len(), 1);
     assert_eq!(
         drawn.first().unwrap().text,
@@ -159,7 +168,7 @@ fn an_enum_on_a_record_is_not_supported_yet() {
     ] {
         let mut tasks = TasksConfig::default();
         tasks.fields.insert("x-goals".to_owned(), field);
-        assert!(validate_field_names(&tasks).is_empty());
+        assert!(validate_field_names(&config(&tasks)).is_empty());
     }
 }
 

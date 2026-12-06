@@ -42,6 +42,60 @@ impl Descriptor<'_> {
         }
     }
 
+    /// The refusal of one config literal, in `mt`'s voice: the key it sits
+    /// under, the leaf the keyword refused, and the bound it missed. No task:
+    /// the check runs before any task reads the example.
+    pub(crate) fn render_literal_refusal(
+        &self,
+        key: &str,
+        value: &HVal,
+        refusal: &Refusal,
+    ) -> Problem {
+        let (node, shape, leaf) =
+            self.leaf(value, &refusal.pointer)
+                .unwrap_or((value, self.ty.as_ref(), String::new()));
+        let at = at_leaf(key, (!leaf.is_empty()).then_some(leaf.as_str()));
+        Problem::new(format!("{at}: {}", literal_sentence(node, shape, refusal)))
+    }
+
+    /// The refusal of one `default` or `examples` entry, or `None` when the
+    /// field's rules hold it. The same rules a task's value meets: the allowed
+    /// values compare canonically, and the validator reads every other
+    /// keyword. A config built in memory carries no validator, and the caller
+    /// reads the type alone.
+    pub(crate) fn literal_refusal(&self, key: &str, literal: &FieldLiteral) -> Option<Problem> {
+        if let Some((leaf, problem)) = self.literal_allowed_refusal(literal) {
+            let leaf = (!leaf.is_empty()).then_some(leaf.as_str());
+            return Some(problem.under(&at_leaf(key, leaf)));
+        }
+        let validator = self.validator?;
+        let value = literal_hval(self.ty.as_ref(), literal);
+        let json = serde_json::to_value(&value).ok()?;
+        let refusal = validator.refusal(&json, |refusal| self.allowed_answers(refusal))?;
+        Some(self.render_literal_refusal(key, &value, &refusal))
+    }
+
+    /// The refusal of one config literal outside the field's allowed values,
+    /// with the leaf the entry sits at. `None` when the field declares none, or
+    /// when every value it holds passes.
+    fn literal_allowed_refusal(&self, literal: &FieldLiteral) -> Option<(String, Problem)> {
+        if self.allowed.is_empty() {
+            return None;
+        }
+        let entries: Vec<(String, &FieldLiteral)> = match literal {
+            FieldLiteral::List(items) => items
+                .iter()
+                .enumerate()
+                .map(|(index, item)| (format!("[{index}]"), item))
+                .collect(),
+            literal => vec![(String::new(), literal)],
+        };
+        entries.into_iter().find_map(|(leaf, entry)| {
+            let text = canonical_text(self.ty.as_ref(), entry)?;
+            (!self.allows(&text)).then(|| (leaf, self.allowed_problem(&text, "", self.hinted())))
+        })
+    }
+
     /// The text of the value at `pointer` and the shape that holds it, or
     /// `None` when the shape has no text for it, as a record's own `enum`.
     fn offending<'s>(&'s self, value: &'s HVal, pointer: &str) -> Option<(&'s Shape, String)> {
@@ -208,11 +262,78 @@ impl Descriptor<'_> {
             } else {
                 ""
             };
+        self.allowed_problem(text, derived, among)
+    }
+
+    /// The refusal of one value outside the allowed values. `derived` marks a
+    /// tag the folder named rather than the file, and `among` offers the
+    /// nearest entry when there is one.
+    fn allowed_problem(&self, text: &str, derived: &str, among: &[String]) -> Problem {
         let problem = Problem::new(format!("`{text}`{derived} is not an allowed {}", self.noun));
         if among.is_empty() {
             problem
         } else {
             problem.with(Unknown::among(text, among.iter().map(String::as_str)))
         }
+    }
+}
+
+/// The sentence a config literal's refusal spells: the value, the keyword it
+/// misses and the bound it misses it by. A `type` miss states the shape, and
+/// every other keyword quotes the schema of the leaf it refused.
+fn literal_sentence(node: &HVal, shape: &Shape, refusal: &Refusal) -> String {
+    let value = node.to_typst();
+    let phrase = match refusal.keyword.as_str() {
+        "maximum" => "is not at most",
+        "minimum" => "is not at least",
+        "exclusiveMaximum" => "is not less than",
+        "exclusiveMinimum" => "is not more than",
+        "pattern" => "does not match",
+        "required" => "is missing",
+        "type" => return format!("{value} is not {}", shape.named()),
+        _ => return format!("{value} is outside `type = {}`", shape.describe()),
+    };
+    let bound = refusal
+        .detail
+        .as_ref()
+        .map_or_else(|| shape.describe(), spelled);
+    format!("{value} {phrase} {bound}")
+}
+
+/// A JSON value as the config spells it: a string quoted, a number and a bool
+/// bare.
+fn spelled(value: &Value) -> String {
+    match value {
+        Value::String(text) => format!("{text:?}"),
+        other => other.to_string(),
+    }
+}
+
+/// The value a config literal holds, read through the field's type: a string
+/// entry parses through the type, and any other literal is the value it
+/// spells. A list field's scalar entry is the one-element list it fills.
+fn literal_hval(ty: &Shape, literal: &FieldLiteral) -> HVal {
+    let value = match literal {
+        FieldLiteral::Str(text) => ty
+            .entry_type()
+            .and_then(|entry| entry.parse_text(text))
+            .unwrap_or_else(|| literal.to_hval()),
+        literal => literal.to_hval(),
+    };
+    if ty.is_list() && !matches!(literal, FieldLiteral::List(_)) {
+        HVal::Array(vec![value])
+    } else {
+        value
+    }
+}
+
+/// `name` with the leaf a problem names appended: `x-goals.product.effect`,
+/// or `x-tags[1]` for a list entry. `name` alone when the problem is about the
+/// whole value.
+pub(crate) fn at_leaf(name: &str, leaf: Option<&str>) -> String {
+    match leaf {
+        Some(leaf) if leaf.starts_with('[') => format!("{name}{leaf}"),
+        Some(leaf) => format!("{name}.{leaf}"),
+        None => name.to_owned(),
     }
 }

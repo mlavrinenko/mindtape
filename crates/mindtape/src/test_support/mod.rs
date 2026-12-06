@@ -71,15 +71,19 @@ pub fn list_of(atom: Atom) -> Shape {
     Shape::list(Shape::atom(atom))
 }
 
+/// `pairs` keyed by name, the map a record value and a record literal share.
+#[must_use]
+pub fn keyed<T: Clone>(pairs: &[(&str, T)]) -> std::collections::BTreeMap<String, T> {
+    pairs
+        .iter()
+        .map(|(name, value)| ((*name).to_owned(), value.clone()))
+        .collect()
+}
+
 /// A record value of `pairs`, as a task holds one.
 #[must_use]
 pub fn dict(pairs: &[(&str, HVal)]) -> HVal {
-    HVal::Dict(
-        pairs
-            .iter()
-            .map(|(name, value)| ((*name).to_owned(), value.clone()))
-            .collect(),
-    )
+    HVal::Dict(keyed(pairs))
 }
 
 /// A list value of `items`, as a task holds one.

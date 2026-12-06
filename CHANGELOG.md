@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A field example meets its type's constraints.** A `[tasks.fields.<name>]`
+  `default` and `examples` entry is checked against the compiled validator
+  behind the field's `type`, so a value outside `minimum`, `maximum`, `enum`,
+  `pattern` or `required` fails the config load before a task reads it. A
+  record example's every leaf and a list example's every element are checked,
+  and the refusal spells the path:
+  `tasks.fields.x-score.examples[0]: 99 is not at most 10`. The allowed values
+  compare canonically, as a task's value does, so `2026-1-1` and `2026-01-01`
+  are one date. `mt check` and `mt add` both refuse the config.
+
 - **A field example holds a record.** A `[tasks.fields.<name>]` `default` and
   `examples` entry is a scalar, a list or a record, recursively, so a record
   field carries the value it holds and a list field carries a list. `mt check`

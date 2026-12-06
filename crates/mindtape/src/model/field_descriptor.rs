@@ -375,7 +375,7 @@ impl Descriptor<'_> {
     /// `items.enum` sits. An `enum` beside `items` constrains the whole array,
     /// and the validator alone reads it. A union's own `enum` answers for the
     /// value, and the validator reads its branch's `enum`.
-    fn allowed_answers(&self, refusal: &Refusal) -> bool {
+    pub(super) fn allowed_answers(&self, refusal: &Refusal) -> bool {
         if self.allowed.is_empty() || refusal.keyword != "enum" {
             return false;
         }

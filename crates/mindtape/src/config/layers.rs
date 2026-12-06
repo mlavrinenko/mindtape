@@ -283,17 +283,18 @@ pub(crate) fn build_typed(
     config.collector_origins = CollectorOrigins(collector_origins);
     config.user_commands = crate::allow::UserCommands::from_layers(layers);
     config.git.set_root(root);
-    config.validate().map_err(ConfigError::invalid)?;
     // Root-aware, because a `$ref` in a field's `type` resolves against the
     // directory of the file that declared the field, and `Config::validate`
-    // never receives a root. Runs after `validate`, so a field name or a
-    // literal the config refuses reports before a schema it cannot compile.
+    // never receives a root. Built before `validate`, because the literal check
+    // reads the compiled validator: a `default` or an `examples` entry meets
+    // the same rules a task's value does.
     let field_validators =
         crate::config::schema_validator::FieldValidators::build(&config.tasks.fields, |name| {
             field_base(&config.provenance, root, name)
         })
         .map_err(ConfigError::invalid)?;
     config.field_validators = field_validators;
+    config.validate().map_err(ConfigError::invalid)?;
     // Root-aware, because an `emit-imports` path resolves against the project
     // root and `Config::validate` never receives one.
     crate::config::tasks::validate_emit_imports(&config.tasks, root)

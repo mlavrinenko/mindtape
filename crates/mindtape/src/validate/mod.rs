@@ -35,6 +35,7 @@ use uuid::Uuid;
 
 use crate::config::{Config, IdFormat, Legend, RequiredRules};
 use crate::model::field_descriptor::Descriptor;
+use crate::model::field_refusal::at_leaf;
 use crate::model::fields;
 use crate::model::numeric::{NumValue, NumericField, format_num};
 use crate::model::{Status, Task};
@@ -333,17 +334,6 @@ fn check_field(task: &Task, config: &Config, field: &Descriptor, out: &mut Vec<V
             drawn.hint = breach.problem.hint;
             out.push(drawn);
         }
-    }
-}
-
-/// `name` with the leaf a problem names appended: `x-goals.product.effect`,
-/// or `x-tags[1]` for a list entry. `name` alone when the problem is about the
-/// whole value.
-fn at_leaf(name: &str, leaf: Option<&str>) -> String {
-    match leaf {
-        Some(leaf) if leaf.starts_with('[') => format!("{name}{leaf}"),
-        Some(leaf) => format!("{name}.{leaf}"),
-        None => name.to_owned(),
     }
 }
 

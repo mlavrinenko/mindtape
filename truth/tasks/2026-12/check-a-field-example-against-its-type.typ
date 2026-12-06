@@ -11,7 +11,7 @@
   x-difficulty: 3,
   tags: ("mt", "stateless"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 6),
+  status: done(2026, 12, 7),
   links: depends-on("let-a-field-example-hold-a-record.typ"),
 )
 

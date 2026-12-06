@@ -1,17 +1,20 @@
 //! Load-time checks of every `[tasks.fields.<name>]` key: the name itself, the
 //! `type` it declares, the literal each `enum`, `default` and `examples` entry
-//! writes, and the keys a project cannot write.
+//! writes, and the keys a project cannot write. A `default` and an `examples`
+//! entry also meet the compiled validator behind the field's `type`, so a value
+//! outside its constraints fails the load before a task reads it.
 //!
 //! Validation reads the names a project may declare and refuses any other key,
 //! instead of loading it as an inert declaration. A field's `path` type is not
 //! supported yet, and a list is
 //! `type = { type = "array", items = "string" }`.
 
+use crate::config::Config;
 use crate::config::dict_ref::{self, DictRef};
 use crate::config::field_literal::FieldLiteral;
 use crate::config::tasks::{FieldConfig, TasksConfig};
 use crate::config::value_type::{Atom, Shape};
-use crate::model::field_descriptor::canonical_text;
+use crate::model::field_descriptor::{Descriptor, canonical_text, descriptors};
 use crate::model::fields;
 use crate::problem::Problem;
 
@@ -47,8 +50,15 @@ impl TasksConfig {
 /// `type` the field cannot hold, a literal the type cannot read, and the
 /// retired `multiple`, `values` and `example` keys. Each problem leads with the
 /// dotted key it is about.
+///
+/// A `default` and an `examples` entry meet the compiled validator behind the
+/// field's `type`, so a value outside `minimum`, `maximum`, `enum`, `pattern`
+/// or `required` fails the load. A config built in memory carries no validator,
+/// and the type's own read answers alone.
 #[must_use]
-pub(crate) fn validate_field_names(tasks: &TasksConfig) -> Vec<Problem> {
+pub(crate) fn validate_field_names(config: &Config) -> Vec<Problem> {
+    let tasks = &config.tasks;
+    let described = descriptors(config);
     let mut out: Vec<Problem> = tasks
         .fields
         .keys()
@@ -66,24 +76,28 @@ pub(crate) fn validate_field_names(tasks: &TasksConfig) -> Vec<Problem> {
             }
         })
         .collect();
-    out.extend(
-        tasks
-            .fields
+    out.extend(tasks.fields.iter().flat_map(|(name, field)| {
+        let descriptor = described
             .iter()
-            .flat_map(|(name, field)| field_problems(name, field)),
-    );
+            .find(|descriptor| descriptor.name.as_ref() == name.as_str());
+        field_problems(name, field, descriptor)
+    }));
     out
 }
 
 /// The problems one `[tasks.fields.<name>]` entry carries.
-fn field_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
+fn field_problems(
+    name: &str,
+    field: &FieldConfig,
+    described: Option<&Descriptor<'_>>,
+) -> Vec<Problem> {
     let mut out = Vec::new();
     if let Some(problem) = type_problem(name, field) {
         out.push(problem);
     }
     out.extend(retired_problems(name, field));
     out.extend(reference_problems(name, field));
-    out.extend(literal_problems(name, field));
+    out.extend(literal_problems(name, field, described));
     out
 }
 
@@ -131,40 +145,90 @@ fn is_path(ty: &Shape) -> bool {
     ty.entry_type().unwrap_or(ty).is_atom(Atom::Path)
 }
 
-/// An `enum`, `default` or `examples` entry the field's type cannot read. A
-/// record reads a record literal and a list reads a list literal, and the
-/// leaves of either are the constraint check's business. A record's `enum`
-/// stays refused, because its allowed values are a list of records, a separate
-/// feature. A union with no scalar branch has no entry type either, and `mt`
-/// has no literal to read one as. The keys draw their refusal before it reads
-/// any entry, or a record's `enum` would report "not a record" instead.
-fn literal_problems(name: &str, field: &FieldConfig) -> Vec<Problem> {
+/// An `enum`, `default` or `examples` entry the field's type cannot read, or
+/// one the validator refuses. A record reads a record literal and a list reads
+/// a list literal, and the leaves of either meet the validator. A record's
+/// `enum` stays refused, because its allowed values are a list of records, a
+/// separate feature. A union with no scalar branch has no entry type either,
+/// and `mt` has no literal to read one as. The keys draw their refusal before
+/// it reads any entry, or a record's `enum` would report "not a record"
+/// instead.
+fn literal_problems(
+    name: &str,
+    field: &FieldConfig,
+    described: Option<&Descriptor<'_>>,
+) -> Vec<Problem> {
     let ty = field.ty.ty();
-    let Some(entry) = ty.entry_type() else {
+    if ty.entry_type().is_none() {
         return match ty.resolved() {
-            Shape::Record(..) => record_refusals(name, field),
+            Shape::Record(..) => record_problems(name, field, described),
             _ => literal_refusals(
                 name,
                 field,
                 "a union with no scalar branch is not supported yet",
             ),
         };
-    };
+    }
     literals(field)
         .into_iter()
         .filter(|(key, literal)| *key != enum_key(ty) || !is_reference(literal))
-        .filter(|(_, literal)| !reads(ty, literal))
-        .map(|(key, literal)| {
-            Problem::new(format!(
-                "tasks.fields.{name}.{key}: `{literal}` is not {}",
-                entry.named()
-            ))
-        })
+        .filter_map(|literal| literal_problem(name, field, described, literal))
         .collect()
 }
 
+/// The refusal of a record's `enum`, and of each `default` and `examples`
+/// entry the validator refuses. A record's leaves belong to its
+/// `type.properties`.
+fn record_problems(
+    name: &str,
+    field: &FieldConfig,
+    described: Option<&Descriptor<'_>>,
+) -> Vec<Problem> {
+    let mut out = record_refusals(name, field);
+    out.extend(
+        literals(field)
+            .into_iter()
+            .filter(|(key, _)| *key != enum_key(field.ty.ty()))
+            .filter_map(|literal| literal_problem(name, field, described, literal)),
+    );
+    out
+}
+
+/// The refusal of one literal, or `None` when the field's rules hold it. An
+/// `enum` entry reads through the type alone, because a list field's `enum`
+/// sits inside `items` and the validator behind the field reads the list. A
+/// `default` and an `examples` entry meet the validator, or the type's own
+/// read when the config never loaded from disk.
+fn literal_problem(
+    name: &str,
+    field: &FieldConfig,
+    described: Option<&Descriptor<'_>>,
+    (key, literal): (String, FieldLiteral),
+) -> Option<Problem> {
+    let ty = field.ty.ty();
+    let at = format!("tasks.fields.{name}.{key}");
+    if key == enum_key(ty) {
+        return unread(ty, &at, &literal);
+    }
+    match described {
+        Some(described) if described.validator.is_some() => {
+            described.literal_refusal(&at, &literal)
+        }
+        _ => unread(ty, &at, &literal),
+    }
+}
+
+/// The refusal of a literal the field's type cannot read, or `None` when it
+/// reads it. A record has no entry type, and its leaves belong to the
+/// validator.
+fn unread(ty: &Shape, at: &str, literal: &FieldLiteral) -> Option<Problem> {
+    let entry = ty.entry_type()?;
+    (!reads(ty, literal))
+        .then(|| Problem::new(format!("{at}: `{literal}` is not {}", entry.named())))
+}
+
 /// The refusal of a record's `enum`. A record's `default` and `examples` read a
-/// record literal, and its leaves belong to its `type.properties`.
+/// record literal, and their leaves meet the validator.
 fn record_refusals(name: &str, field: &FieldConfig) -> Vec<Problem> {
     written_literals(field)
         .filter(|key| *key == "enum")
@@ -246,22 +310,29 @@ pub(crate) fn enum_key(ty: &Shape) -> &'static str {
     }
 }
 
-/// Every literal the field writes, keyed by the config key it sits under.
-fn literals(field: &FieldConfig) -> Vec<(&'static str, FieldLiteral)> {
+/// Every literal the field writes, keyed by the config key it sits under. An
+/// `examples` entry carries its index. A refusal then quotes the entry it read.
+fn literals(field: &FieldConfig) -> Vec<(String, FieldLiteral)> {
     let ty = field.ty.ty();
-    let mut out: Vec<(&'static str, FieldLiteral)> = ty
+    let mut out: Vec<(String, FieldLiteral)> = ty
         .enum_holder()
         .constraints()
         .enum_literals()
         .into_iter()
-        .map(|value| (enum_key(ty), value))
+        .map(|value| (enum_key(ty).to_owned(), value))
         .collect();
-    out.extend(field.default.iter().map(|value| ("default", value.clone())));
+    out.extend(
+        field
+            .default
+            .iter()
+            .map(|value| ("default".to_owned(), value.clone())),
+    );
     out.extend(
         field
             .examples
             .iter()
-            .map(|value| ("examples", value.clone())),
+            .enumerate()
+            .map(|(index, value)| (format!("examples[{index}]"), value.clone())),
     );
     out
 }
@@ -269,3 +340,7 @@ fn literals(field: &FieldConfig) -> Vec<(&'static str, FieldLiteral)> {
 #[cfg(test)]
 #[path = "field_names_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "field_names_literal_tests.rs"]
+mod literal_tests;

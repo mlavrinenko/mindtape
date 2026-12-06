@@ -1,21 +1,56 @@
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
+use std::path::PathBuf;
+
 use super::validate_field_names;
+use crate::config::Config;
 use crate::config::field_literal::FieldLiteral;
+use crate::config::schema_validator::FieldValidators;
 use crate::config::tasks::{FieldConfig, TasksConfig};
 use crate::config::value_type::{Atom, Shape, UnionKind};
 use crate::test_support::{defaulted_field, exampled_field, typed_field, valued_field};
 
 /// A `TasksConfig` holding one `[tasks.fields.<name>]` entry.
-fn tasks(name: &str, field: FieldConfig) -> TasksConfig {
+pub(super) fn tasks(name: &str, field: FieldConfig) -> TasksConfig {
     let mut tasks = TasksConfig::default();
     tasks.fields.insert(name.to_owned(), field);
     tasks
 }
 
+/// A directory the tests never write to, for a schema with no `$ref`.
+pub(super) fn nowhere() -> PathBuf {
+    PathBuf::from("/nonexistent-config-dir")
+}
+
+/// `tasks` as a config built in memory, which carries no compiled validator.
+pub(super) fn config(tasks: &TasksConfig) -> Config {
+    Config {
+        tasks: tasks.clone(),
+        ..Config::default()
+    }
+}
+
+/// `tasks` as a config loaded from disk, with every field's `type` compiled.
+pub(super) fn loaded(tasks: &TasksConfig) -> Config {
+    let mut config = config(tasks);
+    config.field_validators = FieldValidators::build(&config.tasks.fields, |_| nowhere())
+        .expect("the test's schema compiles");
+    config
+}
+
 /// The texts of every problem, in order.
 fn texts(tasks: &TasksConfig) -> Vec<String> {
-    validate_field_names(tasks)
+    drawn(&config(tasks))
+}
+
+/// The texts of every problem a config loaded from disk draws, in order.
+pub(super) fn loaded_texts(tasks: &TasksConfig) -> Vec<String> {
+    drawn(&loaded(tasks))
+}
+
+/// The texts of every problem `config` draws, in order.
+fn drawn(config: &Config) -> Vec<String> {
+    validate_field_names(config)
         .into_iter()
         .map(|problem| problem.text)
         .collect()
@@ -111,7 +146,7 @@ fn the_retired_keys_name_their_replacement() {
         example: Some(toml::Value::String("alpha".to_owned())),
         ..FieldConfig::default()
     };
-    let hints: Vec<String> = validate_field_names(&tasks("x-machine", field))
+    let hints: Vec<String> = validate_field_names(&config(&tasks("x-machine", field)))
         .into_iter()
         .filter_map(|problem| problem.hint)
         .collect();
@@ -161,7 +196,7 @@ fn a_literal_the_type_cannot_read_is_refused() {
         (
             "x-count",
             exampled_field(Shape::atom(Atom::Int), "three"),
-            "tasks.fields.x-count.examples: `three` is not an integer",
+            "tasks.fields.x-count.examples[0]: `three` is not an integer",
         ),
         ("x-owners", valued_field(strings(), &["alpha", "beta"]), ""),
     ];
@@ -227,7 +262,7 @@ fn a_literal_the_type_reads_passes() {
 #[test]
 fn a_bare_dictionary_reference_is_refused() {
     let field = valued_field(Shape::atom(Atom::String), &["@kinds"]);
-    let drawn = validate_field_names(&tasks("x-kind", field));
+    let drawn = validate_field_names(&config(&tasks("x-kind", field)));
     assert_eq!(drawn.len(), 1);
     assert_eq!(
         drawn[0].text,
@@ -262,7 +297,7 @@ fn an_at_prefixed_default_is_still_a_literal() {
 /// doesn't specify another spelling.
 #[test]
 fn an_enum_on_a_record_is_not_supported_yet() {
-    let drawn = validate_field_names(&tasks("x-goals", valued_field(record(), &["a"])));
+    let drawn = validate_field_names(&config(&tasks("x-goals", valued_field(record(), &["a"]))));
     assert_eq!(drawn.len(), 1);
     assert_eq!(
         drawn.first().unwrap().text,

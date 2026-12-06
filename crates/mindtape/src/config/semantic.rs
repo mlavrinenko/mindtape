@@ -33,9 +33,7 @@ impl Config {
         problems.extend(validate_views_with(&self.views, self));
         problems.extend(validate_view_statuses(&self.views, &self.tasks.status));
         problems.extend(validate_dicts(&self.dicts));
-        problems.extend(crate::config::field_names::validate_field_names(
-            &self.tasks,
-        ));
+        problems.extend(crate::config::field_names::validate_field_names(self));
         problems.extend(retired_problems(&self.tasks));
         problems.extend(crate::config::collect::validate_collectors(self));
         problems.extend(unknown_derived_refs(self));
