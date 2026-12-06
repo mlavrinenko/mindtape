@@ -118,7 +118,8 @@ fn collector<'a>(config: &'a Config, name: &str) -> Option<&'a CollectorSpec> {
 /// [`derived_cell`], with a date left as its ISO text.
 #[must_use]
 pub fn derived_raw(task: &Task, name: &str, config: &Config) -> String {
-    derived_text(task, name, config, None)
+    let ty = derived_type(config, name);
+    render(&derived_extra(task, name, ty), ty, None).unwrap_or_default()
 }
 
 /// `[ls] date-format`, or the default `YYYY-MM-DD`.
@@ -132,13 +133,6 @@ fn text(task: &Task, name: &str, config: &Config, date_format: Option<&str>) -> 
     let ty = extra_type(config, name);
     let leaf = ty.and_then(|ty| path_type(ty, name));
     render(&extra(task, name, ty), leaf, date_format).unwrap_or_default()
-}
-
-/// [`text`] for a derived field: the collector's `returns` type is already the
-/// leaf, so it reads the value and renders it in one step.
-fn derived_text(task: &Task, name: &str, config: &Config, date_format: Option<&str>) -> String {
-    let ty = derived_type(config, name);
-    render(&derived_extra(task, name, ty), ty, date_format).unwrap_or_default()
 }
 
 /// One value as its column reads it, or `None` when it has none: a missing

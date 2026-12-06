@@ -3,11 +3,11 @@
 //!
 //! A rule is `{ when = "...", value = "...", color = "..." }`. The rules run
 //! in order, and the first one whose `when` matches wins. `when` is an
-//! expression over `value`, the field's own value: the same `evalexpr` parser
-//! and comparison rules as [`crate::filter`], with no task fields and no
-//! functions. An absent `when` matches every value. `value` replaces the cell
-//! text, and `color` colors it. The raw value still backs a filter, a sort,
-//! `--json` and CSV. `display` changes the table cell only.
+//! expression over `value`, the field's or the collector's own value: the same
+//! `evalexpr` parser and comparison rules as [`crate::filter`], with no task
+//! fields and no functions. An absent `when` matches every value. `value`
+//! replaces the cell text, and `color` colors it. The raw value still backs a
+//! filter, a sort, `--json` and CSV. `display` changes the table cell only.
 //!
 //! Config load checks each `when` once ([`validate_display`], called from
 //! [`crate::config::Config::validate`]). A malformed rule is one config error
