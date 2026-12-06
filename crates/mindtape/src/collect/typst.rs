@@ -64,13 +64,6 @@ impl CompiledTypst {
             ))
         };
         let value = self.check.evaluate_value(task, config).map_err(fail)?;
-        if !self.returns.accepts(&value) {
-            return Err(fail(format!(
-                "returned {}; expected {}",
-                value.to_typst(),
-                self.returns.describe()
-            )));
-        }
-        Ok(value)
+        super::checked(value, &self.returns).map_err(fail)
     }
 }

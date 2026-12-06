@@ -13,6 +13,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::body::headers::HeaderPathSegment;
 use crate::config::Config;
+pub use crate::config::collect_formula::FormulaQuery;
 use crate::config::pack_registry::RuleOriginEntry;
 pub use crate::config::value_type::{Atom, DeclaredType, Shape};
 use crate::error_text::last_line;
@@ -85,10 +86,12 @@ pub enum CollectorQuery {
     Typst(TypstQuery),
     /// An ast-grep pattern over the working tree, through the shared engine.
     AstGrep(AstGrepQuery),
+    /// An evalexpr expression over the leaves of one record field.
+    Formula(FormulaQuery),
 }
 
 /// The keys that tell a collector query's kind apart, in the order tried.
-const QUERY_KEYS: [&str; 3] = ["section", "typst", "ast_grep"];
+const QUERY_KEYS: [&str; 4] = ["section", "typst", "ast_grep", "formula"];
 
 /// Dispatch on the query's own key and let its struct read the table, rather
 /// than derive an untagged enum. An untagged serde error erases the field, while
@@ -107,11 +110,13 @@ impl<'de> Deserialize<'de> for CollectorQuery {
             parse_query(table, Self::Typst)
         } else if table.contains_key("ast_grep") {
             parse_query(table, Self::AstGrep)
+        } else if table.contains_key("formula") {
+            parse_query(table, Self::Formula)
         } else if let Some(key) = table.keys().next() {
             Err(serde::de::Error::unknown_field(key, &QUERY_KEYS))
         } else {
             Err(serde::de::Error::custom(
-                "a collector query needs a `section`, `typst` or `ast_grep` key",
+                "a collector query needs a `section`, `typst`, `ast_grep` or `formula` key",
             ))
         }
     }
@@ -123,6 +128,7 @@ impl Serialize for CollectorQuery {
             Self::Regex(query) => query.serialize(serializer),
             Self::Typst(query) => query.serialize(serializer),
             Self::AstGrep(query) => query.serialize(serializer),
+            Self::Formula(query) => query.serialize(serializer),
         }
     }
 }
@@ -158,15 +164,17 @@ fn delegated<E: serde::de::Error>(err: &toml::de::Error) -> E {
 }
 
 impl CollectorQuery {
-    /// The query's kind: `regex`, `typst` or `ast-grep`.
+    /// The query's kind: `regex`, `typst`, `ast-grep` or `formula`.
     #[must_use]
     pub const fn kind(&self) -> &'static str {
         if matches!(self, Self::Regex(_)) {
             "regex"
         } else if matches!(self, Self::Typst(_)) {
             "typst"
-        } else {
+        } else if matches!(self, Self::AstGrep(_)) {
             "ast-grep"
+        } else {
+            "formula"
         }
     }
 }
@@ -296,6 +304,14 @@ pub(crate) fn validate_collectors(config: &Config) -> Vec<Problem> {
             CollectorQuery::AstGrep(query) => {
                 validate_ast_grep(query, spec, &path, config, &mut problems);
             }
+            CollectorQuery::Formula(query) => {
+                crate::config::collect_formula::validate_formula(
+                    query,
+                    &path,
+                    config,
+                    &mut problems,
+                );
+            }
         }
         if let Some(when) = &spec.when {
             if let Some(problem) = crate::filter::expr_problem_in_set(when, &probe, config) {
@@ -331,12 +347,24 @@ fn validate_typst(query: &TypstQuery, path: &str, config: &Config, problems: &mu
         )));
     }
     if let Some(field) = &query.field {
-        let root = crate::model::fields::root_of(field);
-        if crate::model::fields::is_extra(root) && !config.tasks.declares(root) {
-            problems.push(Problem::new(format!(
-                "{path}.query.field: undeclared x-field: {field}; declare it in [tasks.fields.{root}]"
-            )));
-        }
+        validate_field(field, path, config, problems);
+    }
+}
+
+/// A query's `field` reads the same dotted name a filter, a sort and a column
+/// carry, so a declared record root must appear in `[tasks.fields]`. A
+/// canonical field never does, and passes.
+pub(crate) fn validate_field(
+    field: &str,
+    path: &str,
+    config: &Config,
+    problems: &mut Vec<Problem>,
+) {
+    let root = crate::model::fields::root_of(field);
+    if crate::model::fields::is_extra(root) && !config.tasks.declares(root) {
+        problems.push(Problem::new(format!(
+            "{path}.query.field: undeclared x-field: {field}; declare it in [tasks.fields.{root}]"
+        )));
     }
 }
 

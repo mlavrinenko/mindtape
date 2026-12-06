@@ -7,8 +7,9 @@
 //! per match. The string is the pattern's first capture group when it has one,
 //! else the whole match, or the capture group `group` names. A missing section
 //! is an empty list. An ast-grep collector reuses [`crate::query`] and returns
-//! one path per file it matches. A task the `when` excludes carries no field at
-//! all.
+//! one path per file it matches. A formula collector evaluates an evalexpr
+//! expression over the leaves of one record field. A task the `when` excludes
+//! carries no field at all.
 //!
 //! The section slice is the one [`crate::body::content_gate`] uses: everything
 //! from the end of the heading down to the next heading of the same or higher
@@ -17,9 +18,10 @@
 //!
 //! The load records a per-task failure on the task, and [`crate::validate()`]
 //! reports it as a `Collector` violation. That covers the Typst kind's
-//! evaluation error, a wrong-typed result or a file query that cannot run. The
-//! regex and ast-grep kinds fail at load, where the config load checks their
-//! pattern, group, language, glob and `returns` ([`crate::config::collect`]).
+//! evaluation error, the formula kind's missing record or failed expression, a
+//! wrong-typed result or a file query that cannot run. The regex and ast-grep
+//! kinds fail at load, where the config load checks their pattern, group,
+//! language, glob and `returns` ([`crate::config::collect`]).
 
 use regex::Regex;
 use typst_cst::{parse_headings, tree};
@@ -32,7 +34,9 @@ use crate::graph::ready::Readiness;
 use crate::model::Task;
 
 mod astgrep;
+mod formula;
 mod typst;
+use formula::CompiledFormula;
 use typst::CompiledTypst;
 
 /// A collector compiled once for a run: the spec, its parsed `when`, and the
@@ -43,11 +47,12 @@ struct Compiled<'a> {
     query: Option<CompiledQuery>,
 }
 
-/// A compiled regex or Typst query, or the marker for an ast-grep query the
-/// shared engine caches itself.
+/// A compiled regex, Typst or formula query, or the marker for an ast-grep
+/// query the shared engine caches itself.
 enum CompiledQuery {
     Regex(Regex),
     Typst(Box<CompiledTypst>),
+    Formula(Box<CompiledFormula>),
     AstGrep,
 }
 
@@ -64,6 +69,8 @@ impl<'a> Compiled<'a> {
             CollectorQuery::Typst(query) => Some(CompiledQuery::Typst(Box::new(
                 CompiledTypst::new(spec, query, root, config),
             ))),
+            CollectorQuery::Formula(query) => CompiledFormula::new(spec, query)
+                .map(|compiled| CompiledQuery::Formula(Box::new(compiled))),
             CollectorQuery::AstGrep(_) => Some(CompiledQuery::AstGrep),
         };
         Self { spec, when, query }
@@ -78,29 +85,27 @@ impl<'a> Compiled<'a> {
     }
 
     fn value(&self, task: &mut Task, config: &Config) -> Option<HVal> {
-        match (&self.spec.query, &self.query) {
+        let value = match (&self.spec.query, &self.query) {
             (CollectorQuery::Regex(query), Some(CompiledQuery::Regex(regex))) => {
-                Some(HVal::Array(regex_values(task, query, regex)))
+                Ok(HVal::Array(regex_values(task, query, regex)))
             }
             (CollectorQuery::Typst(_), Some(CompiledQuery::Typst(compiled))) => {
-                match compiled.evaluate(task, config) {
-                    Ok(value) => Some(value),
-                    Err(problem) => {
-                        task.collector_problems.push(problem);
-                        None
-                    }
-                }
+                compiled.evaluate(task, config)
+            }
+            (CollectorQuery::Formula(_), Some(CompiledQuery::Formula(compiled))) => {
+                compiled.evaluate(task)
             }
             (CollectorQuery::AstGrep(query), Some(CompiledQuery::AstGrep)) => {
-                match astgrep::values(&self.spec.name, query, config) {
-                    Ok(values) => Some(HVal::Array(values)),
-                    Err(problem) => {
-                        task.collector_problems.push(problem);
-                        None
-                    }
-                }
+                astgrep::values(&self.spec.name, query, config).map(HVal::Array)
             }
-            _ => None,
+            _ => return None,
+        };
+        match value {
+            Ok(value) => Some(value),
+            Err(problem) => {
+                task.collector_problems.push(problem);
+                None
+            }
         }
     }
 }
@@ -136,6 +141,20 @@ pub fn annotate(tasks: &mut [Task], config: &Config) {
                 task.derived.insert(collector.spec.name.clone(), value);
             }
         }
+    }
+}
+
+/// `value` checked against `returns`, or the message a collector reports when
+/// the type refuses it.
+pub(crate) fn checked(value: HVal, returns: &crate::config::Shape) -> Result<HVal, String> {
+    if returns.accepts(&value) {
+        Ok(value)
+    } else {
+        Err(format!(
+            "returned {}; expected {}",
+            value.to_typst(),
+            returns.describe()
+        ))
     }
 }
 

@@ -11,6 +11,7 @@
 //! - `active_add.rs`/`active_rules.rs`: hooks and rules with the origin each came from.
 //! - `add.rs`: `[add]`. `add_hooks*.rs`: `[[on.add]]` defaults, tests and destinations.
 //! - `collect.rs`: `[[tasks.collectors]]`, the derived-field queries.
+//! - `collect_formula.rs`: the `formula` query and its load-time parse check.
 //! - `comments.rs`: `[tasks.comments]`, policy over review comments.
 //! - `commits.rs`: `[commits]` and `[[commits.rules]]`.
 //! - `defaults.toml`: the embedded floor every config layers over.
@@ -60,6 +61,7 @@ pub mod add_hooks;
 pub(crate) mod add_hooks_dir;
 pub(crate) mod add_hooks_when;
 pub mod collect;
+pub(crate) mod collect_formula;
 pub mod comments;
 pub mod commits;
 mod dict_ref;
@@ -128,8 +130,8 @@ pub use crate::body::content::{
 pub use crate::body::headers::{HeaderAction, HeaderPathSegment, HeaderRuleConfig, HeadersConfig};
 pub use crate::config::add::{AddConfig, InteractiveMode};
 pub use crate::config::collect::{
-    AstGrepFields, AstGrepQuery, Atom, CollectorQuery, CollectorSpec, DeclaredType, RegexQuery,
-    SectionSpec, Shape, TypstQuery, returns_of,
+    AstGrepFields, AstGrepQuery, Atom, CollectorQuery, CollectorSpec, DeclaredType, FormulaQuery,
+    RegexQuery, SectionSpec, Shape, TypstQuery, returns_of,
 };
 pub use crate::config::dicts::{
     BUILTIN_PREFIX, Dict, DictCache, DictCase, DictItem, DictSource, DictSpec, DictValue, Dicts,

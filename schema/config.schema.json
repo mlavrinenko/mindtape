@@ -366,6 +366,10 @@
         {
           "$ref": "#/$defs/AstGrepQuery",
           "description": "An ast-grep pattern over the working tree, through the shared engine."
+        },
+        {
+          "$ref": "#/$defs/FormulaQuery",
+          "description": "An evalexpr expression over the leaves of one record field."
         }
       ],
       "description": "The query a collector runs."
@@ -1195,6 +1199,25 @@
           "type": "boolean"
         }
       },
+      "type": "object"
+    },
+    "FormulaQuery": {
+      "additionalProperties": false,
+      "description": "An evalexpr expression over the leaves of one record field.",
+      "properties": {
+        "field": {
+          "description": "The record field whose keys the formula reads, such as `x-priority`.",
+          "type": "string"
+        },
+        "formula": {
+          "description": "The expression to evaluate, in evalexpr syntax. Each key of the record\n`field` names is a variable.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "formula",
+        "field"
+      ],
       "type": "object"
     },
     "Framework": {

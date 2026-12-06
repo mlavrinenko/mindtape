@@ -22,6 +22,11 @@ fn a_bad_collector_query_names_the_field() {
             r#"{ ast_grep = { language = "rust", pattern = "x", globb = "y" } }"#,
             "globb",
         ),
+        (
+            "formula unknown key",
+            r#"{ formula = "impact", field = "x-priority", globb = "y" }"#,
+            "globb",
+        ),
         ("regex missing key", r#"{ section = "Changes" }"#, "pattern"),
         ("typst missing key", r#"{ typst = "lib.typ" }"#, "function"),
         (
@@ -29,6 +34,7 @@ fn a_bad_collector_query_names_the_field() {
             r#"{ ast_grep = { language = "rust" } }"#,
             "pattern",
         ),
+        ("formula missing key", r#"{ formula = "impact" }"#, "field"),
         (
             "regex wrong type",
             r#"{ section = "Changes", pattern = 5 }"#,
@@ -44,6 +50,11 @@ fn a_bad_collector_query_names_the_field() {
             r#"{ ast_grep = { language = "rust", pattern = 5 } }"#,
             "pattern",
         ),
+        (
+            "formula wrong type",
+            r#"{ formula = 5, field = "x-priority" }"#,
+            "formula",
+        ),
     ] {
         let err = parse_config(&format!(
             "[[tasks.collectors]]\nname = \"x\"\nquery = {query}\nreturns = {{ type = \"array\", items = \"path\" }}\n"
@@ -55,5 +66,18 @@ fn a_bad_collector_query_names_the_field() {
             !text.contains("did not match any variant"),
             "{label}: {text}"
         );
+    }
+}
+
+/// An empty query lists every key that would have told its kind apart. The
+/// fourth one then shows up in the refusal.
+#[test]
+fn an_empty_collector_query_names_every_key() {
+    let err =
+        parse_config("[[tasks.collectors]]\nname = \"x\"\nquery = {}\nreturns = \"integer\"\n")
+            .unwrap_err();
+    let text = err.to_string();
+    for key in ["section", "typst", "ast_grep", "formula"] {
+        assert!(text.contains(key), "{key}: {text}");
     }
 }

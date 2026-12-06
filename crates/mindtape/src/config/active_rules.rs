@@ -98,11 +98,12 @@ pub struct ActiveRule {
 pub struct DerivedField {
     /// The field's name, `derived.<name>`.
     pub name: String,
-    /// The query kind, `regex`, `typst` or `ast-grep`.
+    /// The query kind, `regex`, `typst`, `ast-grep` or `formula`.
     pub kind: String,
-    /// A Typst query's module and function, `module::function`, or an
-    /// ast-grep query's language, pattern and optional glob, such as
-    /// ``rust `parse_task($$$ARGS)` ``.
+    /// A Typst query's module and function, `module::function`, an ast-grep
+    /// query's language, pattern and optional glob, such as
+    /// ``rust `parse_task($$$ARGS)` ``, or a formula query's expression and
+    /// the record it reads.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
     /// The declared `returns` type.
@@ -141,6 +142,9 @@ pub fn active_derived(config: &Config) -> Vec<DerivedField> {
                             }
                             None => format!("{} `{}`", ast.language, ast.pattern),
                         })
+                    }
+                    crate::config::CollectorQuery::Formula(query) => {
+                        Some(format!("`{}` over `{}`", query.formula, query.field))
                     }
                     crate::config::CollectorQuery::Regex(_) => None,
                 },

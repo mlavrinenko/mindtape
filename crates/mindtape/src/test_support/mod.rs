@@ -380,6 +380,20 @@ pub const TASK_SRC: &str = "#metadata((
 ))
 ";
 
+/// A pack carrying the `x-priority` record and the `priority` formula
+/// collector that scores it, the shape `ship-the-ice-pack` gives
+/// `mindtape:ice`. One `extends` line adopts the score, with no Typst module.
+pub const FORMULA_PACK: &str = "\
+[tasks.fields.x-priority]
+type = { type = \"object\", properties = { impact = \"integer\", confidence = \"number\", ease = \"integer\" } }
+
+[[tasks.collectors]]
+name = \"priority\"
+when = \"!terminal\"
+query = { formula = \"round(impact * confidence * ease * 0.09)\", field = \"x-priority\" }
+returns = { type = \"integer\", minimum = 0, maximum = 9 }
+";
+
 /// The minimal legend any dependency-graph fixture needs. It holds an open
 /// `wip` and a terminal `done`, with `extra` appended for a project that also
 /// declares, say, a custom blocking link kind. Shared by `graph/ready_tests.rs`

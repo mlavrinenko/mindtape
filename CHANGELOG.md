@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A collector scores a record with a formula.** `query = { formula = "…",
+  field = "x-priority" }` evaluates an evalexpr expression over the leaves of
+  one record field, so a pack carries a score without a Typst module and
+  `extends` stays one line. Each key of the record is a variable, and the
+  result is checked against `returns` as a Typst query's is. An integral result
+  of an integer `returns` publishes as an integer, so `--json` and CSV read `6`
+  rather than `6.0`. A missing record, a leaf that is not a number, a boolean
+  or text, a variable the record does not carry, and a result `returns`
+  refuses are each a `Collector` violation at `derived.<name>`. An expression
+  that does not parse fails the config load, naming
+  `tasks.collectors[<index>].query.formula`.
+
 - **A collector labels and colors its table cell.** `display` in
   `[[tasks.collectors]]` is a list of rules, first match wins, the same key a
   declared field carries. A rule's `when` is an expression over `value`, `value`

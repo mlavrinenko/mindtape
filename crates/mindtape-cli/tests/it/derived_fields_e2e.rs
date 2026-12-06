@@ -166,3 +166,36 @@ severity = "error"
         assert!(text.contains(part), "{part}: {text}");
     }
 }
+
+/// A task carrying the `x-priority` record the pack's formula reads.
+const SCORED: &str = "#import \"@local/mindtape:0.6.0\": *\n\n\
+#show: task.with(\n  title: \"Scored\",\n  status: wip(2026, 12, 6),\n  \
+x-priority: (impact: 10, confidence: 0.9, ease: 8),\n)\n\n\
+== Changes\n\n- `src/a.rs`\n";
+
+/// A pack carries the formula, so `extends` stays one line and the project
+/// doesn't write a Typst module. `--json` reads the score as the integer `6`.
+#[test]
+fn a_pack_carries_a_formula_collector() {
+    let dir =
+        scaffold_project("extends = [\"./team/pack.toml\"]\n\n[tasks]\nroots = [\"tasks\"]\n");
+    write_file(
+        dir.path(),
+        "team/pack.toml",
+        mindtape::test_support::FORMULA_PACK,
+    );
+    write_file(dir.path(), "tasks/scored.typ", SCORED);
+    let listing = json(&stdout(dir.path(), &["ls", "--json"]));
+    assert_eq!(listing["tasks"][0]["derived"]["priority"], 6, "{listing}");
+    let csv = stdout(
+        dir.path(),
+        &[
+            "ls",
+            "--columns",
+            "title,derived.priority",
+            "--format",
+            "csv",
+        ],
+    );
+    assert!(csv.contains("Scored,6"), "{csv}");
+}
