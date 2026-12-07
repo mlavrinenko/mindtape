@@ -39,6 +39,39 @@ fn injects_config_required_priority_slot() {
     support::assert_fails(dir.path(), &["add", "--name", "no-pri", "--set", "title=T"]);
 }
 
+/// A config that requires the `x-priority` record. The barebones template
+/// doesn't write the record, so `add` must splice one leaf slot per property,
+/// each defaulted from the field's example. A single string slot would demand
+/// a value `--set` refuses, since a record field is a hand edit.
+const RECORD_REQUIRED_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
+     [tasks.fields.x-priority]\ntype = { type = \"object\", properties = { impact = \"integer\", confidence = \"number\", ease = \"integer\" } }\nrequired = \"!terminal\"\nexamples = [{ impact = 3, confidence = 0.9, ease = 6 }]\n";
+
+#[test]
+fn add_splices_a_required_record_field_as_leaf_slots() {
+    let dir = support::scaffold_project(RECORD_REQUIRED_CONFIG);
+
+    // `--describe` surfaces one leaf slot per declared property.
+    let names = support::describe_slot_names(dir.path());
+    for leaf in [
+        "x-priority.impact",
+        "x-priority.confidence",
+        "x-priority.ease",
+    ] {
+        assert!(names.iter().any(|name| name == leaf), "{names:?}");
+    }
+
+    // Filling one leaf leaves the rest at the example.
+    let sets = ["--set", "title=T", "--set", "x-priority.impact=8"];
+    let written = support::add_and_read(dir.path(), "with-record", &sets);
+    assert!(
+        written.contains("x-priority: (confidence: 0.9, ease: 6, impact: 8)"),
+        "{written}"
+    );
+    assert!(!written.contains("slot("), "slots must be gone: {written}");
+
+    support::check_ok(dir.path());
+}
+
 /// A config whose `[tasks.priority]` is real-scaled and required. The
 /// barebones template omits priority, so `add` must splice in a `real`-kind
 /// slot, not the `int` it would wrongly emit for an int-scaled field.

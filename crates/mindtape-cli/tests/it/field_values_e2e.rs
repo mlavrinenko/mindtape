@@ -161,10 +161,10 @@ fn an_enum_list_on_a_record_is_not_supported_yet() {
     );
 }
 
-/// A record field's example fills the slot `mt add` splices into the built-in
-/// template, and the record reaches the checked task as the Typst source a task
-/// writes. Without the example the slot is unfillable, and the built-in
-/// template's breach is a warning.
+/// A record field's example fills the leaf slots `mt add` splices into the
+/// built-in template, and the record reaches the checked task as the Typst
+/// source a task writes. Without the example the leaf slot is unfillable, and
+/// the built-in template's breach is a warning.
 #[test]
 fn a_record_example_fills_the_built_in_template_slot() {
     let config = "[tasks]\nroots = [\"tasks\"]\n\
@@ -173,7 +173,10 @@ fn a_record_example_fills_the_built_in_template_slot() {
          required = true\n";
     let dir = support::scaffold_config(config, &[]);
     let (_, text) = check(dir.path());
-    assert!(text.contains("slot `x-priority` has no example"), "{text}");
+    assert!(
+        text.contains("slot `x-priority.impact` has no example"),
+        "{text}"
+    );
     let dir = support::scaffold_config(&format!("{config}examples = [{{ impact = 3 }}]\n"), &[]);
     let (ok, text) = check(dir.path());
     assert!(ok && !text.contains("x-priority"), "{text}");

@@ -15,8 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   0.09)`. Its `display` rules name the bands the core floor declares — 🟢 low,
   🟡 normal, 🔴 high — so `mt ls --columns title,derived.priority` shows the
   label, and the raw score still backs a filter and a sort. `required =
-  "!terminal"` makes every open task carry the record, and its `examples` entry
-  fills the slot `mt check` splices for a template that writes none.
+  "!terminal"` makes every open task carry the record. A template that writes
+  none gets one leaf slot per property, each defaulted from the field's
+  `examples` entry, so `mt add` files the record without a hand edit.
   `[tasks.priority]` stays until `cut-priority-from-the-core`, so a task writes
   `x-priority` beside `priority`; the templates fill both from one slot per
   leaf, so the two agree. `mt init --priority ice-strict` installs a template

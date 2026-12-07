@@ -602,6 +602,7 @@ groups:
       - www/content/task-files.typ
       - examples/api-service/tasks/throttle-failed-logins-per-ip.typ
       - crates/mindtape-cli/src/cmd/init/presets/gated/templates/task.typ
+      - crates/mindtape-cli/src/cmd/init/axes/ice_template.typ
       - examples/minimal/tasks/fix-login-bug.typ
       - examples/minimal/tasks/add-dark-mode.typ
       - examples/minimal/tasks/refactor-auth.typ

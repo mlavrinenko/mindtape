@@ -270,7 +270,7 @@ fn a_record_default_lands_as_typst_source() {
     );
     let written = read(dir.path(), "rated");
     support::check_ok(dir.path());
-    let want = "x-priority: (\"ease\": 6, \"impact\": 3)";
+    let want = "x-priority: (ease: 6, impact: 3)";
     assert!(written.contains(want), "{written}");
 }
 

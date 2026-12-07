@@ -618,12 +618,13 @@ groups:
     source:
       lib/typst.toml: 9d19262d12032cab3966b6fbe51643e3c369cd6bef14fc23006175f2cb41314d
     dependents:
+      crates/mindtape-cli/src/cmd/init/axes/ice_template.typ: 2d0dc8cf1519ad4f6cffd624ed8987616bc2e45daeb127f2ad4ecdd666e6e206
       crates/mindtape-cli/src/cmd/init/presets/gated/templates/task.typ: c56fd7e1ebd978178f41ad9c70b8b5d90ecf075c19f02eb79170e3f167df3767
       crates/mindtape/src/loader/embedded.rs: 5aca463949ff1dab14a717a273d3af782de94e82f556534ee789a8eeb17f9955
       crates/mindtape/src/test_support/fs.rs: 2646370375a37ebb14f1cc82f5f81a27dea3e717b7d889b11c12301de016a8e4
-      crates/mindtape/src/test_support/mod.rs: a9ed4c4e1a45c682e72ccdbba4f7465ace42f0535923f0c02aeaeccc057021d5
+      crates/mindtape/src/test_support/mod.rs: 4b98bdcba870191fd3fbdf13a9507a01fd8d352dc35f43c37adfa630d23bdb8e
       docs/src/agents.typ: ad0dcfc2ca71608ee9453c5075131f24b78b2c248562033489bd041e708a78b6
-      examples/api-service/tasks/throttle-failed-logins-per-ip.typ: 886b06c360b50a1d8ad121990f8466e7990abe55cb29ef9517d45102ec49800d
+      examples/api-service/tasks/throttle-failed-logins-per-ip.typ: e04442fddb1e6b87adc72fc3169a74eadbf9afdaf5cca22275978f9b3e94714b
       examples/dsl/tasks/add-a-session-store.typ: 791b6e46a0eabd5d10d4f816df9be527cdb4b4949bb3cfdf8a92c56be16b8559
       examples/dsl/tasks/fix-the-login-redirect.typ: adc7c4220954345dbb3b568b610a3b19384c6a2f76d4d444530384204f3081f3
       examples/estimates/tasks/rename-the-status-glyphs.typ: 076017abebd90c56b8abd4223a3d0cd212145fd82f5c857c98ee5cfdd7d3f789

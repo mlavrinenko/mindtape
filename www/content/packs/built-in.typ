@@ -44,6 +44,19 @@ lists `mt` provides.
   if v { "true" } else { "false" }
 } else { str(v) }
 
+// A TOML value as TOML writes it, strings quoted: a scalar bare, an array
+// bracketed, and a table braced. `toml-value` above renders the scalar-only
+// tables, where a bare string reads better.
+#let toml-inline(v) = {
+  if type(v) == str { "\"" + v + "\"" } else if type(v) == bool {
+    if v { "true" } else { "false" }
+  } else if type(v) == array {
+    "[" + v.map(toml-inline).join(", ") + "]"
+  } else if type(v) == dictionary {
+    "{" + v.pairs().map(((k, x)) => k + " = " + toml-inline(x)).join(", ") + "}"
+  } else { str(v) }
+}
+
 #let param-table(params, notes) = table(
   columns: (auto, auto, 1fr),
   table.header([Parameter], [Default], [Meaning]),
@@ -196,12 +209,64 @@ your project may lack. See #link(u("/hooks/"))[Hooks] for writing one.
 
 = The rules in `mindtape:ice`
 
-`extends = ["mindtape:ice"]` scores priority with the ICE framework. An open
-task then calls `ice(...)`, and `mt` refuses a raw number. The pack sets only
-these keys, and the floor's #link(u("/priority/#scale-and-bands"))[scale and
-  bands] show through:
+`extends = ["mindtape:ice"]` scores priority with the ICE framework. The pack
+declares `x-priority`, a record of `impact`, `confidence` and `ease`, and the
+`priority` collector scores it with
+`round(impact * confidence * ease * 0.09)`. An open task carries the record,
+and `mt ls --columns title,derived.priority` shows the band the score falls in.
+The pack keeps `[tasks.priority]` until the core cut, so an open task also
+calls `ice(...)` and `mt` refuses a raw number.
 
 #let ice = toml("../../generated/packs/ice.toml")
+
+== The `x-priority` record
+
+#table(
+  columns: (auto, auto, auto),
+  table.header([Leaf], [Type], [Range]),
+  ..ice
+    .tasks
+    .fields
+    .at("x-priority")
+    .type
+    .properties
+    .pairs()
+    .map(((leaf, shape)) => (
+      raw(leaf),
+      raw(shape.type),
+      if "minimum" in shape { [#shape.minimum to #shape.maximum] } else [any],
+    ))
+    .flatten(),
+)
+
+The field is `required = "!terminal"`, so every open task carries it. Its
+`examples` entry fills the leaf slots `mt add` splices into a template that
+writes none.
+
+== The `priority` collector
+
+#table(
+  columns: (auto, auto),
+  table.header([Key], [Value]),
+  ..ice
+    .tasks
+    .collectors
+    .first()
+    .pairs()
+    .map(((key, value)) => (raw(key), raw(toml-inline(value))))
+    .flatten(),
+)
+
+The `display` entries specify the bands the core floor declares. The first
+match wins. The table then shows the label, and the raw score still backs a
+filter and a sort.
+
+== The `[tasks.priority]` table
+
+The pack keeps the core table until `cut-priority-from-the-core` removes it.
+The floor's #link(u("/priority/#scale-and-bands"))[scale and bands] show
+through:
+
 #table(
   columns: (auto, auto),
   table.header([Key], [Value]),

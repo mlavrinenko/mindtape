@@ -14,8 +14,8 @@ use std::collections::BTreeMap;
 
 use typst_edit::{Call, Edit, EditError, apply, find_calls, find_method_calls};
 
-use crate::config::value_type::{Atom, Shape};
-use crate::config::{Config, Requirement};
+use crate::config::value_type::{Atom, Record, Shape};
+use crate::config::{Config, FieldLiteral, Requirement};
 use crate::emit::format::typ_array;
 use crate::framework::{Framework, Input, InputKind};
 use crate::model::field_descriptor::{self as field_descriptor, Descriptor};
@@ -266,13 +266,18 @@ fn takes_choice(ty: &Shape) -> bool {
             .is_some_and(|entry| entry.is_atom(Atom::String))
 }
 
-/// The slot for a required described field. A field whose values take a choice
-/// gets one over its allowed values, each rendered as the field's type spells
-/// it. Any other field gets a slot of its own kind, with its allowed values in
-/// the prompt. Either way the slot falls back to `default`, and its example is the
-/// one the descriptor carries, rendered by the field's type. A typed default
-/// reaches the file as its own literal, not as text.
+/// The slot for a required described field. A record field gets a record of
+/// one leaf slot per declared property, named `<field>.<leaf>`, so `mt add` can
+/// fill a record the template does not write. A field whose values take a
+/// choice gets one over its allowed values, each rendered as the field's type
+/// spells it. Any other field gets a slot of its own kind, with its allowed
+/// values in the prompt. Either way the slot falls back to `default`, and its
+/// example is the one the descriptor carries, rendered by the field's type. A
+/// typed default reaches the file as its own literal, not as text.
 fn field_slot<'a>(field: &Descriptor<'a>) -> RequiredSlot<'a> {
+    if let Shape::Record(record, _) = field.ty.resolved() {
+        return record_slot(field, record);
+    }
     let name = field.name.as_ref();
     let kind = slot_kind(&field.ty);
     let default = field
@@ -312,6 +317,68 @@ fn field_slot<'a>(field: &Descriptor<'a>) -> RequiredSlot<'a> {
         env: field.env,
         default,
     }
+}
+
+/// A required record field splices as a record of one leaf slot per declared
+/// property, named `<field>.<leaf>`. Each leaf takes its own kind and defaults
+/// to the field's `default` value, else its `examples` entry. A template that
+/// writes the record itself never reaches this. A leaf with no value stays
+/// required, so `mt add` asks for it.
+fn record_slot<'a>(field: &Descriptor<'a>, record: &Record) -> RequiredSlot<'a> {
+    let name = field.name.as_ref();
+    let declared = record_defaults(field, record);
+    let leaves: Vec<String> = record
+        .properties()
+        .iter()
+        .map(|(leaf, shape)| {
+            let kind = slot_kind(shape);
+            let fallback = declared
+                .get(leaf)
+                .map_or_else(String::new, |value| format!(", default: {value}"));
+            format!(r#"{leaf}: slot("{name}.{leaf}", kind: "{kind}"{fallback})"#)
+        })
+        .collect();
+    let default = (!declared.is_empty()).then(|| {
+        let inner: Vec<String> = record
+            .properties()
+            .keys()
+            .filter_map(|leaf| declared.get(leaf).map(|value| format!("{leaf}: {value}")))
+            .collect();
+        format!("({})", inner.join(", "))
+    });
+    RequiredSlot {
+        field: name.to_owned(),
+        config_path: field.path.clone(),
+        call: format!("({})", leaves.join(", ")),
+        env: field.env,
+        default,
+    }
+}
+
+/// The leaf values a record field's synthesized slots default to, rendered as
+/// the leaf's type spells them: the field's `default` record first, else its
+/// first `examples` record. A leaf neither carries stays absent, so `mt add`
+/// asks for it.
+fn record_defaults(field: &Descriptor<'_>, record: &Record) -> BTreeMap<String, String> {
+    let source = match &field.default {
+        Some(FieldLiteral::Record(leaves)) => Some(leaves),
+        _ => match &field.example_literal {
+            Some(FieldLiteral::Record(leaves)) => Some(leaves),
+            _ => None,
+        },
+    };
+    let Some(leaves) = source else {
+        return BTreeMap::new();
+    };
+    record
+        .properties()
+        .iter()
+        .filter_map(|(leaf, shape)| {
+            leaves
+                .get(leaf)
+                .map(|value| (leaf.clone(), field_descriptor::literal_of(shape, value)))
+        })
+        .collect()
 }
 
 fn estimate_slot(config: &Config) -> String {

@@ -114,6 +114,10 @@ pub struct Descriptor<'a> {
     pub env: Option<&'a str>,
     /// The configured example, as the Typst source a slot shows.
     pub example: Option<String>,
+    /// The configured example as the literal the config wrote, so a record
+    /// field's synthesized slot can default each leaf. `None` when the field
+    /// doesn't declare an example.
+    pub example_literal: Option<FieldLiteral>,
 }
 
 /// `TAGS_VALUES_WHEN` is the filter default for `[tasks.tags]`. A closed task
@@ -236,6 +240,7 @@ pub fn descriptors(config: &Config) -> Vec<Descriptor<'_>> {
         hint: true,
         env: None,
         example: None,
+        example_literal: None,
     });
     out
 }
@@ -288,6 +293,7 @@ fn field_descriptor<'a>(
             .examples
             .first()
             .map(|example| example_source(ty, example)),
+        example_literal: field.examples.first().cloned(),
     }
 }
 

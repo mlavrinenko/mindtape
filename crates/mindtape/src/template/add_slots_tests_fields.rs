@@ -16,6 +16,7 @@ struct SlotView {
     config_path: String,
     call: String,
     env: Option<String>,
+    default: Option<String>,
 }
 
 /// The slot each `field` yields under `toml`, by field name.
@@ -29,6 +30,7 @@ fn slot_for(toml: &str, field: &str) -> SlotView {
         config_path: slot.config_path.clone(),
         call: slot.call.clone(),
         env: slot.env.map(ToOwned::to_owned),
+        default: slot.default.clone(),
     }
 }
 
@@ -278,10 +280,11 @@ fn each_framework_leaf_s_example_sits_inside_its_range() {
     }
 }
 
-/// A union field and a record field both fill a text slot. Neither declares an
-/// `enum`, so neither offers a choice.
+/// A union field fills a text slot. A record field fills a record of one leaf
+/// slot per declared property, so `mt add` can fill a record the template does
+/// not write.
 #[test]
-fn a_union_or_record_field_yields_a_text_slot() {
+fn a_union_field_yields_a_text_slot_and_a_record_field_its_leaves() {
     let config = parse_config(
         "[tasks.fields.x-machine]\ntype = [\"string\", \"null\"]\nrequired = true\n\n\
          [tasks.fields.x-goals]\ntype = { type = \"object\", properties = { a = \"string\" } }\n\
@@ -290,10 +293,67 @@ fn a_union_or_record_field_yields_a_text_slot() {
     .unwrap();
     let slots = required_core_slots(&config, None);
     assert_eq!(slots.len(), 2);
-    for slot in &slots {
-        assert!(slot.call.contains("kind: \"string\""), "{}", slot.call);
-    }
+    let machine = slots.iter().find(|slot| slot.field == "x-machine").unwrap();
+    assert!(
+        machine.call.contains("kind: \"string\""),
+        "{}",
+        machine.call
+    );
+    let goals = slots.iter().find(|slot| slot.field == "x-goals").unwrap();
+    assert_eq!(goals.call, "(a: slot(\"x-goals.a\", kind: \"string\"))");
 }
+
+/// A record field's leaf slots take their kind from the leaf's type. They
+/// default to the field's example, so `mt add` files the record without asking
+/// for a value it cannot take.
+#[test]
+fn a_record_field_yields_a_leaf_slot_per_property_with_the_example_as_default() {
+    let slot = slot_for(
+        "[tasks.fields.x-priority]\ntype = { type = \"object\", properties = { impact = \"integer\", confidence = \"number\", ease = \"integer\" } }\nrequired = true\nexamples = [{ impact = 3, confidence = 0.9, ease = 6 }]\n",
+        "x-priority",
+    );
+    assert_eq!(
+        slot.call,
+        "(confidence: slot(\"x-priority.confidence\", kind: \"float\", default: 0.9), \
+         ease: slot(\"x-priority.ease\", kind: \"int\", default: 6), \
+         impact: slot(\"x-priority.impact\", kind: \"int\", default: 3))"
+    );
+    assert_eq!(
+        slot.default.as_deref(),
+        Some("(confidence: 0.9, ease: 6, impact: 3)")
+    );
+}
+
+/// A record field's `default` record wins over its example for the leaf
+/// defaults, so `mt add` files the value the config declares.
+#[test]
+fn a_record_field_default_fills_its_leaf_slots() {
+    let slot = slot_for(
+        "[tasks.fields.x-priority]\ntype = { type = \"object\", properties = { impact = \"integer\" } }\nrequired = true\ndefault = { impact = 7 }\nexamples = [{ impact = 3 }]\n",
+        "x-priority",
+    );
+    assert_eq!(
+        slot.call,
+        "(impact: slot(\"x-priority.impact\", kind: \"int\", default: 7))"
+    );
+    assert_eq!(slot.default.as_deref(), Some("(impact: 7)"));
+}
+
+/// A record field with neither a `default` nor an `examples` entry leaves its
+/// leaf slots required, so `mt add` asks for each one.
+#[test]
+fn a_record_field_without_a_value_leaves_its_leaf_slots_required() {
+    let slot = slot_for(
+        "[tasks.fields.x-priority]\ntype = { type = \"object\", properties = { impact = \"integer\" } }\nrequired = true\n",
+        "x-priority",
+    );
+    assert_eq!(
+        slot.call,
+        "(impact: slot(\"x-priority.impact\", kind: \"int\"))"
+    );
+    assert_eq!(slot.default, None);
+}
+
 /// A choice slot cannot render a record.
 #[test]
 fn a_record_field_takes_no_choice() {
