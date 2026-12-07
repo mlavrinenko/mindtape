@@ -77,6 +77,7 @@ mod flip_chain_e2e;
 mod flip_e2e;
 mod flip_hooks_e2e;
 mod flow_pack_e2e;
+mod framework_packs_e2e;
 mod gitignore_cache_e2e;
 mod global_config_e2e;
 mod go_e2e;

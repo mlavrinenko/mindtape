@@ -1,0 +1,45 @@
+# mindtape:moscow — priority scored by the MoSCoW method.
+#
+# `x-priority` is the record the score reads: `level`, one of `must`, `should`,
+# `could` and `wont`. The `priority` collector scores it with a nested `if` over
+# string equality, so a task writes its one answer once and the 0..9 score
+# follows: 9 for must, 6 for should, 3 for could, 0 for won't. `display` names
+# those four levels — 🔴 must, 🟠 should, 🟡 could, ⚪ won't — so `mt ls` shows
+# the label rather than the number, and the raw score still backs a filter and a
+# sort.
+#
+# `required = "!terminal"` on the record and on the collector: an open task is
+# scored, a closed one is exempt, so finishing work never means backfilling a
+# prediction nobody will route on. The record's `examples` entry is what
+# `mt check` fills a template's spliced slot with.
+#
+# `[tasks.priority]` stays until `cut-priority-from-the-core` removes it: the
+# core still scores `priority: moscow(...)` from the framework definition, and
+# `allow-manual = false` keeps every task scoring through it. A task writes
+# both until the cut, and the two agree because the template fills them from
+# one set of slots.
+#
+# Adopt it as `extends = ["mindtape:moscow"]`.
+
+[tasks.fields.x-priority]
+type = { type = "object", properties = { level = { type = "string", enum = ["must", "should", "could", "wont"] } } }
+required = "!terminal"
+examples = [{ level = "must" }]
+
+[[tasks.collectors]]
+name = "priority"
+when = "!terminal"
+query = { formula = "if(level == \"must\", 9, if(level == \"should\", 6, if(level == \"could\", 3, 0)))", field = "x-priority" }
+returns = { type = "integer", minimum = 0, maximum = 9 }
+display = [
+  { when = "value == 9", value = "🔴 must", color = "red" },
+  { when = "value == 6", value = "🟠 should", color = "yellow" },
+  { when = "value == 3", value = "🟡 could", color = "cyan" },
+  { when = "value == 0", value = "⚪ won't", color = "green" },
+]
+
+[tasks.priority]
+framework = "moscow"
+allow-manual = false
+required = "!terminal"
+example = 3

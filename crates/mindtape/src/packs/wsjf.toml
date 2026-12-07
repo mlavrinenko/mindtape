@@ -1,0 +1,43 @@
+# mindtape:wsjf — priority scored by the WSJF framework.
+#
+# `x-priority` is the record the score reads: `cost_of_delay` on 0..10 and
+# `job_size` on 1..10. The `priority` collector scores it with
+# `round(cost_of_delay / job_size * 0.9)`, so a task writes its two estimates
+# once and the 0..9 score follows. `display` names the bands the score falls in
+# — 🟢 low, 🟡 normal, 🔴 high — so `mt ls` shows the label rather than the
+# number, and the raw score still backs a filter and a sort.
+#
+# `required = "!terminal"` on the record and on the collector: an open task is
+# scored, a closed one is exempt, so finishing work never means backfilling a
+# prediction nobody will route on. The record's `examples` entry is what
+# `mt check` fills a template's spliced slot with.
+#
+# `[tasks.priority]` stays until `cut-priority-from-the-core` removes it: the
+# core still scores `priority: wsjf(...)` from the framework definition, and
+# `allow-manual = false` keeps every task scoring through it. A task writes
+# both until the cut, and the two agree because the template fills them from
+# one set of slots.
+#
+# Adopt it as `extends = ["mindtape:wsjf"]`.
+
+[tasks.fields.x-priority]
+type = { type = "object", properties = { cost_of_delay = { type = "integer", minimum = 0, maximum = 10 }, job_size = { type = "integer", minimum = 1, maximum = 10 } } }
+required = "!terminal"
+examples = [{ cost_of_delay = 8, job_size = 2 }]
+
+[[tasks.collectors]]
+name = "priority"
+when = "!terminal"
+query = { formula = "round(cost_of_delay / job_size * 0.9)", field = "x-priority" }
+returns = { type = "integer", minimum = 0, maximum = 9 }
+display = [
+  { when = "value <= 2", value = "🟢 low", color = "green" },
+  { when = "value <= 6", value = "🟡 normal", color = "yellow" },
+  { when = "value <= 9", value = "🔴 high", color = "red" },
+]
+
+[tasks.priority]
+framework = "wsjf"
+allow-manual = false
+required = "!terminal"
+example = 3

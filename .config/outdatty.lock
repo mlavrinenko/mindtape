@@ -6,11 +6,15 @@ groups:
       crates/mindtape/src/packs/budget.toml: 146c2fc71a9012195ea62c18625b83b38fc92505865ea9da4d286e8d9c14c7be
       crates/mindtape/src/packs/commits.toml: 45b2a10729e70f2ede390fe796a6e784a3d8b7c5b7ac37b784adc96bfb090e04
       crates/mindtape/src/packs/dogfood.toml: 9eb6274aec4572f93f4020bf2b5b6bc376042e24a117c8d3102311e84563c2d1
+      crates/mindtape/src/packs/eisenhower.toml: 4db9b103679122ae5526bdaca3455bb48dc75c8dbc205128f24c9d87bc8dab19
       crates/mindtape/src/packs/flow.toml: 96c1d26471d5181de48eedbfb1f8c5769e539fd73198555471905114ded6d76e
       crates/mindtape/src/packs/ice.toml: a1306260dad132f7dc452b91bbc1ab349b7092b891391c6cd03f6a0877b99081
+      crates/mindtape/src/packs/moscow.toml: e8160de6c7defb230bbf6c2b8d53f6858926f08ada46c876c07204f327c5d1aa
+      crates/mindtape/src/packs/rice.toml: bf2882cf2f107d357ac9b157fe7bd5930e073f5bab170ea37967dc37df6e4dc2
       crates/mindtape/src/packs/tasks.toml: 6f01174ef6967552a65db9b051f0ddfc58498d3021762fb5ccf5a09a84237109
       crates/mindtape/src/packs/tweaks.toml: 540d051dabcb38b215d5459108733ff797dd5dfb7bad6df396e2e4249978e8d9
       crates/mindtape/src/packs/wip-caps.toml: a31a58b8e8c0afbca88b55c3e4ff44e1105fa83425c1f822c213e44af2154de1
+      crates/mindtape/src/packs/wsjf.toml: 1cd919d06797b768b73e61870187481fb925ee2ffefac78b6ae5a287bdefe12f
       examples/api-service/.mindtape/config.toml: b1a3317c5e0b148ccc08254611aa631acb800ec5211a2dc487a925d8d268500c
       examples/api-service/.mindtape/templates/milestone.typ: 41764c30b7813594cdd642c9289b69131ea881819b3f003491623351fbe148cc
       examples/api-service/.mindtape/templates/task.typ: df5ca8f49c36624f0c29b8f2a400517ac1d0b23f58655612d96ffab5de4d6fcc
@@ -343,7 +347,7 @@ groups:
       .just/scripts/dry-reasons.sh: 9d4fd7e54d91f97df09efd1e47f8f9ffe7309811fb6397d3da50392e2fd4e4e2
       .just/scripts/wt-carry-lcov.sh: 97a4ef31a342a808c516133529368b33c6f976f8fb0cf5c573902ff4d0229d28
       .just/session.just: 4ec3006fe2b7e0d475e4cde780ead2e19d61a90ca48847664a3ef03a80955a04
-      Justfile: 95afd03a990effa2385edcf9e21aa5da266c4e4ce548680d0e196b09f4c58eeb
+      Justfile: bd72f6f93a7fc1918245e962265edf9f8344e3df4a27c774240340fb6d1ddf81
       flake.nix: 325112feb8cc629198bd6721f88d54efc933a1aebbf80d9a2e32f5f5ffc3cbc0
       nix/dev/flake.nix: 7dc39578b41326c6c8c2e129756bcdfea195de702f7ac254a7649bec47467734
       nix/dev/shell.nix: 02cf465d9ffc1463ea8d94472310443706d86595d49a8a1f2a15272ec9030bea
@@ -363,7 +367,7 @@ groups:
       docs/src/contributing/signal-sweep.typ: 3c4373901bfa452c8df97e4ea4fcba14d52a64e2507030cfe406eb2a494ba7f2
       docs/src/contributing/windows.typ: d19d7853f501ffaaf49f885c87f657d517d4e475f6683e532983c51441a47022
       www/content/internals.typ: 149bbdc69f1d00412221d1f92f941314790c3c70faf0fc1b15339833e6184e98
-      www/content/quickstart.typ: f0bfa9a9a86cebacf490150573e7ac5940ed9303ad0be6790694f4ef6015bcbb
+      www/content/quickstart.typ: e5ba00283aae770cd0c781c2dbfab55cb21aef5e8d609adc9a23e365f0bfdec1
   dict-words-docs:
     source:
       crates/mindtape/src/dicts/dev-verbs.txt: 1d44018123133b9cd533d473d9f9df0f24a44131e77961178424f7311782d648

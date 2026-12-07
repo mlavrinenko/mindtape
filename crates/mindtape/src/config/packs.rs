@@ -490,5 +490,9 @@ mod tests_dogfood;
 mod tests_flow;
 
 #[cfg(test)]
+#[path = "packs_tests_frameworks.rs"]
+mod tests_frameworks;
+
+#[cfg(test)]
 #[path = "packs_tests_cache.rs"]
 mod tests_cache;

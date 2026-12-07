@@ -12,7 +12,7 @@
   x-difficulty: 3,
   tags: ("mt", "stateful"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 6),
+  status: done(2026, 12, 7),
   links: depends-on("ship-the-ice-pack.typ"),
 )
 

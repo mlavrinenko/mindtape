@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A pack per framework: RICE, WSJF, Eisenhower and MoSCoW.** `mindtape:rice`,
+  `mindtape:wsjf`, `mindtape:eisenhower` and `mindtape:moscow` each carry the
+  practice `mindtape:ice` ships: the `x-priority` record its score reads, the
+  `priority` collector, and the `required = "!terminal"` rule that holds every
+  open task to it. RICE scores `round(reach * impact * confidence / effort *
+  0.18)` and WSJF `round(cost_of_delay / job_size * 0.9)`; the two categorical
+  frameworks score a nested `if` — the Eisenhower quadrants 9/6/3/0 and the
+  MoSCoW levels 9/6/3/0 — and their `display` rules name the quadrant or the
+  level rather than the number. Each record carries an `examples` entry, so
+  `mt add` fills the leaf slots it splices in a bare project. A project that
+  needs its own engine writes a collector and a `score.typ`, with no pack at
+  all. `[tasks.priority]` stays until `cut-priority-from-the-core`.
+
 - **The ICE pack carries its own record, score and bands.** `mindtape:ice`
   declares `x-priority`, a record of `impact`, `confidence` and `ease`, and the
   `priority` collector scores it with `round(impact * confidence * ease *
