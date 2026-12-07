@@ -62,7 +62,7 @@ type = { type = "object", additionalProperties = true }
 # `x-difficulty`, which is why one `agent` actor is enough and no vendor or model
 # name belongs here either.
 #
-# `required = "!terminal"` mirrors priority/estimate: an open task
+# `required = "!terminal"` mirrors estimate: an open task
 # says who is working it, a closed one is exempt, so finishing work never means
 # backfilling a name onto history. The allowed names come from `[dicts.actors]`,
 # so a misspelling cannot reach a task; `[tasks.retired]` lets a terminal task
@@ -243,7 +243,7 @@ allowed = [
 ]
 
 [tasks.retired]
-fields = ["assignee", "difficulty"]
+fields = ["assignee", "difficulty", "priority"]
 
 [dicts.actors]
 path = ".mindtape/actors.toml"
@@ -330,7 +330,7 @@ values = [
 # the `.config/linecop.yaml` override that makes the finding stop existing.
 [views.ask-refactoring]
 filter = 'has_tag("swept") && !terminal'
-sort = ["priority:desc"]
+sort = ["derived.priority:desc"]
 description = "Open findings from the last `just advisory ask-refactoring` sweep"
 
 # The two working lists: `mt ls @owner` is what the maintainer still has to do
@@ -343,19 +343,19 @@ description = "Open findings from the last `just advisory ask-refactoring` sweep
 # LISTING is called `owner`.
 [views.owner]
 filter = 'x-assignee == "max" && !terminal'
-sort = ["priority:desc"]
+sort = ["derived.priority:desc"]
 description = "Open tasks waiting on the maintainer"
 
 [views.agent]
 filter = 'x-assignee == "agent" && !terminal'
-sort = ["priority:desc"]
+sort = ["derived.priority:desc"]
 description = "Open tasks an agent can take"
 
 # What is stuck and on what: `why` names each blocked task's unfinished
 # dependencies, so unblocking starts from one listing rather than a link walk.
 [views.blocked]
 filter = "blocked"
-sort = ["blocks:desc", "priority:desc"]
+sort = ["blocks:desc", "derived.priority:desc"]
 columns = ["slug#", "title", "why"]
 description = "Blocked tasks and what each waits on"
 

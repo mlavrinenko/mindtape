@@ -1,8 +1,8 @@
 # .mindtape/config.toml — the `todo-done` preset.
 #
 # The smallest shape that still tracks anything: a task is open, or it is
-# finished. Nothing else is constrained, so whatever priority, tag or estimate
-# you write is accepted as authored.
+# finished. Nothing else is constrained, so whatever tag or estimate you write
+# is accepted as authored.
 #
 # Reach for `mt init --preset flow` when two states stop being enough.
 
@@ -23,7 +23,4 @@ glyph = "●"
 color = "green"
 terminal = true
 
-# No priority bands. A priority is still accepted and still sorts; it just
-# renders as a bare number instead of a colored band label.
-[tasks.priority]
-bands = []
+# No priority field. Adopt `mindtape:ice` when a score is worth having.

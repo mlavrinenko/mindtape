@@ -20,9 +20,7 @@ use crate::problem::Problem;
 
 /// Core fields that carry their own `[tasks.<name>]` table, which a
 /// `[tasks.fields.<name>]` entry would shadow without effect.
-const OWN_TABLE_FIELDS: [&str; 7] = [
-    "status", "priority", "estimate", "tags", "id", "links", "recur",
-];
+const OWN_TABLE_FIELDS: [&str; 6] = ["status", "estimate", "tags", "id", "links", "recur"];
 
 impl TasksConfig {
     /// Whether `[tasks.fields]` declares `name`'s root: a filter, a sort, a

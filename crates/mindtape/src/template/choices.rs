@@ -12,7 +12,7 @@
 use typst_syntax::ast;
 
 use crate::config::FieldLiteral;
-use crate::model::numeric::format_num;
+use crate::num_text::format_num;
 
 /// The literals a `choices: (...)` argument spells, in written order. An entry
 /// that is not a string, a number or a bool drops out, since a slot cannot

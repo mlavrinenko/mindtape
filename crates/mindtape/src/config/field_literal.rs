@@ -16,7 +16,7 @@ use typst_harvest::HVal;
 
 use crate::config::dict_ref::{self, DictRef};
 use crate::config::schema::hand_written_schema;
-use crate::model::numeric::format_num;
+use crate::num_text::format_num;
 
 /// One literal a `[tasks.fields.<name>]` `enum`, `default` or `examples`
 /// writes: a string, an integer, a float, a boolean, a list of them or a record

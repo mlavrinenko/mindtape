@@ -13,33 +13,33 @@ use crate::config::packs_toml::read_array;
 use crate::test_support::{home_and_project, tempdir, write_file};
 
 #[test]
-fn a_packs_priority_merges_below_the_layer_and_the_floor_fills_the_rest() {
+fn a_packs_estimate_merges_below_the_layer_and_the_floor_fills_the_rest() {
     let (_tmp, home, project) = home_and_project();
     write_file(
         &project,
         "team.toml",
-        "[tasks.priority]\nframework = \"ice\"\nallow-manual = false\n",
+        "[tasks.estimate]\nunits = [\"days\"]\nrequired = \"!terminal\"\n",
     );
     write_file(
         &project,
         ".mindtape/config.toml",
-        "extends = [\"./team.toml\"]\n\n[tasks.priority]\nallow-manual = true\n",
+        "extends = [\"./team.toml\"]\n\n[tasks.estimate]\nrequired = true\n",
     );
 
-    let priority = load_config_layered_from(&project, Some(&home), None)
+    let estimate = load_config_layered_from(&project, Some(&home), None)
         .unwrap()
         .0
         .tasks
-        .priority;
+        .estimate;
+    assert_eq!(estimate.units, ["days"], "the pack's key stays");
     assert_eq!(
-        priority.framework.as_deref(),
-        Some("ice"),
-        "the pack's key stays"
+        estimate.required,
+        crate::config::Requirement::Always,
+        "the layer beats the pack"
     );
-    assert!(priority.allow_manual, "the layer beats the pack");
     assert!(
-        (priority.field.max - 9.0).abs() < f64::EPSILON,
-        "the floor fills max"
+        estimate.example.is_none(),
+        "the floor leaves an unset key unset"
     );
 }
 

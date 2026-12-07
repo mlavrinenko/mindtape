@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Search is too slow on large backlogs",
   status: todo(2026, 9, 4),
-  priority: 7,
+  x-priority: (impact: 7, confidence: 1, ease: 5),
   tags: ("perf",),
 )
 

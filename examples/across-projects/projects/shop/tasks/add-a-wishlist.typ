@@ -2,7 +2,7 @@
 #show: task.with(
   title: "Add a wishlist",
   status: todo(2026, 9, 24),
-  priority: 6,
+  x-priority: (impact: 6, confidence: 1, ease: 5),
 )
 
 = Summary

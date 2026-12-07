@@ -63,7 +63,7 @@ mt ls 'topo == 0 && !terminal'
 EOF
 capture_lines filters-sort "$API" <<'EOF'
 mt ls --sort status.date:desc
-mt ls --sort topo --sort priority:desc
+mt ls --sort topo --sort derived.priority:desc
 mt ls --sort blocks:desc -n 1
 EOF
 
@@ -87,8 +87,8 @@ EOF
 capture --exit 1 --expect 'is not an allowed tag' named-sets-allowed "$SETS" 'mt set fix-the-refund-rounding tags+=payments'
 
 # /priority/
-capture priority-ls "$REPO/examples/priority" 'mt ls --columns title,priority --sort priority:desc'
-capture --exit 1 --expect 'allow-manual = false' priority-strict "$REPO/examples/priority" 'mt set fix-the-signup-email-typo priority=8'
+capture priority-ls "$REPO/examples/priority" 'mt ls --columns title,derived.priority --sort derived.priority:desc'
+capture --exit 2 --expect 'this field is gone' priority-strict "$REPO/examples/priority" 'mt set fix-the-signup-email-typo priority=8'
 
 # /estimates/
 # A rule reading changed() needs a git repository. The copy gets one.

@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Parse CSV rows",
   status: done(2026, 6, 28),
-  priority: 7,
+  x-priority: (impact: 7, confidence: 1, ease: 5),
   links: parent("ship-the-csv-importer.typ"),
 )
 

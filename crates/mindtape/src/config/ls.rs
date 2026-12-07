@@ -27,11 +27,10 @@ use crate::suggest::Unknown;
 /// pin it onto `mt ls @agent`, and `named()` would keep it off a mixed listing.
 /// Each project declares the field, so one without it has no column to show.
 /// The `when` expressions live in `crates/mindtape/src/config/defaults.toml`.
-pub const LS_COLUMNS: [&str; 11] = [
+pub const LS_COLUMNS: [&str; 10] = [
     "slug#",
     "status",
     "ready",
-    "priority",
     "due",
     "x-assignee",
     "title",

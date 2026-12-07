@@ -99,23 +99,6 @@ fn a_legend_without_wip_leaves_the_stale_gate_naming_a_status_it_lacks() {
 }
 
 #[test]
-fn ice_sets_the_framework_over_the_floors_scale_and_bands() {
-    let config = load("extends = [\"mindtape:ice\"]\n");
-    let priority = &config.tasks.priority;
-    assert_eq!(priority.framework.as_deref(), Some("ice"));
-    assert!(!priority.allow_manual);
-    assert_eq!(priority.field.example, Some(3.0));
-    assert_eq!((priority.field.min, priority.field.max), (0.0, 9.0));
-    let labels: Vec<_> = priority
-        .field
-        .bands
-        .iter()
-        .map(|band| band.label.as_str())
-        .collect();
-    assert_eq!(labels, ["low", "normal", "high"]);
-}
-
-#[test]
 fn ice_declares_the_record_its_score_reads() {
     let config = load("extends = [\"mindtape:ice\"]\n");
     let field = &config.tasks.fields["x-priority"];
@@ -192,5 +175,12 @@ fn ice_scores_the_record_and_names_the_bands() {
 fn the_packs_adopt_beside_the_tasks_pack() {
     let config = load("extends = [\"mindtape:tasks\", \"mindtape:flow\", \"mindtape:ice\"]\n");
     assert_eq!(config.on.flip.len(), 1);
-    assert_eq!(config.tasks.priority.framework.as_deref(), Some("ice"));
+    assert!(
+        config
+            .tasks
+            .collectors
+            .iter()
+            .any(|collector| collector.name == "priority"),
+        "the ice pack's score rides along"
+    );
 }

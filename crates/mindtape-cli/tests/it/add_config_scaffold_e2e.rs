@@ -1,9 +1,9 @@
 //! End-to-end tests for the config-derived values `add` splices into a task
 //! when the project config is not the barebones default. Those values are a
-//! required priority slot in each of its shapes (raw int, real scale, strict
-//! framework) and an initial status derived from a custom legend. They also
-//! include a required estimate's bounded default, and the rule check that
-//! `--print` shares with the write it previews.
+//! required declared field in each of its shapes (integer, number, record) and
+//! an initial status derived from a custom legend. They also include a required
+//! estimate's bounded default, and the rule check that `--print` shares with
+//! the write it previews.
 //!
 //! These live here (not as inline `#[path]` unit tests) because `cargo_bin`
 //! needs the compiled binary: Cargo builds it before running integration tests
@@ -13,30 +13,33 @@
 use crate::support;
 use mindtape::test_support::write_file;
 
-/// A config that requires `[tasks.priority]`: the barebones template omits
-/// priority, so `add` must splice it in.
-const PRIORITY_REQUIRED_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
-     [tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n";
+/// A config that requires a declared integer field: the barebones template
+/// omits it, so `add` must splice it in.
+const WEIGHT_REQUIRED_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
+     [tasks.fields.x-weight]\ntype = { type = \"integer\", minimum = 0, maximum = 9 }\nrequired = true\n";
 
 #[test]
-fn injects_config_required_priority_slot() {
-    let dir = support::scaffold_project(PRIORITY_REQUIRED_CONFIG);
+fn injects_config_required_int_slot() {
+    let dir = support::scaffold_project(WEIGHT_REQUIRED_CONFIG);
 
-    // `--describe` surfaces the spliced-in priority slot.
+    // `--describe` surfaces the spliced-in slot.
     let names = support::describe_slot_names(dir.path());
-    assert!(names.iter().any(|n| n == "priority"), "{names:?}");
+    assert!(names.iter().any(|n| n == "x-weight"), "{names:?}");
 
     // Filling it writes a valid task.
     let written = support::add_and_read(
         dir.path(),
-        "with-pri",
-        &["--set", "title=T", "--set", "priority=7"],
+        "with-weight",
+        &["--set", "title=T", "--set", "x-weight=7"],
     );
-    assert!(written.contains("priority: 7"), "{written}");
+    assert!(written.contains("x-weight: 7"), "{written}");
     assert!(!written.contains("slot("), "slots must be gone: {written}");
 
     // Omitting a config-required field is the existing missing-slot hard error.
-    support::assert_fails(dir.path(), &["add", "--name", "no-pri", "--set", "title=T"]);
+    support::assert_fails(
+        dir.path(),
+        &["add", "--name", "no-weight", "--set", "title=T"],
+    );
 }
 
 /// A config that requires the `x-priority` record. The barebones template
@@ -72,93 +75,30 @@ fn add_splices_a_required_record_field_as_leaf_slots() {
     support::check_ok(dir.path());
 }
 
-/// A config whose `[tasks.priority]` is real-scaled and required. The
-/// barebones template omits priority, so `add` must splice in a `real`-kind
-/// slot, not the `int` it would wrongly emit for an int-scaled field.
-///
-/// `bands = []` clears the embedded floor's int-contiguous bands (0-2/3-6/7-9),
-/// which are non-contiguous under real semantics. A real-scale project either
-/// defines real bands or drops them.
-const REAL_PRIORITY_REQUIRED_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
-     [tasks.priority]\nkind = \"real\"\nmin = 0\nmax = 9\nrequired = true\nbands = []\n";
+/// A config whose declared field is a bounded `number` and required. The
+/// barebones template omits it, so `add` must splice in a `float`-kind slot,
+/// not the `int` it would wrongly emit for an integer field.
+const RATIO_REQUIRED_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
+     [tasks.fields.x-ratio]\ntype = { type = \"number\", minimum = 0, maximum = 9 }\nrequired = true\n";
 
 #[test]
-fn injects_real_scale_priority_slot_and_round_trips_a_decimal() {
-    let dir = support::scaffold_project(REAL_PRIORITY_REQUIRED_CONFIG);
+fn injects_number_slot_and_round_trips_a_decimal() {
+    let dir = support::scaffold_project(RATIO_REQUIRED_CONFIG);
 
-    // `--describe=json` reports the spliced-in priority slot as `real`.
-    assert_eq!(support::describe_slot_kind(dir.path(), "priority"), "real");
+    // `--describe=json` reports the spliced-in slot as `float`.
+    assert_eq!(support::describe_slot_kind(dir.path(), "x-ratio"), "float");
 
     // Filling it with a decimal writes a float literal without truncation.
     let written = support::add_and_read(
         dir.path(),
-        "with-real-pri",
-        &["--set", "title=T", "--set", "priority=2.5"],
+        "with-ratio",
+        &["--set", "title=T", "--set", "x-ratio=2.5"],
     );
-    assert!(written.contains("priority: 2.5"), "{written}");
+    assert!(written.contains("x-ratio: 2.5"), "{written}");
     assert!(!written.contains("slot("), "slots must be gone: {written}");
 
-    // The filed task with a real priority value passes `check`.
+    // The filed task with a decimal value passes `check`.
     support::check_ok(dir.path());
-}
-
-/// A config whose priority is a required strict framework (`allow-manual =
-/// false`). A scalar priority is invalid by construction, so `add` must splice
-/// the framework call itself with one leaf slot per input. Otherwise the
-/// fallback template could never file a valid task in this project.
-const STRICT_ICE_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
-     [tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = \"!terminal\"\n\
-     framework = \"ice\"\nallow-manual = false\n";
-
-#[test]
-fn injects_framework_leaf_slots_for_a_strict_framework_priority() {
-    let dir = support::scaffold_project(STRICT_ICE_CONFIG);
-
-    // `--describe` surfaces the framework leaves, not a scalar priority.
-    let names = support::describe_slot_names(dir.path());
-    for leaf in ["impact", "confidence", "ease"] {
-        assert!(names.iter().any(|n| n == leaf), "{names:?}");
-    }
-    assert!(!names.iter().any(|n| n == "priority"), "{names:?}");
-
-    // Filling the leaves writes a valid framework priority.
-    let written = support::add_and_read(
-        dir.path(),
-        "with-ice",
-        &[
-            "--set",
-            "title=T",
-            "--set",
-            "impact=9",
-            "--set",
-            "confidence=0.9",
-            "--set",
-            "ease=6",
-        ],
-    );
-    assert!(written.contains("priority: framework(\"ice\""), "{written}");
-    assert!(written.contains("impact: 9.0"), "{written}");
-    assert!(!written.contains("slot("), "slots must be gone: {written}");
-
-    // The filed task passes `check` (the framework score lands in the scale).
-    support::check_ok(dir.path());
-
-    // Omitting a leaf is the existing missing-slot hard error, before any write.
-    support::assert_fails(
-        dir.path(),
-        &[
-            "add",
-            "--name",
-            "no-ease",
-            "--set",
-            "title=T",
-            "--set",
-            "impact=9",
-            "--set",
-            "confidence=0.9",
-        ],
-    );
-    assert!(!dir.path().join("tasks/no-ease.typ").exists());
 }
 
 /// A config whose legend has no `"proposed"` entry at all. `add` must derive
@@ -222,10 +162,9 @@ const PRODUCTION_GOALS: &str = "+ #Helps(adopter, to: guide-the-implementer)[bec
 
 /// Mirrors a project's `[tasks.estimate]`: required on every non-terminal
 /// task, capped at 5 `src-files` by a rule, no minimum, and an example that
-/// fills the spliced slot. The production template writes `x-priority` beside
-/// `priority`. The config declares that record, as the repo's own config does.
+/// fills the spliced slot. The production template writes `x-priority`. The
+/// config declares that record, as the repo's own config does.
 const ESTIMATE_REQUIRED_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
-     [tasks.priority]\nframework = \"ice\"\n\
      [tasks.fields.x-kind]\ntype = \"string\"\n\
      [tasks.fields.x-difficulty]\ntype = \"integer\"\n\
      [tasks.fields.x-priority]\ntype = { type = \"object\", additionalProperties = true }\nrequired = \"!terminal\"\n\

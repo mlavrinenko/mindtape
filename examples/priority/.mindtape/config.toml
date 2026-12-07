@@ -2,10 +2,11 @@
 # examples/priority/.mindtape/config.toml — the checked project /priority/
 # reads back as data.
 #
-# Its one job is a priority framework: ICE, in strict mode, on the shipped
-# 0..9 scale and bands. The page slices the framework block out of this file
-# and one task's priority call out of tasks/, and www/generate-reference.sh
-# runs `mt` against a copy, so a call shown there is one `mt` scores.
+# Its one job is a priority score: an `x-priority` record the `priority`
+# collector scores with ICE, on the shipped 0..9 scale and bands. The page
+# slices the collector block out of this file and one task's `x-priority`
+# record out of tasks/, and www/generate-reference.sh runs `mt` against a copy,
+# so a call shown there is one `mt` scores.
 
 [[typst.local-packages]]
 name = "mindtape"
@@ -26,7 +27,19 @@ color = "green"
 terminal = true
 
 # docs:slice priority/framework
-[tasks.priority]
-framework = "ice"
-allow-manual = false
+[tasks.fields.x-priority]
+type = { type = "object", properties = { impact = { type = "integer", minimum = 1, maximum = 10 }, confidence = { type = "number", minimum = 0, maximum = 1 }, ease = { type = "integer", minimum = 1, maximum = 10 } } }
+required = "!terminal"
+examples = [{ impact = 3, confidence = 0.9, ease = 6 }]
+
+[[tasks.collectors]]
+name = "priority"
+when = "!terminal"
+query = { formula = "round(impact * confidence * ease * 0.09)", field = "x-priority" }
+returns = { type = "integer", minimum = 0, maximum = 9 }
+display = [
+  { when = "value <= 2", value = "🟢 low", color = "green" },
+  { when = "value <= 6", value = "🟡 normal", color = "yellow" },
+  { when = "value <= 9", value = "🔴 high", color = "red" },
+]
 # docs:end

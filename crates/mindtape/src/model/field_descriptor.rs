@@ -17,7 +17,7 @@ use crate::emit::format::{hval_to_typ, typ_array};
 use crate::filter::Filter;
 use crate::model::Task;
 use crate::model::fields::{FieldValue, from_extra};
-use crate::model::numeric::format_num;
+use crate::num_text::format_num;
 use crate::problem::Problem;
 
 /// How many values a described field takes.

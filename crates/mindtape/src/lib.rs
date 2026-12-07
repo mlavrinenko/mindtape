@@ -26,7 +26,6 @@ pub mod error_text;
 pub mod estimate_queries;
 pub mod filter;
 pub mod format;
-pub mod framework;
 pub mod fs_atomic;
 pub mod fs_canonical;
 pub mod git;
@@ -35,6 +34,7 @@ pub mod import_map;
 pub mod link;
 pub mod loader;
 pub mod model;
+pub mod num_text;
 pub mod path_text;
 pub mod plural;
 pub mod prelude_import;
@@ -83,11 +83,11 @@ pub use config::{
     CollectorSpec, ColumnConfig, Config, ConfigError, DeclaredType, DeriveConfig, DeriveTags, Dict,
     DictCase, DictItem, DictSource, DictSpec, DictValue, Dicts, EstimateConfig, Facet,
     FallbackSeverity, FormatConfig, GoConfig, HyperlinkChoice, ImportView, InteractiveMode,
-    LS_COLUMNS, LocalPackage, LsRule, PriorityConfig, ReadyConfig, RegexQuery, RetireConfig,
-    RmConfig, RmStrategy, RootConfig, RootSpec, SectionSpec, TemplatesConfig, TypstConfig,
-    TypstQuery, ViewSpec, builtin_dict_names, column_names, compile_dicts, config_path,
-    embedded_defaults, is_column, load_config, parse_config, parse_import_view, returns_of,
-    unknown_column, validate_dicts, validate_views,
+    LS_COLUMNS, LocalPackage, LsRule, ReadyConfig, RegexQuery, RetireConfig, RmConfig, RmStrategy,
+    RootConfig, RootSpec, SectionSpec, TemplatesConfig, TypstConfig, TypstQuery, ViewSpec,
+    builtin_dict_names, column_names, compile_dicts, config_path, embedded_defaults, is_column,
+    load_config, parse_config, parse_import_view, returns_of, unknown_column, validate_dicts,
+    validate_views,
 };
 pub use config::{KeyOrigin, ParamOrigin};
 pub use date::pin::{DateOverrideError, init_pinned_today};
@@ -99,7 +99,6 @@ pub use filter::condition::{Condition, ConditionError};
 pub use filter::condition_env::{ColumnFacts, ConditionEnv};
 pub use filter::{DictMiss, Filter, FilterError};
 pub use format::format_typst;
-pub use framework::{Category, Framework, Input, InputKind};
 pub use fs_atomic::write_atomic;
 pub use fs_canonical::{canonical, relative_to};
 pub use git::current_branch;
@@ -133,15 +132,13 @@ pub use model::fields::{
 };
 pub use model::handle::{Resolution, StemHashes};
 pub use model::marker::ShapeError;
-pub use model::numeric::{
-    Anchor, Band, InputValue, NumCell, NumValue, NumericField, ScaleKind, format_num,
-};
 pub use model::reference::{Base, RefError, Resolved, Via, is_path_ref, resolve_ref};
 pub use model::task_spans::TaskCallSpans;
 pub use model::writable::{
     self, ExtraField, FieldOp, ListSource, Shape, Writable, WritableError, WritableField,
 };
 pub use model::{Status, Task, is_history_pointer, normalize_link, relative_target};
+pub use num_text::format_num;
 pub use path_text::{display_path, init_path_separator, slash_path};
 pub use plural::{count, plural};
 pub use problem::Problem;
@@ -169,7 +166,7 @@ pub use validate::severity::Severity;
 pub use validate::{Location, Violation, ViolationKind, validate};
 
 /// Retain the tasks matching `filter`. `None` keeps them all. `config` resolves
-/// framework-scored priorities for numeric comparisons. `readiness` answers the
+/// a declared field's value for a comparison. `readiness` answers the
 /// `ready` / `blocked` predicates, and the caller must compute it over the full
 /// set before any narrowing (pass [`Readiness::empty`] when no set context
 /// applies).

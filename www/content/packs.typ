@@ -144,8 +144,8 @@ this way.
 
 `mt` merges each config layer, and each layer's packs merge just below it.
 #link(u("/config/#layers"))[Layers] gives the rule. So a project's
-`[tasks.priority]` keeps the framework a pack picked, and the floor fills in
-what neither sets:
+`[tasks.fields.x-priority]` keeps the record a pack picked, and the floor
+fills in what neither sets:
 
 #terminal("packs-merge")
 

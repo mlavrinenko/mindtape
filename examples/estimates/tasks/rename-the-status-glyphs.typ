@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Rename the status glyphs",
   status: todo(2026, 9, 2),
-  priority: 3,
+  x-priority: (impact: 3, confidence: 1, ease: 5),
   x-difficulty: 1,
   // Mechanical, so the judgment rule's `when` does not match and the
   // mechanical cap of 15 is the one that binds.

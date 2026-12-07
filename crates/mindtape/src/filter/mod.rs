@@ -101,7 +101,7 @@ pub(crate) use context::{Ctx, declared_extra, field_value};
 pub mod condition;
 pub mod condition_env;
 mod error;
-pub use error::{FilterError, ROLE_HINT};
+pub use error::{FilterError, ROLE_HINT, removed_field_hint};
 pub(crate) mod expr;
 pub(crate) mod links;
 pub(crate) mod parse_error;

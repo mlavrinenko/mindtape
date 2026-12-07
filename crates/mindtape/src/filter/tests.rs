@@ -5,7 +5,6 @@ use std::collections::BTreeMap;
 
 use super::{Filter, FilterError};
 use crate::config::Config;
-use crate::model::numeric::{InputValue, NumValue};
 use crate::model::{Status, Task};
 use crate::parse_config;
 use crate::test_support::{noted_edge, set_kind};
@@ -20,7 +19,6 @@ pub(super) fn sample() -> Task {
             date: Some("2026-06-14".to_owned()),
             note: None,
         }),
-        priority: Some(NumValue::Num(8.0)),
         estimate: BTreeMap::from([("hours".to_owned(), 8.0)]),
         estimate_counts: BTreeMap::new(),
         links: vec![noted_edge("other.typ", "related", "context")],
@@ -29,7 +27,7 @@ pub(super) fn sample() -> Task {
         tags: vec!["backend".to_owned()],
         derived_tags: Vec::new(),
         depth: 0,
-        topo: 0,
+        topo: 8,
         blocks: 0,
         children: 0,
         children_done: 0,
@@ -75,7 +73,7 @@ fn equality_and_inequality() {
     assert!(hit("status == \"wip\"", &task));
     assert!(!hit("status == \"done\"", &task));
     assert!(hit("status != \"done\"", &task));
-    assert!(hit("priority == 8", &task));
+    assert!(hit("topo == 8", &task));
 }
 
 /// A legend with `wip` at position 1, so `status.index` has a position to
@@ -133,9 +131,9 @@ fn status_property_paths_reach_the_filter_helpers() {
 #[test]
 fn numeric_fields_compare_as_numbers() {
     let task = sample();
-    assert!(hit("priority > 5", &task));
-    assert!(!hit("priority < 8", &task));
-    assert!(hit("priority >= 8", &task));
+    assert!(hit("topo > 5", &task));
+    assert!(!hit("topo < 8", &task));
+    assert!(hit("topo >= 8", &task));
 }
 
 #[test]
@@ -181,7 +179,7 @@ fn tag_and_text_functions() {
 #[test]
 fn boolean_combinators() {
     let task = sample();
-    assert!(hit("priority >= 7 && status != \"done\"", &task));
+    assert!(hit("topo >= 7 && status != \"done\"", &task));
     assert!(hit("status == \"done\" || has_tag(\"backend\")", &task));
     assert!(hit("!has(start)", &task));
 }
@@ -223,33 +221,6 @@ fn reviewed_field_comparable() {
     assert!(!hit("reviewed > \"2026-06-01\"", &task));
     assert!(hit("has(reviewed)", &task));
     assert!(!hit("miss(reviewed)", &task));
-}
-
-#[test]
-fn framework_priority_compares_by_resolved_score() {
-    let config = parse_config("[tasks.priority]\nframework = \"ice\"\n").unwrap();
-    let mut task = sample();
-    task.priority = Some(NumValue::Framework {
-        name: "ice".to_owned(),
-        inputs: BTreeMap::from([
-            ("impact".to_owned(), InputValue::Num(10.0)),
-            ("confidence".to_owned(), InputValue::Num(0.9)),
-            ("ease".to_owned(), InputValue::Num(10.0)),
-        ]),
-    });
-    // ICE score is 8: high comparisons hold, low ones don't.
-    assert!(
-        Filter::parse("priority >= 7")
-            .unwrap()
-            .matches(&task, &config)
-            .unwrap()
-    );
-    assert!(
-        !Filter::parse("priority < 5")
-            .unwrap()
-            .matches(&task, &config)
-            .unwrap()
-    );
 }
 
 #[test]
@@ -299,8 +270,8 @@ fn ready_and_blocked_predicates() {
     // Terminal task is neither.
     assert!(!hit("ready", &dep));
     assert!(!hit("blocked", &dep));
-    // Composes with other predicates (sample priority is 8).
-    assert!(hit("ready && priority >= 7", &ready));
+    // Composes with other predicates (sample topo is 8).
+    assert!(hit("ready && topo >= 7", &ready));
     assert!(hit("!ready", &blocked));
 }
 
@@ -327,7 +298,7 @@ fn terminal_predicate() {
     assert!(!hit("terminal", &wip));
     assert!(hit("!terminal", &wip));
     // Composes with comparisons.
-    assert!(hit("terminal && priority >= 7", &done));
+    assert!(hit("terminal && topo >= 7", &done));
 }
 
 #[test]
@@ -372,14 +343,14 @@ fn missing_field_is_unequal_to_every_literal() {
     assert!(!hit_with("x-kind <= \"umbrella\"", &task, &kind));
     assert!(!hit_with("x-kind >= \"umbrella\"", &task, &kind));
     // Field-agnostic: the same holds for every optional field, string or
-    // numeric (an unresolved priority is `Missing`, not zero).
+    // numeric (a missing `progress` is `Missing`, not zero).
     task.due = None;
     task.status = None;
-    task.priority = None;
+    task.children = 0;
     assert!(hit("due != \"2026-01-01\"", &task));
     assert!(hit("status != \"wip\"", &task));
-    assert!(hit("priority != 8", &task));
-    assert!(!hit("priority >= 0", &task));
+    assert!(hit("progress != 1", &task));
+    assert!(!hit("progress >= 0", &task));
 }
 
 #[test]
@@ -456,7 +427,7 @@ fn reads_set_for_a_count_call_or_a_set_field_only() {
     }
     assert!(reads("ready()"), "the call form of a set predicate");
     assert!(reads("!blocked()"), "the negated call form");
-    assert!(!reads("x-kind != \"fix\" && priority > 2"));
+    assert!(!reads("x-kind != \"fix\" && title == \"x\""));
     assert!(!reads(""));
 }
 

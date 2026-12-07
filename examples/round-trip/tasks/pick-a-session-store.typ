@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Pick a session store",
   status: done(2026, 9, 18)[Redis, for its key expiry],
-  priority: 5,
+  x-priority: (impact: 5, confidence: 1, ease: 5),
   estimate: (hours: 3),
   tags: ("backend",),
 )

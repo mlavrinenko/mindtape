@@ -14,7 +14,6 @@ const CASES: &[(&str, &str, &str, &str, &str)] = &[
         "started",
         "",
     ),
-    ("--priority", "6", "priority: 6", "prioritised", ""),
 ];
 
 #[test]
@@ -51,6 +50,11 @@ fn the_removed_assignee_flag_points_at_x_assignee() {
 #[test]
 fn the_removed_difficulty_flag_points_at_x_difficulty() {
     assert_removed_flag("--difficulty", "3", "--set x-difficulty=<value>");
+}
+
+#[test]
+fn the_removed_priority_flag_points_at_x_priority() {
+    assert_removed_flag("--priority", "6", "--set x-priority.impact=<n>");
 }
 
 /// `status` has its own add flag, so the generic writer's `mt flip` hint would

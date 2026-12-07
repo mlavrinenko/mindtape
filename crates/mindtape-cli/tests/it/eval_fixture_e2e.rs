@@ -27,11 +27,12 @@ fn fixture_clock() -> String {
         .to_owned()
 }
 
-/// The task ids `mt ls <filter> --sort priority:desc --json` prints, in order.
+/// The task ids `mt ls <filter> --sort derived.priority:desc --json` prints, in
+/// order.
 fn ids(filter: &str) -> Vec<String> {
     let output = support::mt(&fixture())
         .env("MINDTAPE_NOW", fixture_clock())
-        .args(["ls", filter, "--sort", "priority:desc", "--json"])
+        .args(["ls", filter, "--sort", "derived.priority:desc", "--json"])
         .output()
         .unwrap();
     assert!(output.status.success(), "mt ls {filter:?} failed");

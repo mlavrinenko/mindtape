@@ -2,7 +2,7 @@
 #show: task.with(
   title: "Fix the cart total rounding",
   status: wip(2026, 9, 28),
-  priority: 8,
+  x-priority: (impact: 8, confidence: 1, ease: 5),
 )
 
 = Summary

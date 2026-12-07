@@ -1,6 +1,5 @@
 #![allow(clippy::unwrap_used)]
 use mindtape::config::Config;
-use mindtape::model::numeric::NumValue;
 use mindtape::test_support::{bare_task, floor_config};
 use mindtape::{ConditionEnv, Readiness, today_iso};
 
@@ -102,37 +101,6 @@ fn ready_reads_blocked_not_nonempty() {
         "a ready task renders a label, so the cells are not blank"
     );
     assert!(!facts.blocked, "nothing here is blocked");
-}
-
-#[test]
-fn priority_renders_when_set() {
-    let mut task = bare_task("t");
-    task.priority = Some(NumValue::Num(5.0));
-    let readiness = Readiness::compute(std::slice::from_ref(&task), &Config::default());
-    assert!(
-        shows(
-            &ColumnId::Priority,
-            &rows(&[("1c", &task)]),
-            &readiness,
-            false
-        ),
-        "priority column must render when at least one task has a value"
-    );
-}
-
-#[test]
-fn priority_hidden_when_unset() {
-    let task = bare_task("t");
-    let readiness = Readiness::compute(std::slice::from_ref(&task), &Config::default());
-    assert!(
-        !shows(
-            &ColumnId::Priority,
-            &rows(&[("1c", &task)]),
-            &readiness,
-            false
-        ),
-        "priority column must not render when no task has a value"
-    );
 }
 
 #[test]
@@ -390,7 +358,7 @@ fn assignee_renders_between_due_and_title() {
 #[test]
 fn explicit_columns_order_still_defers_to_the_contested_rule() {
     // Naming a column does not override its `when` — the same way an
-    // explicitly listed `priority` stays hidden when no task scores one.
+    // explicitly listed `due` stays hidden when no task has one.
     // `[ls.columns.x-assignee] when = 'true'` is the override.
     let mut config = assignee_config();
     config.ls.columns_order = vec!["title".to_owned(), "x-assignee".to_owned()];
@@ -441,13 +409,13 @@ fn children_text_renders_the_count_for_a_parent() {
 
 #[test]
 fn union_order_slots_a_new_column_after_the_one_it_follows() {
-    use ColumnId::{Priority, Status, StemHash, Title};
+    use ColumnId::{Due, Status, StemHash, Title};
     let joined = union_order(&[
         vec![StemHash, Title],
-        vec![StemHash, Status, Priority, Title],
+        vec![StemHash, Status, Due, Title],
         vec![Title, Status],
     ]);
-    assert_eq!(joined, [StemHash, Status, Priority, Title]);
+    assert_eq!(joined, [StemHash, Status, Due, Title]);
     assert!(union_order(&[]).is_empty());
 }
 

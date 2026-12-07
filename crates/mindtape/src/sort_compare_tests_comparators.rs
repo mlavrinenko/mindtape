@@ -1,27 +1,36 @@
 //! Direct unit tests of the comparator helpers `compare_field` delegates to:
-//! `priority_value` resolving a task's priority through config, and the
-//! `cmp_field_value` / `cmp_num_asc` missing-last and tie-fallback rules.
+//! `priority_value` reading a task's `derived.priority` score, and the
+//! `cmp_field_value` missing-last and tie-fallback rules.
 //! Split out of `sort_compare_tests.rs` (file-size gate), which keeps the
 //! end-to-end `sort_by_specs` dispatch arms.
 
 #![allow(clippy::unwrap_used)]
 
 use super::tests::{config, task};
-use super::{cmp_field_value, cmp_num_asc, priority_value};
+use super::{cmp_field_value, priority_value};
 use crate::model::fields::FieldValue;
 
 #[test]
-fn priority_value_resolves_through_config() {
+fn priority_value_reads_the_derived_score() {
     let cfg = config();
     let item = task("a", "wip", 7.0, None);
     assert_eq!(priority_value(&item, &cfg), Some(7.0));
+}
+
+/// A project with no `priority` collector has no score to rank by. The
+/// built-in order leaves the key missing rather than inventing one.
+#[test]
+fn priority_value_is_missing_without_a_collector() {
+    let cfg = crate::config::Config::default();
+    let item = task("a", "wip", 7.0, None);
+    assert_eq!(priority_value(&item, &cfg), None);
 }
 
 #[test]
 fn cmp_field_value_orders_missing_after_present() {
     use std::cmp::Ordering;
     // Missing-missing ties; a missing value sorts after any present one — the
-    // same missing-last rule `cmp_num_asc`/`cmp_opt_asc` use.
+    // same missing-last rule `cmp_opt_asc` uses.
     assert_eq!(
         cmp_field_value(&FieldValue::Missing, &FieldValue::Missing),
         Ordering::Equal
@@ -101,13 +110,4 @@ fn cmp_field_value_orders_a_list_by_its_joined_text() {
         ),
         Ordering::Greater
     );
-}
-
-#[test]
-fn cmp_num_asc_orders_missing_last() {
-    use std::cmp::Ordering;
-    assert_eq!(cmp_num_asc(None, None), Ordering::Equal);
-    assert_eq!(cmp_num_asc(Some(1.0), None), Ordering::Less);
-    assert_eq!(cmp_num_asc(None, Some(1.0)), Ordering::Greater);
-    assert_eq!(cmp_num_asc(Some(2.0), Some(8.0)), Ordering::Less);
 }

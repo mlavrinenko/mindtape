@@ -40,15 +40,14 @@ scores.
 = Scale and bands
 
 The default scale runs from #scale-span(fw.scales.priority). Each band is a
-`[[tasks.priority.bands]]` entry:
+`[[tasks.collectors]]` `display` entry:
 
 #bands-table(fw)
 
-`[tasks.priority]` sets the scale with `kind` (`int` or `real`), `min` and
-`max`. `required` takes a filter that selects the tasks that must have a priority.
-Bands you declare replace the default list. `mt config show --defaults`
-prints the default values, and #link(u("/config/"))[Configuration] lists every
-key.
+`[tasks.fields.x-priority]` declares the record the score reads, and its
+`required` takes a filter that selects the tasks that must carry one. Bands you
+declare replace the default list. `mt config show --defaults` prints the
+default values, and #link(u("/config/"))[Configuration] lists every key.
 
 = Frameworks
 
@@ -97,11 +96,10 @@ framework's inputs.
 
 #framework-table(fw)
 
-To write your own, declare `[tasks.priority.frameworks.<name>]` with its
-inputs, their types and bounds, and a score formula or categories. Then name it
-in `[tasks.priority] framework = "<name>"`, or `mt check` refuses a task that
-calls it with `no priority framework is configured`. `crates/mindtape/src/framework/frameworks.toml` sets the
-built-ins the same way, and you can override any of their keys. A task calls your framework with
-`framework("name", input: value, ...)`. A framework with categories instead of
-a formula sorts each task into a category, and each category has a fixed score
-on the scale.
+To write your own, declare `[tasks.fields.x-priority]` with its inputs, their
+types and bounds, and add a `[[tasks.collectors]]` entry whose `query.formula`
+scores them. The five built-in packs set theirs the same way, and you can
+override any of their keys. A task calls a framework with
+`framework("name", input: value, ...)`. A collector whose `display` pins one
+score per entry sorts each task into a category, and each category has a fixed
+score on the scale.

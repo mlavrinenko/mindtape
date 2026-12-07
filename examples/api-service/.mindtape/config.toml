@@ -27,6 +27,12 @@ required = false
 [tasks.fields.x-goals]
 type = { type = "object", additionalProperties = true }
 
+# Rank the work: an ICE score on a 0..9 scale, and a band that names each score.
+[tasks.fields.x-priority]
+type = { type = "object", properties = { impact = { type = "integer", minimum = 1, maximum = 10 }, confidence = { type = "number", minimum = 0, maximum = 1 }, ease = { type = "integer", minimum = 1, maximum = 10 } } }
+required = "!terminal"
+examples = [{ impact = 3, confidence = 0.9, ease = 6 }]
+
 [[tasks.rules]]
 name = "one-milestone"
 when = 'status == "wip" && x-kind == "milestone"'
@@ -68,39 +74,21 @@ when = "!terminal"
 query = { section = "Changes", pattern = "(?m)^\\s*-\\s+`([^`]+)`" }
 returns = { type = "array", items = "path" }
 
+[[tasks.collectors]]
+name = "priority"
+when = "!terminal"
+query = { formula = "round(impact * confidence * ease * 0.09)", field = "x-priority" }
+returns = { type = "integer", minimum = 0, maximum = 9 }
+display = [
+  { when = "value <= 2", value = "🟢 green", color = "green" },
+  { when = "value <= 6", value = "🟡 amber", color = "yellow" },
+  { when = "value <= 9", value = "🔴 red", color = "red" },
+]
+
 [tasks.estimate]
 units = ["src-files"]
 required = false
 # docs:end
-
-# Rank the work: an ICE score on a 0..9 scale, and a band that names each score.
-[tasks.priority]
-kind = "int"
-min = 0
-max = 9
-framework = "ice"
-allow-manual = false
-
-[[tasks.priority.bands]]
-label = "green"
-min = 0
-max = 2
-glyph = "🟢"
-color = "green"
-
-[[tasks.priority.bands]]
-label = "amber"
-min = 3
-max = 6
-glyph = "🟡"
-color = "yellow"
-
-[[tasks.priority.bands]]
-label = "red"
-min = 7
-max = 9
-glyph = "🔴"
-color = "red"
 
 # Tag by service: a tag is a service name or one of a few areas. `@dicts.services`
 # expands to the dictionary below when the config loads.
@@ -160,15 +148,15 @@ filter = "!terminal && (miss(start) || start <= now())"
 # Find the work nobody has looked at in two weeks.
 [views.stuck]
 filter = "!terminal && stale(14)"
-sort = ["priority:desc", "due:asc"]
-columns = ["slug#", "status", "ready", "priority", "due", "title"]
+sort = ["derived.priority:desc", "due:asc"]
+columns = ["slug#", "status", "ready", "derived.priority", "due", "title"]
 description = "Open and not reviewed in 14 days"
 
 # Plan the week: what is due Monday to Sunday, soonest first.
 [views.this-week]
 filter = '!terminal && has(due) && due >= "2026-09-28" && due <= "2026-10-04"'
 sort = ["due:asc"]
-columns = ["slug#", "status", "priority", "due", "title"]
+columns = ["slug#", "status", "derived.priority", "due", "title"]
 description = "Work due this week"
 
 # Check the tasks against this checkout's prelude in lib/.

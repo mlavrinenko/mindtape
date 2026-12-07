@@ -59,7 +59,8 @@ mod title;
 use notes::report_injected;
 pub(crate) use target::minted_stem;
 pub(crate) use target::{
-    dest_dir, refuse_assignee, refuse_difficulty, refuse_legacy, warn_if_outside_roots,
+    dest_dir, refuse_assignee, refuse_difficulty, refuse_legacy, refuse_priority,
+    warn_if_outside_roots,
 };
 use target::{output_stem, resolve_dir, resolve_outcome};
 
@@ -119,8 +120,8 @@ pub struct AddArgs {
     #[arg(long = "to", hide = true, value_name = "SUBDIR")]
     pub to: Option<String>,
 
-    /// The priority, as a number.
-    #[arg(long, value_name = "VALUE")]
+    /// Removed. Use `--set x-priority.impact=<n>` and its siblings.
+    #[arg(long, hide = true, value_name = "VALUE")]
     pub priority: Option<String>,
 
     /// Removed. Use `--set x-difficulty=<value>`.
@@ -243,6 +244,7 @@ pub fn run(args: &AddArgs) -> Result<()> {
     refuse_legacy(args.into.as_ref(), args.to.as_ref())?;
     refuse_assignee(args.assignee.as_ref())?;
     refuse_difficulty(args.difficulty.as_ref())?;
+    refuse_priority(args.priority.as_ref())?;
     let project = util::open()?;
     let config = &project.config;
 

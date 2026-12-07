@@ -236,6 +236,19 @@ pub(crate) fn refuse_assignee(assignee: Option<&String>) -> Result<()> {
         )))
 }
 
+/// Refuse the removed `--priority` flag, naming the record and the collector
+/// that replace it.
+pub(crate) fn refuse_priority(priority: Option<&String>) -> Result<()> {
+    if priority.is_none() {
+        return Ok(());
+    }
+    Err(Diag::usage("this flag is gone")
+        .value("--priority")
+        .hint(Hint::new(
+            "use --set x-priority.impact=<n> instead of --priority; derived.priority scores it",
+        )))
+}
+
 /// Refuse the removed `--difficulty` flag, naming the declared field that
 /// replaces it.
 pub(crate) fn refuse_difficulty(difficulty: Option<&String>) -> Result<()> {

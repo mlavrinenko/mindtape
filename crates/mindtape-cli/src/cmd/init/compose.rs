@@ -11,8 +11,8 @@
 //! hatch. The fold deep-merges it over the composed base last, so whatever the
 //! axes cannot express (custom link kinds, named views, body-header rules) still
 //! wins. And when two ordinary fragments both bind the same array-valued
-//! section, such as a status legend, priority bands, a declared field's display
-//! or roots, the fold hard-errors. The error reports both fragment names. An array
+//! section, such as a status legend, a declared field's display or roots, the
+//! fold hard-errors. The error reports both fragment names. An array
 //! replaces wholesale, so one would silently win. The one array exempt from that
 //! rule is the top-level `extends`: each fragment may adopt packs, and the fold
 //! joins their entries into one array.
@@ -34,7 +34,7 @@ const EXTENDS: &str = "extends";
 /// Fold ordered fragments into one flattened config body.
 ///
 /// Each fragment is a self-contained, readable TOML snippet that owns disjoint
-/// sections. It uses only sub-table (`[tasks.priority]`) and array-of-table
+/// sections. It uses only sub-table (`[tasks.estimate]`) and array-of-table
 /// (`[[tasks.status]]`) headers, never a bare `[tasks]`, so no two fragments
 /// re-open the same table. The ordinary (non-overlay) fragments concatenate in
 /// order, preserving each one's comments and layout. The result re-parses as one

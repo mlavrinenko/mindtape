@@ -11,7 +11,6 @@ use super::{
 use crate::loader::first_task_marker;
 use crate::loader::tests::first_task_title;
 use crate::loader::unsupported_prelude_version;
-use crate::model::numeric::NumValue;
 
 /// The harvest of `main`, evaluated with `@local` packages read under
 /// `package_root` and the embedded prelude behind them.
@@ -94,11 +93,11 @@ fn the_supported_set_lists_every_snapshot_and_ends_at_the_current_version() {
 }
 
 #[test]
-fn the_supported_set_names_the_seven_versions_this_release_reads() {
+fn the_supported_set_names_the_eight_versions_this_release_reads() {
     assert_eq!(
         PRELUDE_SUPPORTED,
         [
-            "0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0"
+            "0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0"
         ]
     );
     assert!(prelude_supports("0.2.0"));
@@ -108,6 +107,7 @@ fn the_supported_set_names_the_seven_versions_this_release_reads() {
     assert!(prelude_supports("0.6.0"));
     assert!(prelude_supports("0.7.0"));
     assert!(prelude_supports("0.8.0"));
+    assert!(prelude_supports("0.9.0"));
     assert!(!prelude_supports("0.1.0"));
     assert!(!prelude_supports("99.99.99"));
     assert!(!prelude_supports("0.4"));
@@ -126,7 +126,7 @@ fn an_unsupported_prelude_names_the_version_and_the_supported_set() {
         "{message}"
     );
     assert!(
-        message.contains("0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0"),
+        message.contains("0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0"),
         "{message}"
     );
 }
@@ -171,7 +171,7 @@ fn every_supported_snapshot_carries_the_task_fields() {
         let source = format!(
             "#import \"@local/mindtape:{}\": *\n\
              #show: task.with(\n  title: \"Snapshot\",\n  status: wip(2026, 6, 14)[reproduced],\n  \
-             priority: 8,\n  estimate: (days: 2),\n  links: depends-on(\"other.typ\"),\n  \
+             estimate: (days: 2),\n  links: depends-on(\"other.typ\"),\n  \
              tags: (\"backend\",),\n  x-test: (ok: true),\n)\n",
             snapshot.version
         );
@@ -187,7 +187,6 @@ fn every_supported_snapshot_carries_the_task_fields() {
         assert_eq!(status.name, "wip", "{}", snapshot.version);
         assert_eq!(status.date.as_deref(), Some("2026-06-14"));
         assert_eq!(status.note.as_deref(), Some("reproduced"));
-        assert_eq!(task.priority, Some(NumValue::Num(8.0)));
         assert_eq!(task.estimate.get("days").copied(), Some(2.0));
         let mut targets = task.link_targets("depends-on");
         assert_eq!(targets.next(), Some("other.typ"));
@@ -223,7 +222,7 @@ const ARCHIVED_0_2_0_SHA256: &str =
 fn the_current_snapshot_carries_the_ast_grep_helper() {
     assert!(
         PRELUDE.contains("#let ast_grep("),
-        "0.8.0 must ship `ast_grep`"
+        "0.9.0 must ship `ast_grep`"
     );
 }
 
@@ -244,7 +243,7 @@ fn the_current_snapshot_stays_core_only() {
         "#let neutral",
         "#let verdicts(",
     ] {
-        assert!(!PRELUDE.contains(helper), "0.8.0 must not ship `{helper}`");
+        assert!(!PRELUDE.contains(helper), "0.9.0 must not ship `{helper}`");
     }
 }
 
@@ -286,11 +285,11 @@ const ARCHIVED_0_5_0_SHA256: &str =
 fn the_current_snapshot_drops_the_kind_core_parameter() {
     assert!(
         !PRELUDE.contains("  kind: none,"),
-        "0.8.0 must not declare `kind`"
+        "0.9.0 must not declare `kind`"
     );
     assert!(
         !PRELUDE.contains("    kind: kind,"),
-        "0.8.0 must not emit a core `kind` field"
+        "0.9.0 must not emit a core `kind` field"
     );
 }
 
@@ -300,16 +299,32 @@ fn the_current_snapshot_drops_the_kind_core_parameter() {
 fn the_current_snapshot_drops_the_assignee_core_parameter() {
     assert!(
         !PRELUDE.contains("  assignee: none,"),
-        "0.8.0 must not declare `assignee`"
+        "0.9.0 must not declare `assignee`"
     );
     assert!(
         !PRELUDE.contains("    assignee: assignee,"),
-        "0.8.0 must not emit a core `assignee` field"
+        "0.9.0 must not emit a core `assignee` field"
     );
     assert!(
         !PRELUDE.contains("\"assignee\""),
-        "0.8.0 must not render an `assignee` row"
+        "0.9.0 must not render an `assignee` row"
     );
+}
+
+/// The 0.9.0 prelude drops the core `priority` argument and the two named
+/// packagers that fed it. A project scores its own `x-priority` record with a
+/// `[[tasks.collectors]]` entry instead.
+#[test]
+fn the_current_snapshot_drops_the_priority_core_parameter() {
+    for gone in [
+        "  priority: none,",
+        "    priority: priority,",
+        "#let ice(",
+        "#let rice(",
+        "\"priority\"",
+    ] {
+        assert!(!PRELUDE.contains(gone), "0.9.0 must not carry `{gone}`");
+    }
 }
 
 /// The SHA-256 of a prelude snapshot with CRLF collapsed to LF.

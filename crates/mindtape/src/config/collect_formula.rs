@@ -10,7 +10,7 @@
 //! an expression that does not parse or assigns a variable. Neither becomes one
 //! problem per task.
 
-use evalexpr::{DefaultNumericTypes, Node, Operator};
+use evalexpr::{DefaultNumericTypes, Node, Operator, build_operator_tree};
 use serde::{Deserialize, Serialize};
 
 use crate::config::Config;
@@ -23,6 +23,7 @@ use crate::problem::Problem;
 pub struct FormulaQuery {
     /// The expression to evaluate, in evalexpr syntax. Each key of the record
     /// `field` names is a variable.
+    #[schemars(extend("x-expression" = "formula"))]
     pub formula: String,
     /// The record field whose keys the formula reads, such as `x-priority`.
     pub field: String,
@@ -37,7 +38,7 @@ pub(crate) fn validate_formula(
     problems: &mut Vec<Problem>,
 ) {
     validate_record_field(query, path, config, problems);
-    match crate::framework::eval::parse_tree(&query.formula) {
+    match parse_tree(&query.formula) {
         Ok(tree) => {
             if let Some(name) = assigned(&tree) {
                 problems.push(Problem::new(format!(
@@ -48,6 +49,13 @@ pub(crate) fn validate_formula(
         }
         Err(err) => problems.push(Problem::new(format!("{path}.query.formula: {err}"))),
     }
+}
+
+/// Parse `expr` into the tree a formula evaluates. The message quotes the
+/// expression. A config error then points at the one that failed.
+fn parse_tree(expr: &str) -> Result<Node<DefaultNumericTypes>, String> {
+    build_operator_tree::<DefaultNumericTypes>(expr)
+        .map_err(|err| format!("invalid expression '{expr}': {err}"))
 }
 
 /// The first variable `tree` assigns, if it assigns one. A formula is an

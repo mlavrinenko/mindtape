@@ -37,8 +37,8 @@ use crate::date::parse_ymd;
 use crate::emit::status_value::status_value;
 use crate::estimate_queries::CountEstimate;
 use crate::loader::PRELUDE_VERSION;
-use crate::model::numeric::{InputValue, NumValue, format_num};
 use crate::model::{Status, Task};
+use crate::num_text::format_num;
 use crate::query::Query;
 use crate::recur::{Recur, Rule};
 use format::{hval_to_typ, typ_array, typ_str};
@@ -96,16 +96,13 @@ fn emit_list(name: &str, items: &[String]) -> Option<String> {
     })
 }
 
-/// Every set field, in the fixed emission order: title, status, priority,
-/// estimate, links, waits-on, tags, due/start/reviewed,
-/// recur, then the declared fields in their `BTreeMap` key order.
+/// Every set field, in the fixed emission order: title, status, estimate,
+/// links, waits-on, tags, due/start/reviewed, recur, then the declared fields
+/// in their `BTreeMap` key order.
 fn emit_fields(task: &Task) -> Vec<String> {
     let mut fields = vec![format!("title: {}", typ_str(&task.title))];
     if let Some(status) = task.status.as_ref().and_then(emit_status) {
         fields.push(format!("status: {status}"));
-    }
-    if let Some(priority) = &task.priority {
-        fields.push(emit_num_field("priority", priority));
     }
     if let Some(estimate) = emit_estimate(task) {
         fields.push(estimate);
@@ -146,55 +143,6 @@ fn emit_status(status: &Status) -> Option<String> {
 fn emit_date_field(name: &str, value: Option<&str>) -> Option<String> {
     let (year, month, day) = parse_ymd(value?)?;
     Some(format!("{name}: on({year}, {month}, {day})"))
-}
-
-/// A numeric-field value (`priority`): a raw scalar, a label
-/// string, or a framework invocation.
-fn emit_num_field(name: &str, value: &NumValue) -> String {
-    match value {
-        NumValue::Num(num) => format!("{name}: {}", format_num(*num)),
-        NumValue::Label(label) => format!("{name}: {}", typ_str(label)),
-        NumValue::Framework {
-            name: framework,
-            inputs,
-        } => format!("{name}: {}", emit_framework(framework, inputs)),
-    }
-}
-
-/// Priority frameworks the prelude has a named helper for. Any other name
-/// falls back to the generic `framework("name", ...)` escape hatch.
-const NAMED_FRAMEWORKS: &[&str] = &["ice", "rice", "wsjf", "eisenhower", "moscow"];
-
-fn emit_framework(name: &str, inputs: &BTreeMap<String, InputValue>) -> String {
-    if name == "moscow" {
-        // `moscow(level)` takes one positional argument, not a named one.
-        let level = inputs.get("level").map_or_else(String::new, emit_input);
-        return format!("moscow({level})");
-    }
-    let named = emit_named_inputs(inputs);
-    if NAMED_FRAMEWORKS.contains(&name) {
-        format!("{name}({named})")
-    } else if named.is_empty() {
-        format!("framework({})", typ_str(name))
-    } else {
-        format!("framework({}, {named})", typ_str(name))
-    }
-}
-
-fn emit_named_inputs(inputs: &BTreeMap<String, InputValue>) -> String {
-    inputs
-        .iter()
-        .map(|(key, value)| format!("{key}: {}", emit_input(value)))
-        .collect::<Vec<_>>()
-        .join(", ")
-}
-
-fn emit_input(value: &InputValue) -> String {
-    match value {
-        InputValue::Num(num) => format_num(*num),
-        InputValue::Bool(flag) => flag.to_string(),
-        InputValue::Text(text) => typ_str(text),
-    }
 }
 
 /// `estimate: (unit: n, ...)`, or `None` when the task has no estimate. A

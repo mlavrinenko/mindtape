@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Rotate the TLS certificate",
   status: todo(2026, 9, 14),
-  priority: 8,
+  x-priority: (impact: 8, confidence: 1, ease: 5),
   tags: ("infra",),
   due: on(2027, 1, 5),
   // docs:slice every-years

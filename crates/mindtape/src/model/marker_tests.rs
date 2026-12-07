@@ -11,7 +11,6 @@ use typst_harvest::HVal;
 
 use super::shape_error;
 use crate::model::Task;
-use crate::model::numeric::NumValue;
 
 fn dict(pairs: Vec<(&str, HVal)>) -> HVal {
     HVal::Dict(
@@ -136,85 +135,6 @@ fn reports_a_wrong_typed_estimate_quantity_by_its_unit() {
     );
     assert_eq!(task.estimate.get("hours"), Some(&2.0));
     assert!(!task.estimate.contains_key("days"));
-}
-
-/// A `priority:` that is neither a number, a label, nor a framework dict must
-/// not read as a task without a priority. `(8, 9)` is the shape a hurried
-/// author writes for a two-input framework.
-#[test]
-fn reports_a_priority_that_is_no_numeric_value_at_all() {
-    let value = HVal::Array(vec![HVal::Int(8), HVal::Int(9)]);
-    let task = assert_reports_shape_error(
-        "priority",
-        value,
-        "priority",
-        "expected a number, a label, or a framework value like `ice(...)`, found an array",
-    );
-    assert!(task.priority.is_none());
-}
-
-/// A dict is only a numeric value when it carries a `framework` name. One that
-/// does not reports against the field, since nothing in it is readable.
-#[test]
-fn reports_a_dict_priority_carrying_no_framework_name() {
-    let value = dict(vec![("impact", HVal::Int(8))]);
-    assert_reports_shape_error(
-        "priority",
-        value,
-        "priority",
-        "expected a number, a label, or a framework value like `ice(...)`, found a dict",
-    );
-}
-
-/// A framework's `inputs` is a dict of scalars. A non-scalar input reports by
-/// its own key, `priority.inputs.ease`, and the framework survives with the
-/// inputs that did read. That is what leaves `check` free to report the
-/// framework's own rules on top.
-#[test]
-fn reports_a_non_scalar_framework_input_by_its_key() {
-    let value = dict(vec![
-        ("framework", text("ice")),
-        (
-            "inputs",
-            dict(vec![
-                ("impact", HVal::Int(8)),
-                ("ease", HVal::Array(vec![text("a")])),
-            ]),
-        ),
-    ]);
-    let task = assert_reports_shape_error(
-        "priority",
-        value,
-        "priority.inputs.ease",
-        "expected a number, a boolean, or a string, found an array",
-    );
-    let Some(NumValue::Framework { name, inputs }) = task.priority else {
-        panic!("expected a framework priority");
-    };
-    assert_eq!(name, "ice");
-    assert_eq!(inputs.keys().collect::<Vec<_>>(), vec!["impact"]);
-}
-
-/// `ice(impact: 8)` arrives with `confidence: none` and `ease: none`, because
-/// the prelude passes its own parameter defaults through. A `none` dict entry
-/// is an unset key, so it must stay silent here. Whether the framework requires
-/// it is `framework_validate`'s question, not a shape one.
-#[test]
-fn an_omitted_framework_input_is_not_a_shape_error() {
-    let value = dict(vec![
-        ("framework", text("ice")),
-        (
-            "inputs",
-            dict(vec![("impact", HVal::Int(8)), ("ease", HVal::Null)]),
-        ),
-    ]);
-    let task = task_with("priority", value);
-
-    assert_eq!(task.shape_errors, Vec::new());
-    let Some(NumValue::Framework { inputs, .. }) = task.priority else {
-        panic!("expected a framework priority");
-    };
-    assert_eq!(inputs.keys().collect::<Vec<_>>(), vec!["impact"]);
 }
 
 /// A `status:` that is not the prelude's `(name, date, note)` dict at all.

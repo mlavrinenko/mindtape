@@ -7,7 +7,7 @@
 //   - enforces the extension discipline: any non-core slot must be `x-<ns>`
 //     or a name the project retired
 // The Rust layer, driven by `.mindtape/config.toml`, owns the rest:
-//   - the status legend, the numeric priority scale,
+//   - the status legend, a project's own declared fields,
 //     required-unless-terminal
 //   - identity (filename stem), the filter language
 // Keeping the prelude config-free means the same package serves every project.
@@ -66,10 +66,12 @@
 // Serves every date slot uniformly (due, start, reviewed, …).
 #let on(y, m, d) = datetime(year: y, month: m, day: d)
 
-// Priority framework packagers. These are pure sugar: they only shape a
-// `(framework, inputs)` dict for the Rust layer to score — no math, bounds, or
-// classification live here (those are config + Rust concerns). `framework` is
-// the generic escape hatch; the named helpers fix one built-in's input shape.
+// Framework packagers. These are pure sugar: they only shape a
+// `(framework, inputs)` dict — no math, bounds, or classification live here
+// (those are config + Rust concerns). `framework` is the generic escape hatch;
+// the named helpers fix one built-in's input shape. The core carries no
+// `priority:` argument, so a project scores its own `x-priority` record with a
+// `[[tasks.collectors]]` entry instead.
 #let framework(name, ..inputs) = {
   assert(
     type(name) == str and name != "",
@@ -79,30 +81,12 @@
     inputs.pos().len() == 0,
     message: "`"
       + name
-      + "()` inputs must be named, e.g. `ice(impact: 8)`; got "
+      + "()` inputs must be named, e.g. `framework(\"ice\", impact: 8)`; got "
       + str(inputs.pos().len())
       + " positional",
   )
   (framework: name, inputs: inputs.named())
 }
-#let ice(impact: none, confidence: none, ease: none) = framework(
-  "ice",
-  impact: impact,
-  confidence: confidence,
-  ease: ease,
-)
-#let rice(
-  reach: none,
-  impact: none,
-  confidence: none,
-  effort: none,
-) = framework(
-  "rice",
-  reach: reach,
-  impact: impact,
-  confidence: confidence,
-  effort: effort,
-)
 #let wsjf(cost_of_delay: none, job_size: none) = framework(
   "wsjf",
   cost_of_delay: cost_of_delay,
@@ -225,7 +209,7 @@
 // is an on-week — plus the policy riding along with it: `anchor`
 // ("completion", the default, or "due"), the series stop conditions
 // `until`/`count`, and `materialize` ("spawn"/"mutate"). No math lives here,
-// same discipline as the priority frameworks: an omitted policy arg stays
+// same discipline as the framework helpers: an omitted policy arg stays
 // `none` and the Rust layer resolves it from `[tasks.recur]`, validates the
 // rule, and computes the next date.
 #let every(
@@ -333,8 +317,8 @@
 
 // ── Typeset render ────────────────────────────────────────────────────────────
 // The third face. `#show: task.with(...)` wraps the whole file; below the marker
-// we lay the authored fields out as a printed index card (a title, status /
-// priority pills, a metadata grid, tag chips, then the body). This is paged
+// we lay the authored fields out as a printed index card (a title, a status
+// pill, a metadata grid, tag chips, then the body). This is paged
 // content only — headings, boxes, grids, `set page` — never `html.elem` (that
 // path is the docs SSG's). It is inert under `typst-harvest` eval: the harvester
 // evaluates the module and walks it for the `<mindtape>` metadata element,
@@ -381,21 +365,6 @@
   type(v) == str
 ) { v } else if type(v) == int or type(v) == float { str(v) } else { repr(v) }
 
-// A framework value is a `(framework, inputs)` dict; a raw priority is an int/float.
-#let _framework-name(v) = if type(v) == dictionary and "framework" in v {
-  v.framework
-} else { none }
-
-// Join a framework's inputs (`impact 6 · confidence 0.6 · ease 4`), skipping none.
-#let _fmt-inputs(inputs) = {
-  if type(inputs) != dictionary { return none }
-  let parts = ()
-  for (k, v) in inputs {
-    if v != none { parts.push(k + " " + _scalar(v)) }
-  }
-  if parts.len() == 0 { none } else { parts.join(" · ") }
-}
-
 // Status pill (name only) and the meta-grid detail (name + date), each or none.
 #let _status-pill(st) = {
   if type(st) != dictionary { return none }
@@ -412,23 +381,6 @@
   if type(date) == datetime {
     name + " · " + date.display("[year]-[month]-[day]")
   } else { name }
-}
-
-// Priority pill: the framework name (ICE) or the raw score (P8); the meta detail
-// carries a framework's inputs, and none for a raw int (the pill already shows it).
-#let _priority-pill(v) = {
-  if v == none { return none }
-  let fw = _framework-name(v)
-  if fw != none {
-    _pill(upper(fw), fg: rgb("#44506b"), bg: rgb("#eceff5"))
-  } else if type(v) == int or type(v) == float {
-    _pill("P" + str(v), fg: rgb("#44506b"), bg: rgb("#eceff5"))
-  } else { none }
-}
-#let _priority-detail(v) = {
-  if _framework-name(v) != none {
-    _fmt-inputs(v.at("inputs", default: (:)))
-  } else { none }
 }
 
 // One `count(...)` query as text: `grep fn \w+ in src/**`, `glob docs/*` or
@@ -641,11 +593,8 @@
   marker
 
   let status = m.at("status", default: none)
-  let pills = (
-    _status-pill(status),
-    _priority-pill(m.at("priority", default: none)),
-  ).filter(p => p != none)
-  if pills.len() > 0 { block(below: 0.5em, pills.join(h(0.4em))) }
+  let pill = _status-pill(status)
+  if pill != none { block(below: 0.5em, pill) }
 
   let title = m.at("title", default: "")
   if type(title) == str and title != "" {
@@ -670,7 +619,6 @@
   let rows = (
     (
       ("status", _status-detail(status)),
-      ("priority", _priority-detail(m.at("priority", default: none))),
       ("estimate", _fmt-estimate(m.at("estimate", default: (:)))),
       ("due", _fmt-date(m.at("due", default: none))),
       ("start", _fmt-date(m.at("start", default: none))),
@@ -763,7 +711,6 @@
   body,
   title: "",
   status: none,
-  priority: none,
   estimate: (:),
   links: (),
   waits-on: (),
@@ -784,7 +731,6 @@
   let fields = (
     title: title,
     status: status,
-    priority: priority,
     estimate: estimate,
     links: _flat-links(links),
     waits-on: waits-on,

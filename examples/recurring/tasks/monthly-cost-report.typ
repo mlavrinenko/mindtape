@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Send the cost report",
   status: todo(2026, 9, 14),
-  priority: 3,
+  x-priority: (impact: 3, confidence: 1, ease: 5),
   tags: ("finance",),
   due: on(2026, 10, 5),
   // docs:slice rrule

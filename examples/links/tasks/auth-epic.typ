@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Ship end-to-end auth",
   status: wip(2026, 8, 10),
-  priority: 9,
+  x-priority: (impact: 9, confidence: 1, ease: 5),
   tags: ("auth",),
 )
 

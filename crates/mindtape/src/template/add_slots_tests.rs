@@ -26,132 +26,9 @@ fn default_config_requires_nothing() {
 }
 
 #[test]
-fn priority_required_yields_int_slot() {
-    let config =
-        parse_config("[tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n")
-            .unwrap();
-    let slot = single(&config);
-    assert_eq!(slot.field, "priority");
-    assert!(slot.call.contains("kind: \"int\""), "{}", slot.call);
-}
-
-#[test]
-fn priority_required_yields_real_slot_for_real_kind() {
-    let config =
-        parse_config("[tasks.priority]\nkind = \"real\"\nmin = 0\nmax = 9\nrequired = true\n")
-            .unwrap();
-    let slot = single(&config);
-    assert_eq!(slot.field, "priority");
-    assert!(slot.call.contains("kind: \"real\""), "{}", slot.call);
-}
-
-#[test]
 fn non_terminal_requirement_counts_as_required() {
-    let config = parse_config(
-        "[tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = \"!terminal\"\n",
-    )
-    .unwrap();
-    assert_eq!(fields(&config), vec!["priority"]);
-}
-
-#[test]
-fn strict_framework_priority_splices_a_leaf_slot_per_input() {
-    let config = parse_config(
-        "[tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 16\nrequired = true\n\
-         framework = \"ice\"\nallow-manual = false\n",
-    )
-    .unwrap();
-    let slot = single(&config);
-    assert_eq!(slot.field, "priority");
-    assert!(
-        slot.call.starts_with("framework(\"ice\", "),
-        "{}",
-        slot.call
-    );
-    for leaf in ["impact", "confidence", "ease"] {
-        assert!(
-            slot.call
-                .contains(&format!("{leaf}: slot(\"{leaf}\", kind: \"float\"")),
-            "{}",
-            slot.call
-        );
-    }
-    // Number inputs carry their bounds in the prompt.
-    assert!(slot.call.contains("ice impact (1..10)"), "{}", slot.call);
-    assert!(slot.call.contains("ice confidence (0..1)"), "{}", slot.call);
-}
-
-#[test]
-fn strict_framework_bool_inputs_become_bool_slots() {
-    let config = parse_config(
-        "[tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
-         framework = \"eisenhower\"\nallow-manual = false\n",
-    )
-    .unwrap();
-    let call = single(&config).call;
-    assert!(call.starts_with("framework(\"eisenhower\", "), "{call}");
-    assert!(
-        call.contains("urgent: slot(\"urgent\", kind: \"bool\""),
-        "{call}"
-    );
-    assert!(
-        call.contains("important: slot(\"important\", kind: \"bool\""),
-        "{call}"
-    );
-}
-
-#[test]
-fn strict_framework_enum_inputs_become_choice_slots() {
-    let config = parse_config(
-        "[tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
-         framework = \"moscow\"\nallow-manual = false\n",
-    )
-    .unwrap();
-    let call = single(&config).call;
-    assert!(
-        call.contains("level: slot(\"level\", kind: \"choice\""),
-        "{call}"
-    );
-    for value in ["must", "should", "could", "wont"] {
-        assert!(call.contains(&format!("\"{value}\"")), "{call}");
-    }
-}
-
-#[test]
-fn strict_custom_framework_uses_the_same_generic_spelling() {
-    let config = parse_config(
-        "[tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 10\nrequired = true\n\
-         framework = \"impact-only\"\nallow-manual = false\n\
-         [tasks.priority.frameworks.impact-only]\nscore = \"impact\"\n\
-         [tasks.priority.frameworks.impact-only.inputs.impact]\n\
-         type = \"number\"\nmin = 0\nmax = 10\n",
-    )
-    .unwrap();
-    let call = single(&config).call;
-    assert!(call.starts_with("framework(\"impact-only\", "), "{call}");
-    assert!(
-        call.contains("impact: slot(\"impact\", kind: \"float\""),
-        "{call}"
-    );
-}
-
-#[test]
-fn framework_with_manual_priority_still_offers_int_slot() {
-    let config = parse_config(
-        "[tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 16\nrequired = true\n\
-         framework = \"ice\"\nallow-manual = true\n",
-    )
-    .unwrap();
-    let slot = single(&config);
-    assert_eq!(slot.field, "priority");
-    // `allow-manual = true` keeps the scalar route: the framework call is for
-    // strict frameworks only, and a mutant that splices it here would demand
-    // one leaf per framework input instead of the int the config asked for.
-    assert!(
-        slot.call.starts_with("slot(\"priority\", kind: \"int\""),
-        "{}",
-        slot.call
-    );
+    let config = parse_config("[tasks.estimate]\nrequired = \"!terminal\"\n").unwrap();
+    assert_eq!(fields(&config), vec!["estimate"]);
 }
 
 #[test]
@@ -197,18 +74,14 @@ fn required_estimate_yields_text_slot_with_unit_hint() {
 }
 
 #[test]
-fn order_is_priority_estimate_x_assignee_x_kind() {
+fn order_is_estimate_x_assignee_x_kind() {
     let config = parse_config(
-        "[tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
-         [tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"a\"] }\nrequired = true\n\
+        "[tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"a\"] }\nrequired = true\n\
          [tasks.fields.x-assignee]\ntype = \"string\"\nrequired = true\n\
          [tasks.estimate]\nrequired = true\n",
     )
     .unwrap();
-    assert_eq!(
-        fields(&config),
-        vec!["priority", "estimate", "x-assignee", "x-kind"]
-    );
+    assert_eq!(fields(&config), vec!["estimate", "x-assignee", "x-kind"]);
 }
 
 #[test]
@@ -236,8 +109,7 @@ fn required_assignee_yields_env_backed_plain_slot() {
 #[test]
 fn required_slots_carry_their_resolution() {
     let config = parse_config(
-        "[tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\nrequired = true\n\
-         [tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"feature\"] }\nrequired = true\ndefault = \"feature\"\n\
+        "[tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"feature\"] }\nrequired = true\ndefault = \"feature\"\n\
          [tasks.fields.x-assignee]\ntype = \"string\"\nrequired = true\nenv = \"MINDTAPE_PRINCIPAL\"\n\
          [tasks.estimate]\nrequired = true\n",
     )
@@ -252,11 +124,8 @@ fn required_slots_carry_their_resolution() {
     assert_eq!(slot("x-kind").default.as_deref(), Some("\"feature\""));
     assert_eq!(slot("x-kind").config_path, "[tasks.fields.x-kind]");
     assert_eq!(slot("x-assignee").env, Some("MINDTAPE_PRINCIPAL"));
-    for field in ["priority", "estimate"] {
-        assert_eq!(slot(field).env, None, "{field}");
-        assert_eq!(slot(field).default, None, "{field}");
-    }
-    assert_eq!(slot("priority").config_path, "[tasks.priority]");
+    assert_eq!(slot("estimate").env, None);
+    assert_eq!(slot("estimate").default, None);
     assert_eq!(slot("estimate").config_path, "[tasks.estimate]");
 }
 

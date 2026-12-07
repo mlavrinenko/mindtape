@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Add a session store",
   status: done(2026, 6, 10),
-  priority: 6,
+  x-priority: (impact: 6, confidence: 1, ease: 5),
 )
 
 = Summary

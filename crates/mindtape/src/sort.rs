@@ -8,7 +8,7 @@ use crate::config::{CollectorSpec, Config};
 use crate::graph::ready::{Readiness, ReadyState};
 use crate::model::Task;
 use crate::model::fields::{self as fields, FieldValue};
-use crate::model::numeric::format_num;
+use crate::num_text::format_num;
 use crate::problem::Problem;
 use crate::suggest::Unknown;
 
@@ -27,8 +27,8 @@ use crate::suggest::Unknown;
 /// properties: `topo` (dependency level, ascending is a topological order)
 /// and `blocks` (how many tasks it transitively unblocks). Both are levels,
 /// not linear positions, so they tie and a following spec breaks the tie:
-/// `--sort topo --sort priority:desc` is graph order with priority inside a
-/// layer. See [`crate::graph::dep_rank`].
+/// `--sort topo --sort derived.priority:desc` is graph order with the score
+/// inside a layer. See [`crate::graph::dep_rank`].
 #[must_use]
 pub fn is_sort_field(name: &str) -> bool {
     name == "ready" || fields::get(name).is_some() || fields::is_extra(name)
@@ -126,17 +126,26 @@ fn unknown_sort_field(field: &str) -> Problem {
     .with(Unknown::near(field, &sort_fields()))
 }
 
-/// The `x-` field that replaces a removed core sort name, when the project
-/// declares it. `assignee` and `difficulty` left the core, so a sort on either
-/// points at the declared field instead of the core-field list.
+/// The field that replaces a removed core sort name, when the project declares
+/// it. `assignee` and `difficulty` left the core for a declared `x-` field, and
+/// `priority` left it for the `derived.priority` collector. A sort on any of
+/// them points at the replacement instead of the core-field list.
 #[must_use]
 pub fn removed_sort_replacement(field: &str, config: &Config) -> Option<&'static str> {
-    let replacement = match field {
-        "assignee" => "x-assignee",
-        "difficulty" => "x-difficulty",
-        _ => return None,
-    };
-    config.tasks.declares(replacement).then_some(replacement)
+    match field {
+        "assignee" => config.tasks.declares("x-assignee").then_some("x-assignee"),
+        "difficulty" => config
+            .tasks
+            .declares("x-difficulty")
+            .then_some("x-difficulty"),
+        "priority" => config
+            .tasks
+            .collectors
+            .iter()
+            .any(|spec| spec.name == "priority")
+            .then_some("derived.priority"),
+        _ => None,
+    }
 }
 
 /// [`unknown_sort_field`] over a project's config: an `x-` root the config
@@ -199,9 +208,8 @@ fn parse_spec(spec: &str) -> (&str, bool) {
 /// Compare two tasks on `field` ascending. Callers reverse the result for a
 /// descending spec.
 ///
-/// `status`, `ready` and `priority` need config- or
-/// readiness-aware ordering that a raw field value can't express: legend
-/// position, readiness band, a resolved numeric scale point. They stay
+/// `status` and `ready` need config- or readiness-aware ordering that a raw
+/// field value can't express: legend position and readiness band. They stay
 /// special-cased. Every other field falls through to the shared registry,
 /// including any field added to [`crate::model::fields::FIELDS`] later.
 fn compare_field(
@@ -214,7 +222,6 @@ fn compare_field(
     match field {
         "status" => status_index(left, config).cmp(&status_index(right, config)),
         "ready" => ready_rank(left, readiness).cmp(&ready_rank(right, readiness)),
-        "priority" => cmp_num_asc(priority_value(left, config), priority_value(right, config)),
         _ => cmp_field_value(
             &registry_value(left, field, config),
             &registry_value(right, field, config),
@@ -244,11 +251,9 @@ fn registry_value(task: &Task, field: &str, config: &Config) -> FieldValue {
 
 /// Compare two resolved field values for `--sort`, ascending: numbers
 /// numerically, strings lexicographically (ISO-correct for dates), and a
-/// missing value after every present one. That is the missing-last convention
-/// [`cmp_num_asc`] already uses, and every field orders missing values the same
-/// way. `sort_by_specs` reverses the whole comparison for `:desc`. There a
-/// missing value sorts first, the same as `priority`, whose
-/// `cmp_num_asc` arms follow the identical rule.
+/// missing value after every present one. Every field orders missing values the
+/// same way. `sort_by_specs` reverses the whole comparison for `:desc`. There a
+/// missing value sorts first.
 ///
 /// Both values come from the same field name, and a core field's values hold
 /// the same variant when both are present. An `x-<ns>` slot may hold a number
@@ -282,15 +287,6 @@ fn joined_text(value: &FieldValue) -> String {
     }
 }
 
-fn cmp_num_asc(left: Option<f64>, right: Option<f64>) -> Ordering {
-    match (left, right) {
-        (Some(low), Some(high)) => low.partial_cmp(&high).unwrap_or(Ordering::Equal),
-        (Some(_), None) => Ordering::Less,
-        (None, Some(_)) => Ordering::Greater,
-        (None, None) => Ordering::Equal,
-    }
-}
-
 /// Sort `tasks` into the default order with no readiness signal (every task
 /// settled). See [`default_order_with`].
 pub fn default_order(tasks: &mut [Task], config: &Config) {
@@ -301,8 +297,8 @@ pub fn default_order(tasks: &mut [Task], config: &Config) {
 ///
 /// When `config.ls.default_sort` holds a chain, [`sort_by_specs`] applies it
 /// (validated at load). Otherwise the built-in chain applies: ready work first
-/// (ready → blocked → settled), then priority descending, status lifecycle, due
-/// ascending, id as stable tiebreak.
+/// (ready → blocked → settled), then the `derived.priority` score descending,
+/// status lifecycle, due ascending, id as stable tiebreak.
 ///
 /// Compute `readiness` over the full loaded set (see [`Readiness::compute`]).
 /// Pass [`Readiness::empty`] when no set context applies.
@@ -313,21 +309,21 @@ pub fn default_order_with(tasks: &mut [Task], config: &Config, readiness: &Readi
         return;
     }
     // Decorate: resolve one key per task, then order the keys. Resolving a key
-    // inside the comparator instead re-evaluates a framework's score formula on
-    // every comparison, which is `n log n` evaluations where `n` will do.
+    // inside the comparator instead re-reads a collector's score on every
+    // comparison, which is `n log n` reads where `n` will do.
     tasks.sort_by_cached_key(|task| DefaultKey::of(task, config, readiness));
 }
 
 /// One task's place in the default order, resolved once.
 ///
-/// The fields are the chain's keys in order: readiness band, priority
-/// descending, status lifecycle, due ascending, id. Each pair's leading `u8`
-/// carries that key's missing-value rule, so the derived `Ord` reproduces the
-/// comparator the chain ran per comparison.
+/// The fields are the chain's keys in order: readiness band, the
+/// `derived.priority` score descending, status lifecycle, due ascending, id.
+/// Each pair's leading `u8` carries that key's missing-value rule, so the
+/// derived `Ord` reproduces the comparator the chain ran per comparison.
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
 struct DefaultKey {
     ready: u8,
-    /// `0` for a missing priority, `1` for a present one, then the value
+    /// `0` for a missing score, `1` for a present one, then the value
     /// descending.
     priority: (u8, Option<Reverse<SortF64>>),
     status: usize,
@@ -404,12 +400,15 @@ pub fn status_index(task: &Task, config: &Config) -> usize {
     }
 }
 
-/// A task's priority resolved to a number on its scale, if set and resolvable.
+/// The `derived.priority` collector's value for `task`, when the project
+/// declares one. The core carries no priority. The built-in order ranks by the
+/// score the project's own collector computes.
 #[must_use]
 pub fn priority_value(task: &Task, config: &Config) -> Option<f64> {
-    task.priority
-        .as_ref()
-        .and_then(|value| config.tasks.priority.resolve(value))
+    match fields::derived(task, "derived.priority", config)? {
+        FieldValue::Num(num) => Some(num),
+        _ => None,
+    }
 }
 
 #[cfg(test)]

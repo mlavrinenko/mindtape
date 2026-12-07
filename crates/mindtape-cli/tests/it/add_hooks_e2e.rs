@@ -352,13 +352,16 @@ fn describe_names_the_hooks_and_uses_the_new_schema() {
 }
 #[test]
 fn a_hook_set_of_a_number_reaches_an_int_slot() {
-    let dir = project("[[on.add]]\nname = \"prio\"\nactions = [{ set = { priority = 3 } }]\n");
+    let dir = project(
+        "[tasks.fields.x-weight]\ntype = \"integer\"\n\n\
+         [[on.add]]\nname = \"weigh\"\nactions = [{ set = { x-weight = 3 } }]\n",
+    );
     std::fs::write(
         dir.path().join(".mindtape/templates/task.typ"),
         mindtape::typst_task!(
             r#"(
   title: slot("title"),
-  priority: slot("priority", kind: "int"),
+  x-weight: slot("weight", kind: "int"),
 )
 "#
         ),
@@ -366,7 +369,7 @@ fn a_hook_set_of_a_number_reaches_an_int_slot() {
     .unwrap();
     let (_, stderr, ok) = add(dir.path(), &["add", "--name", "numbered", "Numbered"]);
     assert!(ok, "{stderr}");
-    assert!(read(dir.path(), "tasks/numbered.typ").contains("priority: 3"));
+    assert!(read(dir.path(), "tasks/numbered.typ").contains("x-weight: 3"));
 }
 
 /// A hook append into a composite tags expression replaces the whole argument,
@@ -399,24 +402,6 @@ fn a_hook_append_reaches_a_composite_tags_expression_once() {
     assert_eq!(written.matches("\"base\"").count(), 1, "{written}");
 }
 
-/// A strict priority has no scalar form, so `--priority` fails. The refusal
-/// references the manual priority rather than the framework leaves the replaced
-/// expression leaves unfilled.
-#[test]
-fn a_strict_framework_refuses_a_manual_priority_by_name() {
-    let dir =
-        project("[tasks.priority]\nframework = \"ice\"\nallow-manual = false\nrequired = true\n");
-
-    let (_, stderr, ok) = add(
-        dir.path(),
-        &["add", "--name", "strict", "--priority", "6", "Strict"],
-    );
-
-    assert!(!ok, "{stderr}");
-    assert!(!stderr.contains("missing a required slot"), "{stderr}");
-    assert!(stderr.contains("manual priority"), "{stderr}");
-}
-
 /// A hook's `set title` mints the file stem too, even when the template writes
 /// a hardcoded title instead of a title slot.
 #[test]
@@ -436,19 +421,20 @@ fn a_hook_set_title_mints_the_stem_without_a_title_slot() {
     assert!(written.contains("title: \"Budget\""), "{written}");
 }
 
-/// A hook-filled required priority is the hook's value, not config's: the
+/// A hook-filled required field is the hook's value, not config's: the
 /// "filled in from config" note stays quiet for a field a hook touched.
 #[test]
-fn a_hook_set_priority_is_not_reported_as_filled_from_config() {
+fn a_hook_set_field_is_not_reported_as_filled_from_config() {
     let dir = project(
-        "[tasks.priority]\nrequired = true\n\n[[on.add]]\nname = \"prio\"\nactions = [{ set = { priority = 3 } }]\n",
+        "[tasks.fields.x-weight]\ntype = \"integer\"\nrequired = true\nexamples = [3]\n\n\
+         [[on.add]]\nname = \"weigh\"\nactions = [{ set = { x-weight = 3 } }]\n",
     );
 
     let (_, stderr, ok) = add(dir.path(), &["add", "--name", "hooked", "Hooked"]);
 
     assert!(ok, "{stderr}");
     assert!(!stderr.contains("filled in from config"), "{stderr}");
-    assert!(read(dir.path(), "tasks/hooked.typ").contains("priority: 3"));
+    assert!(read(dir.path(), "tasks/hooked.typ").contains("x-weight: 3"));
 }
 
 #[test]

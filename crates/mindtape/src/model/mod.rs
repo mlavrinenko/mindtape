@@ -11,7 +11,6 @@
 //! - `handle.rs`: stem hashes, the short code an agent types to address a task.
 //! - `marker.rs`: the typed reads over a harvested `mindtape.task` marker.
 //! - `naming.rs`: the `[tasks.naming]` template and the shared minter.
-//! - `numeric.rs`: the numeric-field primitive: scale, classification, resolve and display.
 //! - `reference.rs`: task references, and the one resolver that reads them.
 //! - `task_spans.rs`: where a task file's `task.with(...)` call and its arguments sit.
 //! - `writable.rs`: the fields a generic write command may set, and their literals.
@@ -27,7 +26,6 @@ pub(crate) mod fields;
 pub mod handle;
 pub mod marker;
 pub mod naming;
-pub mod numeric;
 pub mod reference;
 pub mod task_spans;
 pub mod writable;
@@ -40,17 +38,14 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use typst_harvest::HVal;
 
-use crate::model::marker::{
-    ShapeError, field, field_str, parse_num_value, parse_status, parse_str_array,
-};
-use crate::model::numeric::NumValue;
+use crate::model::marker::{ShapeError, field, field_str, parse_status, parse_str_array};
 
 /// Every marker field the core owns, as `Task::from_marker` reads them. The
 /// list rejects a core field because the core reads that name itself. A retired
 /// name is one the core leaves to `extras`.
-pub(crate) const CORE_FIELDS: [&str; 12] = [
-    "title", "status", "priority", "estimate", "links", "waits-on", "tags", "due", "start",
-    "reviewed", "recur", "id",
+pub(crate) const CORE_FIELDS: [&str; 11] = [
+    "title", "status", "estimate", "links", "waits-on", "tags", "due", "start", "reviewed",
+    "recur", "id",
 ];
 
 /// A task's status, holding a lifecycle name, the date the task entered it, and
@@ -94,8 +89,6 @@ pub struct Task {
     pub title: String,
     /// Lifecycle status.
     pub status: Option<Status>,
-    /// Priority as a numeric-field value (a point on the scale or a band label).
-    pub priority: Option<NumValue>,
     /// Estimate as an opaque `unit -> quantity` map (such as
     /// `{days: 5, hours: 5}` or `{points: 8}`). Units are free labels, never
     /// converted or compared.
@@ -258,7 +251,6 @@ impl Task {
             file,
             title: field_str(fields, "title", &mut errors).unwrap_or_default(),
             status: parse_status(field(fields, "status"), &mut errors),
-            priority: parse_num_value(field(fields, "priority"), "priority", &mut errors),
             estimate,
             estimate_counts,
             links,

@@ -7,7 +7,7 @@
     example: "Add a CSV export to the report page",
   ),
   x-kind: slot("kind", prompt: "feat or bug", example: "feat"),
-  priority: slot("priority", kind: "int", prompt: "0-9", example: 5),
+  x-priority: (impact: slot("impact", kind: "int", prompt: "1-10", example: 5), confidence: 1, ease: 5),
   x-assignee: slot("x-assignee", prompt: "ada or lin", example: "lin"),
   estimate: slot(
     "estimate",

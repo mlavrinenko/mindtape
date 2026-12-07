@@ -7,7 +7,6 @@ use super::{
 use crate::config::{Atom, Shape};
 use crate::config::{Config, parse_config};
 use crate::model::Status;
-use crate::model::numeric::NumValue;
 use crate::test_support::{bare_task, union_of};
 use typst_harvest::HVal;
 
@@ -21,10 +20,6 @@ value = "wip"
 [[tasks.status]]
 value = "done"
 terminal = true
-
-[tasks.priority]
-min = 0
-max = 9
 "#,
     )
     .unwrap()
@@ -50,7 +45,7 @@ fn unknown_name_is_none() {
 fn bare_task_fields_are_missing() {
     let cfg = config();
     let task = bare_task("t");
-    for name in ["status", "priority", "due", "start", "reviewed", "modified"] {
+    for name in ["status", "due", "start", "reviewed", "modified"] {
         assert!(
             matches!((get(name).unwrap().get)(&task, &cfg), FieldValue::Missing),
             "{name} must be Missing on a bare task"
@@ -166,17 +161,6 @@ fn status_index_is_missing_outside_the_legend() {
 }
 
 #[test]
-fn priority_raw_number_resolves_numeric() {
-    let cfg = config();
-    let mut task = bare_task("t");
-    task.priority = Some(NumValue::Num(7.0));
-    assert!(matches!(
-        (get("priority").unwrap().get)(&task, &cfg),
-        FieldValue::Num(n) if n == 7.0
-    ));
-}
-
-#[test]
 fn note_and_tags_are_contains_fields_but_not_sortable_fields() {
     // `note`/`tags` extend the text-only `contains()` tier alongside `body`;
     // they must never enter `FIELDS`, which backs comparison and `--sort`.
@@ -196,17 +180,6 @@ fn contains_field_names_lists_fields_then_the_text_only_tier() {
         assert!(names.contains(&text_only), "{text_only} missing");
     }
     assert_eq!(names.len(), FIELDS.len() + 3);
-}
-
-#[test]
-fn priority_label_falls_back_to_string() {
-    let cfg = config();
-    let mut task = bare_task("t");
-    task.priority = Some(NumValue::Label("high".to_owned()));
-    assert!(matches!(
-        (get("priority").unwrap().get)(&task, &cfg),
-        FieldValue::Str(s) if s == "high"
-    ));
 }
 
 // --- The `file` → `path` rename ---

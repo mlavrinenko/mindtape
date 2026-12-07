@@ -1,8 +1,8 @@
 //! Synthetic `slot(...)` calls for config-required core fields.
 //!
-//! `mt add` files tasks from a template, but a project's config may require
-//! core fields (priority, estimate) or declared fields
-//! (`kind`, `x-<ns>`) the chosen template never declares. This module derives
+//! `mt add` files tasks from a template, but a project's config may require a
+//! core field (`estimate`) or declared fields (`kind`, `x-<ns>`) the chosen
+//! template never declares. This module derives
 //! the slot-bearing expressions those fields need, so a CLI can splice them
 //! into `task.with(…)`. It surfaces them in the fill scaffold and the
 //! `--describe` schema, and writes them into the final task. A slot the
@@ -17,12 +17,11 @@ use typst_edit::{Call, Edit, EditError, apply, find_calls, find_method_calls};
 use crate::config::value_type::{Atom, Record, Shape};
 use crate::config::{Config, FieldLiteral, Requirement};
 use crate::emit::format::typ_array;
-use crate::framework::{Framework, Input, InputKind};
 use crate::model::field_descriptor::{self as field_descriptor, Descriptor};
 use crate::model::fields;
 use crate::model::naming::TemplateFields;
-use crate::model::numeric::{NumericField, ScaleKind, format_num};
 use crate::model::writable_render::scalar_text;
+use crate::num_text::format_num;
 use crate::template::RawValue;
 
 /// The field values a stem template resolves, from the values `mt add`
@@ -49,15 +48,14 @@ pub fn template_fields(config: &Config, values: &BTreeMap<String, RawValue>) -> 
 /// `task.with(…)` argument when the chosen template omits that field.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RequiredSlot<'a> {
-    /// The `task.with` argument name (`priority`, `kind`, …).
+    /// The `task.with` argument name (`estimate`, `x-kind`, …).
     pub field: String,
     /// The config path the requirement comes from, named in the fill note
     /// (`[tasks.fields.x-kind]`).
     pub config_path: String,
-    /// The source to set as that argument's value: a bare `slot(...)` call, or,
-    /// for a strict-framework priority, a `framework(...)` call wrapping one
-    /// `slot(...)` per input. Either way slot discovery walks it, and every slot
-    /// it holds receives a value before the task reaches the disk.
+    /// The source to set as that argument's value: a bare `slot(...)` call.
+    /// Slot discovery walks it, and every slot it holds receives a value before
+    /// the task reaches the disk.
     pub call: String,
     /// The environment variable the slot reads, when it declares one, borrowed
     /// from the config that named it. A CLI uses it to name the origin of a
@@ -70,17 +68,14 @@ pub struct RequiredSlot<'a> {
 }
 
 /// The required field slots a config demands at task-creation time, in a
-/// stable order (`priority`, `estimate`, then each declared
-/// field by name: `x-kind` and each other `x-<ns>` slot).
+/// stable order (`estimate`, then each declared field by name: `x-kind` and
+/// each other `x-<ns>` slot).
 ///
 /// A field counts as required unless its requirement is `false`, or `status`,
 /// the status the task lands at, settles it as not required (`"!terminal"` at
 /// `done`). The code reads any other filter expression (`"x-kind == \"bug\""`) as
 /// possibly required, since the task under scaffolding does not exist yet.
-/// Better to surface the slot and let `mt check` settle it. Priority driven by
-/// a strict framework (`framework` set, `allow-manual = false`) has no scalar
-/// form. The code then splices the framework call itself with one leaf slot per
-/// declared input.
+/// Better to surface the slot and let `mt check` settle it.
 #[must_use]
 pub fn required_core_slots<'a>(config: &'a Config, status: Option<&str>) -> Vec<RequiredSlot<'a>> {
     let tasks = &config.tasks;
@@ -91,17 +86,6 @@ pub fn required_core_slots<'a>(config: &'a Config, status: Option<&str>) -> Vec<
         )
     };
     let mut out = Vec::new();
-    if may_apply(&tasks.priority.field.required)
-        && let Some(call) = priority_slot(config)
-    {
-        out.push(RequiredSlot {
-            field: "priority".to_owned(),
-            config_path: "[tasks.priority]".to_owned(),
-            call,
-            env: None,
-            default: None,
-        });
-    }
     let described = field_descriptor::descriptors(config);
     if may_apply(&tasks.estimate.required) {
         out.push(RequiredSlot {
@@ -119,87 +103,6 @@ pub fn required_core_slots<'a>(config: &'a Config, status: Option<&str>) -> Vec<
             .map(field_slot),
     );
     out
-}
-
-fn priority_slot(config: &Config) -> Option<String> {
-    let priority = &config.tasks.priority;
-    if priority.framework.is_some() && !priority.allow_manual {
-        // A strict framework has no scalar form, so splice the framework call
-        // itself with one leaf slot per input. Config loading rejects an
-        // unknown framework name, so both lookups succeed for a loaded project.
-        let name = priority.framework.as_deref()?;
-        return Some(framework_call(name, priority.active_framework()?));
-    }
-    Some(scale_slot("priority", &priority.field))
-}
-
-/// The `framework("name", input: slot(...), …)` call for a strict-framework
-/// priority: the generic spelling every framework shares (the named helpers
-/// like `ice(...)` are sugar over it), with one leaf slot per declared input.
-/// The leaves omit every default, because a strict priority must be a conscious
-/// fill. An unfilled leaf fails loudly at fill time instead of writing a task
-/// with the wrong priority. Each carries an example inside its range, which only
-/// `mt check` fills.
-fn framework_call(name: &str, framework: &Framework) -> String {
-    if framework.inputs.is_empty() {
-        return format!(r#"framework("{name}")"#);
-    }
-    let leaves: String = framework
-        .inputs
-        .iter()
-        .map(|(input, spec)| format!("{input}: {}, ", leaf_slot(name, input, spec)))
-        .collect();
-    format!(r#"framework("{name}", {leaves})"#)
-}
-
-/// One framework input as a fill slot: number → `float` (bounds in the
-/// prompt), bool → `bool`, enum → `choice` over the declared values.
-fn leaf_slot(framework: &str, input: &str, spec: &Input) -> String {
-    let prompt = match (spec.kind, spec.min, spec.max) {
-        (InputKind::Number, Some(lo), Some(hi)) => {
-            format!(
-                "{framework} {input} ({}..{})",
-                format_num(lo),
-                format_num(hi)
-            )
-        }
-        _ => format!("{framework} {input}"),
-    };
-    match spec.kind {
-        InputKind::Number => {
-            let example = match (spec.min, spec.max) {
-                (Some(lo), Some(hi)) => (lo + hi) / 2.0,
-                (Some(bound), None) | (None, Some(bound)) => bound,
-                (None, None) => 1.0,
-            };
-            format!(
-                r#"slot("{input}", kind: "float", prompt: "{prompt}", example: {})"#,
-                format_num(example)
-            )
-        }
-        InputKind::Bool => {
-            format!(r#"slot("{input}", kind: "bool", prompt: "{prompt}", example: false)"#)
-        }
-        InputKind::Enum => {
-            let choices = choice_list(&Shape::atom(Atom::String), &spec.values);
-            let example = spec.values.first().map_or("", String::as_str);
-            format!(
-                r#"slot("{input}", kind: "choice", choices: {choices}, prompt: "{prompt}", example: {example:?})"#
-            )
-        }
-    }
-}
-
-/// The slot for a numeric scale: its kind and, when the config gives one,
-/// its example.
-fn scale_slot(name: &str, field: &NumericField) -> String {
-    let example = field.example.map_or_else(String::new, |value| {
-        format!(", example: {}", format_num(value))
-    });
-    format!(
-        r#"slot("{name}", kind: "{}", prompt: "{name}"{example})"#,
-        scale_kind_str(field.kind)
-    )
 }
 
 /// `values` as a Typst array literal, each rendered as `ty` spells it, through
@@ -224,16 +127,6 @@ fn choice_source(ty: &Shape, text: &str) -> String {
         text.to_owned()
     } else {
         format!("{text:?}")
-    }
-}
-
-/// The DSL spelling of a numeric field's scale. It mirrors `ScaleKind`'s own
-/// config spelling (`int`/`real`), so a slot's kind faithfully reports the
-/// field's declared scale, not a generic template value kind.
-fn scale_kind_str(kind: ScaleKind) -> &'static str {
-    match kind {
-        ScaleKind::Int => "int",
-        ScaleKind::Real => "real",
     }
 }
 

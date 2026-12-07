@@ -130,9 +130,6 @@ actions = [{ list = 'y == param("p")' }]
 [views.mine]
 filter = 'i == param("p")'
 
-[tasks.priority]
-required = 'j == param("p")'
-
 [tasks.estimate]
 required = 'l == param("p")'
 
@@ -143,15 +140,14 @@ values-when = 'o == param("p")'
 required = 'q == param("p")'
 values-when = 'r == param("p")'
 
+[[tasks.collectors]]
+name = "half"
+query = { formula = 's == param("p")', field = "risk" }
+returns = "integer"
+
 [[tasks.fields.risk.display]]
 when = 'aa == param("p")'
 value = "shown"
-
-[tasks.priority.frameworks.half]
-score = 's == param("p")'
-
-[[tasks.priority.frameworks.half.category]]
-when = 't == param("p")'
 
 [[ls.rules]]
 condition = 'u == param("p")'
@@ -182,9 +178,11 @@ fn a_formula_reads_a_hyphen_before_param_as_a_minus_and_still_loads() {
     write_file(
         &project,
         "team.toml",
-        "[params]\nw = 1\n\n[tasks.priority]\nframework = \"half\"\n\n\
-         [tasks.priority.frameworks.half]\nscore = 'round(ease-param(\"w\"))'\n\n\
-         [tasks.priority.frameworks.half.inputs.ease]\ntype = \"number\"\nmin = 1\nmax = 10\n",
+        "[params]\nw = 1\n\n[tasks.fields.x-priority]\ntype = { type = \"object\", \
+         properties = { ease = \"integer\" } }\n\n\
+         [[tasks.collectors]]\nname = \"half\"\n\
+         query = { formula = 'round(ease-param(\"w\"))', field = \"x-priority\" }\n\
+         returns = \"integer\"\n",
     );
     write_file(
         &project,
@@ -195,8 +193,16 @@ fn a_formula_reads_a_hyphen_before_param_as_a_minus_and_still_loads() {
     let config = load_config_layered_from(&project, Some(&home), None)
         .unwrap()
         .0;
-    let half = &config.tasks.priority.frameworks["half"];
-    assert_eq!(half.score.as_deref(), Some("round(ease-1)"));
+    let half = config
+        .tasks
+        .collectors
+        .iter()
+        .find(|collector| collector.name == "half")
+        .unwrap();
+    let crate::config::CollectorQuery::Formula(query) = &half.query else {
+        panic!("a formula query");
+    };
+    assert_eq!(query.formula, "round(ease-1)");
 }
 
 #[test]

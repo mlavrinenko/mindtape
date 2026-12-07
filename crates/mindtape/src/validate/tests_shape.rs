@@ -13,23 +13,20 @@ use super::{Violation, validate};
 use crate::config::value_type::{Atom, Shape};
 use crate::config::{Config, FieldConfig, Requirement};
 use crate::model::marker::ShapeError;
-use crate::model::numeric::NumValue;
 use crate::model::{Status, Task};
 use crate::test_support::{bare_task, set_kind, valued_field};
 use typst_harvest::HVal;
 
 /// Every core field a shape error can empty, so a mask covering only some of
 /// them fails loudly rather than passing on the one case a test happened to pick.
-const EMPTIABLE: [&str; 5] = ["status", "priority", "estimate", "x-assignee", "x-kind"];
+const EMPTIABLE: [&str; 4] = ["status", "estimate", "x-assignee", "x-kind"];
 
-/// A config requiring all [`EMPTIABLE`]: the shared legend and priority
-/// scale, plus `estimate`, `x-assignee` and an `x-kind` enum field all made
-/// mandatory.
+/// A config requiring all [`EMPTIABLE`]: the shared legend, plus `estimate`,
+/// `x-assignee` and an `x-kind` enum field all made mandatory.
 fn demanding_config() -> Config {
     let mut cfg = config();
     let always = Requirement::Always;
     cfg.tasks.estimate.required = always.clone();
-    cfg.tasks.priority.field.required = always.clone();
     cfg.tasks.fields.insert(
         "x-assignee".into(),
         FieldConfig {
@@ -56,7 +53,6 @@ fn complete_task() -> Task {
         date: None,
         note: None,
     });
-    t.priority = Some(NumValue::Num(8.0));
     t.estimate = BTreeMap::from([("hours".to_owned(), 8.0)]);
     t.extras
         .insert("x-assignee".to_owned(), HVal::Str("ada".to_owned()));
@@ -70,7 +66,6 @@ fn emptied(name: &str) -> Task {
     let mut t = complete_task();
     match name {
         "status" => t.status = None,
-        "priority" => t.priority = None,
         "estimate" => t.estimate = BTreeMap::new(),
         "x-assignee" => {
             t.extras.remove("x-assignee");
@@ -176,7 +171,7 @@ fn an_element_error_still_leaves_the_required_check_to_fire() {
 fn an_element_error_does_not_mask_a_sibling_required_field() {
     // `status.date` leaves `status` itself readable, so the mask must key on the
     // exact path and never on its leading field name.
-    let mut task = emptied("priority");
+    let mut task = emptied("estimate");
     task.shape_errors = vec![ShapeError {
         field: "status.date".to_owned(),
         message: "expected a string, found a number".to_owned(),
@@ -184,19 +179,19 @@ fn an_element_error_does_not_mask_a_sibling_required_field() {
     let violations = validate(&[task], &demanding_config());
     assert_eq!(
         paths(&violations),
-        ["status.date", "priority"],
+        ["status.date", "estimate"],
         "{violations:?}"
     );
 }
 
 #[test]
 fn a_shape_error_on_one_field_does_not_mask_another() {
-    let mut task = unreadable("priority", "priority", "expected a number, found a boolean");
+    let mut task = unreadable("estimate", "estimate", "expected a dict, found a boolean");
     task.extras.remove("x-assignee");
     let violations = validate(&[task], &demanding_config());
     assert_eq!(
         paths(&violations),
-        ["priority", "x-assignee"],
+        ["estimate", "x-assignee"],
         "{violations:?}"
     );
 }

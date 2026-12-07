@@ -1,6 +1,5 @@
 #![allow(clippy::unwrap_used)]
 
-use mindtape::model::numeric::NumValue;
 use mindtape::test_support::{TASK_SRC as TASK, bare_task};
 use mindtape::{Config, Readiness, Task};
 
@@ -15,27 +14,27 @@ use crate::render::output::OutputFormat;
 fn view_sort_follows_a_bare_view_reference() {
     let dir = tempfile::tempdir().unwrap();
     let config =
-        mindtape::parse_config("[views.hot]\nfilter = ''\nsort = [\"priority:desc\"]\n").unwrap();
+        mindtape::parse_config("[views.hot]\nfilter = ''\nsort = [\"due:desc\"]\n").unwrap();
     let project = crate::test_util::make_project_in(dir.path(), &[], config);
-    assert_eq!(view_sort(&project, "@hot"), vec!["priority:desc"]);
+    assert_eq!(view_sort(&project, "@hot"), vec!["due:desc"]);
     assert!(view_sort(&project, "@ghost").is_empty());
     assert!(view_sort(&project, "status == \"wip\"").is_empty());
 }
 
-fn task(id: &str, priority: f64) -> Task {
+fn task(id: &str, topo: u32) -> Task {
     let mut t = bare_task(id);
-    t.priority = Some(NumValue::Num(priority));
+    t.topo = topo;
     t
 }
 
 #[test]
-fn sort_by_specs_orders_priority_numerically() {
+fn sort_by_specs_orders_a_number_numerically() {
     // Ascending: lower number first. Lexicographic "8" < "2" is false,
     // so this only passes with numeric ordering.
-    let mut tasks = vec![task("b", 8.0), task("a", 2.0)];
+    let mut tasks = vec![task("b", 8), task("a", 2)];
     sort_by_specs(
         &mut tasks,
-        &["priority:asc".to_owned()],
+        &["topo:asc".to_owned()],
         &Config::default(),
         &Readiness::empty(),
     )
@@ -45,7 +44,7 @@ fn sort_by_specs_orders_priority_numerically() {
 
 #[test]
 fn sort_by_specs_rejects_unknown_field() {
-    let mut tasks = vec![task("a", 1.0)];
+    let mut tasks = vec![task("a", 1)];
     assert!(
         sort_by_specs(
             &mut tasks,
@@ -79,7 +78,7 @@ pub(super) fn default_args() -> LsArgs {
 
 fn config_with_views() -> Config {
     mindtape::parse_config(
-        "[views.hot]\nfilter = 'priority > 5'\nsort = ['priority:desc']\n\
+        "[views.hot]\nfilter = 'topo > 5'\nsort = ['topo:desc']\n\
          columns = ['status', 'title']\n\
          [views.broken]\nfilter = 'blocked'\n",
     )
@@ -344,11 +343,11 @@ fn skip_beyond_the_match_count_yields_an_empty_page() {
 #[test]
 fn next_command_hint_reproduces_the_filter_and_appends_skip() {
     let mut args = default_args();
-    args.filter = Some("priority > 5".to_owned());
+    args.filter = Some("topo > 5".to_owned());
     args.flags.limit = Some(20);
     assert_eq!(
         next_command_hint(&args, None, 20),
-        "mt ls 'priority > 5' -n 20 --skip 20"
+        "mt ls 'topo > 5' -n 20 --skip 20"
     );
 }
 
@@ -367,11 +366,11 @@ fn next_command_hint_carries_json_sort_and_columns() {
     let mut args = default_args();
     args.flags.limit = Some(5);
     args.flags.json = true;
-    args.flags.sort = vec!["priority:desc".to_owned()];
+    args.flags.sort = vec!["due:desc".to_owned()];
     args.flags.columns = Some("status,title".to_owned());
     assert_eq!(
         next_command_hint(&args, None, 5),
-        "mt ls --json -n 5 --sort 'priority:desc' --columns 'status,title' --skip 5"
+        "mt ls --json -n 5 --sort 'due:desc' --columns 'status,title' --skip 5"
     );
 }
 

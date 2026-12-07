@@ -449,7 +449,7 @@ fn check_sort_spec(spec: &str, config: &Config) -> std::result::Result<(), Diag>
         return Err(diag.did_you_mean_or(
             field,
             &known,
-            Hint::new("sort by a task field such as priority or due"),
+            Hint::new("sort by a task field such as derived.priority or due"),
         ));
     }
     match direction {

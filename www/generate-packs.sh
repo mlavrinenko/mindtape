@@ -34,17 +34,18 @@ source "$REPO/www/capture.sh"
 capture_init
 capture packs-origin "$REPO" 'mt config show --origin'
 
-# A pack's [tasks.priority] under the project's own: the project's key wins,
-# the pack's other key stays, and the floor fills the rest.
+# A pack's [tasks.fields.x-priority] under the project's own: the project's key
+# wins, the pack's other key stays, and the floor fills the rest.
 merge=
 capture_scratch merge
 mkdir -p "$merge/.mindtape"
-printf 'extends = ["./team.toml"]\n\n[tasks.priority]\nallow-manual = true\n' \
+printf 'extends = ["./team.toml"]\n\n[tasks.fields.x-priority]\nrequired = "false"\n' \
   >"$merge/.mindtape/config.toml"
-printf '[tasks.priority]\nframework = "ice"\nallow-manual = false\n' >"$merge/team.toml"
+printf '[tasks.fields.x-priority]\nrequired = "!terminal"\ntype = { type = "object", properties = { impact = { type = "integer", minimum = 1, maximum = 10 } } }\n' \
+  >"$merge/team.toml"
 capture packs-merge "$merge" 'head .mindtape/config.toml team.toml'
 capture packs-merge "$merge" \
-  "mt config show --json | jq -c '.config.tasks.priority | {framework, \"allow-manual\", min, max}'"
+  "mt config show --json | jq -c '.config.tasks.fields.\"x-priority\" | {required, type}'"
 
 # A directory pack is its `pack.toml`, and the template beside it reaches
 # `mt templates`.
@@ -111,8 +112,8 @@ refused packs-shape 'may not declare' 'head .mindtape/config.toml team.toml' \
   $'team.toml=extends = ["mindtape:tasks"]\n\n[[tasks.rules]]\nname = "has-due"\nassert = "has(due)"\nmessage = "name a due date"\n'
 refused packs-conflict 'set different values' 'head .mindtape/config.toml team.toml ops.toml' \
   $'.mindtape/config.toml=extends = ["./team.toml", "./ops.toml"]\n' \
-  $'team.toml=[tasks.priority]\nframework = "ice"\n' \
-  $'ops.toml=[tasks.priority]\nframework = "rice"\n'
+  $'team.toml=[tasks.fields.x-priority]\nrequired = "!terminal"\n' \
+  $'ops.toml=[tasks.fields.x-priority]\nrequired = "true"\n'
 refused packs-typo 'unknown field' 'head .mindtape/config.toml team.toml' \
   $'.mindtape/config.toml=extends = ["./team.toml"]\n' \
   $'team.toml=[views.board]\nfilter = "has(title)"\n\n[projet]\nname = "app"\n'

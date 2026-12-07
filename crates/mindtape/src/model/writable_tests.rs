@@ -8,14 +8,14 @@ use crate::test_support::declared_fields_config;
 
 use super::{
     ELSEWHERE, ExtraField, ListSource, Shape, WRITABLE, Writable, WritableError, elsewhere, get,
-    get_in, is_list, names, names_in,
+    get_in, is_list, names, names_in, removed,
 };
 
 #[test]
 fn the_table_is_the_emitters_field_order() {
     assert_eq!(
         names().collect::<Vec<_>>(),
-        ["title", "priority", "waits-on", "tags", "due", "start",]
+        ["title", "waits-on", "tags", "due", "start",]
     );
 }
 
@@ -351,4 +351,15 @@ fn no_elsewhere_name_is_writable() {
     for (name, _) in ELSEWHERE {
         assert!(get(name).is_none(), "{name}");
     }
+}
+
+/// A core field the cut removed points at the record that replaces it. A name
+/// that never was core has no replacement to point at.
+#[test]
+fn a_removed_core_field_names_its_record() {
+    assert_eq!(
+        removed("priority"),
+        Some("use x-priority.impact=<n> (and its siblings) instead; derived.priority scores it")
+    );
+    assert_eq!(removed("title"), None);
 }

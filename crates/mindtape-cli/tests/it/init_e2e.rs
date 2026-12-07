@@ -124,18 +124,6 @@ const ANSWER_SETS: &[(&[&str], &[&str], &[&str])] = &[
         &["wip", "done"],
     ),
     (&["--workflow", "personal"], &[], &["next", "done"]),
-    (
-        &["--priority", "ice-strict"],
-        &[
-            "--set",
-            "impact=9",
-            "--set",
-            "confidence=0.9",
-            "--set",
-            "ease=6",
-        ],
-        &["wip", "done"],
-    ),
 ];
 
 /// A composed answer set is as trustworthy as a named preset. For each one, the
@@ -191,19 +179,16 @@ fn init_spells_the_organization_flag_in_american_english() {
         .code(2);
 }
 
-/// A strict-framework answer set scaffolds like any other. It adopts the
-/// `mindtape:ice` pack, which loads to a strict ICE priority on every open
-/// task. It also installs a template that writes the pack's `x-priority`
-/// record beside `priority` from one slot per leaf (covered end-to-end in
+/// The `ice` answer set scaffolds like any other. It adopts the
+/// `mindtape:ice` pack, which declares the `x-priority` record and the
+/// `priority` collector that scores it. It also installs a template that
+/// writes the record from one slot per leaf (covered end-to-end in
 /// `ANSWER_SETS` above).
 #[test]
-fn strict_framework_priority_answer_set_scaffolds() {
+fn ice_priority_answer_set_scaffolds() {
     let dir = tempdir();
     support::install_lib(dir.path());
-    support::run_ok(
-        dir.path(),
-        &["init", "--no-input", "--priority", "ice-strict"],
-    );
+    support::run_ok(dir.path(), &["init", "--no-input", "--priority", "ice"]);
     let config = std::fs::read_to_string(dir.path().join(".mindtape/config.toml")).unwrap();
     assert!(config.contains("extends = [\"mindtape:ice\"]"), "{config}");
     let template =
@@ -213,12 +198,12 @@ fn strict_framework_priority_answer_set_scaffolds() {
     let shown: serde_json::Value = serde_json::from_str(&shown).unwrap();
     let key = |name: &str| {
         shown
-            .pointer(&format!("/config/tasks/priority/{name}"))
+            .pointer(&format!("/config/tasks/fields/x-priority/{name}"))
             .cloned()
     };
-    assert_eq!(key("framework"), Some("ice".into()), "{shown}");
-    assert_eq!(key("allow-manual"), Some(false.into()), "{shown}");
     assert_eq!(key("required"), Some("!terminal".into()), "{shown}");
+    let collector = shown.pointer("/config/tasks/collectors/0/name").cloned();
+    assert_eq!(collector, Some("priority".into()), "{shown}");
 }
 
 /// A preset that constrains task bodies also installs the template producing

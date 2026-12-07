@@ -257,18 +257,12 @@ pub(super) fn scalar_atom(ty: &ValueShape) -> Option<Atom> {
 }
 
 /// Every writable field, in the task emitter's own field order: the scalars
-/// and lists whose Typst literal is unambiguous. `priority` is the raw numeric
-/// form only. A framework priority (`ice(impact: 8, …)`) is a call with its
-/// own inputs, and packing those into one `=<value>` token would invent a
-/// spelling nothing else in the CLI uses.
+/// and lists whose Typst literal is unambiguous. A project's own `x-` field
+/// comes from its config instead, through [`get_in`].
 pub const WRITABLE: &[WritableField] = &[
     WritableField {
         name: "title",
         shape: Shape::Text,
-    },
-    WritableField {
-        name: "priority",
-        shape: Shape::Num,
     },
     WritableField {
         name: "waits-on",
@@ -322,6 +316,20 @@ pub const ELSEWHERE: &[(&str, &str)] = &[
         "a directory is not a field; --dir chooses it when adding, and mt mv only renames a filed task",
     ),
 ];
+
+/// The field that replaces a removed core field, and the hint that says how to
+/// write it. `priority` left the core for the `x-priority` record a project
+/// declares and the `derived.priority` collector that scores it, so a write on
+/// the old name points at both.
+#[must_use]
+pub fn removed(name: &str) -> Option<&'static str> {
+    match name {
+        "priority" => {
+            Some("use x-priority.impact=<n> (and its siblings) instead; derived.priority scores it")
+        }
+        _ => None,
+    }
+}
 
 /// One ordered write to a field: a value to set, or one item to append.
 #[derive(Debug, Clone, PartialEq)]

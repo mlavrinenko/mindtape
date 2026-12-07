@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Drop the legacy CLI",
   status: todo(2026, 9, 2),
-  priority: 5,
+  x-priority: (impact: 5, confidence: 1, ease: 5),
   tags: ("cli",),
   // docs:slice supersedes-and-edge
   links: (

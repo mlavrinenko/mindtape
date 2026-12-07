@@ -36,8 +36,7 @@ fn write_marked_parser(dir: &Path) {
         "tasks/parser.typ",
         format!(
             "#import \"@local/mindtape:{version}\": *\n\n\
-             #show: task.with(\n  title: \"Write the parser\",\n  status: wip(2026, 6, 1),\n  \
-             priority: 3,\n)\n\n\
+             #show: task.with(\n  title: \"Write the parser\",\n  status: wip(2026, 6, 1),\n)\n\n\
              {MARKER}",
             version = mindtape::PRELUDE_VERSION
         ),

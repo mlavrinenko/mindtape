@@ -15,7 +15,6 @@
 //! | `file`          | computed | project-relative path                               |
 //! | `title`         | authored |                                                      |
 //! | `status`        | authored | `{name, date, note}`, null when unset               |
-//! | `priority`      | authored | see below                                           |
 //! | `estimate`      | authored | opaque `unit -> quantity` map, `count(...)` units resolved |
 //! | `estimate_counts` | authored | `count(...)` units as `{count, queries, problem}`, import reads `count`, `queries` |
 //! | `links`         | authored | `[{task, kind, note}]`                              |
@@ -34,31 +33,18 @@
 //! | `derived`       | computed | `[[tasks.collectors]]` results, keyed by collector name |
 //! | `collector_problems` | computed | why a collector failed to produce a field |
 //!
-//! ## Priority parity
-//!
-//! Priority emits its *authored* form, not just the resolved score, so the
-//! importer can rebuild the exact `priority: ice(...)` call:
-//!
-//! - A framework value (`NumValue::Framework { name, inputs }`) becomes an
-//!   object: `{"framework": "ice", "inputs": {"impact": 8, ...}, "score": 6}`.
-//!   `score` is the read-side computed extra (`config.tasks.priority.resolve`),
-//!   nullable when unresolvable, such as when the project config is out of
-//!   scope. The importer reads `framework`/`inputs` and ignores `score`.
-//! - A scalar or label value stays a **bare number or string** (such as
-//!   `"priority": 8`), matching `mt ls --json`'s historical shape, not an
-//!   `{"value": ...}` wrapper. This is the one place the schema is
-//!   shape-polymorphic.
+//! A field the core does not own reaches the schema through `extras` (the
+//! authored `x-<ns>` record) and `derived` (the collector's score). The two
+//! sides of a project's own priority then round-trip without a core key.
 
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use typst_harvest::HVal;
 
 use crate::config::Config;
 use crate::estimate_queries::CountEstimate;
 use crate::link::Link;
-use crate::model::numeric::{InputValue, NumValue};
 use crate::model::{Status, Task};
 use crate::query::Query;
 
@@ -77,9 +63,6 @@ pub struct CanonicalTask {
     pub title: String,
     /// Lifecycle status, or `null` when unset.
     pub status: Option<CanonicalStatus>,
-    /// Priority: authored framework object, or a bare scalar/label. See the
-    /// module doc's "Priority parity" section.
-    pub priority: Option<CanonicalPriority>,
     /// Opaque `unit -> quantity` estimate map.
     #[serde(default)]
     pub estimate: BTreeMap<String, f64>,
@@ -161,30 +144,6 @@ pub struct CanonicalLink {
     pub kind: String,
     /// Free-form note, with a kind-dependent requirement.
     pub note: Option<String>,
-}
-
-/// `priority:` in the canonical schema: a raw number, a band or anchor label,
-/// or an authored framework invocation. See the module doc's "Priority parity"
-/// section.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
-#[serde(untagged)]
-pub enum CanonicalPriority {
-    /// A raw number on the scale.
-    Num(f64),
-    /// A band/anchor label.
-    Label(String),
-    /// An authored priority-framework invocation.
-    Framework {
-        /// Framework name, matched against the configured registry.
-        framework: String,
-        /// Named inputs, as authored.
-        #[serde(default)]
-        inputs: BTreeMap<String, Value>,
-        /// Read-side computed score (`config.tasks.priority.resolve`), `null`
-        /// or absent when unresolvable. Ignored on import.
-        #[serde(default)]
-        score: Option<f64>,
-    },
 }
 
 /// One `count(...)` estimate unit: its manual part, its queries, and why it
@@ -305,16 +264,15 @@ impl CanonicalCount {
 }
 
 impl CanonicalTask {
-    /// Project `task` into the canonical schema. `config` resolves a
-    /// framework priority's read-side `score`.
+    /// Project `task` into the canonical schema. `config` is the project's
+    /// shape, which a declared field's value reads through.
     #[must_use]
-    pub fn from_task(task: &Task, config: &Config) -> Self {
+    pub fn from_task(task: &Task, _config: &Config) -> Self {
         Self {
             id: task.id.clone(),
             file: task.file_key(),
             title: task.title.clone(),
             status: task.status.as_ref().map(canonical_status),
-            priority: priority_to_canonical(task.priority.as_ref(), config),
             estimate: task.estimate.clone(),
             estimate_counts: task
                 .estimate_counts
@@ -357,34 +315,6 @@ fn canonical_link(link: &Link) -> CanonicalLink {
         task: link.task.clone(),
         kind: link.kind.clone(),
         note: link.note.clone(),
-    }
-}
-
-/// Project a priority value into its canonical form. A framework value becomes
-/// the authored `{framework, inputs, score}` object, where `score` is the
-/// read-side extra that `config` resolves. Anything else takes the plain scalar
-/// or label form.
-fn priority_to_canonical(value: Option<&NumValue>, config: &Config) -> Option<CanonicalPriority> {
-    let value = value?;
-    Some(match value {
-        NumValue::Framework { name, inputs } => CanonicalPriority::Framework {
-            framework: name.clone(),
-            inputs: inputs
-                .iter()
-                .map(|(key, val)| (key.clone(), input_value_to_json(val)))
-                .collect(),
-            score: config.tasks.priority.resolve(value),
-        },
-        NumValue::Num(num) => CanonicalPriority::Num(*num),
-        NumValue::Label(label) => CanonicalPriority::Label(label.clone()),
-    })
-}
-
-fn input_value_to_json(value: &InputValue) -> Value {
-    match value {
-        InputValue::Num(num) => Value::from(*num),
-        InputValue::Bool(flag) => Value::from(*flag),
-        InputValue::Text(text) => Value::from(text.clone()),
     }
 }
 

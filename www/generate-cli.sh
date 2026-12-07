@@ -57,7 +57,7 @@ mt ls ready --format path       # bare paths, one per line, for another program
 mt ls 'has(due)' --format path0 | xargs -0 wc -l   # NUL-delimited
 EOF
 capture_lines ls-sort-examples "$FIX" <<'EOF'
-mt ls --sort due:asc --sort priority:desc   # composed, repeatable
+mt ls --sort due:asc --sort derived.priority:desc   # composed, repeatable
 mt ls --sort @this-week                      # splice a view's sort chain
 EOF
 capture_lines ls-columns-examples "$FIX" <<'EOF'
@@ -66,7 +66,7 @@ EOF
 capture_lines find-examples "$FIX" <<'EOF'
 mt find redis                   # one term
 mt find login token             # several terms conjoin (AND)
-mt find redis --sort priority:desc -n 3   # every ls flag forwards
+mt find redis --sort derived.priority:desc -n 3   # every ls flag forwards
 mt find email --format path | xargs wc -l
 EOF
 capture_lines config-examples "$FIX" <<'EOF'
@@ -127,7 +127,7 @@ init_scratch P
 capture_prep "$P" 'mt add fix the login bug'
 printf 'Fix the login bug on empty passwords\n' >"$P/title.txt"
 capture_lines set "$P" <<'EOF'
-mt set fix-the-login-bug priority=8
+mt set fix-the-login-bug start=2026-07-01
 mt set fix-the-login-bug due=2026-07-10
 mt set fix-the-login-bug tags+=backend
 mt set fix-the-login-bug tags+=backend

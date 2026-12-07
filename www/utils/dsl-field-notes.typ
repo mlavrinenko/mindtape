@@ -10,8 +10,6 @@
   "title": [The task's title. The built-in template includes only this field.],
   "status": [A status, the date of the setting and an optional note:
     `wip(2026, 7, 6)[behind a flag]`. See "Writing a status" below.],
-  "priority": [A number on the project's priority scale, or a framework call
-    such as `ice(...)`. See #link(u("/priority/"))[Priority].],
   "estimate": [A dictionary of units to amounts: `(days: 1, hours: 2)`. `mt`
     checks the units against the project's list and never converts between
     them. A file-count unit can add query matches to a manual count:

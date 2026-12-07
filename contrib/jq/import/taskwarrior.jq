@@ -1,7 +1,8 @@
 # taskwarrior.jq — map Taskwarrior's `task export` JSON into the canonical
 # task-JSON schema `mt import` consumes (`crates/mindtape/src/model/canonical.rs`,
 # SCHEMA_VERSION 1). Config-blind: `mt import` applies the project's own status
-# legend, tag allow-list and priority scale.
+# legend and tag allow-list, and the project's own collector scores whatever
+# `x-priority` record it declares.
 #
 # Usage:
 #   task export | jq -f contrib/jq/import/taskwarrior.jq | mt import
@@ -14,15 +15,14 @@
 #   legend `mt init` writes. Any other status passes through, and `mt import`
 #   reports it as out of legend unless `--map` renames it.
 def tw_status_map: {"pending": "proposed", "completed": "done", "deleted": "cancelled"};
-# priority: H -> 8, M -> 5, L -> 2. A task with no priority emits null.
-def tw_priority_map: {"H": 8, "M": 5, "L": 2};
 # status date: `end` for a closed task, else `modified`, else `entry`.
 # title/body: `description` becomes the title and a `== Summary` section, so an
 #   imported task satisfies a Summary body-header rule.
 # tags: `project` becomes one tag, verbatim, unioned with `tags`.
 # due: the timestamp truncates to `YYYY-MM-DD`.
-# extras: `uuid`, `id`, `urgency`, `status`, `annotations` and `depends` carry
-#   through as `x-tw`.
+# extras: `uuid`, `id`, `urgency`, `status`, `priority`, `annotations` and
+#   `depends` carry through as `x-tw`. The core carries no `priority`, so the
+#   raw letter rides along and a project scores it with its own collector.
 # body: `#` and `\` are escaped, so a description with `#123` compiles.
 # docs:end
 
@@ -58,7 +58,6 @@ def to_canonical:
         }
       else null end
     ),
-    priority: (if .priority then (tw_priority_map[.priority] // null) else null end),
     kind: null,
     estimate: {},
     links: [],
@@ -74,6 +73,7 @@ def to_canonical:
         id: (.id // null),
         urgency: (.urgency // null),
         status: (.status // null),
+        priority: (.priority // null),
         annotations: (.annotations // []),
         depends: (.depends // null),
       }

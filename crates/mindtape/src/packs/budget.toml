@@ -71,8 +71,9 @@ units = ["src-files"]
 #        constrains later work.
 #   9    the approach itself is the open question.
 #
-# `!terminal` mirrors priority: a closed task is exempt, so finishing work never
-# means backfilling a prediction nobody will route on.
+# `!terminal` mirrors the other required-unless-terminal fields: a closed task
+# is exempt, so finishing work never means backfilling a prediction nobody will
+# route on.
 [tasks.fields.x-difficulty]
 type = { type = "integer", minimum = 0, maximum = 9 }
 required = "!terminal"

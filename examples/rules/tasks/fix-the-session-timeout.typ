@@ -4,7 +4,7 @@
   title: "Fix the session timeout",
   status: wip(2026, 7, 2),
   x-kind: "bug",
-  priority: 8,
+  x-priority: (impact: 8, confidence: 1, ease: 5),
   x-assignee: "ada",
   estimate: (hours: 4),
   x-acceptance: (

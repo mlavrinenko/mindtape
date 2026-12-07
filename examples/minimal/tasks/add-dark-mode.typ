@@ -2,7 +2,7 @@
 #show: task.with(
   title: "Add dark mode toggle",
   status: todo(2026, 6, 20),
-  priority: 7,
+  x-priority: (impact: 7, confidence: 1, ease: 5),
   tags: ("frontend",),
 )
 

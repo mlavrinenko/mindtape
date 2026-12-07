@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Keep the legacy CLI working",
   status: cancelled(2026, 8, 22)[the rewrite lands instead],
-  priority: 3,
+  x-priority: (impact: 3, confidence: 1, ease: 5),
   tags: ("cli",),
 )
 

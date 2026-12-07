@@ -1,7 +1,7 @@
 #import "@local/mindtape:0.4.0": *
 
-// One slot per ICE leaf feeds both `priority` and `x-priority`, so the two
-// agree. `x-priority` is the record the `priority` collector scores.
+// One slot per ICE leaf feeds `x-priority`, the record the `priority`
+// collector scores as `derived.priority`.
 #let impact = slot("impact", kind: "int", default: 5)
 #let confidence = slot("confidence", kind: "float", default: 0.8)
 #let ease = slot("ease", kind: "int", default: 5)
@@ -12,7 +12,6 @@
     prompt: "Task title",
     example: "Retry failed invoice payments",
   ),
-  priority: ice(impact: impact, confidence: confidence, ease: ease),
   x-priority: (impact: impact, confidence: confidence, ease: ease),
   tags: slot("tags", kind: "list", default: ()),
 )

@@ -4,15 +4,14 @@ use std::collections::BTreeMap;
 
 use super::{Violation, validate};
 use crate::config::{Config, parse_config};
-use crate::model::numeric::NumValue;
 use crate::model::{Status, Task};
 use crate::test_support::{bare_task, dep_edge, link_edge, noted_edge};
 
-/// Status legend and priority/estimate/tags scale shared by every test in this
-/// file. Field-specific validation (id format, enum fields, priority
-/// frameworks, numeric scales) lives in `validate/tests_fields.rs`. This file
-/// covers status reachability, the typed `links:` edges, and id uniqueness, the
-/// concerns that span more than one task or sit outside a single field.
+/// Status legend and the estimate/tags policy shared by every test in this
+/// file. Field-specific validation (id format, enum fields, declared fields)
+/// lives in `validate/tests_fields.rs`. This file covers status reachability,
+/// the typed `links:` edges, and id uniqueness, the concerns that span more
+/// than one task or sit outside a single field.
 pub(super) fn config() -> crate::config::Config {
     parse_config(
         r#"
@@ -23,19 +22,6 @@ value = "wip"
 [[tasks.status]]
 value = "done"
 terminal = true
-
-[tasks.priority]
-min = 0
-max = 9
-required = "!terminal"
-[[tasks.priority.bands]]
-label = "low"
-min = 0
-max = 4
-[[tasks.priority.bands]]
-label = "high"
-min = 5
-max = 9
 
 [tasks.estimate]
 units = ["hours", "days"]
@@ -66,7 +52,6 @@ pub(super) fn task(id: &str, status: &str) -> Task {
         date: None,
         note: None,
     });
-    t.priority = Some(NumValue::Num(8.0));
     t.estimate = BTreeMap::from([("hours".to_owned(), 8.0)]);
     t
 }
@@ -100,19 +85,6 @@ value = "blocked"
 [[tasks.status]]
 value = "done"
 terminal = true
-
-[tasks.priority]
-min = 0
-max = 9
-required = "!terminal"
-[[tasks.priority.bands]]
-label = "low"
-min = 0
-max = 4
-[[tasks.priority.bands]]
-label = "high"
-min = 5
-max = 9
 "#,
     )
     .unwrap()

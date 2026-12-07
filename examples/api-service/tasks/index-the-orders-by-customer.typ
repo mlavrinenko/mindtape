@@ -2,7 +2,7 @@
 #show: task.with(
   title: "Index the orders by customer",
   x-kind: "fix",
-  priority: ice(impact: 9, confidence: 0.95, ease: 9),
+  x-priority: (impact: 9, confidence: 0.95, ease: 9),
   status: proposed(2026, 9, 29),
   estimate: (src-files: 1),
   tags: ("billing", "stateless"),

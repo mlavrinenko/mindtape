@@ -2,7 +2,7 @@
 #show: task.with(
   title: "Replace the deprecated search client",
   x-kind: "feat",
-  priority: ice(impact: 5, confidence: 0.5, ease: 3),
+  x-priority: (impact: 5, confidence: 0.5, ease: 3),
   status: proposed(2026, 8, 20),
   estimate: (src-files: 3),
   tags: ("search", "stateless"),

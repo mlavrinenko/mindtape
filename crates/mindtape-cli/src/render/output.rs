@@ -4,7 +4,6 @@ use std::path::Path;
 
 use crate::diag::{Diag, Result};
 use mindtape::config::Config;
-use mindtape::model::numeric::{NumValue, format_num};
 use mindtape::{CanonicalTask, Readiness, ReadyState, Task};
 use serde::Serialize;
 use serde_json::Value;
@@ -385,7 +384,6 @@ fn csv_value(id: &ColumnId, task: &Task, ctx: RenderCtx<'_>) -> String {
         ColumnId::StemHash => task.id.clone(),
         ColumnId::Status => status_name(task),
         ColumnId::Ready => ready_text(readiness.state(task)).to_owned(),
-        ColumnId::Priority => priority_display(task.priority.as_ref(), config),
         ColumnId::Due => task.due.clone().unwrap_or_default(),
         ColumnId::Title => task.title.clone(),
         ColumnId::Why => mindtape::waits_on(readiness.blockers(task)),
@@ -408,26 +406,11 @@ fn ready_text(state: ReadyState) -> &'static str {
 }
 
 /// Project one task to a JSON object via the canonical schema
-/// ([`CanonicalTask`]), the single shape shared with `mt import`. `config`
-/// resolves a framework priority's read-side score.
+/// ([`CanonicalTask`]), the single shape shared with `mt import`. `config` is
+/// the project's shape, which a declared field's value reads through.
 pub fn task_to_json(task: &Task, config: &Config) -> Value {
     let canonical = CanonicalTask::from_task(task, config);
     serde_json::to_value(canonical).unwrap_or(Value::Null)
-}
-
-/// The plain display string for a priority value. A framework value resolves to
-/// its numeric score, and anything else uses the numeric-field display (empty
-/// when absent).
-fn priority_display(value: Option<&NumValue>, config: &Config) -> String {
-    match value {
-        Some(framework @ NumValue::Framework { .. }) => config
-            .tasks
-            .priority
-            .resolve(framework)
-            .map(format_num)
-            .unwrap_or_default(),
-        other => other.map(NumValue::as_display).unwrap_or_default(),
-    }
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 #import "/truth/prelude/2/lib.typ": *
 
-// One slot per ICE leaf feeds both `priority` and `x-priority`, so the two
-// agree. `x-priority` goes when `cut-priority-from-the-core` lands.
+// One slot per ICE leaf feeds the `x-priority` record the `mindtape:ice`
+// pack's `priority` collector scores.
 #let impact = slot(
   "impact",
   kind: "int",
@@ -28,7 +28,6 @@
     example: "Extract the clone at crates/mindtape-cli/src/cmd/add/tests_subprocess.rs:40 (3 copies)",
   ),
   x-kind: "refactor",
-  priority: ice(impact: impact, confidence: confidence, ease: ease),
   x-priority: (impact: impact, confidence: confidence, ease: ease),
   x-difficulty: slot(
     "x-difficulty",

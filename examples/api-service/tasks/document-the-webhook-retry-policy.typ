@@ -2,7 +2,7 @@
 #show: task.with(
   title: "Document the webhook retry policy",
   x-kind: "docs",
-  priority: ice(impact: 5, confidence: 0.7, ease: 8),
+  x-priority: (impact: 5, confidence: 0.7, ease: 8),
   status: proposed(2026, 9, 30),
   estimate: (src-files: 1),
   tags: ("billing", "docs", "stateless"),

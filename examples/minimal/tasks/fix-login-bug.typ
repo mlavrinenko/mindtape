@@ -2,7 +2,7 @@
 #show: task.with(
   title: "Fix login redirect bug",
   status: wip(2026, 6, 25)[reproduced on staging],
-  priority: 8,
+  x-priority: (impact: 8, confidence: 1, ease: 5),
   tags: ("backend", "auth"),
 )
 

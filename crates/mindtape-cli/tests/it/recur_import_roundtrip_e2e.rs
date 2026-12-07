@@ -16,14 +16,16 @@ fn repo_root() -> PathBuf {
     mindtape::canonical(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")).unwrap()
 }
 
-/// A scratch project sharing `examples/recurring`'s status legend and
-/// `[tasks.recur]` policy, and not its `[[typst.local-packages]]` override,
-/// which `support::install_lib` substitutes with the in-tree prelude
-/// directly regardless of project location.
+/// A scratch project sharing `examples/recurring`'s status legend,
+/// `[tasks.recur]` policy and `x-priority` declaration, and not its
+/// `[[typst.local-packages]]` override, which `support::install_lib`
+/// substitutes with the in-tree prelude directly regardless of project
+/// location.
 fn scaffold() -> tempfile::TempDir {
     support::scaffold_project(
         "[tasks]\nroots = [\"tasks\"]\n\
          [tasks.recur]\nrrule = true\n\
+         [tasks.fields.x-priority]\ntype = { type = \"object\", additionalProperties = true }\n\
          [[tasks.status]]\nvalue = \"todo\"\n\
          [[tasks.status]]\nvalue = \"wip\"\n\
          [[tasks.status]]\nvalue = \"done\"\nterminal = true\n\

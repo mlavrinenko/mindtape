@@ -15,13 +15,14 @@ fn plain(problems: Vec<String>) -> impl Iterator<Item = Problem> {
 }
 
 impl Config {
-    /// Run semantic checks that go beyond TOML shape (numeric scale and
-    /// classification coverage). Returns the problems joined one per line.
+    /// Run semantic checks that go beyond TOML shape (the status legend's
+    /// transitions, the column and view vocabularies, the declared fields).
+    /// Returns the problems joined one per line.
     ///
     /// # Errors
-    /// Returns the collected problems when the numeric fields are inconsistent.
+    /// Returns the collected problems when the config is inconsistent.
     pub fn validate(&self) -> Result<(), Problem> {
-        let mut problems: Vec<Problem> = plain(self.tasks.priority.validate("priority")).collect();
+        let mut problems: Vec<Problem> = Vec::new();
         problems.extend(self.tasks.status.transition_problems());
         problems.extend(plain(crate::loader::derive::validate_root_globs(self)));
         for spec in &self.ls.default_sort {

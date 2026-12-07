@@ -42,7 +42,7 @@ fn effective_config_json_round_trips_to_same_shape_as_toml() {
         json_value["$schema"]
             .as_str()
             .unwrap_or_default()
-            .ends_with("/config-show/9.schema.json"),
+            .ends_with("/config-show/10.schema.json"),
         "{json_value}"
     );
     // Round the merged table back through the same typed `Config`
@@ -423,13 +423,14 @@ fn describe_rule_origin_labels_the_embedded_floor() {
     assert_eq!(describe_rule_origin(&origin), "embedded");
 }
 
-/// A pack setting the scale and declaring a cap, extended with a `with` value.
+/// A pack requiring an estimate and declaring a cap, extended with a `with`
+/// value.
 fn project_with_team_pack(own: &str) -> (tempfile::TempDir, PathBuf) {
     let dir = bare_project();
     let pack = dir.path().join("team.toml");
     std::fs::write(
         &pack,
-        "[params]\nmax-files = 5\n\n[tasks.priority]\nframework = \"ice\"\n\n\
+        "[params]\nmax-files = 5\n\n[tasks.estimate]\nrequired = true\n\n\
          [[tasks.rules]]\nname = \"small\"\nassert = 'estimate.src-files <= param(\"max-files\")'\n",
     )
     .unwrap();
@@ -445,7 +446,7 @@ fn origin_prints_each_pack_key_and_parameter_after_the_rules() {
     let pack = pack.display();
     let tail = format!(
         "rule tasks.rules.small: pack {pack}\n\
-         key tasks.priority.framework: pack {pack}\n\
+         key tasks.estimate.required: pack {pack}\n\
          param max-files = 8: project, for pack {pack}\n"
     );
     assert!(text.ends_with(&tail), "{text}");
@@ -453,11 +454,11 @@ fn origin_prints_each_pack_key_and_parameter_after_the_rules() {
 
 #[test]
 fn origin_names_the_layer_that_replaced_a_pack_key_and_a_default_parameter() {
-    let own = "extends = [\"./team.toml\"]\n[tasks.priority]\nframework = \"rice\"\n";
+    let own = "extends = [\"./team.toml\"]\n[tasks.estimate]\nrequired = false\n";
     let (dir, pack) = project_with_team_pack(own);
     let text = render_origin(dir.path()).unwrap();
     assert!(
-        text.contains("key tasks.priority.framework: project\n"),
+        text.contains("key tasks.estimate.required: project\n"),
         "{text}"
     );
     let line = format!(

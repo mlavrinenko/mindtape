@@ -4,7 +4,7 @@
   title: "Add CSV export to the report page",
   status: todo(2026, 7, 1),
   x-kind: "feat",
-  priority: 5,
+  x-priority: (impact: 5, confidence: 1, ease: 5),
   x-assignee: "lin",
   x-acceptance: ("the export matches the table on screen, column for column",),
 )

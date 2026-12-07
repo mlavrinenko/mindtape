@@ -2,11 +2,10 @@
 
 use super::{default_order, default_order_with, sort_by_specs, status_index, validate_sort_spec};
 use crate::config::{Config, parse_config};
-use crate::model::numeric::NumValue;
 use crate::model::{Status, Task};
 use crate::test_support::{bare_task, dep_edge};
 
-/// Status legend and priority scale shared by every test in this
+/// Status legend and the `priority` collector shared by every test in this
 /// file and its `sort_compare_tests.rs` sibling (which imports them via
 /// `use super::tests::{config, task}`).
 pub(super) fn config() -> Config {
@@ -20,9 +19,13 @@ value = "wip"
 value = "done"
 terminal = true
 
-[tasks.priority]
-min = 0
-max = 9
+[[tasks.collectors]]
+name = "priority"
+query = { formula = "impact", field = "x-priority" }
+returns = { type = "integer", minimum = 0, maximum = 9 }
+
+[tasks.fields.x-priority]
+type = { type = "object", properties = { impact = "integer" } }
 
 [tasks.fields.x-kind]
 type = "string"
@@ -34,8 +37,8 @@ type = "string"
     .unwrap()
 }
 
-/// A task with status, priority, and optional due set, shared with the
-/// `sort_compare_tests.rs` sibling.
+/// A task with status, a `derived.priority` score, and optional due set,
+/// shared with the `sort_compare_tests.rs` sibling.
 pub(super) fn task(id: &str, status: &str, priority: f64, due: Option<&str>) -> Task {
     let mut t = bare_task(id);
     t.status = Some(Status {
@@ -43,7 +46,11 @@ pub(super) fn task(id: &str, status: &str, priority: f64, due: Option<&str>) -> 
         date: None,
         note: None,
     });
-    t.priority = Some(NumValue::Num(priority));
+    #[allow(clippy::cast_possible_truncation)]
+    t.derived.insert(
+        "priority".to_owned(),
+        typst_harvest::HVal::Int(priority as i64),
+    );
     t.due = due.map(ToOwned::to_owned);
     t
 }
@@ -148,12 +155,12 @@ fn validate_sort_spec_rejects_unknown_field() {
 fn validate_sort_spec_rejects_an_unknown_direction() {
     // Only `asc` and `desc` name a direction; anything else — including a
     // trailing colon with nothing after it — is a typo, not ascending.
-    assert!(validate_sort_spec("priority:wtf").is_err());
-    assert!(validate_sort_spec("priority:").is_err());
-    assert!(validate_sort_spec("priority:ASC").is_err());
-    assert!(validate_sort_spec("priority").is_ok());
-    assert!(validate_sort_spec("priority:asc").is_ok());
-    assert!(validate_sort_spec("priority:desc").is_ok());
+    assert!(validate_sort_spec("id:wtf").is_err());
+    assert!(validate_sort_spec("id:").is_err());
+    assert!(validate_sort_spec("id:ASC").is_err());
+    assert!(validate_sort_spec("id").is_ok());
+    assert!(validate_sort_spec("id:asc").is_ok());
+    assert!(validate_sort_spec("id:desc").is_ok());
 }
 
 #[test]
@@ -161,7 +168,7 @@ fn sort_by_specs_rejects_an_unknown_direction() {
     let mut tasks = vec![task("a", "wip", 5.0, None)];
     let err = sort_by_specs(
         &mut tasks,
-        &["priority:wtf".to_owned()],
+        &["id:wtf".to_owned()],
         &config(),
         &crate::graph::ready::Readiness::empty(),
     )
@@ -234,17 +241,13 @@ value = "wip"
 value = "done"
 terminal = true
 
-[tasks.priority]
-min = 0
-max = 9
-
 [ls]
 default-sort = ["id"]
 "#,
     )
     .unwrap();
     // When default_sort = ["id"], tasks sort by id ascending — overriding the
-    // built-in priority-first chain.
+    // built-in score-first chain.
     let mut tasks = vec![
         task("z-task", "wip", 9.0, None),
         task("a-task", "wip", 1.0, None),
@@ -256,7 +259,7 @@ default-sort = ["id"]
 // --- Graph-derived sort keys (`topo`, `blocks`) ---
 
 /// A task carrying the graph ranks the loader derives (`crate::graph::dep_rank`),
-/// plus a priority, the shape the tiebreak tests need.
+/// plus a score, the shape the tiebreak tests need.
 fn ranked(id: &str, topo: u32, blocks: u32, priority: f64) -> Task {
     let mut t = task(id, "wip", priority, None);
     t.topo = topo;
@@ -297,23 +300,23 @@ fn sort_topo_puts_dependencies_before_dependents() {
 fn sort_topo_leaves_a_tie_for_the_next_spec_to_break() {
     // The declared tiebreak: `topo` is a level, not a linear position, so
     // independent tasks tie and the following spec decides — which is what
-    // makes `--sort topo --sort priority:desc` read as "graph order, priority
-    // within a layer".
+    // makes `--sort topo --sort derived.priority:desc` read as "graph order,
+    // the score within a layer".
     let tasks = sorted(
         vec![
             ranked("cheap", 0, 0, 1.0),
             ranked("late", 1, 0, 9.0),
             ranked("valuable", 0, 0, 9.0),
         ],
-        &["topo", "priority:desc"],
+        &["topo", "derived.priority:desc"],
     );
     assert_eq!(ids(&tasks), vec!["valuable", "cheap", "late"]);
 }
 
 #[test]
 fn sort_blocks_desc_floats_the_highest_leverage_task() {
-    // The inversion the feature exists to fix: `hub` scores lowest on priority
-    // and highest on leverage, and `blocks:desc` is what surfaces it.
+    // The inversion the feature exists to fix: `hub` scores lowest on the
+    // score and highest on leverage, and `blocks:desc` is what surfaces it.
     let tasks = sorted(
         vec![
             ranked("isolated", 0, 0, 9.0),
@@ -333,7 +336,7 @@ fn sort_blocks_breaks_ties_on_the_next_spec() {
             ranked("high", 0, 3, 8.0),
             ranked("lonely", 0, 0, 9.0),
         ],
-        &["blocks:desc", "priority:desc"],
+        &["blocks:desc", "derived.priority:desc"],
     );
     assert_eq!(ids(&tasks), vec!["high", "low", "lonely"]);
 }
@@ -381,7 +384,6 @@ fn a_derived_field_sorts_only_when_its_type_is_scalar() {
     assert!(!super::is_sort_field_with("derived.changes", &cfg));
     assert!(!super::is_sort_field_with("derived.summary", &cfg));
     assert!(!super::is_sort_field_with("derived.ghost", &cfg));
-    assert!(super::is_sort_field_with("priority", &cfg));
 }
 
 /// An `x-<ns>` path sorts only while `[tasks.fields]` declares its root and
@@ -403,6 +405,18 @@ fn an_assignee_sort_points_at_the_declared_x_replacement() {
     let problem = super::unknown_sort_field_with("assignee", &config());
     assert!(problem.text.contains("assignee"), "{}", problem.text);
     assert_eq!(problem.hint.as_deref(), Some("use x-assignee instead"));
+}
+
+/// The core dropped `priority`. A sort on it points at the collector that
+/// scores it instead of the core-field list.
+#[test]
+fn a_priority_sort_points_at_the_derived_collector() {
+    let problem = super::unknown_sort_field_with("priority", &config());
+    assert!(problem.text.contains("priority"), "{}", problem.text);
+    assert_eq!(
+        problem.hint.as_deref(),
+        Some("use derived.priority instead")
+    );
 }
 
 /// The core dropped `difficulty`. A sort on it points at the declared

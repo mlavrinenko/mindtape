@@ -2,7 +2,7 @@
 #show: task.with(
   title: "Send a welcome email after signup",
   x-kind: "feat",
-  priority: ice(impact: 6, confidence: 0.6, ease: 5),
+  x-priority: (impact: 6, confidence: 0.6, ease: 5),
   status: proposed(2026, 9, 26),
   estimate: (src-files: 4),
   tags: ("notifications", "stateless"),

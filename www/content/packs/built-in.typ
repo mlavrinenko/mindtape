@@ -68,11 +68,10 @@ lists `mt` provides.
     .flatten(),
 )
 
-// A framework pack's tables: the record its score reads, the collector that
-// scores it, and the `[tasks.priority]` table the core keeps until the cut.
-// Every table reads the pack file `www/generate-packs.sh` copies, so a pack
-// edit reaches the page without a hand copy. A leaf's type is the shorthand
-// `"boolean"` or a table with `type` and its bounds or `enum`.
+// A framework pack's tables: the record its score reads and the collector that
+// scores it. Every table reads the pack file `www/generate-packs.sh` copies, so
+// a pack edit reaches the page without a hand copy. A leaf's type is the
+// shorthand `"boolean"` or a table with `type` and its bounds or `enum`.
 #let framework-pack(name) = {
   let pack = toml("../../generated/packs/" + name + ".toml")
   let field = pack.tasks.fields.at("x-priority")
@@ -107,17 +106,6 @@ lists `mt` provides.
     ..collector
       .pairs()
       .map(((key, value)) => (raw(key), raw(toml-inline(value))))
-      .flatten(),
-  )
-  heading(level: 2)[The `[tasks.priority]` table]
-  table(
-    columns: (auto, auto),
-    table.header([Key], [Value]),
-    ..pack
-      .tasks
-      .priority
-      .pairs()
-      .map(((key, value)) => (raw(key), raw(toml-value(value))))
       .flatten(),
   )
 }
@@ -270,8 +258,8 @@ declares `x-priority`, a record of `impact`, `confidence` and `ease`, and the
 `priority` collector scores it with
 `round(impact * confidence * ease * 0.09)`. An open task carries the record,
 and `mt ls --columns title,derived.priority` shows the band the score falls in.
-The pack keeps `[tasks.priority]` until the core cut, so an open task also
-calls `ice(...)` and `mt` refuses a raw number.
+The pack requires the record of every open task, so `mt` refuses a task that
+carries none.
 
 #let ice = toml("../../generated/packs/ice.toml")
 
@@ -317,24 +305,10 @@ The `display` entries specify the bands the core floor declares. The first
 match wins. The table then shows the label, and the raw score still backs a
 filter and a sort.
 
-== The `[tasks.priority]` table
+== The `display` bands
 
-The pack keeps the core table until `cut-priority-from-the-core` removes it.
-The floor's #link(u("/priority/#scale-and-bands"))[scale and bands] show
-through:
-
-#table(
-  columns: (auto, auto),
-  table.header([Key], [Value]),
-  ..ice
-    .tasks
-    .priority
-    .pairs()
-    .map(((key, value)) => (raw(key), raw(toml-value(value))))
-    .flatten(),
-)
-
-A `[[tasks.priority.bands]]` of yours replaces the bands. See
+The collector's `display` list names the bands the score falls in. A
+`[[tasks.collectors]]` entry of yours replaces them. See
 #link(u("/priority/"))[Priority] for the frameworks.
 
 = The rules in `mindtape:rice`
@@ -345,8 +319,7 @@ normalized to 0..9. The pack declares `x-priority`, a record of those four
 leaves, and the `priority` collector scores it with
 `round(reach * impact * confidence / effort * 0.18)`. As `mindtape:ice` does,
 it requires the record of every open task, fills the leaf slots `mt add`
-splices from its `examples` entry, and keeps `[tasks.priority]` until
-`cut-priority-from-the-core`.
+splices from its `examples` entry.
 
 #framework-pack("rice")
 
@@ -355,8 +328,7 @@ splices from its `examples` entry, and keeps `[tasks.priority]` until
 `extends = ["mindtape:wsjf"]` scores priority with WSJF: `cost_of_delay` on
 0..10 over `job_size` on 1..10, normalized to 0..9. The `priority` collector
 scores the record with `round(cost_of_delay / job_size * 0.9)`, and the pack
-carries the same `required = "!terminal"` record and `[tasks.priority]` table
-as `mindtape:ice`.
+carries the same `required = "!terminal"` record as `mindtape:ice`.
 
 #framework-pack("wsjf")
 
@@ -366,8 +338,7 @@ as `mindtape:ice`.
 matrix: `urgent` and `important`, two booleans. The `priority` collector
 scores the quadrants 9 for do, 6 for schedule, 3 for delegate and 0 for
 delete, and its `display` rules name them. The pack carries the same
-`required = "!terminal"` record and `[tasks.priority]` table as
-`mindtape:ice`.
+`required = "!terminal"` record as `mindtape:ice`.
 
 #framework-pack("eisenhower")
 
@@ -376,7 +347,6 @@ delete, and its `display` rules name them. The pack carries the same
 `extends = ["mindtape:moscow"]` scores priority with MoSCoW: `level`, one of
 `must`, `should`, `could` and `wont`. The `priority` collector scores the
 levels 9, 6, 3 and 0, and its `display` rules name them. The pack carries the
-same `required = "!terminal"` record and `[tasks.priority]` table as
-`mindtape:ice`.
+same `required = "!terminal"` record as `mindtape:ice`.
 
 #framework-pack("moscow")

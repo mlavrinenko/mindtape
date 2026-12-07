@@ -156,9 +156,7 @@ fn config_extending_test_pack(project: &Path, registry: &[(&str, &str)]) -> crat
         registry,
     )
     .unwrap();
-    let mut doc = merged.table;
-    crate::framework::merge_builtin_frameworks(&mut doc);
-    toml::Value::Table(doc).try_into().unwrap()
+    toml::Value::Table(merged.table).try_into().unwrap()
 }
 
 #[test]

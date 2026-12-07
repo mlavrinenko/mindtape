@@ -8,7 +8,6 @@
 use super::tests::{lib_config, setup, write_pkg};
 use super::{LoadOutcome, load_project};
 use crate::model::Task;
-use crate::model::numeric::NumValue;
 use crate::recur::{PeriodUnit, Rule};
 use crate::test_support::{task_kind, write_file};
 use typst_harvest::{HarvestError, HarvestWorld, harvest};
@@ -43,7 +42,7 @@ fn extras_config() -> crate::config::Config {
 /// The `TempDir` rides along in the return so the caller keeps it alive.
 pub(super) fn load_real_prelude(source: &str) -> (tempfile::TempDir, LoadOutcome) {
     let dir = setup();
-    write_pkg(dir.path(), "lib", "mindtape", "0.8.0", PRELUDE);
+    write_pkg(dir.path(), "lib", "mindtape", "0.9.0", PRELUDE);
     write_file(dir.path(), "tasks/t.typ", source);
     let outcome = load_project(dir.path(), &extras_config());
     (dir, outcome)
@@ -62,7 +61,7 @@ fn prelude_world(dir: &std::path::Path) -> HarvestWorld {
 /// to fail eval and end with no task at all.
 pub(super) fn prelude_eval_error(field: &str) -> String {
     let source = format!(
-        "#import \"@local/mindtape:0.8.0\": *\n\
+        "#import \"@local/mindtape:0.9.0\": *\n\
          #show: task.with(title: \"T\", {field})\n"
     );
     let (_dir, outcome) = load_real_prelude(&source);
@@ -82,7 +81,7 @@ pub(super) fn prelude_eval_error(field: &str) -> String {
 /// than three tests that merely happen to agree.
 fn task_with_links(links: &str) -> Task {
     let source = format!(
-        "#import \"@local/mindtape:0.8.0\": *\n\
+        "#import \"@local/mindtape:0.9.0\": *\n\
          #show: task.with(title: \"T\", links: {links})\n"
     );
     let (_dir, outcome) = load_real_prelude(&source);
@@ -170,7 +169,6 @@ fn real_prelude_carries_every_core_field_to_the_marker() {
         "(\n  \
            title: \"T\",\n  \
            status: wip(2026, 6, 14)[note],\n  \
-           priority: 8,\n  \
            x-kind: \"bug\",\n  \
            estimate: (days: 2),\n  \
            links: depends-on(\"a.typ\"),\n  \
@@ -190,7 +188,6 @@ fn real_prelude_carries_every_core_field_to_the_marker() {
     assert_eq!(status.name, "wip");
     assert_eq!(status.date.as_deref(), Some("2026-06-14"));
     assert_eq!(status.note.as_deref(), Some("note"));
-    assert_eq!(task.priority, Some(NumValue::Num(8.0)));
     assert_eq!(task_kind(task), Some("bug"));
     assert_eq!(task.estimate.get("days"), Some(&2.0));
     assert_eq!(
@@ -237,7 +234,7 @@ fn real_prelude_places_the_unknown_slot_error_on_the_name_in_the_task_file() {
     let source =
         crate::typst_task!("(\n  titel: \"typo\",\n  x-speconaut: (spec: \"s.typ\"),\n)\n");
     let dir = setup();
-    write_pkg(dir.path(), "lib", "mindtape", "0.8.0", PRELUDE);
+    write_pkg(dir.path(), "lib", "mindtape", "0.9.0", PRELUDE);
     write_file(dir.path(), "tasks/t.typ", source);
 
     let Err(HarvestError::Eval { error, .. }) = harvest(&prelude_world(dir.path())) else {
@@ -265,7 +262,7 @@ fn real_prelude_still_takes_every_extension_slot_it_took() {
     ];
     for (fields, keys) in cases {
         let (_dir, outcome) = load_real_prelude(&format!(
-            "#import \"@local/mindtape:0.8.0\": *\n\
+            "#import \"@local/mindtape:0.9.0\": *\n\
              #show: task.with(title: \"T\", {fields})\n"
         ));
         assert_eq!(outcome.errors, Vec::new(), "`{fields}` failed to load");
@@ -354,10 +351,6 @@ fn real_prelude_rejects_argument_shapes_that_would_be_dropped() {
             "status: wip(2026, 6, 14, note: [n])",
             "`wip()` takes no named arguments",
         ),
-        (
-            "priority: framework(\"ice\", 8)",
-            "`ice()` inputs must be named",
-        ),
     ];
     for (field, needle) in cases {
         let message = prelude_eval_error(field);
@@ -404,7 +397,7 @@ fn real_prelude_carries_a_wrong_typed_element_to_the_rust_shape_error() {
     ];
     for (field, path, message) in cases {
         let source = format!(
-            "#import \"@local/mindtape:0.8.0\": *\n\
+            "#import \"@local/mindtape:0.9.0\": *\n\
              #show: task.with(title: \"T\", {field})\n"
         );
         let (_dir, outcome) = load_real_prelude(&source);

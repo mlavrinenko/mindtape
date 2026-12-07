@@ -17,7 +17,6 @@
   "status.date": [The ISO date of the status stamp.],
   "status.note": [The note of the status stamp.],
   "status.index": [The status's 0-based position in the legend, as a number. A status outside the legend has none.],
-  "priority": [Numbers. A #link(u("/priority/"))[framework] priority reads as its score.],
   "x-kind": [Text. A #link(u("/config/"))[declared field], whose values `[tasks.fields.x-kind]` sets.],
   "x-assignee": [Text. A #link(u("/config/"))[declared field], whose value names a project actor the config declares.],
   "x-difficulty": [A number. A #link(u("/config/"))[declared field], whose `[tasks.fields.x-difficulty]` sets the scale.],

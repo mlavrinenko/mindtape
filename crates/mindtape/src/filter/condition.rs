@@ -53,7 +53,7 @@ use crate::filter::condition_env::{ColumnFacts, ConditionEnv};
 use crate::filter::eval::exactly;
 use crate::filter::expr::{compare_ordering, connective, describe, extract_literal, unwrap_root};
 use crate::filter::parse_error;
-use crate::model::numeric::format_num;
+use crate::num_text::format_num;
 
 /// A parsed, reusable condition expression. `None` is the always-matching
 /// condition (an absent or empty/whitespace-only `condition`, such as an

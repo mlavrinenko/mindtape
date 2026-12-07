@@ -65,10 +65,8 @@ glyph = "🚫"
 color = "red"
 terminal = true
 
-# Priority is optional here on purpose. For personal work the date fields carry
-# the scheduling and a number on top of them mostly goes stale.
-[tasks.priority]
-bands = []
+# No priority field on purpose. For personal work the date fields carry the
+# scheduling and a number on top of them mostly goes stale.
 
 # A recurring chore usually wants `anchor: "completion"` in the task itself —
 # `recur: every(weeks: 2, anchor: "completion")` — so that skipping a week

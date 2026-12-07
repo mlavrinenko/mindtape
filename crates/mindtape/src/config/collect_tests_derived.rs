@@ -47,7 +47,7 @@ const POSITIONS: [(&str, &str); 11] = [
     ("rm", "[rm]\ndefault-filter = '{expr}'\n"),
     (
         "a required expression",
-        "[tasks.priority]\nrequired = '{expr}'\n",
+        "[tasks.estimate]\nrequired = '{expr}'\n",
     ),
     (
         "a values-when expression",

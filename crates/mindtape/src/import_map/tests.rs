@@ -1,14 +1,11 @@
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
-use std::collections::BTreeMap;
-
 use serde_json::json;
 use typst_harvest::HVal;
 
 use super::*;
 use crate::config::{Config, parse_config};
-use crate::model::canonical::{CanonicalLink, CanonicalPriority, CanonicalTask};
-use crate::model::numeric::{InputValue, NumValue};
+use crate::model::canonical::{CanonicalLink, CanonicalTask};
 use crate::recur::{CanonicalRecur, CanonicalRule};
 use crate::test_support::task_kind;
 
@@ -21,9 +18,7 @@ pub(super) fn canonical(title: &str) -> CanonicalTask {
 }
 
 /// Legend `proposed`/`done`, a `backend`-only tag allow-list, an `x-kind`
-/// enum of `bug`/`feature`, and a `Summary`-requiring body-header rule. This
-/// is the shared fixture for every test that does not need a priority
-/// framework.
+/// enum of `bug`/`feature`, and a `Summary`-requiring body-header rule.
 pub(super) fn config() -> Config {
     parse_config(
         r#"
@@ -62,79 +57,6 @@ pub(super) fn assert_violated_with(mapped: &Mapped, field: &str, needle: &str) {
         "no violated `{field}` entry containing {needle:?}: {:?}",
         mapped.report.entries
     );
-}
-
-fn strict_ice_config() -> Config {
-    parse_config("[tasks.priority]\nmin = 0\nmax = 9\nframework = \"ice\"\nallow-manual = false\n")
-        .unwrap()
-}
-
-fn ice_inputs(impact: f64, confidence: f64, ease: f64) -> BTreeMap<String, serde_json::Value> {
-    BTreeMap::from([
-        ("impact".to_owned(), json!(impact)),
-        ("confidence".to_owned(), json!(confidence)),
-        ("ease".to_owned(), json!(ease)),
-    ])
-}
-
-// priority
-
-#[test]
-fn framework_priority_is_preserved_with_converted_inputs() {
-    let mut c = canonical("Ship it");
-    c.priority = Some(CanonicalPriority::Framework {
-        framework: "ice".to_owned(),
-        inputs: ice_inputs(8.0, 0.75, 4.0),
-        score: Some(2.0),
-    });
-    let mapped = map_canonical(&c, &config(), &MapOptions::default());
-    match mapped.task.priority {
-        Some(NumValue::Framework { name, inputs }) => {
-            assert_eq!(name, "ice");
-            assert_eq!(inputs.get("impact"), Some(&InputValue::Num(8.0)));
-            assert_eq!(inputs.get("confidence"), Some(&InputValue::Num(0.75)));
-            assert_eq!(inputs.get("ease"), Some(&InputValue::Num(4.0)));
-        }
-        other => panic!("expected a framework priority, got {other:?}"),
-    }
-    assert!(
-        !mapped.report.has_violations(),
-        "unexpected violations: {:?}",
-        mapped.report.entries
-    );
-}
-
-#[test]
-fn unknown_priority_framework_is_reported() {
-    let mut c = canonical("x");
-    c.priority = Some(CanonicalPriority::Framework {
-        framework: "nope".to_owned(),
-        inputs: BTreeMap::new(),
-        score: None,
-    });
-    let mapped = map_canonical(&c, &config(), &MapOptions::default());
-    assert_violated_with(&mapped, "priority", "unknown");
-}
-
-#[test]
-fn priority_input_out_of_bounds_is_reported() {
-    let mut c = canonical("x");
-    c.priority = Some(CanonicalPriority::Framework {
-        framework: "ice".to_owned(),
-        inputs: ice_inputs(999.0, 0.5, 5.0),
-        score: None,
-    });
-    let mapped = map_canonical(&c, &config(), &MapOptions::default());
-    assert_violated(&mapped, "priority");
-}
-
-#[test]
-fn strict_framework_project_rejects_scalar_priority() {
-    let mut c = canonical("x");
-    c.priority = Some(CanonicalPriority::Num(5.0));
-    let mapped = map_canonical(&c, &strict_ice_config(), &MapOptions::default());
-    assert_eq!(mapped.task.priority, Some(NumValue::Num(5.0)));
-    assert_violated_with(&mapped, "priority", "manual");
 }
 
 // tags

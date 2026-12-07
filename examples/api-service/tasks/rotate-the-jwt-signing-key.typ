@@ -2,7 +2,7 @@
 #show: task.with(
   title: "Rotate the JWT signing key",
   x-kind: "dev",
-  priority: ice(impact: 8, confidence: 0.9, ease: 8),
+  x-priority: (impact: 8, confidence: 0.9, ease: 8),
   status: proposed(2026, 9, 21),
   estimate: (src-files: 1),
   tags: ("auth", "security", "stateful"),

@@ -28,10 +28,6 @@
     kind: "authored",
     note: [`{name, date, note}`, or `null` when unset.],
   ),
-  priority: (
-    kind: "authored",
-    note: [A number, a label, or a framework object.],
-  ),
   estimate: (
     kind: "authored",
     note: [A map from unit to quantity. A `count(...)` unit contains the number it resolved to.],

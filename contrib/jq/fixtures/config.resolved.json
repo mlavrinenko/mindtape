@@ -1,5 +1,5 @@
 {
-  "$schema": "file://<repo>/schema/output/config-show/8.schema.json",
+  "$schema": "file://<repo>/schema/output/config-show/10.schema.json",
   "config": {
     "add": {
       "comments": false,
@@ -134,9 +134,6 @@
         },
         "file": {
           "when": "named() || (!tty() && format() == \"table\")"
-        },
-        "priority": {
-          "when": "nonempty()"
         },
         "progress": {
           "when": "named()"
@@ -922,6 +919,36 @@
       },
       "collectors": [
         {
+          "display": [
+            {
+              "color": "green",
+              "value": "🟢 low",
+              "when": "value <= 2"
+            },
+            {
+              "color": "yellow",
+              "value": "🟡 normal",
+              "when": "value <= 6"
+            },
+            {
+              "color": "red",
+              "value": "🔴 high",
+              "when": "value <= 9"
+            }
+          ],
+          "name": "priority",
+          "query": {
+            "field": "x-priority",
+            "formula": "round(impact * confidence * ease * 0.09)"
+          },
+          "returns": {
+            "maximum": 9,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "when": "!terminal"
+        },
+        {
           "name": "changes",
           "query": {
             "pattern": "(?m)^\\s*-\\s+`([^`]+)`",
@@ -1039,6 +1066,37 @@
             ],
             "type": "string"
           }
+        },
+        "x-priority": {
+          "examples": [
+            {
+              "confidence": 0.9,
+              "ease": 6,
+              "impact": 3
+            }
+          ],
+          "noun": "value",
+          "required": "!terminal",
+          "type": {
+            "properties": {
+              "confidence": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "ease": {
+                "maximum": 10,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "impact": {
+                "maximum": 10,
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          }
         }
       },
       "id": {
@@ -1057,198 +1115,6 @@
         ]
       },
       "naming": {},
-      "priority": {
-        "allow-manual": false,
-        "anchors": [],
-        "bands": [
-          {
-            "color": "green",
-            "glyph": "🟢",
-            "label": "low",
-            "max": 2.0,
-            "min": 0.0
-          },
-          {
-            "color": "yellow",
-            "glyph": "🟡",
-            "label": "normal",
-            "max": 6.0,
-            "min": 3.0
-          },
-          {
-            "color": "red",
-            "glyph": "🔴",
-            "label": "high",
-            "max": 9.0,
-            "min": 7.0
-          }
-        ],
-        "example": 3.0,
-        "framework": "ice",
-        "frameworks": {
-          "eisenhower": {
-            "category": [
-              {
-                "color": "red",
-                "glyph": "🔥",
-                "label": "do",
-                "score": 9.0,
-                "when": "urgent && important"
-              },
-              {
-                "color": "yellow",
-                "glyph": "📅",
-                "label": "schedule",
-                "score": 6.0,
-                "when": "important && !urgent"
-              },
-              {
-                "color": "cyan",
-                "glyph": "🤝",
-                "label": "delegate",
-                "score": 3.0,
-                "when": "urgent && !important"
-              },
-              {
-                "color": "green",
-                "glyph": "🗑",
-                "label": "delete",
-                "score": 0.0,
-                "when": "!urgent && !important"
-              }
-            ],
-            "inputs": {
-              "important": {
-                "type": "bool",
-                "values": []
-              },
-              "urgent": {
-                "type": "bool",
-                "values": []
-              }
-            }
-          },
-          "ice": {
-            "category": [],
-            "inputs": {
-              "confidence": {
-                "max": 1.0,
-                "min": 0.0,
-                "type": "number",
-                "values": []
-              },
-              "ease": {
-                "max": 10.0,
-                "min": 1.0,
-                "type": "number",
-                "values": []
-              },
-              "impact": {
-                "max": 10.0,
-                "min": 1.0,
-                "type": "number",
-                "values": []
-              }
-            },
-            "score": "round(impact * confidence * ease * 0.09)"
-          },
-          "moscow": {
-            "category": [
-              {
-                "color": "red",
-                "glyph": "🔴",
-                "label": "must",
-                "score": 9.0,
-                "when": "level == \"must\""
-              },
-              {
-                "color": "yellow",
-                "glyph": "🟠",
-                "label": "should",
-                "score": 6.0,
-                "when": "level == \"should\""
-              },
-              {
-                "color": "cyan",
-                "glyph": "🟡",
-                "label": "could",
-                "score": 3.0,
-                "when": "level == \"could\""
-              },
-              {
-                "color": "green",
-                "glyph": "⚪",
-                "label": "won't",
-                "score": 0.0,
-                "when": "level == \"wont\""
-              }
-            ],
-            "inputs": {
-              "level": {
-                "type": "enum",
-                "values": [
-                  "must",
-                  "should",
-                  "could",
-                  "wont"
-                ]
-              }
-            }
-          },
-          "rice": {
-            "category": [],
-            "inputs": {
-              "confidence": {
-                "max": 1.0,
-                "min": 0.0,
-                "type": "number",
-                "values": []
-              },
-              "effort": {
-                "max": 10.0,
-                "min": 1.0,
-                "type": "number",
-                "values": []
-              },
-              "impact": {
-                "max": 5.0,
-                "min": 1.0,
-                "type": "number",
-                "values": []
-              },
-              "reach": {
-                "max": 10.0,
-                "min": 0.0,
-                "type": "number",
-                "values": []
-              }
-            },
-            "score": "round(reach * impact * confidence / effort * 0.18)"
-          },
-          "wsjf": {
-            "category": [],
-            "inputs": {
-              "cost_of_delay": {
-                "max": 10.0,
-                "min": 0.0,
-                "type": "number",
-                "values": []
-              },
-              "job_size": {
-                "max": 10.0,
-                "min": 1.0,
-                "type": "number",
-                "values": []
-              }
-            },
-            "score": "round(cost_of_delay / job_size * 0.9)"
-          }
-        },
-        "kind": "int",
-        "max": 9.0,
-        "min": 0.0,
-        "required": "!terminal"
-      },
       "recur": {
         "anchors": [
           "completion",
@@ -1269,7 +1135,8 @@
       "retired": {
         "fields": [
           "assignee",
-          "difficulty"
+          "difficulty",
+          "priority"
         ]
       },
       "roots": [
@@ -1486,7 +1353,7 @@
         "description": "Open tasks an agent can take",
         "filter": "x-assignee == \"agent\" && !terminal",
         "sort": [
-          "priority:desc"
+          "derived.priority:desc"
         ]
       },
       "ask-refactoring": {
@@ -1494,7 +1361,7 @@
         "description": "Open findings from the last `just advisory ask-refactoring` sweep",
         "filter": "has_tag(\"swept\") && !terminal",
         "sort": [
-          "priority:desc"
+          "derived.priority:desc"
         ]
       },
       "blocked": {
@@ -1507,7 +1374,7 @@
         "filter": "blocked",
         "sort": [
           "blocks:desc",
-          "priority:desc"
+          "derived.priority:desc"
         ]
       },
       "closed-today": {
@@ -1552,7 +1419,7 @@
         "description": "Open tasks waiting on the maintainer",
         "filter": "x-assignee == \"max\" && !terminal",
         "sort": [
-          "priority:desc"
+          "derived.priority:desc"
         ]
       }
     }

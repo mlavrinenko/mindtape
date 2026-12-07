@@ -1,8 +1,13 @@
 #:schema ../../../schema/config.schema.json
-# The config `mt init --no-input` writes, so /import-export/ can export these
-# tasks and import them into a new project with the same legend. Each file is
-# named from its title, as `mt add` names it, because `mt import` names the
-# files it writes from their titles and a link names its target's file.
+# The config `mt init --no-input --priority ice` writes, so /import-export/ can
+# export these tasks and import them into a new project with the same legend.
+# Each file is named from its title, as `mt add` names it, because `mt import`
+# names the files it writes from their titles and a link names its target's
+# file.
+
+# The score is a collector, not a core field: the pack declares `x-priority`
+# and `derived.priority` is the number it scores to.
+extends = ["mindtape:ice"]
 
 # Check the tasks against this checkout's prelude in lib/.
 [[typst.local-packages]]
@@ -10,6 +15,8 @@ name = "mindtape"
 path = "../../lib"
 
 [tasks]
+
+# The two extras these tasks carry beyond the pack's.
 [tasks.fields.x-ops]
 type = { type = "object", additionalProperties = true }
 

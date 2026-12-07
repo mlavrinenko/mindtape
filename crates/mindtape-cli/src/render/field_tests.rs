@@ -297,7 +297,6 @@ fn stub_task() -> Task {
         file: std::path::PathBuf::from("stub.typ"),
         title: "My task".to_owned(),
         status: None,
-        priority: None,
         estimate: Default::default(),
         estimate_counts: Default::default(),
         links: vec![],

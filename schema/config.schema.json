@@ -145,38 +145,6 @@
       ],
       "description": "A value a hook sets, in one of the scalar shapes a TOML config writes\nnaturally."
     },
-    "Anchor": {
-      "additionalProperties": false,
-      "description": "One labeled point in an anchor classification.",
-      "properties": {
-        "color": {
-          "description": "Optional color: a named ANSI color or `#RRGGBB`.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "glyph": {
-          "description": "Optional decorative glyph.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "label": {
-          "default": "",
-          "description": "Display label.",
-          "type": "string"
-        },
-        "value": {
-          "default": 0.0,
-          "description": "The point on the scale this label names.",
-          "format": "double",
-          "type": "number"
-        }
-      },
-      "type": "object"
-    },
     "AstGrepFields": {
       "additionalProperties": false,
       "description": "The body of an `ast_grep` query.",
@@ -215,84 +183,6 @@
       "required": [
         "ast_grep"
       ],
-      "type": "object"
-    },
-    "Band": {
-      "additionalProperties": false,
-      "description": "One contiguous labeled range in a band classification.",
-      "properties": {
-        "color": {
-          "description": "Optional color: a named ANSI color or `#RRGGBB`.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "glyph": {
-          "description": "Optional decorative glyph.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "label": {
-          "default": "",
-          "description": "Display label.",
-          "type": "string"
-        },
-        "max": {
-          "default": 0.0,
-          "description": "Upper bound (inclusive for int and the last real band, else exclusive).",
-          "format": "double",
-          "type": "number"
-        },
-        "min": {
-          "default": 0.0,
-          "description": "Inclusive lower bound.",
-          "format": "double",
-          "type": "number"
-        }
-      },
-      "type": "object"
-    },
-    "Category": {
-      "additionalProperties": false,
-      "description": "One category, with the expression that selects it, its score and its display.",
-      "properties": {
-        "color": {
-          "description": "Optional color: a named ANSI color or `#RRGGBB`.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "glyph": {
-          "description": "Optional decorative glyph.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "label": {
-          "description": "Display label, empty when absent.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "score": {
-          "default": 0.0,
-          "description": "Score of a task in this category, used for bands and sorting.",
-          "format": "double",
-          "type": "number"
-        },
-        "when": {
-          "default": "",
-          "description": "Boolean expression over the inputs. A task falls in this category\nwhen it is true.",
-          "type": "string",
-          "x-expression": "formula"
-        }
-      },
       "type": "object"
     },
     "CheckSpec": {
@@ -1223,44 +1113,14 @@
         },
         "formula": {
           "description": "The expression to evaluate, in evalexpr syntax. Each key of the record\n`field` names is a variable.",
-          "type": "string"
+          "type": "string",
+          "x-expression": "formula"
         }
       },
       "required": [
         "formula",
         "field"
       ],
-      "type": "object"
-    },
-    "Framework": {
-      "additionalProperties": false,
-      "description": "Holds one scoring framework: typed inputs, plus either a `score` formula or\na list of categories.",
-      "properties": {
-        "category": {
-          "default": [],
-          "description": "Categories to classify a task into. For any input values, exactly one\ncategory's `when` must be true. Doesn't combine with `score`.",
-          "items": {
-            "$ref": "#/$defs/Category"
-          },
-          "type": "array"
-        },
-        "inputs": {
-          "additionalProperties": {
-            "$ref": "#/$defs/Input"
-          },
-          "default": {},
-          "description": "Inputs by name. `score` and each category's `when` refer to them by\nthese names.",
-          "type": "object"
-        },
-        "score": {
-          "description": "Arithmetic expression over the inputs that computes the score, such as\n`impact * confidence * ease`. Doesn't combine with `category`.",
-          "type": [
-            "string",
-            "null"
-          ],
-          "x-expression": "formula"
-        }
-      },
       "type": "object"
     },
     "GoConfig": {
@@ -1444,62 +1304,6 @@
         "uuid-v7"
       ],
       "type": "string"
-    },
-    "Input": {
-      "additionalProperties": false,
-      "description": "Holds one declared input: its type and bounds (numbers) or allowed values\n(enums).",
-      "properties": {
-        "max": {
-          "description": "Inclusive upper bound (number inputs).",
-          "format": "double",
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "min": {
-          "description": "Inclusive lower bound (number inputs).",
-          "format": "double",
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "type": {
-          "$ref": "#/$defs/InputKind",
-          "default": "number",
-          "description": "Input type."
-        },
-        "values": {
-          "default": [],
-          "description": "Allowed values (enum inputs).",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        }
-      },
-      "type": "object"
-    },
-    "InputKind": {
-      "description": "The type of a framework input.",
-      "oneOf": [
-        {
-          "const": "number",
-          "description": "A bounded number.",
-          "type": "string"
-        },
-        {
-          "const": "bool",
-          "description": "A boolean.",
-          "type": "string"
-        },
-        {
-          "const": "enum",
-          "description": "A string from a fixed set of values.",
-          "type": "string"
-        }
-      ]
     },
     "InteractiveMode": {
       "description": "When `mt add` opens the interactive editor.",
@@ -1956,80 +1760,6 @@
       ],
       "description": "One parameter value, either a string, a number or a boolean."
     },
-    "PriorityConfig": {
-      "additionalProperties": false,
-      "description": "The priority scale and its scoring frameworks.\n\nIt takes a scale, bands and anchors. When\n`framework` names a framework, `mt` computes a task's priority from that\nframework's inputs. `allow-manual` decides whether a raw integer is still\naccepted. `frameworks` holds the built-in frameworks merged with any the\nproject declares.",
-      "properties": {
-        "allow-manual": {
-          "default": true,
-          "description": "Whether a raw integer passes while a framework is active.",
-          "type": "boolean"
-        },
-        "anchors": {
-          "default": [],
-          "description": "Anchor classification (mutually exclusive with `bands`).",
-          "items": {
-            "$ref": "#/$defs/Anchor"
-          },
-          "type": "array"
-        },
-        "bands": {
-          "default": [],
-          "description": "Band classification (mutually exclusive with `anchors`).",
-          "items": {
-            "$ref": "#/$defs/Band"
-          },
-          "type": "array"
-        },
-        "example": {
-          "description": "The value `mt check` files a spliced slot with. A required field with\nno `example` leaves that slot unfillable.",
-          "format": "double",
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "framework": {
-          "description": "Name of the framework that computes priority, a key of `frameworks`.\nAbsent means priority is a raw number.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "frameworks": {
-          "additionalProperties": {
-            "$ref": "#/$defs/Framework"
-          },
-          "default": {},
-          "description": "Scoring frameworks by name: the built-in ones merged with any declared\nhere.",
-          "type": "object"
-        },
-        "kind": {
-          "$ref": "#/$defs/ScaleKind",
-          "default": "int",
-          "description": "Whether the scale is integer or real."
-        },
-        "max": {
-          "default": 9.0,
-          "description": "Inclusive scale maximum.",
-          "format": "double",
-          "type": "number"
-        },
-        "min": {
-          "default": 0.0,
-          "description": "Inclusive scale minimum.",
-          "format": "double",
-          "type": "number"
-        },
-        "required": {
-          "$ref": "#/$defs/Requirement",
-          "default": false,
-          "description": "Whether the field must carry a value.",
-          "x-expression": "filter"
-        }
-      },
-      "type": "object"
-    },
     "ProjectConfig": {
       "additionalProperties": false,
       "description": "Project-level settings.",
@@ -2409,21 +2139,6 @@
       },
       "type": "object"
     },
-    "ScaleKind": {
-      "description": "Whether the scale carries integers or reals.",
-      "oneOf": [
-        {
-          "const": "int",
-          "description": "Whole numbers, with bands inclusive and contiguous.",
-          "type": "string"
-        },
-        {
-          "const": "real",
-          "description": "Real numbers, with bands half-open and the last one closed.",
-          "type": "string"
-        }
-      ]
-    },
     "SchemaConfig": {
       "additionalProperties": false,
       "description": "How `mt` reads a record type that doesn't write `additionalProperties`.",
@@ -2670,20 +2385,6 @@
           "$ref": "#/$defs/NamingConfig",
           "default": {},
           "description": "The filename stem template `mt add` and `mt recur` use, and what\n`mt add` does when another task already holds the stem (`dedup`)."
-        },
-        "priority": {
-          "$ref": "#/$defs/PriorityConfig",
-          "default": {
-            "allow-manual": true,
-            "anchors": [],
-            "bands": [],
-            "frameworks": {},
-            "kind": "int",
-            "max": 9.0,
-            "min": 0.0,
-            "required": false
-          },
-          "description": "The priority scale, its bands, and an optional scoring framework that\ncomputes priority from inputs."
         },
         "recur": {
           "$ref": "#/$defs/RecurConfig",
@@ -3076,16 +2777,6 @@
           "kinds": []
         },
         "naming": {},
-        "priority": {
-          "allow-manual": true,
-          "anchors": [],
-          "bands": [],
-          "frameworks": {},
-          "kind": "int",
-          "max": 9.0,
-          "min": 0.0,
-          "required": false
-        },
         "recur": {
           "anchors": [
             "completion",

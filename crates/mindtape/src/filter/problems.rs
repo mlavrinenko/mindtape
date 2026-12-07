@@ -73,6 +73,10 @@ pub(crate) fn problem_of(err: &super::FilterError) -> Problem {
             "add `enum = [\"@dicts.<name>\"]` to [tasks.fields.{root}]"
         )),
         super::FilterError::UnknownField(name) if name == "role" => problem.hint(super::ROLE_HINT),
+        super::FilterError::UnknownField(name) => match super::removed_field_hint(name) {
+            Some(hint) => problem.hint(hint),
+            None => problem,
+        },
         _ => problem,
     }
 }

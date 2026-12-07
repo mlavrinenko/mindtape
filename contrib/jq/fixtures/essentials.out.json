@@ -330,35 +330,6 @@
         "value": "failed"
       }
     ],
-    "priority": {
-      "framework": "ice",
-      "kind": "int",
-      "min": 0.0,
-      "max": 9.0,
-      "required": "!terminal",
-      "allow-manual": false,
-      "score": "round(impact * confidence * ease * 0.09)",
-      "inputs": {
-        "confidence": {
-          "max": 1.0,
-          "min": 0.0,
-          "type": "number",
-          "values": []
-        },
-        "ease": {
-          "max": 10.0,
-          "min": 1.0,
-          "type": "number",
-          "values": []
-        },
-        "impact": {
-          "max": 10.0,
-          "min": 1.0,
-          "type": "number",
-          "values": []
-        }
-      }
-    },
     "estimate": {
       "example": {
         "src-files": 1.0
@@ -399,6 +370,10 @@
       {
         "name": "x-kind",
         "rules": []
+      },
+      {
+        "name": "x-priority",
+        "rules": []
       }
     ],
     "tags": {
@@ -433,6 +408,36 @@
       "slugify": true
     },
     "collectors": [
+      {
+        "display": [
+          {
+            "color": "green",
+            "value": "🟢 low",
+            "when": "value <= 2"
+          },
+          {
+            "color": "yellow",
+            "value": "🟡 normal",
+            "when": "value <= 6"
+          },
+          {
+            "color": "red",
+            "value": "🔴 high",
+            "when": "value <= 9"
+          }
+        ],
+        "name": "priority",
+        "query": {
+          "field": "x-priority",
+          "formula": "round(impact * confidence * ease * 0.09)"
+        },
+        "returns": {
+          "maximum": 9,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "when": "!terminal"
+      },
       {
         "name": "changes",
         "query": {
@@ -1583,7 +1588,7 @@
       "description": "Open tasks an agent can take",
       "filter": "x-assignee == \"agent\" && !terminal",
       "sort": [
-        "priority:desc"
+        "derived.priority:desc"
       ]
     },
     "ask-refactoring": {
@@ -1591,7 +1596,7 @@
       "description": "Open findings from the last `just advisory ask-refactoring` sweep",
       "filter": "has_tag(\"swept\") && !terminal",
       "sort": [
-        "priority:desc"
+        "derived.priority:desc"
       ]
     },
     "blocked": {
@@ -1604,7 +1609,7 @@
       "filter": "blocked",
       "sort": [
         "blocks:desc",
-        "priority:desc"
+        "derived.priority:desc"
       ]
     },
     "closed-today": {
@@ -1649,7 +1654,7 @@
       "description": "Open tasks waiting on the maintainer",
       "filter": "x-assignee == \"max\" && !terminal",
       "sort": [
-        "priority:desc"
+        "derived.priority:desc"
       ]
     }
   }

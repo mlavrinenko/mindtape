@@ -5,7 +5,7 @@
   // docs:slice custom-status
   status: status("on-hold", 2026, 7, 2, note: [waiting on the storage quota]),
   // docs:end
-  priority: 5,
+  x-priority: (impact: 5, confidence: 1, ease: 5),
 )
 
 = Summary

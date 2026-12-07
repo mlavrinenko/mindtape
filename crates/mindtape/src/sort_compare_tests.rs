@@ -12,7 +12,6 @@ use super::sort_by_specs;
 use super::tests::{config, task};
 use crate::config::{Config, parse_config};
 use crate::model::Task;
-use crate::model::numeric::NumValue;
 use crate::test_support::{bare_task, dep_edge, set_kind};
 
 /// Ids after sorting `tasks` by a single `field` spec (no readiness signal).
@@ -121,59 +120,14 @@ fn sort_by_specs_orders_by_status_note() {
 }
 
 #[test]
-fn sort_by_specs_orders_by_priority_ascending() {
+fn sort_by_specs_orders_by_the_derived_score_ascending() {
     let cfg = config();
     let tasks = vec![
         task("p-high", "wip", 8.0, None),
         task("p-low", "wip", 2.0, None),
     ];
-    assert_eq!(ids_by(tasks, "priority", &cfg), vec!["p-low", "p-high"]);
-}
-
-// Priority resolves *labels* through the configured bands to a scale
-// point, so `--sort` orders by that numeric point. A label's lexicographic
-// order can disagree with its numeric order — the wedge that pins the
-// `compare_field` arms: `high`(6) sorts after `low`(1) numerically but before
-// it as a string, so deleting the arm (falling back to the raw label string
-// compare) flips the order.
-
-/// Bands whose labels sort opposite to their numeric order in both fields:
-/// `low`/`soft` = 1 and `high`/`hard` = 6, where each "bigger" label is
-/// lexicographically the *smaller* string.
-fn inverted_label_config() -> Config {
-    parse_config(
-        r#"
-[[tasks.status]]
-value = "wip"
-
-[tasks.priority]
-min = 1
-max = 10
-[[tasks.priority.bands]]
-label = "low"
-min = 1
-max = 5
-[[tasks.priority.bands]]
-label = "high"
-min = 6
-max = 10
-
-"#,
-    )
-    .unwrap()
-}
-
-#[test]
-fn sort_by_specs_orders_priority_labels_numerically() {
-    let cfg = inverted_label_config();
-    let mut high = bare_task("p-high");
-    high.priority = Some(NumValue::Label("high".to_owned()));
-    let mut low = bare_task("p-low");
-    low.priority = Some(NumValue::Label("low".to_owned()));
-    // `high` = 6 > `low` = 1 numerically, but `high` < `low` as strings: the
-    // numeric arm sorts low first, a deleted arm would sort high first.
     assert_eq!(
-        ids_by(vec![high, low], "priority", &cfg),
+        ids_by(tasks, "derived.priority", &cfg),
         vec!["p-low", "p-high"]
     );
 }
@@ -303,7 +257,7 @@ fn sort_by_specs_sorts_missing_generic_field_last_ascending() {
     // *first* ascending — inconsistent with every numeric field's
     // missing-sorts-last rule. A missing `x-kind` must trail a present one
     // ascending, and (since `:desc` reverses the whole comparison, same as
-    // `priority`) lead it descending.
+    // `derived.priority`) lead it descending.
     let cfg = config();
     let mut has_kind = bare_task("k-has");
     set_kind(&mut has_kind, Some("bug"));

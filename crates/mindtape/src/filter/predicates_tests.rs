@@ -180,8 +180,8 @@ fn an_undeclared_estimate_unit_is_an_unknown_field() {
 #[test]
 fn a_hyphen_outside_a_name_is_untouched() {
     let mut task = sample();
-    assert!(hit("priority > -1", &task));
-    assert!(hit("priority>-1", &task));
+    assert!(hit("topo > -1", &task));
+    assert!(hit("topo>-1", &task));
     task.title = "a-b - c".to_owned();
     assert!(hit("title == \"a-b - c\"", &task));
     assert!(hit("contains(\"b - c\")", &task));

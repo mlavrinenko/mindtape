@@ -33,6 +33,11 @@ required = "!terminal"
 examples = ["lin"]
 noun = "assignee"
 
+[tasks.fields.x-priority]
+type = { type = "object", properties = { impact = { type = "integer", minimum = 1, maximum = 10 }, confidence = { type = "number", minimum = 0, maximum = 1 }, ease = { type = "integer", minimum = 1, maximum = 10 } } }
+required = "!terminal"
+examples = [{ impact = 3, confidence = 0.9, ease = 6 }]
+
 [[tasks.status]]
 value = "todo"
 glyph = "📋"
@@ -55,13 +60,16 @@ glyph = "🚫"
 color = "magenta"
 terminal = true
 
-[tasks.priority]
-required = "!terminal"
-
 [tasks.estimate]
 units = ["hours"]
 required = 'x-kind == "bug"'
 # docs:end
+
+[[tasks.collectors]]
+name = "priority"
+when = "!terminal"
+query = { formula = "round(impact * confidence * ease * 0.09)", field = "x-priority" }
+returns = { type = "integer", minimum = 0, maximum = 9 }
 
 # The ast-grep collector is valid and empty: this fixture has no Rust source
 # under the repository-root `src/**` its @source path set names.
@@ -84,7 +92,7 @@ severity = "error"
 [[tasks.rules]]
 name = "bugs-outrank-the-low-band"
 when = 'x-kind == "bug" && !terminal'
-assert = "priority >= 3"
+assert = "derived.priority >= 3"
 message = "raise the bug's priority or close it"
 severity = "error"
 

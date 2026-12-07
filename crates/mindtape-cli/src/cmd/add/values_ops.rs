@@ -219,23 +219,7 @@ pub fn reject_unknown_keys(
     config: &Config,
 ) -> Result<()> {
     for (name, op) in ops {
-        if config
-            .tasks
-            .retired
-            .fields
-            .iter()
-            .any(|field| field == name)
-        {
-            let replacement = format!("x-{name}");
-            let hint = if config.tasks.declares(&replacement) {
-                format!("use {replacement} instead")
-            } else {
-                "write its x- spelling instead".to_owned()
-            };
-            return Err(Diag::usage("field is retired")
-                .value(name.clone())
-                .hint(Hint::library(&hint)));
-        }
+        refuse_retired(name, config)?;
         refuse_undeclared_extra(name, config)?;
         if name == "dir" {
             return Err(Diag::usage("mt add does not write this field")
@@ -277,6 +261,11 @@ pub fn reject_unknown_keys(
             .value(first)
             .hint(Hint::new(owner)));
     }
+    if let Some(replacement) = writable::removed(first) {
+        return Err(Diag::usage("this field is gone")
+            .value(first)
+            .hint(Hint::new(replacement)));
+    }
     let diag = Diag::usage("unknown slot or field").value(first);
     let known: Vec<&str> = known.iter().map(String::as_str).collect();
     let diag = diag.did_you_mean(first, &known);
@@ -287,6 +276,29 @@ pub fn reject_unknown_keys(
         Command::mt().word("set").word("--help"),
         "to see the fields you can set",
     )))
+}
+
+/// Refuse a name `[tasks.retired] fields` lists, naming the `x-` spelling that
+/// replaces it when the config declares one.
+fn refuse_retired(name: &str, config: &Config) -> Result<()> {
+    if !config
+        .tasks
+        .retired
+        .fields
+        .iter()
+        .any(|field| field == name)
+    {
+        return Ok(());
+    }
+    let replacement = format!("x-{name}");
+    let hint = if config.tasks.declares(&replacement) {
+        format!("use {replacement} instead")
+    } else {
+        "write its x- spelling instead".to_owned()
+    };
+    Err(Diag::usage("field is retired")
+        .value(name.to_owned())
+        .hint(Hint::library(&hint)))
 }
 
 /// Refuse an `x-` name `[tasks.fields]` does not declare, naming the table to

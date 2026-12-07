@@ -117,11 +117,13 @@ fn injects_into_an_empty_argument_list_without_a_leading_comma() {
 fn several_insertions_are_each_separated() {
     let out = upsert(
         &format!("{IMPORT}#show: task.with(title: \"Two\")\n"),
-        &[("status", "wip(2026, 1, 1)"), ("priority", "3")],
+        &[("status", "wip(2026, 1, 1)"), ("due", "on(2026, 2, 2)")],
     );
     assert_eq!(
         out,
-        format!("{IMPORT}#show: task.with(title: \"Two\", status: wip(2026, 1, 1), priority: 3)\n")
+        format!(
+            "{IMPORT}#show: task.with(title: \"Two\", status: wip(2026, 1, 1), due: on(2026, 2, 2))\n"
+        )
     );
     assert_loads("two-inserts.typ", &out);
 }
@@ -147,7 +149,7 @@ fn replaces_an_existing_argument_in_place() {
 fn verify_written_accepts_a_valid_task() {
     let (dir, file) = project_with(
         "good.typ",
-        mindtape::typst_task!("(title: \"Good\", status: wip(2026, 1, 1), priority: 3)\n"),
+        mindtape::typst_task!("(title: \"Good\", status: wip(2026, 1, 1))\n"),
     );
     verify_written(dir.path(), &file).unwrap();
 }
@@ -216,19 +218,17 @@ fn verify_written_prefixes_each_issue_by_its_severity() {
     verify_written(dir.path(), &file).unwrap();
 }
 
-/// A task that harvests but violates the priority scale (max 9) must produce a
-/// report. Kills `verify_written -> Ok(())` and the `==` on the violation
-/// filter: flipping it to `!=` keeps only *other* tasks' violations, which are
-/// empty here, so the mutant would wrongly return `Ok`.
+/// A task that harvests but breaks a rule must produce a report. Kills
+/// `verify_written -> Ok(())` and the `==` on the violation filter: flipping it
+/// to `!=` keeps only *other* tasks' violations, which are empty here, so the
+/// mutant would wrongly return `Ok`.
 #[test]
 fn verify_written_reports_a_validation_violation_on_the_file() {
-    let (dir, file) = project_with(
-        "outofscale.typ",
-        mindtape::typst_task!("(title: \"Out of scale\", status: wip(2026, 1, 1), priority: 99)\n"),
-    );
+    let (dir, file) = rules_project("error");
     let err = verify_written(dir.path(), &file).unwrap_err();
     assert!(
-        err.to_string().contains("priority") && !err.to_string().contains("validation issue"),
+        err.to_string().contains("start-title-with-verb")
+            && !err.to_string().contains("validation issue"),
         "expected the breach itself, with no summary, got: {err}"
     );
 }

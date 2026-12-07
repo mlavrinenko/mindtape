@@ -34,10 +34,10 @@ fn registered_ids_are_unique_and_keep_their_version() {
     names.sort_unstable();
     names.dedup();
     assert_eq!(names.len(), before, "duplicate schema name");
-    assert_eq!((LS.name, LS.version), ("ls", 4));
-    assert_eq!((TASK.name, TASK.version), ("task", 4));
-    assert_eq!((EVAL.name, EVAL.version), ("eval", 4));
-    assert_eq!((SET_LS.name, SET_LS.version), ("set-ls", 4));
+    assert_eq!((LS.name, LS.version), ("ls", 5));
+    assert_eq!((TASK.name, TASK.version), ("task", 5));
+    assert_eq!((EVAL.name, EVAL.version), ("eval", 5));
+    assert_eq!((SET_LS.name, SET_LS.version), ("set-ls", 5));
     assert_eq!((ADD.name, ADD.version), ("add", 1));
 }
 

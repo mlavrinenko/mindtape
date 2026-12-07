@@ -29,8 +29,7 @@ pub(crate) fn write_parser_version(dir: &Path, status: &str, version: &str) {
         "tasks/parser.typ",
         format!(
             "#import \"@local/mindtape:{version}\": *\n\n\
-             #show: task.with(\n  title: \"Write the parser\",\n  status: {status},\n  \
-             priority: 3,\n)\n"
+             #show: task.with(\n  title: \"Write the parser\",\n  status: {status},\n)\n"
         ),
     );
 }
@@ -272,7 +271,7 @@ fn each_state_holds_a_task_once() {
     let rules = "[[commits.rules]]\n\
          name = \"one-parser\"\n\
          scope = \"task\"\n\
-         assert = 'staged(count(priority == 3) == 1) && head(count(priority == 3) == 1)'\n\
+         assert = 'staged(count(title == \"Write the parser\") == 1) && head(count(title == \"Write the parser\") == 1)'\n\
          severity = \"error\"\n";
     let dir = commit_repo(rules);
     let dir = dir.path();

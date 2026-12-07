@@ -64,10 +64,10 @@ fn unknown_function_errors() {
 fn numeric_field_falls_back_to_string_compare() {
     // A non-numeric literal cannot be parsed as a number, so the numeric field
     // is formatted and compared as text ("8" sorts before "eight").
-    let task = sample(); // priority 8
-    assert!(!hit("priority == \"eight\"", &task));
-    assert!(hit("priority != \"eight\"", &task));
-    assert!(hit("priority < \"eight\"", &task));
+    let task = sample(); // topo 8
+    assert!(!hit("topo == \"eight\"", &task));
+    assert!(hit("topo != \"eight\"", &task));
+    assert!(hit("topo < \"eight\"", &task));
 }
 
 #[test]
@@ -88,9 +88,9 @@ fn task_without_reviewed_or_status_date_is_stale() {
 
 #[test]
 fn contains_reads_numeric_fields_and_rejects_missing_ones() {
-    let task = sample(); // priority 8, start None
-    assert!(hit("contains(\"8\", priority)", &task));
-    assert!(!hit("contains(\"9\", priority)", &task));
+    let task = sample(); // topo 8, start None
+    assert!(hit("contains(\"8\", topo)", &task));
+    assert!(!hit("contains(\"9\", topo)", &task));
     assert!(!hit("contains(\"2026\", start)", &task));
 }
 

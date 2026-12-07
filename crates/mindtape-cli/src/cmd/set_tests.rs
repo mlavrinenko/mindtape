@@ -65,8 +65,8 @@ fn a_text_value_is_escaped() {
 
 #[test]
 fn a_numeric_field_renders_a_bare_number() {
-    assert_renders("priority=8", "8");
-    assert_renders("priority=2.5", "2.5");
+    assert_renders("x-points=8", "8");
+    assert_renders("x-points=2.5", "2.5");
 }
 
 #[test]
@@ -100,15 +100,15 @@ fn an_append_of_a_held_item_renders_nothing() {
 
 #[test]
 fn appending_to_a_scalar_field_is_refused_naming_the_field() {
-    let err = rendered("priority+=8", &[]).unwrap_err().to_string();
-    assert!(err.contains("priority"), "{err}");
+    let err = rendered("x-points+=8", &[]).unwrap_err().to_string();
+    assert!(err.contains("x-points"), "{err}");
     assert!(err.contains("list"), "{err}");
 }
 
 #[test]
 fn a_non_numeric_value_is_refused_naming_the_field() {
-    let err = rendered("priority=high", &[]).unwrap_err().to_string();
-    assert!(err.contains("priority"), "{err}");
+    let err = rendered("x-points=high", &[]).unwrap_err().to_string();
+    assert!(err.contains("x-points"), "{err}");
     assert!(err.contains("number"), "{err}");
 }
 
@@ -116,7 +116,7 @@ fn a_non_numeric_value_is_refused_naming_the_field() {
 /// identifier, not a number.
 #[test]
 fn a_non_finite_number_is_refused() {
-    assert!(rendered("priority=inf", &[]).is_err());
+    assert!(rendered("x-points=inf", &[]).is_err());
 }
 
 #[test]
@@ -215,6 +215,17 @@ fn an_undeclared_x_field_names_the_table_to_declare() {
     );
 }
 
+/// A field the core dropped points at the record that replaces it.
+#[test]
+fn a_removed_core_field_points_at_its_record() {
+    let err = crate::diag::plain(&writable("priority", &Config::default()).unwrap_err());
+    assert_eq!(
+        err,
+        "error: this field is gone: 'priority'\n\
+         hint: use x-priority.impact=<n> (and its siblings) instead; derived.priority scores it\n"
+    );
+}
+
 #[test]
 fn an_unknown_field_is_refused_with_a_suggestion_and_where_to_list_the_fields() {
     let err = crate::diag::plain(&writable("titel", &declared_fields_config()).unwrap_err());
@@ -268,7 +279,7 @@ fn a_file_operator_token_reads_the_value_out_of_the_file() {
 
 #[test]
 fn a_token_with_no_operator_is_refused() {
-    let err = parse_assignment("priority").unwrap_err().to_string();
+    let err = parse_assignment("x-points").unwrap_err().to_string();
     assert!(err.contains("key=value"), "{err}");
 }
 
@@ -326,7 +337,7 @@ fn the_long_help_says_what_each_shape_takes() {
     assert_annotations(
         &help,
         &[
-            ("priority", "(as a number)"),
+            ("x-points", "(as a number)"),
             ("tags", "(as a list)"),
             ("due", "(as YYYY-MM-DD)"),
             ("x-shipped", "(as true or false)"),

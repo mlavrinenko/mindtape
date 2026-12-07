@@ -116,7 +116,7 @@ fn extra_flag_suppresses_only_its_question() {
         ..Flags::default()
     };
     // workflow, priority, organization, gate=no, then required, headers, recurrence.
-    let (answers, prompts) = walk(&flags, true, "flow\nbands\nfolders\nn\nnone\noff\noff\n");
+    let (answers, prompts) = walk(&flags, true, "flow\nice\nfolders\nn\nnone\noff\noff\n");
     assert_asked(
         &prompts,
         Estimate::TITLE,
@@ -145,7 +145,7 @@ fn declining_the_gate_walks_the_extras() {
     let (answers, _) = walk(
         &Flags::default(),
         true,
-        "flow\nbands\nfolders\nn\ndays-hours\ndifficulty\nspec\nrrule\n",
+        "flow\nice\nfolders\nn\ndays-hours\ndifficulty\nspec\nrrule\n",
     );
     assert_eq!(answers.estimate, Estimate::DaysHours);
     assert_eq!(answers.required, Required::Difficulty);
@@ -160,7 +160,7 @@ fn declining_the_gate_lists_the_rrule_menu_entry() {
     let (answers, prompts) = walk(
         &Flags::default(),
         true,
-        "flow\nbands\nfolders\nn\noff\nnone\noff\n2\n",
+        "flow\nice\nfolders\nn\noff\nnone\noff\n2\n",
     );
     assert!(prompts.contains(Recurrence::TITLE), "{prompts}");
     assert!(prompts.contains("2) rrule"), "{prompts}");
@@ -174,7 +174,7 @@ fn the_full_walk_asks_plain_questions() {
     let (_, prompts) = walk(
         &Flags::default(),
         true,
-        "nonsense\nflow\nbands\nfolders\nn\noff\nnone\noff\noff\n",
+        "nonsense\nflow\nice\nfolders\nn\noff\nnone\noff\noff\n",
     );
     for title in [
         Workflow::TITLE,
@@ -268,7 +268,7 @@ fn every_answer_set() -> Vec<Answers> {
 #[test]
 fn no_answer_set_declares_a_command() {
     let sets = every_answer_set();
-    assert_eq!(sets.len(), 512);
+    assert_eq!(sets.len(), 256);
     for answers in sets {
         let config = mindtape::parse_config(&assemble(answers).unwrap().config).unwrap();
         assert_eq!(
@@ -292,15 +292,15 @@ fn spec_headers_ship_a_template() {
     assert!(body.contains("Acceptance criteria"));
 }
 
-/// The strict ICE answer adopts the `mindtape:ice` pack instead of copying its
-/// keys, and its comment links the pack's docs.
+/// The ICE answer extends the `mindtape:ice` pack instead of copying its keys.
+/// Its comment links the pack's docs.
 #[test]
-fn strict_framework_priority_adopts_the_ice_pack() {
+fn the_ice_priority_adopts_the_pack() {
     let mut answers = all_default();
-    answers.priority = Priority::IceStrict;
+    answers.priority = Priority::Ice;
     let config = assemble(answers).unwrap().config;
     assert!(config.contains("extends = [\"mindtape:ice\"]"), "{config}");
-    assert!(!config.contains("allow-manual"), "{config}");
+    assert!(!config.contains("[tasks.priority]"), "{config}");
     assert!(config.contains("/packs/"), "{config}");
 }
 

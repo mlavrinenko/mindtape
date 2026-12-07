@@ -2,7 +2,7 @@
 #show: task.with(
   title: "Set up CI pipeline",
   status: done(2026, 6, 10)[merged in #42],
-  priority: 5,
+  x-priority: (impact: 5, confidence: 1, ease: 5),
   tags: ("tooling",),
 )
 

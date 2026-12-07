@@ -14,11 +14,11 @@ Here's a real task.
 [`examples/api-service/tasks/throttle-failed-logins-per-ip.typ`](https://github.com/mlavrinenko/mindtape/blob/main/examples/api-service/tasks/throttle-failed-logins-per-ip.typ)
 
 ````typ
-#import "@local/mindtape:0.8.0": *
+#import "@local/mindtape:0.9.0": *
 #show: task.with(
   title: "Throttle failed logins per IP",
   x-kind: "feat",
-  priority: ice(impact: 7, confidence: 0.7, ease: 4),
+  x-priority: (impact: 7, confidence: 0.7, ease: 4),
   status: proposed(2026, 9, 28),
   estimate: (src-files: 2),
   tags: ("stateless",),
@@ -56,16 +56,16 @@ And here’s how `mt ls` lists it, with the rest of the backlog.
 
 ```
 $ mt ls
-SLUG#  STATUS    READY       PRIORITY  DUE         TITLE
-zpz    proposed  ▶ ready     🔴 red    2026-10-02  Index the orders by customer
-qre    wip       ▶ ready     🟡 amber              Reject expired sessions on token refresh
-05c    proposed  ▶ ready     🟡 amber  2026-10-05  Rotate the JWT signing key
-ygv    proposed  ▶ ready     🟡 amber  2026-10-03  Document the webhook retry policy
-re8    proposed  ▶ ready     🟡 amber              Add a Redis client to the app state
-8f7    wip       ▶ ready     🟡 amber              Harden session tokens
-4ze    proposed  ▶ ready     🟢 green  2026-10-20  Replace the deprecated search client
-9ds    proposed  🔒 blocked  🟡 amber              Verify webhooks with the acme-pay SDK
-2q0    proposed  🔒 blocked  🟢 green              Throttle failed logins per IP
+SLUG#  STATUS    READY       DUE         TITLE
+zpz    proposed  ▶ ready     2026-10-02  Index the orders by customer
+qre    wip       ▶ ready                 Reject expired sessions on token refresh
+05c    proposed  ▶ ready     2026-10-05  Rotate the JWT signing key
+ygv    proposed  ▶ ready     2026-10-03  Document the webhook retry policy
+re8    proposed  ▶ ready                 Add a Redis client to the app state
+8f7    wip       ▶ ready                 Harden session tokens
+4ze    proposed  ▶ ready     2026-10-20  Replace the deprecated search client
+9ds    proposed  🔒 blocked              Verify webhooks with the acme-pay SDK
+2q0    proposed  🔒 blocked              Throttle failed logins per IP
 
 9 of 14 tasks · default view (!terminal && (miss(start) || start <= now()))
 ```

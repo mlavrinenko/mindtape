@@ -59,7 +59,7 @@ fn when(column: &str, expr: &str) -> Config {
     config
 }
 
-/// A task with a title and no priority, due date or assignee.
+/// A task with a title and no due date or assignee.
 fn titled(id: &str, title: &str) -> Task {
     let mut task = bare_task(id);
     task.title = title.to_owned();
@@ -155,11 +155,11 @@ fn an_unevaluable_when_names_the_column() {
 /// `nonempty()` reads this column's own cells.
 #[test]
 fn nonempty_reads_this_column_s_cells() {
-    let config = || when("priority", "!nonempty()");
-    assert!(captured(config(), &[titled("a", "A")], &ColumnId::Priority));
-    let mut scored = titled("b", "B");
-    scored.priority = Some(mindtape::model::numeric::NumValue::Num(5.0));
-    assert!(!captured(config(), &[scored], &ColumnId::Priority));
+    let config = || when("due", "!nonempty()");
+    assert!(captured(config(), &[titled("a", "A")], &ColumnId::Due));
+    let mut dated = titled("b", "B");
+    dated.due = Some("2026-07-01".to_owned());
+    assert!(!captured(config(), &[dated], &ColumnId::Due));
 }
 
 /// `contested()` reads whether the rows disagree.
@@ -205,7 +205,7 @@ fn blocked_reads_the_listing_not_the_column() {
 #[test]
 fn facts_do_not_leak_between_columns() {
     let mut config = floor_config();
-    for column in ["priority", "title"] {
+    for column in ["due", "title"] {
         config.ls.columns.insert(
             column.to_owned(),
             ColumnConfig {
@@ -214,11 +214,11 @@ fn facts_do_not_leak_between_columns() {
             },
         );
     }
-    // `title` carries text and `priority` does not, so the same expression must
+    // `title` carries text and `due` does not, so the same expression must
     // hold for one and not the other.
     let order = order(config, &[titled("a", "A")], false, "table");
     assert!(order.contains(&ColumnId::Title));
-    assert!(!order.contains(&ColumnId::Priority));
+    assert!(!order.contains(&ColumnId::Due));
 }
 
 // declared `x-` columns
@@ -242,7 +242,6 @@ fn the_default_order_puts_declared_fields_before_file() {
             "slug#",
             "status",
             "ready",
-            "priority",
             "due",
             "title",
             "why",

@@ -1,7 +1,6 @@
 //! `[tasks]` config: the section struct itself, plus the small field types it
 //! owns directly and that never grew big enough to earn their own module.
-//! Those are priority (numeric field + scoring framework selection), task id
-//! format, ad-hoc field constraints, and body-shape config.
+//! Those are task id format, ad-hoc field constraints, and body-shape config.
 //!
 //! Field types that already outgrew this file live in their own sibling
 //! instead, and this file only references them. They are roots/derive-tags
@@ -25,7 +24,6 @@ use crate::body::headers::HeadersConfig;
 use crate::config::collect::CollectorSpec;
 use crate::config::estimate::EstimateConfig;
 use crate::config::field_literal::FieldLiteral;
-use crate::config::priority::PriorityConfig;
 use crate::config::required::Requirement;
 use crate::config::retired::RetiredConfig;
 use crate::config::roots::{DeriveConfig, RootSpec};
@@ -51,9 +49,6 @@ pub struct TasksConfig {
     /// Status legend: legal values in lifecycle order, plus per-value display
     /// (glyph, color, label) and the `terminal` flag.
     pub status: Legend,
-    /// The priority scale, its bands, and an optional scoring framework that
-    /// computes priority from inputs.
-    pub priority: PriorityConfig,
     /// Allowed values, default and requirement for `kind` and for each
     /// `x-<ns>` extension field, keyed by field name. Any other key fails
     /// config load.
@@ -106,7 +101,6 @@ impl Default for TasksConfig {
             derive_tags: DeriveConfig::default(),
             emit_imports: Vec::new(),
             status: Legend::default(),
-            priority: PriorityConfig::default(),
             fields: BTreeMap::new(),
             retired: RetiredConfig::default(),
             schema: crate::config::tasks_schema::SchemaConfig::default(),

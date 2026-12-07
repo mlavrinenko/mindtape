@@ -3,11 +3,6 @@
 #show: task.with(
   title: "Cut the priority docs to a record and a formula",
   x-kind: "docs",
-  priority: ice(
-    impact: 3,
-    confidence: 0.9,
-    ease: 5,
-  ),
   x-priority: (impact: 3, confidence: 0.9, ease: 5),
   x-difficulty: 2,
   tags: ("www", "docs", "stateless"),

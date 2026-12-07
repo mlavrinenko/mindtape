@@ -104,13 +104,13 @@ fn an_append_to_a_scalar_writable_field_is_refused_by_name() {
     let specs = specs_of(BUILTIN_TASK);
     let err = crate::diag::plain(
         &reject_unknown_keys(
-            &[("priority".to_owned(), FieldOp::Append("8".to_owned()))],
+            &[("due".to_owned(), FieldOp::Append("8".to_owned()))],
             &specs,
             &Config::default(),
         )
         .unwrap_err(),
     );
-    assert!(err.contains("priority"), "{err}");
+    assert!(err.contains("due"), "{err}");
     assert!(err.contains("list"), "{err}");
 }
 
@@ -273,4 +273,13 @@ fn a_retired_field_points_at_the_declared_replacement() {
     let err = refuse(&[("assignee", "agent")], &config);
     assert!(err.contains("field is retired: 'assignee'"), "{err}");
     assert!(err.contains("use x-assignee instead"), "{err}");
+}
+
+/// A field the core dropped points at the record that replaces it, in `mt add`'s
+/// refusal.
+#[test]
+fn a_removed_core_field_points_at_its_record() {
+    let err = refuse(&[("priority", "7")], &Config::default());
+    assert!(err.contains("this field is gone: 'priority'"), "{err}");
+    assert!(err.contains("use x-priority.impact=<n>"), "{err}");
 }

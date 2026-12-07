@@ -2,8 +2,7 @@
 //!
 //! The config is a white-list. `Mindtape` constrains only the keys this file and
 //! the embedded floor (`defaults.toml`) declare, plus a built-in default for the
-//! status legend, priority scale, `roots`, `[templates]` and
-//! `[rm]`/`[ls]`. Omit one to inherit the floor. Set it empty (`status = []`) to
+//! status legend, `roots`, `[templates]` and `[rm]`/`[ls]`. Omit one to inherit the floor. Set it empty (`status = []`) to
 //! unconstrain it. Every other section stays unconstrained when omitted.
 //!
 //! # Files
@@ -42,7 +41,6 @@
 //! - `packs.rs`: `extends` and `disable`, merging packs into each layer.
 //! - `packs_toml.rs`: nested-path reads and writes over a raw `toml::Table`.
 //! - `params.rs`: `[params]` and `param()`, a pack's parameters and their rewrite.
-//! - `priority.rs`: `[tasks.priority]`, the priority scale and its frameworks.
 //! - `required.rs`, `retired.rs`: whether a core field must carry a value, and the names a project retired.
 //! - `rm.rs`: `[rm]` and `[retire]`, removal and retirement policy.
 //! - `roots.rs`: task root specs and the folder-derived-tag policy.
@@ -96,7 +94,6 @@ pub(crate) mod packs;
 pub use packs::rule_array_paths;
 pub(crate) mod packs_toml;
 pub(crate) mod params;
-pub(crate) mod priority;
 pub(crate) mod required;
 pub(crate) mod resolved;
 pub(crate) mod retired;
@@ -122,7 +119,6 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::config::merge::deep_merge_tables;
-use crate::framework::merge_builtin_frameworks;
 
 pub use crate::body::content::{
     ContentAssert, ContentConfig, ContentRuleConfig, DensitySpec, DensityUnit,
@@ -152,7 +148,6 @@ pub use crate::config::ls_columns::{
 };
 pub use crate::config::origins::{KeyOrigin, ParamOrigin};
 pub use crate::config::params::{PackEntry, PackWith, ParamValue};
-pub use crate::config::priority::PriorityConfig;
 pub use crate::config::required::{RequiredRules, Requirement, RequirementRule};
 pub use crate::config::rm::{RetireConfig, RmConfig, RmStrategy};
 pub use crate::config::roots::{Collector, DeriveConfig, DeriveTags, RootConfig, RootSpec};
@@ -165,12 +160,10 @@ pub use crate::config::views::{ViewSpec, validate_view_statuses, validate_views}
 pub use crate::config::{retired::RetiredConfig, tags::TagsConfig};
 
 /// The embedded config floor holds canonical default values for the sections
-/// that carry an opinionated built-in default (status legend,
-/// priority scale and classification, roots, templates, `rm`/`ls`
-/// defaults). The loader deep-merges it as the base under the user's config
-/// before typed deserialization, see [`parse_config`]. It mirrors
-/// `BUILTIN_FRAMEWORKS` (`framework/mod.rs`). It is also the lowest layer in
-/// [`crate::config::layers`]'s multi-file assembly.
+/// that carry an opinionated built-in default (status legend, roots,
+/// templates, `rm`/`ls` defaults). The loader deep-merges it as the base under
+/// the user's config before typed deserialization, see [`parse_config`]. It is
+/// also the lowest layer in [`crate::config::layers`]'s multi-file assembly.
 pub(crate) const EMBEDDED_DEFAULTS: &str = include_str!("defaults.toml");
 
 /// The embedded default floor's raw TOML text, verbatim. Backs
@@ -420,10 +413,7 @@ impl Config {
 /// base and the user's text as the overlay. Tables merge field-by-field, and a
 /// user section wins wholesale over the floor's for arrays and scalars. An
 /// explicit `status = []` unconstrains a floored section rather than getting
-/// ignored. Built-in priority frameworks are then deep-merged into
-/// `[tasks.priority.frameworks]`, so a user config can activate (and
-/// selectively override) a built-in without redeclaring it. Order matters:
-/// floor, then user, then frameworks.
+/// ignored. Order matters: floor, then user.
 ///
 /// `[dicts]` compiles here too, rootless
 /// ([`crate::config::dicts::compile_dicts_rootless`]), so a config parsed from a
@@ -447,7 +437,6 @@ pub fn parse_config(text: &str) -> Result<Config, ConfigError> {
     let mut doc: toml::Table = toml::from_str(EMBEDDED_DEFAULTS)?;
     let overlay: toml::Table = toml::from_str(text)?;
     deep_merge_tables(&mut doc, overlay);
-    merge_builtin_frameworks(&mut doc);
     let mut config: Config = toml::Value::Table(doc).try_into()?;
     let additional_properties = config.tasks.schema.additional_properties;
     crate::config::value_type::resolve_field_types(

@@ -57,7 +57,7 @@ mt ls ''
 mt ls '' --json > tasks.json
 EOF
 capture_lines round-trip-import "$NEW" <<'EOF'
-mt init --no-input
+mt init --no-input --priority ice
 printf '[tasks.fields.x-ops]\ntype = { type = "object", additionalProperties = true }\n\n[tasks.fields.x-assignee]\ntype = "string"\n' >> .mindtape/config.toml
 mt import ../round-trip/tasks.json
 mt ls ''
@@ -67,7 +67,7 @@ capture_prep "$NEW" "diff <(jq -S '.tasks | sort_by(.id)' ../round-trip/tasks.js
 # exports to other formats
 capture_one export-todotxt "$SRC" <<'EOF'
 mt ls '' --json | jq -r '.tasks[] | select(.status.name != "cancelled")
-  | (.priority | if type == "object" then .score else . end) as $p
+  | .derived.priority as $p
   | [ (if .status.name == "done" then "x" else empty end),
       (if ($p | type) == "number" and $p >= 7 then "(A)" else empty end),
       .title,
@@ -78,7 +78,7 @@ EOF
 capture export-csv "$SRC" "mt ls '' --format csv"
 capture_one export-csv-jq "$SRC" <<'EOF'
 mt ls '' --json | jq -r '["title", "status", "priority", "due"],
-  (.tasks[] | [.title, .status.name, (.priority | if type == "object" then .score else . end), .due])
+  (.tasks[] | [.title, .status.name, .derived.priority, .due])
   | @csv'
 EOF
 capture_one export-taskwarrior "$SRC" <<'EOF'
@@ -91,11 +91,12 @@ mt ls '' --json | jq '[.tasks[] | {
 EOF
 
 # /schema/
-# The output index, one full record, the two shapes of `priority` from
-# examples/dsl/, which configures the ICE framework, and the envelope with its
-# records counted. www/generate.sh pins MINDTAPE_SCHEMA_BASE empty. The index
-# lists the canonical URL a released binary prints.
+# The output index, one full record, the record a collector scores and the
+# number it derives, all from examples/dsl/, which declares the ICE record. The
+# envelope comes with its records counted. www/generate.sh pins
+# MINDTAPE_SCHEMA_BASE empty. The index lists the canonical URL a released
+# binary prints.
 capture schema-list "$SRC" 'mt schema'
 capture schema-record "$SRC" "mt ls 'id == \"expire-idle-sessions\"' --json | jq '.tasks[0]'"
-capture schema-priority "$REPO/examples/dsl" "mt ls '' --json | jq -c '.tasks[] | {id, priority}'"
+capture schema-priority "$REPO/examples/dsl" "mt ls '' --json | jq -c '.tasks[] | {id, derived, extras}'"
 capture schema-envelope "$SRC" "mt ls -n 1 --json | jq '.tasks |= length'"

@@ -3,7 +3,10 @@
 //! bare array an older export or a hand-written file may hold. The parser
 //! ignores `applied` either way, and it ignores any other unknown top-level
 //! key. An export from an older `mt` still imports: a schema-v1 record's
-//! top-level `kind` moves under `extras.x-kind`.
+//! top-level `kind` moves under `extras.x-kind`, and its numeric `difficulty`
+//! under `extras.x-difficulty`. The reader refuses a record that still carries
+//! the removed core `assignee` or `priority`, and names the spelling that
+//! replaces it.
 
 use std::io::Read as _;
 
@@ -62,6 +65,7 @@ pub(super) fn parse_records(source: &str, raw: &str) -> Result<Vec<CanonicalTask
         .enumerate()
         .map(|(idx, item)| {
             refuse_removed_assignee(&item, idx).map_err(|diag| diag.at_file(place))?;
+            refuse_removed_priority(&item, idx).map_err(|diag| diag.at_file(place))?;
             serde_json::from_value(migrate_legacy_difficulty(migrate_legacy_kind(item))).map_err(
                 |err| {
                     Diag::verbatim(Kind::Failed, format!("record #{}: {err}", idx + 1))
@@ -84,6 +88,23 @@ fn refuse_removed_assignee(item: &Value, idx: usize) -> Result<(), Diag> {
     Err(Diag::usage("record names a removed field")
         .value(format!("assignee (record #{})", idx + 1))
         .hint(Hint::library("write it under extras.x-assignee")))
+}
+
+/// Refuse a canonical record that still carries the removed core `priority`
+/// key, naming the record and the collector that replaces it. A `null` reads
+/// as absent, the way an older export spells a field the task never set.
+///
+/// # Errors
+/// A usage error for the first record that names `priority`.
+fn refuse_removed_priority(item: &Value, idx: usize) -> Result<(), Diag> {
+    if item.get("priority").is_none_or(Value::is_null) {
+        return Ok(());
+    }
+    Err(Diag::usage("record names a removed field")
+        .value(format!("priority (record #{})", idx + 1))
+        .hint(Hint::library(
+            "write the record under extras.x-priority; derived.priority carries the score",
+        )))
 }
 
 /// Move a schema-v1 record's top-level `kind` under `extras.x-kind`. The core
@@ -222,6 +243,29 @@ mod tests {
         let text = crate::diag::plain(&err);
         assert!(text.contains("record names a removed field"), "{text}");
         assert!(text.contains("write it under extras.x-assignee"), "{text}");
+    }
+
+    #[test]
+    fn a_record_naming_priority_is_refused_with_the_collector() {
+        let err = parse_records("t.json", r#"[{"title":"Solo","priority":7,"extras":{}}]"#)
+            .expect_err("the removed field is refused");
+        let text = crate::diag::plain(&err);
+        assert!(text.contains("record names a removed field"), "{text}");
+        assert!(text.contains("priority (record #1)"), "{text}");
+        let hint = "derived.priority carries the score";
+        assert!(text.contains(hint), "{text}");
+    }
+
+    /// An older export spells a field the task never set as `null`. That reads
+    /// as absent, and the record still imports.
+    #[test]
+    fn a_null_priority_is_dropped_rather_than_refused() {
+        let records = parse_records(
+            "t.json",
+            r#"[{"title":"Solo","priority":null,"extras":{}}]"#,
+        )
+        .expect("a null reads as absent");
+        assert_eq!(records.len(), 1);
     }
 
     #[test]

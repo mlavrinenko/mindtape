@@ -3,13 +3,11 @@
 # Deep-merged UNDER the user's `.mindtape/config.toml` before typed
 # deserialization (`parse_config` in `config/mod.rs`): the user's values win
 # field-by-field (tables merge key-by-key; arrays and scalars replace
-# wholesale). This generalizes the built-in priority-frameworks merge
-# (`merge_builtin_frameworks` in `framework/mod.rs`) from one sub-table to the
-# whole config document.
+# wholesale).
 #
 # Semantic shift: omitting a section here now means "inherit this floor," not
 # "unconstrained." A project explicitly unconstrains a floored section by
-# setting it empty — `status = []`, `[tasks.priority] bands = []` — which the
+# setting it empty — `status = []`, `[ls] columns-order = []` — which the
 # array-replace merge honors.
 #
 # Sections intentionally absent here — and so still unconstrained when the
@@ -56,33 +54,6 @@ glyph = "❌"
 color = "red"
 terminal = true
 
-# Priority: a number on a scale, classified into labeled bands.
-[tasks.priority]
-kind = "int"
-min = 0
-max = 9
-
-[[tasks.priority.bands]]
-label = "low"
-min = 0
-max = 2
-glyph = "🟢"
-color = "green"
-
-[[tasks.priority.bands]]
-label = "normal"
-min = 3
-max = 6
-glyph = "🟡"
-color = "yellow"
-
-[[tasks.priority.bands]]
-label = "high"
-min = 7
-max = 9
-glyph = "🔴"
-color = "red"
-
 [templates]
 dirs = [".mindtape/templates"]
 default = "task"
@@ -125,9 +96,6 @@ when = "nonempty()"
 # cell and nothing to report. The column exists to say something is stuck.
 [ls.columns.ready]
 when = "blocked()"
-
-[ls.columns.priority]
-when = "nonempty()"
 
 [ls.columns.due]
 when = "nonempty()"

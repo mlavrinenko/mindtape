@@ -24,7 +24,7 @@ fn breaches(
     edit: impl Fn(&mut crate::model::Task),
 ) -> Vec<String> {
     let mut item = task("a", status);
-    item.priority = None;
+    item.estimate = std::collections::BTreeMap::new();
     item.estimate.clear();
     edit(&mut item);
     validate(&[item], cfg)

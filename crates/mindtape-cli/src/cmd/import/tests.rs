@@ -3,10 +3,9 @@
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
 use mindtape::link::Link;
-use mindtape::model::numeric::NumValue;
 use mindtape::model::{Status, Task};
 use mindtape::test_support::write_file;
-use mindtape::test_support::{bare_task, dep_edge, ice_priority, noted_edge};
+use mindtape::test_support::{bare_task, dep_edge, noted_edge};
 use mindtape::{CanonicalTask, Config, load_project};
 use typst_harvest::HVal;
 
@@ -15,12 +14,9 @@ use crate::util::Project;
 
 use mindtape::test_support::PRELUDE;
 
-/// `ice` as the priority framework (scalar priorities stay allowed, the
-/// default) and an explicit `wip`/`done` legend. The fixture can then mix
-/// framework and scalar priorities and exercise `--map`/`--status` against a
-/// legend with no `proposed` entry.
-const CONFIG_TEXT: &str = "[tasks.priority]\nframework = \"ice\"\n\
-     [tasks.fields.x-test]\ntype = \"string\"\n\
+/// An explicit `wip`/`done` legend and a declared `x-test` field. The fixture
+/// exercises `--map`/`--status` against a legend with no `proposed` entry.
+const CONFIG_TEXT: &str = "[tasks.fields.x-test]\ntype = \"string\"\n\
      [[tasks.status]]\nvalue = \"wip\"\n\
      [[tasks.status]]\nvalue = \"done\"\nterminal = true\n";
 
@@ -68,12 +64,11 @@ fn task_files(dir: &std::path::Path) -> Vec<std::fs::DirEntry> {
         .collect()
 }
 
-/// A few tasks with framework priority, cross-links, tags, extras, and a body.
+/// A few tasks with cross-links, tags, extras, and a body.
 /// Each title slugs to exactly its id and filename, so re-importing mints the
 /// same stem and inbound `links:` targets resolve.
 fn fixture_tasks() -> Vec<Task> {
     let mut alpha = titled("task-alpha", "Task Alpha", "wip");
-    alpha.priority = Some(ice_priority(8.0, 0.75, 4.0));
     alpha.tags = vec!["backend".to_owned(), "cli".to_owned()];
     alpha.links = vec![dep_edge("task-beta.typ")];
     alpha.body = "== Summary\n\nDo the alpha thing.".to_owned();
@@ -83,7 +78,6 @@ fn fixture_tasks() -> Vec<Task> {
     let mut beta = bare_task("task-beta");
     beta.title = "Task Beta".to_owned();
     beta.status = Some(status("done", "2026-05-20"));
-    beta.priority = Some(NumValue::Num(5.0));
     beta.due = Some("2026-07-01".to_owned());
     beta.body = "== Summary\n\nFinish beta.".to_owned();
 

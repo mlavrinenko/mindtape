@@ -26,7 +26,6 @@ use crate::config::locate::{Provenance, Sources};
 use crate::config::pack_registry::RuleOriginEntry;
 use crate::config::packs::merge_layers_with_packs;
 use crate::config::{Config, ConfigError, EMBEDDED_DEFAULTS, config_path};
-use crate::framework::merge_builtin_frameworks;
 
 /// One config text layer plus where it came from.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -151,9 +150,8 @@ fn dir_layers(root: &Path, home: Option<&Path>) -> Vec<Layer> {
 
 /// [`crate::config::packs::merge_layers_with_packs`], which deep-merges every
 /// layer and folds in each one's own `extends` packs and `disable` names as it
-/// goes. The result then gains the built-in priority frameworks: the merged
-/// document, plus every rule's provenance, shared by [`build_config`] and
-/// [`merged_config_table`].
+/// goes. The result is the merged document, plus every rule's provenance,
+/// shared by [`build_config`] and [`merged_config_table`].
 ///
 /// # Errors
 /// Returns [`ConfigError`] if any layer or pack fails to parse, an `extends`
@@ -164,9 +162,8 @@ pub(crate) fn merge_doc(
     root: &Path,
     pack_cache: Option<&Path>,
 ) -> Result<MergedDoc, ConfigError> {
-    let mut merged = merge_layers_with_packs(layers, root, pack_cache)
+    let merged = merge_layers_with_packs(layers, root, pack_cache)
         .map_err(|err| name_file(err, &Sources::of_layers(layers, root), root))?;
-    merge_builtin_frameworks(&mut merged.table);
     Ok(MergedDoc {
         table: merged.table,
         rule_origins: merged.rule_origins,
@@ -329,8 +326,8 @@ fn field_base(provenance: &Provenance, root: &Path, name: &str) -> PathBuf {
 }
 
 /// Assemble the merged TOML document for `root`, with every discovered layer (and
-/// each one's `extends` packs) folded together and the built-in priority
-/// frameworks spliced in. The result stays untyped, with no [`Config`]
+/// each one's `extends` packs) folded together. The result stays untyped, with
+/// no [`Config`]
 /// deserialization and no semantic validation. Backs `mt config show`, where the
 /// emitted document
 /// re-parses through [`crate::config::parse_config`] to an equal [`Config`].

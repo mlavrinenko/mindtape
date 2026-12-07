@@ -10,9 +10,9 @@ use crate::support;
 
 /// Prose carrying every Typst markup leader must file a task that loads and
 /// whose values read back exactly as typed. The `text` slots reach markup, and
-/// the writer escapes them on the way in. The `string` title and `int` priority
-/// render as literals and must not be, or the backslashes would become part of
-/// the value.
+/// the writer escapes them on the way in. The `string` title and `int`
+/// `x-weight` render as literals and must not be, or the backslashes would
+/// become part of the value.
 #[test]
 fn markup_hazards_in_slot_values_round_trip_literally() {
     let dir = support::project_with_slot_template();
@@ -34,7 +34,7 @@ fn markup_hazards_in_slot_values_round_trip_literally() {
     );
     // The two literal kinds keep the caller's bytes: an unquoted integer, and a
     // string literal with no escaping beyond what a Typst string already needs.
-    assert!(written.contains("priority: 7,"), "{written}");
+    assert!(written.contains("x-weight: 7,"), "{written}");
     assert!(
         written.contains(&format!("title: \"{hazards}\"")),
         "a string slot must not be markup-escaped: {written}"
@@ -49,7 +49,7 @@ fn markup_hazards_in_slot_values_round_trip_literally() {
     // and `<a>`/`@at` evaluate to a label and a reference and disappear.
     let task = support::task_json(dir.path(), "hazards");
     assert_eq!(support::at(&task, "/title").as_str(), Some(hazards));
-    assert_eq!(support::at(&task, "/priority").as_f64(), Some(7.0));
+    assert_eq!(support::at(&task, "/extras/x-weight").as_f64(), Some(7.0));
     assert_eq!(support::at(&task, "/links/0/note").as_str(), Some(hazards));
 }
 

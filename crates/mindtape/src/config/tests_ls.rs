@@ -88,13 +88,13 @@ fn default_sort_parses_and_validates_known_fields() {
     let config = parse_config(
         r#"
 [ls]
-default-sort = ["ready", "priority:desc", "due:asc", "id"]
+default-sort = ["ready", "derived.priority:desc", "due:asc", "id"]
 "#,
     )
     .unwrap();
     assert_eq!(
         config.ls.default_sort,
-        vec!["ready", "priority:desc", "due:asc", "id"]
+        vec!["ready", "derived.priority:desc", "due:asc", "id"]
     );
 }
 
@@ -117,12 +117,12 @@ default-sort = ["no_such_field"]
 fn ls_columns_parses_when() {
     let config = parse_config(
         r"
-[ls.columns.priority]
+[ls.columns.due]
 when = 'true'
 ",
     )
     .unwrap();
-    assert_eq!(config.ls.columns["priority"].when.as_deref(), Some("true"));
+    assert_eq!(config.ls.columns["due"].when.as_deref(), Some("true"));
     assert!(config.validate().is_ok());
 }
 

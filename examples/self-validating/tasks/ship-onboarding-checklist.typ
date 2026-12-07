@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Ship the onboarding checklist",
   status: done(2026, 7, 1),
-  priority: 5,
+  x-priority: (impact: 5, confidence: 1, ease: 5),
   x-goals: (
     fast-onboarding: "cuts time-to-first-task from ten minutes to two",
     no-lock-in: "reads and writes the same plain files a human would edit",

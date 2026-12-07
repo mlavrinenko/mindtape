@@ -68,7 +68,7 @@ fn date_refuses_what_it_cannot_read() {
     for expr in [
         "date(title) == \"2026-06-14\"",
         "date(\"wip\") == \"2026-06-14\"",
-        "date(priority) == \"2026-06-14\"",
+        "date(topo) == \"2026-06-14\"",
         "date() == \"2026-06-14\"",
         "date(now()) == \"2026-06-14\"",
     ] {

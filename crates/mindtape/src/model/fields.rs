@@ -12,9 +12,8 @@
 //! sort semantics differ rather than merely lacking an implementation.
 //! `status` and `ready`: a comparison reads the lifecycle name or the
 //! readiness predicate, and an ordering reads the legend position or the
-//! readiness rank. `sort.rs` special-cases
-//! `status`/`ready`/`priority` before falling back to this
-//! registry for everything else.
+//! readiness rank. `sort.rs` special-cases `status`/`ready` before falling back
+//! to this registry for everything else.
 //!
 //! A declared `x-<ns>` field whose `enum` references a dictionary reads an
 //! item's property through a dotted name, as in `x-assignee.roles`. See
@@ -66,9 +65,8 @@
 
 use typst_harvest::HVal;
 
-use crate::config::{Atom, Config, PriorityConfig, Shape};
+use crate::config::{Atom, Config, Shape};
 use crate::model::Task;
-use crate::model::numeric::NumValue;
 
 // The computed tier reads beside the authored one, so a caller that already
 // holds this registry reaches a derived field through it too.
@@ -133,10 +131,6 @@ pub const FIELDS: &[FieldDef] = &[
                 })
                 .map_or(FieldValue::Missing, |index| FieldValue::Num(index as f64))
         },
-    },
-    FieldDef {
-        name: "priority",
-        get: |task, config| num_field(task.priority.as_ref(), Some(&config.tasks.priority)),
     },
     FieldDef {
         name: "title",
@@ -422,21 +416,6 @@ fn parent_dir(key: &str) -> String {
 /// The `dir` field: [`parent_dir`] of the task's [`Task::file_key`].
 fn dir_field(task: &Task, _config: &Config) -> FieldValue {
     FieldValue::Str(parent_dir(&task.file_key()))
-}
-
-/// A numeric scalar field (`priority`) as a comparable value. A
-/// raw number compares numerically, and a label falls back to a string compare,
-/// so `priority == "high"` matches the written label. A framework value
-/// resolves its score through `priority` when given the priority config.
-fn num_field(value: Option<&NumValue>, priority: Option<&PriorityConfig>) -> FieldValue {
-    match value {
-        Some(NumValue::Num(num)) => FieldValue::Num(*num),
-        Some(NumValue::Label(label)) => FieldValue::Str(label.clone()),
-        Some(framework @ NumValue::Framework { .. }) => priority
-            .and_then(|config| config.resolve(framework))
-            .map_or(FieldValue::Missing, FieldValue::Num),
-        None => FieldValue::Missing,
-    }
 }
 
 #[cfg(test)]

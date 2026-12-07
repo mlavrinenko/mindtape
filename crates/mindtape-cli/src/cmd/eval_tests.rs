@@ -35,7 +35,7 @@ fn assert_unsupported_prelude(text: &str, version: &str, hint: &str) {
     );
     assert!(text.contains(hint), "{text}");
     assert!(
-        text.contains("note: supported: 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0"),
+        text.contains("note: supported: 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0"),
         "{text}"
     );
 }
@@ -66,7 +66,7 @@ fn eval_refuses_an_unsupported_prelude_with_the_supported_set() {
     assert_unsupported_prelude(
         &text,
         "0.1.0",
-        "run mt fix to rewrite it to @local/mindtape:0.8.0",
+        "run mt fix to rewrite it to @local/mindtape:0.9.0",
     );
 }
 

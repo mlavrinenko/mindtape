@@ -36,7 +36,6 @@ use std::collections::BTreeMap;
 use typst_harvest::HVal;
 
 use crate::model::Status;
-use crate::model::numeric::{InputValue, NumValue};
 
 /// A core field, or an element inside one, whose marker value did not match its
 /// expected Typst shape (a string where `tags:` expects an array, a number
@@ -53,7 +52,6 @@ pub struct ShapeError {
 }
 
 /// What a numeric field (`priority`) accepts.
-const NUM_EXPECTED: &str = "a number, a label, or a framework value like `ice(...)`";
 /// What the `status:` field accepts.
 const STATUS_EXPECTED: &str = "a status like `wip(2026, 6, 14)`";
 
@@ -139,78 +137,6 @@ pub(crate) fn parse_status(value: Option<&HVal>, errors: &mut Vec<ShapeError>) -
         date: dict_str(dict, "status", "date", errors),
         note: dict_str(dict, "status", "note", errors),
     })
-}
-
-/// Project a marker field into a numeric-field value: a number becomes
-/// [`NumValue::Num`], a framework dict (`(framework: …, inputs: …)`) a
-/// [`NumValue::Framework`], a string a [`NumValue::Label`]. Anything else,
-/// including a dict that is not a framework value, reports against
-/// `field_name` rather than read as an unset priority.
-pub(crate) fn parse_num_value(
-    value: Option<&HVal>,
-    field_name: &str,
-    errors: &mut Vec<ShapeError>,
-) -> Option<NumValue> {
-    let value = value?;
-    if let Some(num) = value.as_f64() {
-        return Some(NumValue::Num(num));
-    }
-    if let Some(dict) = value.as_dict() {
-        let Some(name) = dict.get("framework").and_then(HVal::as_str) else {
-            errors.push(shape_error(field_name, NUM_EXPECTED, value));
-            return None;
-        };
-        return Some(NumValue::Framework {
-            name: name.to_owned(),
-            inputs: parse_inputs(dict.get("inputs"), field_name, errors),
-        });
-    }
-    let Some(text) = value.as_str() else {
-        errors.push(shape_error(field_name, NUM_EXPECTED, value));
-        return None;
-    };
-    Some(NumValue::Label(text.to_owned()))
-}
-
-/// Project the `inputs` dict of a framework value into typed input values.
-/// An input that is not a scalar reports as `<field>.inputs.<key>`. Whether a
-/// scalar is the right one for the framework (and whether a required one is
-/// missing) is [`crate::framework::validate`]'s question.
-fn parse_inputs(
-    value: Option<&HVal>,
-    field_name: &str,
-    errors: &mut Vec<ShapeError>,
-) -> BTreeMap<String, InputValue> {
-    let path = format!("{field_name}.inputs");
-    let Some(value) = value.filter(|value| !value.is_null()) else {
-        return BTreeMap::new();
-    };
-    let Some(dict) = value.as_dict() else {
-        errors.push(shape_error(&path, "a dict", value));
-        return BTreeMap::new();
-    };
-    let mut out = BTreeMap::new();
-    for (key, val) in dict.iter().filter(|(_, val)| !val.is_null()) {
-        if let Some(input) = input_value(val) {
-            out.insert(key.clone(), input);
-        } else {
-            errors.push(shape_error(
-                &format!("{path}.{key}"),
-                "a number, a boolean, or a string",
-                val,
-            ));
-        }
-    }
-    out
-}
-
-fn input_value(value: &HVal) -> Option<InputValue> {
-    match value {
-        HVal::Bool(flag) => Some(InputValue::Bool(*flag)),
-        HVal::Int(_) | HVal::Float(_) => value.as_f64().map(InputValue::Num),
-        HVal::Str(text) => Some(InputValue::Text(text.clone())),
-        _ => None,
-    }
 }
 
 /// Project an array of strings (`tags`). A non-string entry reports as

@@ -2,7 +2,7 @@
 #show: task.with(
   title: "Ship the checkout page",
   status: done(2026, 9, 22),
-  priority: 9,
+  x-priority: (impact: 9, confidence: 1, ease: 5),
 )
 
 = Summary

@@ -59,15 +59,15 @@ fn hook(when: &str, action: &str) -> String {
 fn a_valid_hook_keeps_its_shape_and_passes() {
     let text = "[tasks]\nroots = [\"tasks\"]\n\
                 [[on.add]]\nname = \"fixes\"\nwhen = 'template == \"fix\"'\n\
-                actions = [{ set = { due = \"2026-12-01\", priority = 7 }, \
+                actions = [{ set = { due = \"2026-12-01\", start = \"2026-12-05\" }, \
                 append = { tags = [\"backend\"] }, dir = \"tasks/{template}\" }]\n";
     let (_dir, root) = project(Some("fix"));
     let config = parse_config(text).unwrap();
-
     assert_eq!(config.on.add.len(), 1);
     let entry = &config.on.add[0];
     assert_eq!(entry.name.as_deref(), Some("fixes"));
-    assert!(matches!(entry.actions[0].set["priority"], AddValue::Int(7)));
+    let start = &entry.actions[0].set["start"];
+    assert!(matches!(start, AddValue::Text(t) if t == "2026-12-05"));
     assert!(validate_add_hooks(&config, &root).is_ok());
 }
 

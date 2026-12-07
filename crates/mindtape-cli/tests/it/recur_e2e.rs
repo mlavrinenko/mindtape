@@ -21,7 +21,6 @@ const WEEKLY_SPAWN: &str = mindtape::typst_task!(
     "(\n  \
 title: \"Water plants\",\n  \
 status: wip(2026, 6, 1),\n  \
-priority: 3,\n  \
 recur: every(weeks: 1),\n\
 )\n\n== Body\n"
 );
@@ -30,7 +29,6 @@ const WEEKLY_MUTATE: &str = mindtape::typst_task!(
     "(\n  \
 title: \"Standup\",\n  \
 status: wip(2026, 6, 1),\n  \
-priority: 3,\n  \
 recur: every(weeks: 1, materialize: \"mutate\"),\n\
 )\n\n== Body\n"
 );

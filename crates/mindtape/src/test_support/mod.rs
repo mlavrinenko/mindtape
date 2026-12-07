@@ -197,7 +197,7 @@ pub fn assert_schema_at(value: &serde_json::Value, name: &str, version: u32) {
 #[macro_export]
 macro_rules! typst_import {
     ($($part:literal),+) => {
-        concat!("#import \"@local/mindtape:0.8.0\": *\n", $($part),+)
+        concat!("#import \"@local/mindtape:0.9.0\": *\n", $($part),+)
     };
 }
 
@@ -214,7 +214,6 @@ use crate::config::field_literal::FieldLiteral;
 use crate::config::tasks::FieldConfig;
 use crate::config::value_type::{Atom, Atoms, Constraints, Shape};
 use crate::link::Link;
-use crate::model::numeric::{InputValue, NumValue};
 use crate::model::{BodyMarker, Status, Task};
 use typst_harvest::HVal;
 
@@ -239,7 +238,6 @@ pub fn bare_task(id: &str) -> Task {
         file: format!("tasks/{id}.typ").into(),
         title: id.to_owned(),
         status: None,
-        priority: None,
         estimate: BTreeMap::new(),
         estimate_counts: BTreeMap::new(),
         links: Vec::new(),
@@ -282,20 +280,6 @@ pub fn bare_task(id: &str) -> Task {
 #[allow(clippy::expect_used)]
 pub fn floor_config() -> Config {
     crate::parse_config("").expect("the embedded floor must parse")
-}
-
-/// An `ice` framework priority with the given inputs, the shared fixture for
-/// framework-priority scenarios (schema serialization, validation).
-#[must_use]
-pub fn ice_priority(impact: f64, confidence: f64, ease: f64) -> NumValue {
-    NumValue::Framework {
-        name: "ice".to_owned(),
-        inputs: BTreeMap::from([
-            ("impact".to_owned(), InputValue::Num(impact)),
-            ("confidence".to_owned(), InputValue::Num(confidence)),
-            ("ease".to_owned(), InputValue::Num(ease)),
-        ]),
-    }
 }
 
 /// A `links:` edge of `kind` to `target`, with no note, the common shape test
@@ -372,13 +356,12 @@ pub fn assert_valid(toml: &str) {
 }
 
 /// A canonical `mindtape.task` Typst metadata source: one `wip` task with a
-/// title and priority. Loader and CLI command tests write this to disk.
+/// title. Loader and CLI command tests write this to disk.
 pub const TASK_SRC: &str = "#metadata((
   marker: \"mindtape.task\",
   fields: (
     title: \"Task X\",
     status: (name: \"wip\", date: datetime(year: 2026, month: 6, day: 1), note: none),
-    priority: 8,
   ),
   extras: (:),
 ))

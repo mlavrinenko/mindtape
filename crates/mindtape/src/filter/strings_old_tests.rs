@@ -60,13 +60,13 @@ fn old_reads_text_in_a_string_position() {
 
 #[test]
 fn old_numeric_fields_compare_as_numbers() {
-    use crate::model::numeric::NumValue;
-
-    let config = parse_config("[tasks.fields.x-kind]\ntype = \"string\"\n").unwrap();
+    let config = parse_config("[tasks.fields.x-weight]\ntype = \"integer\"\n").unwrap();
     let mut current = titled("Fix the login");
-    current.priority = Some(NumValue::Num(10.0));
+    current
+        .extras
+        .insert("x-weight".to_owned(), typst_harvest::HVal::Int(10));
     let before = current.clone();
-    let filter = Filter::parse(r#"old("priority") < 9"#).unwrap();
+    let filter = Filter::parse(r#"old("x-weight") < 9"#).unwrap();
     assert!(
         !filter
             .matches_add(&current, &before, &config, &crate::Readiness::empty())
@@ -168,12 +168,11 @@ fn old_refuses_the_wrong_argument_shape() {
 
 #[test]
 fn old_refuses_a_number_in_a_text_position() {
-    use crate::model::numeric::NumValue;
-
-    let config = parse_config("").unwrap();
+    let config = parse_config("[tasks.fields.x-weight]\ntype = \"integer\"\n").unwrap();
     let mut task = titled("Fix the login");
-    task.priority = Some(NumValue::Num(3.0));
-    let filter = Filter::parse(r#"matches(old("priority"), "^3")"#).unwrap();
+    task.extras
+        .insert("x-weight".to_owned(), typst_harvest::HVal::Int(3));
+    let filter = Filter::parse(r#"matches(old("x-weight"), "^3")"#).unwrap();
     let err = filter
         .matches_add(&task, &task, &config, &crate::Readiness::empty())
         .unwrap_err();

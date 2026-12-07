@@ -155,50 +155,6 @@ fn effective_project_code_uses_configured_code() {
 }
 
 #[test]
-fn parses_numeric_priority_with_bands() {
-    let text = r#"
-[tasks.priority]
-min = 0
-max = 9
-required = "!terminal"
-[[tasks.priority.bands]]
-label = "low"
-min = 0
-max = 4
-[[tasks.priority.bands]]
-label = "high"
-min = 5
-max = 9
-"#;
-    let config = parse_config(text).unwrap();
-    assert_eq!(config.tasks.priority.field.bands.len(), 2);
-    assert_eq!(
-        config.tasks.priority.field.required,
-        Requirement::Expr("!terminal".to_owned())
-    );
-    assert!(config.validate().is_ok());
-}
-
-#[test]
-fn validate_rejects_band_coverage_gap() {
-    let text = r#"
-[tasks.priority]
-min = 0
-max = 9
-[[tasks.priority.bands]]
-label = "low"
-min = 0
-max = 2
-[[tasks.priority.bands]]
-label = "high"
-min = 5
-max = 9
-"#;
-    let config = parse_config(text).unwrap();
-    assert!(config.validate().is_err());
-}
-
-#[test]
 fn effective_project_code_falls_back_to_dir_name() {
     use super::effective_project_code;
     use std::path::Path;
@@ -265,8 +221,8 @@ fn requirement_deserialize_error_mentions_expected_types() {
 }
 
 #[test]
-fn unknown_priority_key_fails_the_load_naming_it() {
-    let error = parse_config("[tasks.priority]\nbogus-key = 1\n").unwrap_err();
+fn unknown_estimate_key_fails_the_load_naming_it() {
+    let error = parse_config("[tasks.estimate]\nbogus-key = 1\n").unwrap_err();
     assert!(
         format!("{error:?}").contains("bogus-key"),
         "error must name the key: {error:?}"

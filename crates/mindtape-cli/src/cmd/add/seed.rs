@@ -73,18 +73,14 @@ pub(super) fn seed(
 /// Every scalar `mt add` flag as an ordered field write, in the same shape
 /// `--set field=value` builds.
 fn flag_ops(args: &super::AddArgs) -> Vec<(String, FieldOp)> {
-    [
-        ("priority", &args.priority),
-        ("due", &args.due),
-        ("start", &args.start),
-    ]
-    .into_iter()
-    .filter_map(|(name, value)| {
-        value
-            .as_ref()
-            .map(|value| (name.to_owned(), FieldOp::Set(RawValue::Str(value.clone()))))
-    })
-    .collect()
+    [("due", &args.due), ("start", &args.start)]
+        .into_iter()
+        .filter_map(|(name, value)| {
+            value
+                .as_ref()
+                .map(|value| (name.to_owned(), FieldOp::Set(RawValue::Str(value.clone()))))
+        })
+        .collect()
 }
 
 /// Refuse a scalar flag and a `--set`/after-`--` token naming the same field:

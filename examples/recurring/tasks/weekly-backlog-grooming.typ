@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Groom the backlog",
   status: todo(2026, 9, 14),
-  priority: 4,
+  x-priority: (impact: 4, confidence: 1, ease: 5),
   tags: ("process",),
   // docs:slice every-weeks
   recur: every(weeks: 1, on: (mon,)),

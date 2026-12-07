@@ -127,10 +127,7 @@ glyph = \"●\"
 color = \"green\"
 terminal = true
 
-[tasks.priority]
-bands = []
-
-[overlay.views.mine]
+[tasks.fields.x-weight]\ntype = \"integer\"\n\n[overlay.views.mine]
 filter = \"!terminal\"
 ";
 

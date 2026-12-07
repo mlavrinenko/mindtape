@@ -1,6 +1,7 @@
 {
   "0760e4c5834324f6": "a call to an existing helper; the repetition is the call site, not an implementation",
   "10a7f44c03ba5f5c": "an assertion chain; the command and predicate differ, so a helper would only move them into arguments",
+  "153821708d7c9af7": "the child half of a `run_self_test` case: the exit assertion and the stderr check; the expected substring differs per case, so a helper would only move it into an argument",
   "26d26cf2d2502a2d": "a test function header; the names differ, so no helper removes it",
   "2b3b63cbca7b991e": "a derive line above a different type; no helper can remove a per-type derive",
   "2de8e353ee6646e4": "a call and its assertion; the call and message differ, so a helper would only move them into arguments",
@@ -13,14 +14,12 @@
   "4d11cf2880c92f0d": "a call to an existing helper; the repetition is the call site, not an implementation",
   "4d3ee123319453d1": "a layered-config test prologue: `home_and_project` and the project's own config write; the config text differs, so a helper would only move it into an argument",
   "4d9e52fe43768c2e": "a call to an existing helper; the repetition is the call site, not an implementation",
-  "4e8ecd4ca709c1d4": "a call to an existing helper; the repetition is the call site, not an implementation",
   "52ce00d1a0ce5225": "an impl header; the type and body differ, so no helper removes it",
   "5d3bd860fba106d4": "a call to an existing helper; the repetition is the call site, not an implementation",
   "6c34cb7008ed64ca": "a test function header; the names differ, so no helper removes it",
   "6f4c5276d61fd58b": "a test function header; the names differ, so no helper removes it",
   "72358152b02f2ef7": "a call and its assertion; the call and message differ, so a helper would only move them into arguments",
   "7402314404d82c2f": "an assertion chain; the command and predicate differ, so a helper would only move them into arguments",
-  "7574739d43deee79": "a TOML fixture and its assertion; the rule text differs, so a helper would only move it into an argument",
   "7ddae17e6e581598": "a call to an existing helper; the repetition is the call site, not an implementation",
   "85f86aa244414220": "a test function header; the names differ, so no helper removes it",
   "8b63b61f6a2ed197": "a file header: a per-module attribute and import list; no helper can remove it",
@@ -52,7 +51,5 @@
   "f2abd28e4a852996": "a test function header; the names differ, so no helper removes it",
   "f4931d890aa32e18": "a call to an existing helper; the repetition is the call site, not an implementation",
   "f787f2bb0adbf974": "a call and its assertion; the call and message differ, so a helper would only move them into arguments",
-  "f84cc246009dcd48": "an assertion chain; the command and predicate differ, so a helper would only move them into arguments",
-  "f8d16fa79e5c4f93": "a derive line above a different type; no helper can remove a per-type derive",
-  "f99e676e72979c72": "a call and its assertion; the call and message differ, so a helper would only move them into arguments"
+  "f84cc246009dcd48": "an assertion chain; the command and predicate differ, so a helper would only move them into arguments"
 }

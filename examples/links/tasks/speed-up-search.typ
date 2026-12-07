@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Speed up backlog search",
   status: cancelled(2026, 9, 5)[same problem as search-too-slow],
-  priority: 7,
+  x-priority: (impact: 7, confidence: 1, ease: 5),
   tags: ("perf",),
   // docs:slice duplicates
   links: duplicates("search-too-slow.typ"),

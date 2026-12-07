@@ -8,6 +8,20 @@ use crate::model::dict_field::Refusal;
 pub const ROLE_HINT: &str =
     "read the property through the field: has(x-assignee.roles, \"maintainer\")";
 
+/// The hint a removed core field earns in a filter: the field that replaces
+/// it, and how a project gets one. `None` for a name that never was core.
+#[must_use]
+pub fn removed_field_hint(name: &str) -> Option<&'static str> {
+    match name {
+        "assignee" => Some("use x-assignee instead; declare it in [tasks.fields.x-assignee]"),
+        "difficulty" => Some("use x-difficulty instead; declare it in [tasks.fields.x-difficulty]"),
+        "priority" => {
+            Some("use derived.priority instead; declare it with a [[tasks.collectors]] entry")
+        }
+        _ => None,
+    }
+}
+
 /// Errors from parsing or evaluating a filter expression.
 #[derive(Debug, Error)]
 pub enum FilterError {

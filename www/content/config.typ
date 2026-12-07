@@ -124,7 +124,7 @@ preset. Tables merge key by key, and any other value in the overlay replaces
 the preset's. You get one file, with no comments and no `[overlay]`.
 
 `mt init` can adopt a #link(u("/packs/"))[pack] from an answer instead of
-copying a preset's keys. `--priority ice-strict` writes
+copying a preset's keys. `--priority ice` writes
 `extends = ["mindtape:ice"]`. The project then gets the pack's fixes when `mt`
 upgrades. When the answers adopt more than one pack, `mt init` folds them into
 one `extends` line near the top of the file.
@@ -147,7 +147,6 @@ leaves out.
     p("/concepts/#which-files-count-as-tasks", "Concepts"),
   ),
   ("tasks.status", "[[tasks.status]]", p("/statuses/", "Statuses")),
-  ("tasks.priority", "[tasks.priority]", p("/priority/", "Priority")),
   ("tasks.estimate", "[tasks.estimate]", p("/estimates/", "Estimates")),
   ("tasks.recur", "[tasks.recur]", p("/recurring/", "Recurring tasks")),
   ("tasks.naming", "[tasks.naming]", p("/cli/add/", "`mt add`")),

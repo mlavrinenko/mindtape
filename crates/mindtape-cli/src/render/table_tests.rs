@@ -3,7 +3,6 @@
 use std::collections::BTreeMap;
 
 use mindtape::config::{Atom, Legend, LegendEntry, Shape};
-use mindtape::model::numeric::NumValue;
 use mindtape::test_support::{bare_task, dep_edge, floor_config, typed_field};
 use mindtape::{ColumnConfig, Config, Readiness, Status, Task};
 use typst_harvest::HVal;
@@ -35,7 +34,7 @@ fn task(id: &str, title: &str, status: &str) -> Task {
         date: None,
         note: None,
     });
-    t.priority = Some(NumValue::Num(5.0));
+    t.due = Some("2026-07-01".to_owned());
     t
 }
 
@@ -130,14 +129,12 @@ fn readiness_column_appears_only_when_blocked() {
 
 #[test]
 fn empty_columns_hidden_by_default() {
-    // A task with status but no priority and no due date: PRIORITY and DUE
-    // carry nothing, so their floored `nonempty()` drops them; STATUS and
-    // TITLE stay.
+    // A task with status but no due date: DUE carries nothing, so its floored
+    // `nonempty()` drops it; STATUS and TITLE stay.
     let mut t = task("a", "A", "wip");
-    t.priority = None;
+    t.due = None;
     let out = render(&[t], TestCtx::default().ctx()).unwrap();
     let header = out.lines().next().unwrap();
-    assert!(!header.contains("PRIORITY"), "empty PRIORITY must hide");
     assert!(!header.contains("DUE"), "empty DUE must hide");
     assert!(header.contains("STATUS"));
     assert!(header.contains("TITLE"));
@@ -146,11 +143,11 @@ fn empty_columns_hidden_by_default() {
 #[test]
 fn when_true_forces_blank_column() {
     let mut t = task("a", "A", "wip");
-    t.priority = None;
-    let config = with_column("priority", "true");
+    t.due = None;
+    let config = with_column("due", "true");
     let out = render(&[t], TestCtx::with_config(config).ctx()).unwrap();
     assert!(
-        out.lines().next().unwrap().contains("PRIORITY"),
+        out.lines().next().unwrap().contains("DUE"),
         "when = 'true' must render even when blank"
     );
 }

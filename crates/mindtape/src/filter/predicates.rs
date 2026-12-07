@@ -19,7 +19,7 @@ use crate::filter::{Ctx, FilterError, field_value};
 use crate::git::state::{PathFilter, PathSetError, StateSet};
 use crate::model::Task;
 use crate::model::fields::{self as fields, FieldValue};
-use crate::model::numeric::format_num;
+use crate::num_text::format_num;
 
 pub(crate) fn present(task: &Task, name: &str, config: &Config) -> Result<bool, FilterError> {
     match name {

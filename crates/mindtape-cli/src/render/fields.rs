@@ -1,15 +1,14 @@
 //! `Field` implementations for the displayable task fields.
 //!
 //! Legend-backed discrete fields ([`Status`]) resolve through the status
-//! legend. Numeric fields ([`Priority`]) resolve through their
-//! [`NumericField`] classification. `kind` and `tags` adopt the legend pattern
-//! when they gain display columns.
+//! legend. `kind` and `tags` adopt the legend pattern when they gain display
+//! columns. A project's own priority is a declared field. Its cell comes from
+//! `render::extra` rather than from here.
 
 use std::borrow::Cow;
 
 use mindtape::Task;
 use mindtape::config::{Config, Legend};
-use mindtape::model::numeric::{NumCell, NumValue, NumericField};
 
 use super::color::parse_color;
 use super::field::{CellSpec, Field};
@@ -33,60 +32,6 @@ impl Field for Status {
     }
 }
 
-/// The `priority` field, displayed through its `[tasks.priority]` band
-/// classification.
-pub struct Priority;
-
-impl Field for Priority {
-    const NAME: &'static str = "PRIORITY";
-
-    fn values(task: &Task) -> Vec<Cow<'_, str>> {
-        numeric_values(task.priority.as_ref())
-    }
-
-    fn cell_spec(value: &str, config: &Config) -> CellSpec {
-        numeric_cell(value, &config.tasks.priority.field)
-    }
-}
-
-/// Resolve a task's priority value to a display cell, honouring an active
-/// framework (scalar score → bands, or a categorical cell). Bypasses the
-/// string round-trip so framework inputs survive.
-#[must_use]
-pub fn priority_cell_spec(value: &NumValue, config: &Config) -> CellSpec {
-    cell_from(config.tasks.priority.cell(value), value.as_display())
-}
-
-/// A classified cell, or the value's own display when the field has no band
-/// for it.
-fn cell_from(cell: Option<NumCell>, fallback: String) -> CellSpec {
-    match cell {
-        Some(cell) => CellSpec {
-            text: cell.label,
-            glyph: cell.glyph,
-            color: cell.color.as_deref().and_then(parse_color),
-        },
-        None => CellSpec {
-            text: fallback,
-            glyph: None,
-            color: None,
-        },
-    }
-}
-
-fn numeric_values(value: Option<&NumValue>) -> Vec<Cow<'_, str>> {
-    value
-        .map(|value| Cow::Owned(value.as_display()))
-        .into_iter()
-        .collect()
-}
-
-/// Resolve and classify `value` against a numeric `field` into a display cell.
-fn numeric_cell(value: &str, field: &NumericField) -> CellSpec {
-    let parsed = NumValue::parse(value);
-    cell_from(field.cell(&parsed), parsed.as_display())
-}
-
 /// Resolve `value` against `legend` into a display cell (label, glyph, colour).
 fn legend_cell(value: &str, legend: &Legend) -> CellSpec {
     match legend.entry(value) {
@@ -107,22 +52,9 @@ fn legend_cell(value: &str, legend: &Legend) -> CellSpec {
 #[allow(clippy::unwrap_used, clippy::indexing_slicing)]
 mod tests {
     use mindtape::config::parse_config;
-    use mindtape::model::numeric::NumValue;
-    use mindtape::test_support::bare_task;
 
-    use super::{Priority, Status};
+    use super::Status;
     use crate::render::field::Field;
-
-    const PRIORITY_CONFIG: &str = "[tasks.priority]\nmin = 0\nmax = 9\n[[tasks.priority.bands]]\nlabel = \"low\"\nmin = 0\nmax = 4\nglyph = \"🟢\"\ncolor = \"green\"\n[[tasks.priority.bands]]\nlabel = \"high\"\nmin = 5\nmax = 9\nglyph = \"🔴\"\ncolor = \"red\"\n";
-
-    #[test]
-    fn priority_cell_uses_band_glyph_and_label() {
-        let config = parse_config(PRIORITY_CONFIG).unwrap();
-        let cell = Priority::cell_spec("8", &config);
-        assert_eq!(cell.text, "high");
-        assert_eq!(cell.glyph.as_deref(), Some("🔴"));
-        assert!(cell.color.is_some());
-    }
 
     #[test]
     fn status_cell_uses_legend_glyph_and_label() {
@@ -145,21 +77,5 @@ mod tests {
         assert_eq!(cell.text, "not-a-real-status");
         assert!(cell.glyph.is_none());
         assert!(cell.color.is_none());
-    }
-
-    #[test]
-    fn priority_values_returns_numeric_display_for_set_priority() {
-        let mut task = bare_task("t");
-        task.priority = Some(NumValue::Num(8.0));
-        let vals = Priority::values(&task);
-        assert_eq!(vals.len(), 1);
-        assert_eq!(vals[0].as_ref(), "8");
-    }
-
-    #[test]
-    fn priority_values_empty_when_unset() {
-        let task = bare_task("t");
-        let vals = Priority::values(&task);
-        assert!(vals.is_empty());
     }
 }

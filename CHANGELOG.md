@@ -814,6 +814,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **The core `priority` field.** A project declares `x-priority` in
+  `[tasks.fields.x-priority]` and scores it with a `[[tasks.collectors]]`
+  entry; `mindtape:ice`, `mindtape:rice`, `mindtape:wsjf`,
+  `mindtape:eisenhower` and `mindtape:moscow` each ship one. `mt ls`, `mt set`,
+  `mt add --set` and `mt import` read the record and the collector's
+  `derived.priority`; `--priority` refuses with a hint to
+  `--set x-priority.impact=`, and a filter, a `--sort`, a `--columns`, a hook
+  and an import map each name the replacement. A terminal task keeps
+  `priority:` through `[tasks.retired]`, and an open one migrates. The prelude
+  drops the argument, `ice()` and `rice()` at 0.9.0, and 0.8.0 stays readable.
+  The `[tasks.priority]` table, its bands, its framework registry and the
+  `model::numeric` and `framework` modules go with it.
+
 - **The core `difficulty` field.** A project declares `x-difficulty` in
   `[tasks.fields.x-difficulty]` instead, and `mindtape:budget` ships the 0..9
   integer, its `required = "!terminal"` rule and the junior/mid/senior/staff

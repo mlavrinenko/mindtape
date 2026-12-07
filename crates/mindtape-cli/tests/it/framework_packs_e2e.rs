@@ -1,20 +1,19 @@
 //! End-to-end tests for the four framework packs: `mindtape:rice`,
 //! `mindtape:wsjf`, `mindtape:eisenhower` and `mindtape:moscow`. Each is one
-//! `extends` line in a bare project. `mt add` fills the framework call and the
-//! `x-priority` record from the pack's slots, and `mt check` accepts the task.
-//! `mt ls` shows the band the score falls in. The record drives the score, so
-//! setting its leaves moves the band.
+//! `extends` line in a bare project. `mt add` fills the `x-priority` record
+//! from the pack's leaf slots, and `mt check` accepts the task. `mt ls` shows
+//! the band the score falls in. The record drives the score, so setting its
+//! leaves moves the band.
 #![allow(clippy::unwrap_used, clippy::disallowed_methods)]
 
 use crate::support;
 
-/// One pack, the `--set` pairs that fill its framework slots, and the band the
+/// One pack, the `--set` pairs that fill its record leaves, and the band the
 /// pack's own `examples` entry scores into.
 struct Pack {
     /// The pack's name under `mindtape:`.
     name: &'static str,
-    /// The framework call's leaf slots, at the values the record's example
-    /// carries.
+    /// The record's leaf slots, at the values the record's example carries.
     sets: &'static [&'static str],
     /// The label `mt ls` shows for the score.
     band: &'static str,
@@ -23,22 +22,27 @@ struct Pack {
 const PACKS: [Pack; 4] = [
     Pack {
         name: "rice",
-        sets: &["reach=5", "impact=3", "confidence=0.8", "effort=5"],
+        sets: &[
+            "x-priority.reach=5",
+            "x-priority.impact=3",
+            "x-priority.confidence=0.8",
+            "x-priority.effort=5",
+        ],
         band: "🟢 low",
     },
     Pack {
         name: "wsjf",
-        sets: &["cost_of_delay=8", "job_size=2"],
+        sets: &["x-priority.cost_of_delay=8", "x-priority.job_size=2"],
         band: "🟡 normal",
     },
     Pack {
         name: "eisenhower",
-        sets: &["urgent=true", "important=true"],
+        sets: &["x-priority.urgent=true", "x-priority.important=true"],
         band: "🔥 do",
     },
     Pack {
         name: "moscow",
-        sets: &["level=must"],
+        sets: &["x-priority.level=must"],
         band: "🔴 must",
     },
 ];
@@ -81,16 +85,6 @@ fn each_framework_pack_files_a_task_from_its_own_slots() {
             "{}: {written}",
             pack.name
         );
-        assert!(
-            written.contains("priority: framework("),
-            "{}: {written}",
-            pack.name
-        );
-        assert!(
-            written.contains(&format!("\"{}\"", pack.name)),
-            "{}: {written}",
-            pack.name
-        );
         assert!(!written.contains("slot("), "{}: {written}", pack.name);
         assert_band(dir.path(), pack.band);
     }
@@ -100,10 +94,6 @@ fn each_framework_pack_files_a_task_from_its_own_slots() {
 fn the_record_drives_the_score() {
     let dir = project(&PACKS[0]);
     let sets = [
-        "reach=1",
-        "impact=1",
-        "confidence=0.1",
-        "effort=10",
         "x-priority.reach=10",
         "x-priority.impact=5",
         "x-priority.confidence=1",
@@ -129,11 +119,7 @@ fn the_moscow_level_leaf_is_a_choice() {
         ),
         "{described}"
     );
-    let written = add(
-        dir.path(),
-        "should",
-        &["level=should", "x-priority.level=should"],
-    );
+    let written = add(dir.path(), "should", &["x-priority.level=should"]);
     assert!(
         written.contains("x-priority: (level: \"should\")"),
         "{written}"

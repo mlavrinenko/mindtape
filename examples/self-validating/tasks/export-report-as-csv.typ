@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Export the report as CSV",
   status: wip(2026, 7, 1),
-  priority: 4,
+  x-priority: (impact: 4, confidence: 1, ease: 5),
   x-goals: (
     fast-onboarding: "not directly, but keeps the report screen simple",
   ),

@@ -2,7 +2,7 @@
 //!
 //! `mt` stamped `status:` (`flip`), `links:` (`link`), `reviewed:` (`review`)
 //! and the stem (`mv`), and nothing else. Every other field was a hand edit: a
-//! priority worth correcting, a tag worth adding, a due date worth moving. That
+//! title worth correcting, a tag worth adding, a due date worth moving. That
 //! is the one path `skills/mindtape/SKILL.md` opens by warning against. It
 //! skips what `mt` stamps, resolves and validates, so a wrong value lands and
 //! is only reported later, by `mt check`, on a file already saved.
@@ -190,6 +190,11 @@ fn writable(name: &str, config: &Config) -> Result<Writable, Diag> {
         return Err(Diag::usage("mt set does not write this field")
             .value(name)
             .hint(Hint::new(owner)));
+    }
+    if let Some(replacement) = writable::removed(name) {
+        return Err(Diag::usage("this field is gone")
+            .value(name)
+            .hint(Hint::new(replacement)));
     }
     let known: Vec<&str> = writable::names_in(config).collect();
     if name.starts_with("x-") {

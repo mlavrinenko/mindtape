@@ -7,7 +7,6 @@ use typst_harvest::HVal;
 use crate::config::Config;
 use crate::config::value_type::{Atom, Atoms, Shape};
 use crate::model::Task;
-use crate::model::numeric::NumValue;
 use crate::model::writable::{ExtraField, FieldOp, Writable, WritableError, WritableField};
 use crate::template::RawValue;
 use crate::test_support::{
@@ -71,7 +70,6 @@ fn apply_sets_and_appends_the_task_fields() {
 
     for (field, op) in [
         set("title", "Renamed"),
-        set("priority", "8"),
         set("due", "2026-12-01"),
         set("start", "2026-11-01"),
         set_list("tags", &["backend"]),
@@ -87,7 +85,6 @@ fn apply_sets_and_appends_the_task_fields() {
     }
 
     assert_eq!(task.title, "Renamed");
-    assert_eq!(task.priority, Some(NumValue::Num(8.0)));
     assert_eq!(task.due.as_deref(), Some("2026-12-01"));
     assert_eq!(task.start.as_deref(), Some("2026-11-01"));
     assert_eq!(task.tags, ["backend", "auth"]);
@@ -112,7 +109,7 @@ fn apply_op_in_writes_a_core_field() {
 #[test]
 fn apply_refuses_a_bad_date_and_a_label_on_a_numeric_field() {
     let mut task = bare_task("subject");
-    for (name, value) in [("due", "soon"), ("priority", "high")] {
+    for (name, value) in [("due", "soon"), ("start", "next tuesday")] {
         assert!(
             apply_op(
                 &mut task,

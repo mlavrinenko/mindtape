@@ -15,7 +15,7 @@ use crate::filter::expr::{
 use crate::filter::predicates::changed_count;
 use crate::filter::{Ctx, FilterError, eval_bool, field_value};
 use crate::model::fields::FieldValue;
-use crate::model::numeric::format_num;
+use crate::num_text::format_num;
 
 /// A comparison. The left side is a field or a `changed()`/`count()` count, and
 /// the right side a literal, `now()`, another field, or a count.

@@ -100,14 +100,14 @@ Good: `mt ls 'status != "done"' --sort priority:desc -n 5`, `mt done x -m "why"`
 `mt _cli --json`, `mt -w examples/minimal ls --json | mt import --dry-run`,
 `mt <cmd> --help`, `mt config show --origin`, `mt ls -in20`, `mt @name ls --json`,
 `cd x && mt ls`, `MINDTAPE_NOW=2026-01-01 mt ls --json`, `$ mt ls`, `mt ls --sort`.
-Good: `[[tasks.roots]]`, `[tasks.priority]`, `[views.<name>]`, `[tasks] roots`,
+Good: `[[tasks.roots]]`, `[tasks.estimate]`, `[views.<name>]`, `[tasks] roots`,
 `[ls.columns.assignee] when = 'true'`, `[[typst.local-packages]] path`,
 `tasks.estimate.units`, `[workspace.package] version`, `[overlay]`, `typst.toml`.
 Good: `[at.<name>]`, `[at.work] forks`, `[board] sort`, `[[board.columns]] fallback`,
 `[at.<name>.board]`, `[[at.<name>.board.columns]] top`, `board.hide`, `at.toml`.
 Bad: `mt lss`, `mt ls --jsn`, `mt ls --no-such-flag`, `mt config shw`, `mt @name lsz`.
 Bad: `cd x && mt lsj`, `MINDTAPE_NOW=2026-01-01 mt ls --jsn`, `$ mt lsq`, `mt ls | mt lsp`.
-Bad: `[tasks.priorty]`, `tasks.estimate.unit`, `[tasks.roots]`, `[[tasks.priority]]`,
+Bad: `[tasks.estimte]`, `tasks.estimate.unit`, `[tasks.roots]`, `[[tasks.estimate]]`,
 `[ls] hyperlinkz`, `[tasks.estimate.units]`. #raw("mt lsr")
 Bad: `[board] sortt`, `[at.work] includes`, `[[board.columns]] fallbak`, `[board.columns]`,
 `[at.<name>.board] hide2`, `board.colums`.
@@ -124,7 +124,7 @@ After a string holding a fence: `mt lsi` is still a span.
 EOF
     local want got
     want=$(sort <<'EOF'
-`[[tasks.priority]]`: [[tasks.priority]] names a table; write [tasks.priority]
+`[[tasks.estimate]]`: [[tasks.estimate]] names a table; write [tasks.estimate]
 `[ls] hyperlinkz`: ls has no key hyperlinkz; closest: hyperlinks
 `[board] sortt`: board has no key sortt; closest: sort
 `[at.work] includes`: at.work has no key includes; closest: include
@@ -135,7 +135,7 @@ EOF
 `error: x: y is bad`: QUOTED
 `hint: file it with mt add -t dev`: QUOTED
 `[tasks.estimate.units]`: [tasks.estimate.units] names a value, not a table
-`[tasks.priorty]`: tasks has no key priorty; closest: priority
+`[tasks.estimte]`: tasks has no key estimte; closest: estimate
 `[tasks.roots]`: [tasks.roots] names an array of tables; write [[tasks.roots]]
 `mt config shw`: mt config has no subcommand shw; closest: show
 `mt ls --jsn`: mt ls has no flag --jsn; closest: --json

@@ -12,9 +12,9 @@ fn project() -> tempfile::TempDir {
 fn an_unknown_sort_field_names_the_nearest_field() {
     support::assert_stderr(
         project().path(),
-        &["ls", "--sort", "priorty"],
+        &["ls", "--sort", "titel"],
         2,
-        "error: unknown sort field: 'priorty'\nhint: did you mean priority?\n",
+        "error: unknown sort field: 'titel'\nhint: did you mean title?\n",
     );
 }
 
@@ -22,7 +22,7 @@ fn an_unknown_sort_field_names_the_nearest_field() {
 fn an_unknown_sort_direction_says_the_two_choices() {
     support::assert_stderr(
         project().path(),
-        &["ls", "--sort", "priority:up"],
+        &["ls", "--sort", "title:up"],
         2,
         "error: unknown sort direction: 'up'\nhint: use asc or desc\n",
     );

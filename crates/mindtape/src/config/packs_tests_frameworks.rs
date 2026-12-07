@@ -1,10 +1,9 @@
 //! The four framework packs: `mindtape:rice`, `mindtape:wsjf`,
 //! `mindtape:eisenhower` and `mindtape:moscow`, loaded through the real
 //! registry. Each carries the same practice as `mindtape:ice`: the `x-priority`
-//! record its score reads, the `priority` formula collector, the bands its
-//! `display` names, and the `[tasks.priority]` table the core keeps until
-//! `cut-priority-from-the-core`. The tests read the record's leaves, the
-//! formula, the bands, and the score the pack's own `examples` entry produces.
+//! record its score reads, the `priority` formula collector and the bands its
+//! `display` names. The tests read the record's leaves, the formula, the
+//! bands, and the score the pack's own `examples` entry produces.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
 use serde_json::json;
@@ -39,8 +38,6 @@ const SCALAR_BANDS: &[(&str, &str, &str)] = &[
 struct Pack {
     /// The pack's name under `mindtape:`.
     name: &'static str,
-    /// The framework `[tasks.priority]` activates.
-    framework: &'static str,
     /// The expression the `priority` collector evaluates.
     formula: &'static str,
     /// The record's leaves, as the schema spells them, in the order a
@@ -57,7 +54,6 @@ struct Pack {
 const PACKS: [Pack; 4] = [
     Pack {
         name: "rice",
-        framework: "rice",
         formula: "round(reach * impact * confidence / effort * 0.18)",
         leaves: &[
             ("confidence", NUMBER_0_1),
@@ -71,7 +67,6 @@ const PACKS: [Pack; 4] = [
     },
     Pack {
         name: "wsjf",
-        framework: "wsjf",
         formula: "round(cost_of_delay / job_size * 0.9)",
         leaves: &[("cost_of_delay", INT_0_10), ("job_size", INT_1_10)],
         bands: SCALAR_BANDS,
@@ -80,7 +75,6 @@ const PACKS: [Pack; 4] = [
     },
     Pack {
         name: "eisenhower",
-        framework: "eisenhower",
         formula: "if(urgent && important, 9, if(important, 6, if(urgent, 3, 0)))",
         leaves: &[("important", BOOLEAN), ("urgent", BOOLEAN)],
         bands: &[
@@ -94,7 +88,6 @@ const PACKS: [Pack; 4] = [
     },
     Pack {
         name: "moscow",
-        framework: "moscow",
         formula: "if(level == \"must\", 9, if(level == \"should\", 6, if(level == \"could\", 3, 0)))",
         leaves: &[("level", LEVEL)],
         bands: &[
@@ -121,34 +114,6 @@ fn collector(config: &Config) -> &crate::config::CollectorSpec {
         .iter()
         .find(|collector| collector.name == "priority")
         .unwrap()
-}
-
-#[test]
-fn each_framework_pack_sets_its_framework_over_the_floors_scale() {
-    for pack in &PACKS {
-        let config = config(pack);
-        let priority = &config.tasks.priority;
-        assert_eq!(
-            priority.framework.as_deref(),
-            Some(pack.framework),
-            "{}",
-            pack.name
-        );
-        assert!(!priority.allow_manual, "{}", pack.name);
-        assert_eq!(
-            priority.field.required,
-            Requirement::Expr("!terminal".to_owned()),
-            "{}",
-            pack.name
-        );
-        assert_eq!(priority.field.example, Some(3.0), "{}", pack.name);
-        assert_eq!(
-            (priority.field.min, priority.field.max),
-            (0.0, 9.0),
-            "{}",
-            pack.name
-        );
-    }
 }
 
 #[test]
@@ -254,9 +219,12 @@ fn each_framework_pack_adopts_beside_the_tasks_pack() {
             "extends = [\"mindtape:tasks\", \"mindtape:{}\"]\n",
             pack.name
         ));
-        assert_eq!(
-            config.tasks.priority.framework.as_deref(),
-            Some(pack.framework),
+        assert!(
+            config
+                .tasks
+                .collectors
+                .iter()
+                .any(|collector| collector.name == "priority"),
             "{}",
             pack.name
         );

@@ -32,7 +32,7 @@ use super::RenderCtx;
 use super::color::parse_color;
 use super::extra;
 use super::field::{CellSpec, Field};
-use super::fields::{Status as StatusField, priority_cell_spec};
+use super::fields::Status as StatusField;
 use super::file_path;
 use crate::diag::Diag;
 
@@ -50,7 +50,6 @@ pub enum ColumnId {
     StemHash,
     Status,
     Ready,
-    Priority,
     Due,
     Title,
     Why,
@@ -76,12 +75,11 @@ pub enum ColumnId {
 /// A project that declares `x-assignee` gets that column after `Due`, with the
 /// other short scalars and before the flex `Title`. When it renders at all, the
 /// rows disagree about it, and that is metadata to read alongside status and
-/// priority, not a trailing path.
-const BUILTIN: [ColumnId; 10] = [
+/// due, not a trailing path.
+const BUILTIN: [ColumnId; 9] = [
     ColumnId::StemHash,
     ColumnId::Status,
     ColumnId::Ready,
-    ColumnId::Priority,
     ColumnId::Due,
     ColumnId::Title,
     ColumnId::Why,
@@ -137,7 +135,6 @@ impl ColumnId {
             ColumnId::StemHash => "slug#",
             ColumnId::Status => "status",
             ColumnId::Ready => "ready",
-            ColumnId::Priority => "priority",
             ColumnId::Due => "due",
             ColumnId::Title => "title",
             ColumnId::Why => "why",
@@ -186,7 +183,6 @@ impl ColumnId {
             ColumnId::StemHash => plain(hash.to_owned()),
             ColumnId::Status => status_cell(task, config),
             ColumnId::Ready => ready_cell(readiness.state(task), config),
-            ColumnId::Priority => priority_cell(task, config),
             ColumnId::Due => due_cell(task, config),
             ColumnId::Title => plain(task.title.clone()),
             ColumnId::Why => plain(waits_on(readiness.blockers(task))),
@@ -436,13 +432,6 @@ fn progress_text(task: &Task) -> String {
 fn status_cell(task: &Task, config: &Config) -> CellSpec {
     match StatusField::values(task).first() {
         Some(name) => StatusField::cell_spec(name, config),
-        None => plain(String::new()),
-    }
-}
-
-fn priority_cell(task: &Task, config: &Config) -> CellSpec {
-    match &task.priority {
-        Some(value) => priority_cell_spec(value, config),
         None => plain(String::new()),
     }
 }

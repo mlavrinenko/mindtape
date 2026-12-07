@@ -11,7 +11,6 @@ use typst_harvest::HVal;
 use crate::config::Config;
 use crate::config::value_type::{Atom, Shape};
 use crate::model::Task;
-use crate::model::numeric::NumValue;
 use crate::model::writable::{
     ExtraField, FieldOp, Writable, WritableError, WritableField, scalar_atom,
 };
@@ -167,7 +166,7 @@ fn extra_hval(field: &str, atom: Atom, text: &str) -> Result<HVal, WritableError
 
 /// A whole number, refusing a fraction the `int` type cannot hold.
 fn whole(field: &str, text: &str) -> Result<i64, WritableError> {
-    crate::model::numeric::format_num(number(field, text)?)
+    crate::num_text::format_num(number(field, text)?)
         .parse()
         .map_err(|_| WritableError::NotANumber {
             field: field.to_owned(),
@@ -194,7 +193,6 @@ fn set_scalar(
     let text = scalar_text(field.name, value)?;
     match field.name {
         "title" => task.title = text,
-        "priority" => task.priority = Some(num_value(field.name, &text)?),
         "due" => task.due = Some(date_value(field.name, &text)?),
         "start" => task.start = Some(date_value(field.name, &text)?),
         _ => {
@@ -228,12 +226,6 @@ fn append_to_task(task: &mut Task, field: &WritableField, item: &str) -> Result<
         items.push(item.to_owned());
     }
     Ok(())
-}
-
-/// A numeric field's value from its text, refusing a label the field cannot
-/// hold.
-fn num_value(field: &str, text: &str) -> Result<NumValue, WritableError> {
-    number(field, text).map(NumValue::Num)
 }
 
 #[cfg(test)]

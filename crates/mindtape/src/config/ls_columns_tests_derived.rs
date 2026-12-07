@@ -73,3 +73,23 @@ fn column_names_lists_a_builtin_declared_field_once() {
     let names = column_names(&tasks);
     assert_eq!(names.iter().filter(|name| *name == "x-assignee").count(), 1);
 }
+
+/// A core column the cut removed points at the collector that replaces it, when
+/// the project declares one.
+#[test]
+fn a_removed_core_column_points_at_its_collector() {
+    let declared = tasks(&collector("priority", "\"number\""));
+    assert_eq!(
+        column_refusal("priority", &collector("priority", "\"number\""))
+            .hint
+            .as_deref(),
+        Some("use derived.priority instead")
+    );
+    // Without the collector there is nothing to point at, so the name falls
+    // through to the nearest-match suggestion.
+    let undeclared = column_refusal("priority", "");
+    assert!(undeclared.hint.is_none(), "{undeclared:?}");
+    assert!(
+        validate_ls_columns(&ls_with_when("derived.priority", "nonempty()"), &declared).is_empty()
+    );
+}

@@ -1,7 +1,7 @@
 #import "/truth/prelude/2/lib.typ": *
 
-// One slot per ICE leaf feeds both `priority` and `x-priority`, so the two
-// agree. `x-priority` goes when `cut-priority-from-the-core` lands.
+// One slot per ICE leaf feeds the `x-priority` record the `mindtape:ice`
+// pack's `priority` collector scores.
 #let impact = slot("impact", kind: "int", default: 5)
 #let confidence = slot("confidence", kind: "float", default: 0.8)
 #let ease = slot("ease", kind: "int", default: 5)
@@ -13,7 +13,6 @@
     example: "Record the retry policy in a decision task",
   ),
   x-kind: "decision",
-  priority: ice(impact: impact, confidence: confidence, ease: ease),
   x-priority: (impact: impact, confidence: confidence, ease: ease),
   x-difficulty: slot("x-difficulty", kind: "int", default: 3),
   tags: slot("tags", kind: "list", default: ("stateless",)),

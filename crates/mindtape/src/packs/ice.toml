@@ -12,12 +12,6 @@
 # prediction nobody will route on. The record's `examples` entry is what
 # `mt check` fills a template's spliced slot with.
 #
-# `[tasks.priority]` stays until `cut-priority-from-the-core` removes it: the
-# core still scores `priority: ice(...)` from the framework definition, and
-# `allow-manual = false` keeps every task scoring through it. A task writes
-# both until the cut, and the two agree because the template fills them from
-# one set of slots.
-#
 # Adopt it as `extends = ["mindtape:ice"]`.
 
 [tasks.fields.x-priority]
@@ -35,9 +29,3 @@ display = [
   { when = "value <= 6", value = "🟡 normal", color = "yellow" },
   { when = "value <= 9", value = "🔴 high", color = "red" },
 ]
-
-[tasks.priority]
-framework = "ice"
-allow-manual = false
-required = "!terminal"
-example = 3

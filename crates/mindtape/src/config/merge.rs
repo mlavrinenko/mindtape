@@ -1,8 +1,7 @@
 //! Shared TOML deep-merge: a base document overlaid by another, field-by-field.
 //!
-//! Used by both the built-in priority-frameworks merge
-//! ([`crate::framework::merge_builtin_frameworks`]) and the embedded config
-//! floor ([`crate::config::parse_config`]).
+//! Used by the embedded config floor ([`crate::config::parse_config`]) and by
+//! every config layer the loader folds together.
 
 /// Merge `overlay` into `base` in place: tables merge key-by-key (recursing),
 /// and arrays and scalars replace the base value wholesale.

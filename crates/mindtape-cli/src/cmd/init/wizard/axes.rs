@@ -20,17 +20,12 @@ axis!(Workflow ("Which statuses do you want?", default = Flow) {
         => include_str!("../axes/workflow_personal.toml"),
 });
 
-axis!(Priority ("How should tasks be ranked?", default = Bands) {
-    Off = "off": "a plain number"
-        => "# priority: a plain number, no bands.\n[tasks.priority]\nbands = []\n",
-    Bands = "bands": "low, normal or high"
-        => "# priority: the default low / normal / high bands.\n",
-    Ice = "ice": "an ICE score, or a plain number"
-        => "# priority: ICE scoring (impact x confidence x ease); raw ints still allowed.\n\
-            [tasks.priority]\nframework = \"ice\"\n",
-    IceStrict = "ice-strict": "an ICE score on every open task, no plain numbers"
-        => "# priority: ICE scoring on every open task, no raw fallback, from the\n\
-            # mindtape:ice pack in `extends`: https://mlavrinenko.github.io/mindtape/packs/\n\
+axis!(Priority ("How should tasks be ranked?", default = Off) {
+    Off = "off": "no score; a task carries no priority"
+        => "# priority: none; a task carries no score.\n",
+    Ice = "ice": "an ICE score in low / normal / high bands"
+        => "# priority: the mindtape:ice pack declares x-priority, scores it as\n\
+            # derived.priority and names the bands: https://mlavrinenko.github.io/mindtape/packs/\n\
             extends = [\"mindtape:ice\"]\n",
 });
 
@@ -79,10 +74,9 @@ axis!(Recurrence ("How do you write repeating tasks?", default = Off) {
 /// task template the `gated` preset does.
 const SPEC_TEMPLATE: &str = include_str!("../presets/gated/templates/task.typ");
 
-/// The `ice-strict` priority choice adopts `mindtape:ice`, whose `x-priority`
-/// record every open task must carry. The template writes it beside `priority`
-/// from one slot per leaf, so the two agree. It carries the `spec` sections
-/// too, so it serves either headers choice.
+/// The `ice` priority choice adopts `mindtape:ice`, whose `x-priority` record
+/// every open task must carry. The template writes it from one slot per leaf.
+/// It carries the `spec` sections too, so it serves either headers choice.
 const ICE_TEMPLATE: &str = include_str!("../axes/ice_template.typ");
 
 impl Headers {
@@ -96,13 +90,13 @@ impl Headers {
 }
 
 impl Priority {
-    /// Templates this choice must scaffold beside the config. Only
-    /// `ice-strict` needs one: the pack requires a record the built-in
-    /// template cannot write, and a record field is a hand edit at `mt add`.
+    /// Templates this choice must scaffold beside the config. Only `ice` needs
+    /// one: the pack requires a record the built-in template cannot write, and
+    /// a record field is a hand edit at `mt add`.
     pub(super) fn templates(self) -> Vec<(String, String)> {
         match self {
-            Self::IceStrict => vec![("task.typ".to_owned(), ICE_TEMPLATE.to_owned())],
-            Self::Off | Self::Bands | Self::Ice => Vec::new(),
+            Self::Ice => vec![("task.typ".to_owned(), ICE_TEMPLATE.to_owned())],
+            Self::Off => Vec::new(),
         }
     }
 }

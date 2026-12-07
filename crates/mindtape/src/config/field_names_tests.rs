@@ -80,9 +80,9 @@ fn a_declared_extension_field_passes() {
 fn each_refused_key_names_itself() {
     let cases: [(&str, FieldConfig, &str); 7] = [
         (
-            "priority",
+            "estimate",
             FieldConfig::default(),
-            "tasks.fields.priority: configured in [tasks.priority], not here",
+            "tasks.fields.estimate: configured in [tasks.estimate], not here",
         ),
         (
             "machine",

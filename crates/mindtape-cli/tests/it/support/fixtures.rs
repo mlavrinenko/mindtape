@@ -8,15 +8,15 @@ use mindtape::test_support::write_file;
 use std::path::{Path, PathBuf};
 
 /// A template whose slots span both sides of the escaping decision. A `string`
-/// title and an `int` priority render as literals and must stay verbatim, while
-/// the `text` slots land in markup and need escaping. `why` sits inside a link
-/// note, the one markup position the harvest reads back as a value. A test can
-/// then assert what a filled `text` slot actually means rather than only how it
-/// looks.
+/// title and an `int` `x-weight` render as literals and must stay verbatim,
+/// while the `text` slots land in markup and need escaping. `why` sits inside a
+/// link note, the one markup position the harvest reads back as a value. A test
+/// can then assert what a filled `text` slot actually means rather than only
+/// how it looks.
 const SLOT_TEMPLATE: &str = mindtape::typst_task!(
     r#"(
   title: slot("title", prompt: "Task title", example: "Fix the login redirect"),
-  priority: slot("weight", kind: "int", default: 5),
+  x-weight: slot("weight", kind: "int", default: 5),
   links: related("anchor.typ")[#slot("why", kind: "text", example: "same session store")],
 )
 
@@ -53,7 +53,10 @@ pub fn project_with_template_and_config(config: &str, source: &str) -> tempfile:
 /// A throwaway project whose default template is [`SLOT_TEMPLATE`], with the
 /// `anchor` task the template's `related` edge points at already filed.
 pub fn project_with_slot_template() -> tempfile::TempDir {
-    let dir = project_with_template(SLOT_TEMPLATE);
+    let dir = project_with_template_and_config(
+        "[tasks]\nroots = [\"tasks\"]\n\n[tasks.fields.x-weight]\ntype = \"integer\"\n",
+        SLOT_TEMPLATE,
+    );
     write_file(
         dir.path(),
         "tasks/anchor.typ",
@@ -221,14 +224,13 @@ pub fn goal_project(config: &str) -> tempfile::TempDir {
 /// and [`project_with_task`] scaffold onto via [`scaffold_project`].
 const TASKS_ROOT_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n";
 
-/// A minimal real task source through the actual prelude: `title`, `wip`
-/// since 2026-06-01, priority 3. It is the plumbing [`project_with_tasks`]
-/// shares across every fixture that needs more than one distinguishable real
-/// task.
+/// A minimal real task source through the actual prelude: `title` and `wip`
+/// since 2026-06-01. It is the plumbing [`project_with_tasks`] shares across
+/// every fixture that needs more than one distinguishable real task.
 fn task_source(title: &str) -> String {
     format!(
         "#import \"@local/mindtape:0.6.0\": *\n\n\
-         #show: task.with(\n  title: \"{title}\",\n  status: wip(2026, 6, 1),\n  priority: 3,\n)\n"
+         #show: task.with(\n  title: \"{title}\",\n  status: wip(2026, 6, 1),\n)\n"
     )
 }
 
@@ -258,7 +260,6 @@ pub fn project_with_task(title: &str) -> tempfile::TempDir {
   fields: (
     title: "{title}",
     status: (name: "wip", date: datetime(year: 2026, month: 6, day: 1), note: none),
-    priority: 5,
   ),
   extras: (:),
 ))

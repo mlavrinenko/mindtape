@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Rename the billing tables",
   status: todo(2026, 9, 29),
-  priority: ice(impact: 3, confidence: 0.9, ease: 4),
+  x-priority: (impact: 3, confidence: 0.9, ease: 4),
 )
 
 = Summary

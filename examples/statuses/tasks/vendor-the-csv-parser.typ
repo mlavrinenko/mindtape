@@ -5,7 +5,7 @@
   // docs:slice failed-note
   status: failed(2026, 6, 30)[its license forbids vendoring],
   // docs:end
-  priority: 3,
+  x-priority: (impact: 3, confidence: 1, ease: 5),
 )
 
 = Summary

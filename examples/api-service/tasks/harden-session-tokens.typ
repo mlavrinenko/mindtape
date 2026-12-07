@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Harden session tokens",
   x-kind: "milestone",
-  priority: ice(impact: 7, confidence: 0.8, ease: 5),
+  x-priority: (impact: 7, confidence: 0.8, ease: 5),
   status: wip(2026, 9, 29),
   estimate: (src-files: 0),
   tags: ("auth", "security", "stateless"),

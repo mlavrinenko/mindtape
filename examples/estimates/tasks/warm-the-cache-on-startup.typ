@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Warm the cache on startup",
   status: todo(2026, 9, 3),
-  priority: 4,
+  x-priority: (impact: 4, confidence: 1, ease: 5),
   x-difficulty: 3,
   // docs:slice shape
   // One new call site, plus every file that already calls it.

@@ -4,7 +4,7 @@
   title: "Add rate limits to the public API",
   status: todo(2026, 9, 28),
   // docs:slice ice-call
-  priority: ice(impact: 10, confidence: 0.9, ease: 9),
+  x-priority: (impact: 10, confidence: 0.9, ease: 9),
   // docs:end
 )
 

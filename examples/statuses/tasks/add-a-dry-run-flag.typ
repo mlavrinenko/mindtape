@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Add a dry-run flag to the importer",
   status: wip(2026, 7, 1),
-  priority: 6,
+  x-priority: (impact: 6, confidence: 1, ease: 5),
   links: depends-on("parse-csv-rows.typ"),
 )
 

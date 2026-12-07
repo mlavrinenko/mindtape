@@ -195,10 +195,16 @@ fn with_schema_directive_prints_note_when_schema_missing() {
     assert!(out.starts_with("#:schema file://"));
 }
 
+/// The dogfood config parses, resolves the packs it extends, and validates.
+/// The views sort by `derived.priority`, which only the `mindtape:ice` pack
+/// declares. The check runs over the resolved config rather than the file
+/// alone. The empty home keeps the developer's own layer out of it.
 #[test]
 fn dogfood_config_parses_and_validates() {
-    const DOGFOOD: &str = include_str!("../../../../../.mindtape/config.toml");
-    let config = mindtape::parse_config(DOGFOOD).unwrap();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let home = tempdir();
+    let (config, _, _) =
+        mindtape::load_config_layered_from(&root, Some(home.path()), None).unwrap();
     config.validate().unwrap();
 }
 

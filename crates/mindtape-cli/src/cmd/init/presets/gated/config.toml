@@ -111,16 +111,14 @@ terminal = true
 to = ["wip"]
 note = "required"
 
-# Priority stays a plain optional integer, and no framework is configured.
-# Requiring a score would buy a number the agent invented to satisfy the field:
-# a model asked for a value it cannot know produces a plausible one. Fields are
-# required here only where the answer is knowable in advance.
-[tasks.priority]
-required = false
+# No priority field. Requiring a score would buy a number the agent invented to
+# satisfy the field: a model asked for a value it cannot know produces a
+# plausible one. Fields are required here only where the answer is knowable in
+# advance. Adopt `mindtape:ice` when a score is worth having.
 
 # Difficulty is the exception, because it is the routing question: which model
 # tier and reasoning effort this task wants, decided before anyone starts it.
-# That is knowable in advance, unlike a priority score. Keep the number free of
+# That is knowable in advance, unlike a score. Keep the number free of
 # any vendor or model name — mapping it onto a model is the reader's policy.
 #
 # Score JUDGMENT REQUIRED, not size. A rubric both a human and an agent apply
@@ -200,7 +198,7 @@ description = "In flight — keep this list at one"
 # `mt ls @review` is the queue a human owes an answer to.
 [views.review]
 filter = "status == \"needs-review\""
-sort = ["priority:desc"]
+sort = ["status.date:desc"]
 description = "Waiting on human review before it can close"
 
 # Flip hooks: what happens when a task changes status. `mt flip` is the only

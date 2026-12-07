@@ -68,10 +68,10 @@ fn load_error_returns_err() {
 #[test]
 fn validation_violation_returns_err() {
     let config = parse_config(
-        "[[tasks.status]]\nvalue = \"wip\"\n[[tasks.status]]\nvalue = \"done\"\nterminal = true\n[tasks.priority]\nrequired = true",
+        "[[tasks.status]]\nvalue = \"wip\"\n[[tasks.status]]\nvalue = \"done\"\nterminal = true\n[tasks.estimate]\nrequired = true",
     )
     .unwrap();
-    // Task has no priority field; config requires it.
+    // Task has no estimate field; config requires it.
     let body = "#metadata((
       marker: \"mindtape.task\",
       fields: (title: \"Y\", status: (name: \"wip\", date: datetime(year: 2026, month: 6, day: 1), note: none)),
@@ -122,7 +122,7 @@ fn quiet_still_reports_violations_on_failing_run() {
         QUIET_VIOLATION_CHILD,
         || {
             let (_dir, project) =
-                make_project_with_config(&[("y.typ", BODY_NO_PRIORITY)], violation_config());
+                make_project_with_config(&[("y.typ", BODY_NO_ESTIMATE)], violation_config());
             assert!(
                 super::run_with(
                     &project,
@@ -136,7 +136,7 @@ fn quiet_still_reports_violations_on_failing_run() {
         },
         |stderr| {
             assert!(
-                stderr.contains("priority"),
+                stderr.contains("estimate"),
                 "quiet should still print violation details, got: {stderr}"
             );
         },
@@ -204,21 +204,21 @@ fn verbose_typst_warnings_list_each_site() {
     });
 }
 
-pub(super) const BODY_NO_PRIORITY: &str = "#metadata((
+pub(super) const BODY_NO_ESTIMATE: &str = "#metadata((
   marker: \"mindtape.task\",
   fields: (title: \"Y\", status: (name: \"wip\", date: datetime(year: 2026, month: 6, day: 1), note: none)),
   extras: (:),
 ))
 ";
 
-/// Scaffold a real project directory with a config that requires priority,
-/// a `lib/` override for `@local/mindtape`, and one task file without priority.
+/// Scaffold a real project directory with a config that requires an estimate,
+/// a `lib/` override for `@local/mindtape`, and one task file without one.
 /// The caller provides the TOML string for the config.
 fn scaffold_violation_project(dir: &Path, toml: &str) {
     std::fs::create_dir_all(dir.join(".mindtape")).unwrap();
     write_file(dir, ".mindtape/config.toml", toml);
     std::fs::create_dir_all(dir.join("tasks")).unwrap();
-    write_file(dir, "tasks/y.typ", BODY_NO_PRIORITY);
+    write_file(dir, "tasks/y.typ", BODY_NO_ESTIMATE);
     // Install a local lib override so HarvestWorld can evaluate #metadata().
     std::fs::create_dir_all(dir.join("lib")).unwrap();
     write_file(
@@ -237,7 +237,7 @@ value = \"wip\"
 [[tasks.status]]
 value = \"done\"
 terminal = true
-[tasks.priority]
+[tasks.estimate]
 required = true
 ",
     )
@@ -258,13 +258,13 @@ fn run_with_prints_violation_and_fails() {
         assert!(output.status.success(), "child should pass its assertion");
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            stderr.contains("priority"),
+            stderr.contains("estimate"),
             "run_with should print violation details"
         );
         return;
     }
     // Child: recreate the violation project and call run_with.
-    assert_err(&[("y.typ", BODY_NO_PRIORITY)], violation_config());
+    assert_err(&[("y.typ", BODY_NO_ESTIMATE)], violation_config());
 }
 
 /// Verify that `run()` loads the project from disk and validates it.
@@ -278,7 +278,7 @@ value = \"wip\"
 [[tasks.status]]
 value = \"done\"
 terminal = true
-[tasks.priority]
+[tasks.estimate]
 required = true
 ";
 
@@ -303,14 +303,14 @@ fn run_validates_from_disk() {
             "child should pass its assertion (violation detected)"
         );
         assert!(
-            stderr.contains("priority"),
-            "run() should report priority violation"
+            stderr.contains("estimate"),
+            "run() should report estimate violation"
         );
         return;
     }
     // Child: call run() from cwd (which is the temp project).
     let result = super::run(&super::CheckArgs::default());
-    assert!(result.is_err(), "run() should fail on missing priority");
+    assert!(result.is_err(), "run() should fail on a missing estimate");
 }
 
 #[test]

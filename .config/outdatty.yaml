@@ -564,13 +564,17 @@ groups:
   # lists the one thing derivation cannot carry: www/utils/framework-notes.typ
   # says what each formula means, and re-formulating `ice` or re-purposing an
   # input leaves that prose compiling and wrong. Two failure modes a hash cannot
-  # see are already covered without it: a framework that leaves frameworks.toml
+  # see are already covered without it: a framework pack that leaves the tree
   # fails the page render by name, and one that arrives fails `just
   # docs::facts` until it has an entry. So a one-dependent group is the
   # whole wiring.
   - name: priority-frameworks
     source:
-      - crates/mindtape/src/framework/frameworks.toml
+      - crates/mindtape/src/packs/ice.toml
+      - crates/mindtape/src/packs/rice.toml
+      - crates/mindtape/src/packs/wsjf.toml
+      - crates/mindtape/src/packs/eisenhower.toml
+      - crates/mindtape/src/packs/moscow.toml
     dependents:
       - www/utils/framework-notes.typ
 

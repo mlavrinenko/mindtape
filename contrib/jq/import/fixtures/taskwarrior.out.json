@@ -8,7 +8,6 @@
       "date": "2026-06-03",
       "note": null
     },
-    "priority": 8,
     "kind": null,
     "estimate": {},
     "links": [],
@@ -28,6 +27,7 @@
         "id": 1,
         "urgency": 9.44,
         "status": "pending",
+        "priority": "H",
         "annotations": [],
         "depends": null
       }
@@ -42,7 +42,6 @@
       "date": "2026-06-10",
       "note": null
     },
-    "priority": 5,
     "kind": null,
     "estimate": {},
     "links": [],
@@ -60,6 +59,7 @@
         "id": 2,
         "urgency": 4.2,
         "status": "completed",
+        "priority": "M",
         "annotations": [
           {
             "entry": "20260605T100000Z",
@@ -79,7 +79,6 @@
       "date": "2026-04-25",
       "note": null
     },
-    "priority": null,
     "kind": null,
     "estimate": {},
     "links": [],
@@ -98,6 +97,7 @@
         "id": 3,
         "urgency": 1.1,
         "status": "deleted",
+        "priority": null,
         "annotations": [],
         "depends": null
       }

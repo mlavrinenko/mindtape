@@ -11,8 +11,8 @@ use crate::config::pack_registry::{PackOrigin, RuleOrigin};
 use crate::config::{Config, ConfigError, KeyOrigin, ParamOrigin};
 use crate::test_support::{home_and_project, write_file};
 
-/// A pack that sets the scale, caps the files and declares the cap.
-const TEAM: &str = "[params]\nmax-files = 5\n\n[tasks.priority]\nframework = \"ice\"\n\n\
+/// A pack that requires an estimate, caps the files and declares the cap.
+const TEAM: &str = "[params]\nmax-files = 5\n\n[tasks.estimate]\nrequired = true\n\n\
     [[tasks.rules]]\nname = \"small\"\nassert = 'estimate.src-files <= param(\"max-files\")'\n";
 
 /// Load a project whose config is `own`, beside the pack `team.toml`.
@@ -30,22 +30,22 @@ fn key(config: &Config, name: &str) -> Option<KeyOrigin> {
     config.key_origins().find(|origin| origin.key == name)
 }
 
-/// The origin of `tasks.priority.framework` in a project holding `own`.
-fn framework_origin(own: &str) -> (RuleOrigin, PathBuf) {
+/// The origin of `tasks.estimate.required` in a project holding `own`.
+fn estimate_origin(own: &str) -> (RuleOrigin, PathBuf) {
     let (_tmp, project, config) = load(TEAM, own);
-    let origin = key(&config, "tasks.priority.framework").unwrap().origin;
+    let origin = key(&config, "tasks.estimate.required").unwrap().origin;
     (origin, project)
 }
 
 #[test]
 fn a_key_names_the_source_that_won_it() {
     let pack = "extends = [\"./team.toml\"]\n";
-    let (origin, project) = framework_origin(pack);
+    let (origin, project) = estimate_origin(pack);
     let team = PackOrigin::Path(project.join("team.toml"));
     assert_eq!(origin, RuleOrigin::Pack(team));
 
-    let own = format!("{pack}[tasks.priority]\nframework = \"rice\"\n");
-    let (origin, project) = framework_origin(&own);
+    let own = format!("{pack}[tasks.estimate]\nrequired = false\n");
+    let (origin, project) = estimate_origin(&own);
     let layer = LayerSource::Project(project.join(".mindtape/config.toml"));
     assert_eq!(origin, RuleOrigin::Layer(layer));
 }

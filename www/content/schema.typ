@@ -81,14 +81,12 @@ A task from `examples/round-trip/`:
 Every key is present whether the task sets it or not, so your program can test
 the value and skip checking whether the key exists.
 
-= Priority
+= A derived field
 
-`priority` prints the value as the task wrote it, so `mt import` can write
-the same call back. A number or a label prints bare. A framework call such as
-`ice(...)` prints as an object of the framework's name and inputs, plus the
-`score` the project's config computes from them. `score` is `null` when the
-config can't compute it, and `mt import` ignores it. `examples/dsl/` has one
-of each:
+`extras` holds each `x-` field as the task wrote it, so `mt import` can write
+the same call back. `derived` holds what a collector computed from it, keyed by
+the collector's name. A collector whose `when` is false doesn't write its key,
+so a terminal task's `derived` is empty. `examples/dsl/` has one of each:
 
 #terminal("schema-priority")
 

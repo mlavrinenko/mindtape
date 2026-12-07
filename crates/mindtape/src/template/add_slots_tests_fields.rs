@@ -61,7 +61,6 @@ fn a_spliced_slot_shows_its_configured_example_and_invents_none() {
             "[tasks.fields.x-assignee]\ntype = \"string\"\nrequired = true\n",
             "\"ada\"",
         ),
-        ("priority", "[tasks.priority]\nrequired = true\n", "4"),
         (
             "estimate",
             "[tasks.estimate]\nunits = [\"src-files\"]\nrequired = true\n",
@@ -72,7 +71,6 @@ fn a_spliced_slot_shows_its_configured_example_and_invents_none() {
         ("x-kind", "examples = [\"fix\"]"),
         ("x-team", "examples = [\"core\"]"),
         ("x-assignee", "examples = [\"ada\"]"),
-        ("priority", "example = 4"),
         ("estimate", "example = { src-files = 2 }"),
     ];
     for ((field, toml, shown), (_, configured)) in cases.into_iter().zip(examples) {
@@ -254,30 +252,6 @@ fn a_single_choice_keeps_its_singleton_comma() {
         "x-stage",
     );
     assert!(slot.call.contains("choices: (\"alpha\",)"), "{}", slot.call);
-}
-
-#[test]
-fn each_framework_leaf_s_example_sits_inside_its_range() {
-    let slot = slot_for(
-        "[tasks.priority]\nframework = \"ice\"\nallow-manual = false\nrequired = true\n",
-        "priority",
-    );
-    let call = format!("#f({})", slot.call);
-    let examples: Vec<(String, String)> = crate::template::discover_slots(&call)
-        .into_iter()
-        .map(|spec| (spec.name, spec.example.unwrap()))
-        .collect();
-    assert!(!examples.is_empty(), "{}", slot.call);
-    let config = parse_config("").unwrap();
-    let ice = config.tasks.priority.frameworks.get("ice").unwrap();
-    for (name, example) in examples {
-        let input = ice.inputs.get(&name).unwrap();
-        let value: f64 = example.parse().unwrap();
-        assert!(
-            input.min.is_none_or(|lo| value >= lo) && input.max.is_none_or(|hi| value <= hi),
-            "{name} = {example}"
-        );
-    }
 }
 
 /// A union field fills a text slot. A record field fills a record of one leaf

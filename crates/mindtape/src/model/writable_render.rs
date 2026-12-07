@@ -22,10 +22,10 @@ use crate::config::value_type::{Atom, Atoms, Shape as ValueShape};
 use crate::date::parse_ymd;
 use crate::emit::format::{hval_to_typ, typ_array, typ_str};
 use crate::model::Task;
-use crate::model::numeric::{NumValue, format_num};
 use crate::model::writable::{
     ExtraField, FieldOp, ListSource, Shape, Writable, WritableError, WritableField, scalar_atom,
 };
+use crate::num_text::format_num;
 use crate::template::RawValue;
 
 /// The Typst literal to write, or `None` when the task already says it. A
@@ -115,7 +115,6 @@ fn render_shape(
 pub fn current_raw(field: &WritableField, task: &Task) -> Option<RawValue> {
     Some(match held(field, task)? {
         Held::Text(text) | Held::Date(text) => RawValue::Str(text.to_owned()),
-        Held::Num(value) => num_raw(value),
         Held::Items(items) => RawValue::List(items.to_vec()),
     })
 }
@@ -137,7 +136,6 @@ pub fn current_literal(field: &WritableField, task: &Task) -> Option<String> {
     Some(match held(field, task)? {
         Held::Text(text) => typ_str(text),
         Held::Date(text) => date_or_quoted(field.name, text),
-        Held::Num(value) => num_literal(value),
         Held::Items(items) => strings_array(items),
     })
 }
@@ -148,8 +146,6 @@ enum Held<'a> {
     Text(&'a str),
     /// A date field's value, which a literal spells as an `on(y, m, d)` call.
     Date(&'a str),
-    /// A numeric field's value.
-    Num(&'a NumValue),
     /// A list field's items.
     Items(&'a [String]),
 }
@@ -159,7 +155,6 @@ enum Held<'a> {
 fn held<'a>(field: &WritableField, task: &'a Task) -> Option<Held<'a>> {
     match field.name {
         "title" => Some(Held::Text(&task.title)),
-        "priority" => task.priority.as_ref().map(Held::Num),
         "waits-on" => Some(Held::Items(&task.waits_on)),
         "tags" => Some(Held::Items(&task.tags)),
         "due" => task.due.as_deref().map(Held::Date),
@@ -372,8 +367,8 @@ fn append(
 
 /// A bare numeric literal, rendered the way the task emitter renders one.
 pub(super) fn number(field: &str, text: &str) -> Result<f64, WritableError> {
-    match NumValue::parse(text) {
-        NumValue::Num(number) if number.is_finite() => Ok(number),
+    match text.parse::<f64>() {
+        Ok(number) if number.is_finite() => Ok(number),
         _ => Err(WritableError::NotANumber {
             field: field.to_owned(),
             value: text.to_owned(),
@@ -405,28 +400,6 @@ pub(super) fn bool_literal(field: &str, text: &str) -> Result<String, WritableEr
 /// writer cannot read.
 fn date_or_quoted(field: &str, text: &str) -> String {
     date_literal(field, text).unwrap_or_else(|_| typ_str(text))
-}
-
-/// A numeric field's current value as a [`RawValue`].
-///
-/// A number reads as its text form, not [`RawValue::Float`]. A template slot
-/// may declare `kind: "int"`, whose coercion accepts a string or an integer
-/// but not a float, and `3` and `3.0` are the same number to the writer.
-fn num_raw(value: &NumValue) -> RawValue {
-    match value {
-        NumValue::Num(number) => RawValue::Str(format_num(*number)),
-        NumValue::Label(label) => RawValue::Str(label.clone()),
-        NumValue::Framework { name, .. } => RawValue::Str(name.clone()),
-    }
-}
-
-/// A numeric field's current value as a Typst literal.
-fn num_literal(value: &NumValue) -> String {
-    match value {
-        NumValue::Num(number) => format_num(*number),
-        NumValue::Label(label) => typ_str(label),
-        NumValue::Framework { name, .. } => typ_str(name),
-    }
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 //! `required`: whether a core field must carry a value, expressed as a filter.
 //!
-//! `[tasks.priority] required` (and its `estimate` and
-//! `[tasks.fields.<name>]` siblings) takes `true`, `false`, or a filter
+//! `[tasks.estimate] required` (and its `[tasks.fields.<name>]` siblings)
+//! takes `true`, `false`, or a filter
 //! expression that selects exactly the tasks which must carry the field. The
 //! idiom the repo uses is `required = "!terminal"`, required until the task
 //! reaches a terminal status. Anything the filter language can say is sayable
@@ -159,7 +159,6 @@ impl RequirementRule {
 /// Every `required` rule a config declares, compiled once for a validation pass.
 #[derive(Debug, Clone)]
 pub struct RequiredRules {
-    priority: RequirementRule,
     estimate: RequirementRule,
 }
 
@@ -169,15 +168,8 @@ impl RequiredRules {
     pub fn compile(config: &Config) -> Self {
         let tasks = &config.tasks;
         Self {
-            priority: RequirementRule::compile(&tasks.priority.field.required),
             estimate: RequirementRule::compile(&tasks.estimate.required),
         }
-    }
-
-    /// Whether `task` must carry a priority.
-    #[must_use]
-    pub fn priority(&self, task: &Task, config: &Config) -> bool {
-        self.priority.applies(task, config)
     }
 
     /// Whether `task` must carry an estimate.
@@ -253,16 +245,10 @@ pub(crate) fn field_filters(config: &Config) -> Vec<(String, String)> {
 /// Every `required` rule in `config`, paired with its dotted TOML path.
 fn requirements(config: &Config) -> Vec<(String, &Requirement)> {
     let tasks = &config.tasks;
-    let mut out = vec![
-        (
-            "tasks.priority.required".to_owned(),
-            &tasks.priority.field.required,
-        ),
-        (
-            "tasks.estimate.required".to_owned(),
-            &tasks.estimate.required,
-        ),
-    ];
+    let mut out = vec![(
+        "tasks.estimate.required".to_owned(),
+        &tasks.estimate.required,
+    )];
     out.extend(
         tasks
             .fields

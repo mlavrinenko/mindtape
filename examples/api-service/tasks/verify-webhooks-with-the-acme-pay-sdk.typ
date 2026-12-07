@@ -2,7 +2,7 @@
 #show: task.with(
   title: "Verify webhooks with the acme-pay SDK",
   x-kind: "dev",
-  priority: ice(impact: 5, confidence: 0.9, ease: 8),
+  x-priority: (impact: 5, confidence: 0.9, ease: 8),
   status: proposed(2026, 9, 24),
   estimate: (src-files: 2),
   waits-on: ("locked:acme-pay@2.4.0",),

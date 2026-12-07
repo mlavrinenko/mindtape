@@ -8,7 +8,6 @@
 
 use std::collections::BTreeMap;
 
-use mindtape::model::numeric::NumValue;
 use mindtape::test_support::{bare_task, declared_fields_config, floor_config};
 use mindtape::{Config, Readiness, Status, Task};
 use typst_harvest::HVal;
@@ -25,7 +24,6 @@ fn sample() -> Task {
         date: Some("2026-06-14".to_owned()),
         note: None,
     });
-    t.priority = Some(NumValue::Num(8.0));
     t.estimate = BTreeMap::from([("hours".to_owned(), 8.0)]);
     t.tags = vec!["x".to_owned()];
     // Populated so `due` clears its floored `nonempty()` — several csv tests
@@ -102,8 +100,8 @@ fn csv_has_header_and_row() {
         None,
     )
     .unwrap();
-    assert!(out.contains("id,status,priority,due,title"));
-    assert!(out.contains("t1,wip,8,2026-07-01,Build"));
+    assert!(out.contains("id,status,due,title"));
+    assert!(out.contains("t1,wip,2026-07-01,Build"));
 }
 
 #[test]
@@ -141,11 +139,8 @@ fn csv_includes_ready_when_blocked() {
         None,
     )
     .unwrap();
-    assert_eq!(
-        out.lines().next().unwrap(),
-        "id,status,ready,priority,due,title"
-    );
-    assert!(out.contains("t2,wip,blocked,8,2026-07-01,Build"));
+    assert_eq!(out.lines().next().unwrap(), "id,status,ready,due,title");
+    assert!(out.contains("t2,wip,blocked,2026-07-01,Build"));
 }
 
 #[test]
@@ -158,7 +153,7 @@ fn csv_omits_fields_without_ls_column() {
     task.extras
         .insert("kind".to_owned(), HVal::Str("bug-report".to_owned()));
     let out = render(&[task], OutputFormat::Csv, TestCtx::default().ctx(), None).unwrap();
-    assert_eq!(out.lines().next().unwrap(), "id,status,priority,due,title");
+    assert_eq!(out.lines().next().unwrap(), "id,status,due,title");
     assert!(
         !out.contains("bug-report"),
         "kind has no ls column and must not leak into csv"
@@ -350,12 +345,9 @@ fn csv_assignee_column_appears_on_a_mixed_listing() {
     let fixture = TestCtx::with_config(config);
     let out = render(&[a, b], OutputFormat::Csv, fixture.ctx(), None).unwrap();
     let mut lines = out.lines();
-    assert_eq!(
-        lines.next().unwrap(),
-        "id,status,priority,due,x-assignee,title"
-    );
-    assert_eq!(lines.next().unwrap(), "t1,wip,8,2026-07-01,agent,Build");
-    assert_eq!(lines.next().unwrap(), "t2,wip,8,2026-07-01,max,Build");
+    assert_eq!(lines.next().unwrap(), "id,status,due,x-assignee,title");
+    assert_eq!(lines.next().unwrap(), "t1,wip,2026-07-01,agent,Build");
+    assert_eq!(lines.next().unwrap(), "t2,wip,2026-07-01,max,Build");
 }
 
 // declared `x-` columns

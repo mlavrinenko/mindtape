@@ -41,7 +41,7 @@ capture_copy R examples/rules
 # though no task here writes a Rust file.
 git -C "$R" init -q
 capture --exit 1 --expect 'rules\.one-task-in-flight' rules-wip-cap "$R" 'mt flip wip add-csv-export'
-capture --exit 1 --expect 'rules\.bugs-outrank-the-low-band' rules-assert "$R" 'mt set fix-the-session-timeout priority=1'
+capture --exit 1 --expect 'rules\.bugs-outrank-the-low-band' rules-assert "$R" 'mt set fix-the-session-timeout x-priority.impact=1'
 capture --exit 1 --expect 'required field is missing' rules-required "$R" 'mt set add-csv-export x-kind=bug'
 # A paragraph with two em dashes breaks one-dash-per-paragraph, whose message
 # takes the line while the check's own words follow on a note. The file goes

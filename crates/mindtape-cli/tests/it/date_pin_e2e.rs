@@ -27,7 +27,6 @@ const WIRE_OAUTH: &str = mindtape::typst_task!(
     "(\n  \
 title: \"Wire OAuth\",\n  \
 status: wip(2026, 6, 1),\n  \
-priority: 5,\n  \
 due: on(2026, 7, 10),\n\
 )\n\n== Body\n"
 );
@@ -216,8 +215,7 @@ fn mindtape_now_stamps_the_pinned_date_on_recur_spawn() {
             "(\n  \
          title: \"Water plants\",\n  \
          status: wip(2026, 6, 1),\n  \
-         priority: 3,\n  \
-         recur: every(weeks: 1),\n\
+                  recur: every(weeks: 1),\n\
          )\n\n== Body\n"
         ),
     );

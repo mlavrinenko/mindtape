@@ -6,7 +6,6 @@ use std::path::Path;
 use typst_harvest::HVal;
 
 use super::{Status, Task, is_history_pointer, normalize_link, resolve_link_path};
-use crate::model::numeric::{InputValue, NumValue};
 use crate::test_support::bare_task;
 
 fn dict(pairs: Vec<(&str, HVal)>) -> HVal {
@@ -28,7 +27,6 @@ fn from_marker_reads_core_fields() {
     let fields = dict(vec![
         ("title", HVal::Str("Build".to_owned())),
         ("status", status),
-        ("priority", HVal::Int(8)),
         (
             "estimate",
             dict(vec![("days", HVal::Int(5)), ("hours", HVal::Int(5))]),
@@ -60,7 +58,6 @@ fn from_marker_reads_core_fields() {
         task.status.as_ref().unwrap().date.as_deref(),
         Some("2026-06-14")
     );
-    assert_eq!(task.priority, Some(NumValue::Num(8.0)));
     assert_eq!(task.estimate.get("days"), Some(&5.0));
     assert_eq!(task.estimate.get("hours"), Some(&5.0));
     assert_eq!(
@@ -268,57 +265,6 @@ fn all_tags_includes_authored_then_derived_no_duplicates() {
     // "backend" also appears in derived_tags — must not duplicate
     task.derived_tags = vec!["auth".into(), "backend".into()];
     assert_eq!(task.all_tags(), vec!["backend", "db", "auth"]);
-}
-
-/// A `Task` loaded from a marker whose `priority` field is `priority`, the
-/// shared setup for the framework-priority `from_marker` tests below.
-fn task_with_priority(priority: HVal) -> Task {
-    let fields = dict(vec![("priority", priority)]);
-    let marker = dict(vec![
-        ("marker", HVal::Str("mindtape.task".into())),
-        ("fields", fields),
-    ]);
-    Task::from_marker("t".into(), "t.typ".into(), &marker)
-}
-
-/// Unwraps `task.priority` as a framework priority, panicking with the same
-/// message the inlined `let else` gives when it isn't one.
-fn expect_framework_priority(task: Task) -> (String, BTreeMap<String, InputValue>) {
-    let NumValue::Framework { name, inputs } = task.priority.unwrap() else {
-        panic!("expected framework priority");
-    };
-    (name, inputs)
-}
-
-#[test]
-fn from_marker_reads_framework_priority_with_bool_inputs() {
-    let priority = dict(vec![
-        ("framework", HVal::Str("eisenhower".into())),
-        (
-            "inputs",
-            dict(vec![
-                ("urgent", HVal::Bool(true)),
-                ("important", HVal::Bool(false)),
-            ]),
-        ),
-    ]);
-    let task = task_with_priority(priority);
-    let (name, inputs) = expect_framework_priority(task);
-    assert_eq!(name, "eisenhower");
-    assert_eq!(inputs.get("urgent"), Some(&InputValue::Bool(true)));
-    assert_eq!(inputs.get("important"), Some(&InputValue::Bool(false)));
-}
-
-#[test]
-fn from_marker_reads_framework_priority_with_text_input() {
-    let priority = dict(vec![
-        ("framework", HVal::Str("moscow".into())),
-        ("inputs", dict(vec![("level", HVal::Str("must".into()))])),
-    ]);
-    let task = task_with_priority(priority);
-    let (name, inputs) = expect_framework_priority(task);
-    assert_eq!(name, "moscow");
-    assert_eq!(inputs.get("level"), Some(&InputValue::Text("must".into())));
 }
 
 /// Guards `file_key`'s separator normalisation: it must rejoin path

@@ -59,24 +59,6 @@ def extensions($tasks):
   | map({ name: .[0].name, rules: ([.[].rules[]] | unique) })
   | sort_by(.name);
 
-# The priority scale, the framework that scores it, and each input's own
-# bounds. A project that scores priority by hand keeps the scale and no
-# framework, so the framework keys appear only when one is set.
-def priority($p):
-  (if $p.framework == null then null else $p.frameworks[$p.framework] end) as $framework
-  | {
-      framework: $p.framework,
-      kind: $p.kind,
-      min: $p.min,
-      max: $p.max,
-      required: $p.required,
-      "allow-manual": $p."allow-manual",
-      score: $framework.score,
-      categories: $framework.category,
-      inputs: $framework.inputs
-    }
-  | with_entries(select(.value != null and .value != []));
-
 def report($c):
   {
     add: $c.add,
@@ -99,7 +81,6 @@ def report($c):
     tasks: {
       roots: [$c.tasks.roots[] | { path, tag: .name, exclude, "derive-tags" }],
       statuses: $c.tasks.status,
-      priority: priority($c.tasks.priority),
       estimate: $c.tasks.estimate,
       kinds: $c.tasks.fields.kind,
       "link-kinds": $c.tasks.links.kinds,

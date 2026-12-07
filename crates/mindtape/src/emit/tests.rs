@@ -16,7 +16,6 @@ use typst_harvest::HVal;
 use crate::config::parse_config;
 use crate::link::Link;
 use crate::loader::{LoadOutcome, load_project};
-use crate::model::numeric::{InputValue, NumValue};
 use crate::model::{Status, Task};
 use crate::test_support::{bare_task, set_kind};
 use crate::validate::validate;
@@ -25,16 +24,13 @@ use super::{emit_task, emit_task_with};
 
 use crate::test_support::PRELUDE;
 
-/// Activates `ice` as the priority framework, leaving manual priority
-/// allowed (the default), so both framework- and scalar-priority fixtures
-/// validate against the same project.
-pub(super) const CONFIG: &str = "[tasks.priority]\nframework = \"ice\"\n[tasks.fields.x-kind]\ntype = \"string\"\n\
+/// The declared fields every fixture in this module validates against.
+pub(super) const CONFIG: &str = "[tasks.fields.x-kind]\ntype = \"string\"\n\
      [tasks.fields.x-assignee]\ntype = \"string\"\n";
 
 /// `CONFIG` plus a project-declared custom link kind, for the `edge(...)`
 /// escape-hatch coverage.
-const LINKS_CONFIG: &str = "[tasks.priority]\nframework = \"ice\"\n\
-     [[tasks.links.kinds]]\nname = \"blocks\"\nnote = \"optional\"\n";
+const LINKS_CONFIG: &str = "[[tasks.links.kinds]]\nname = \"blocks\"\nnote = \"optional\"\n";
 
 /// A minimal, self-valid stub task written at a link target's path so
 /// resolution succeeds. Its own violations (if any) are irrelevant, since the
@@ -162,27 +158,6 @@ pub(super) fn status(name: &str, date: &str) -> Status {
         date: Some(date.to_owned()),
         note: None,
     }
-}
-
-#[test]
-fn round_trips_scalar_priority() {
-    let mut task = wip_task("scalar-priority");
-    task.priority = Some(NumValue::Num(4.0));
-    assert_round_trips(&task, CONFIG, &[]);
-}
-
-#[test]
-fn round_trips_framework_priority() {
-    let mut task = wip_task("framework-priority");
-    let mut inputs = BTreeMap::new();
-    inputs.insert("impact".to_owned(), InputValue::Num(8.0));
-    inputs.insert("confidence".to_owned(), InputValue::Num(0.75));
-    inputs.insert("ease".to_owned(), InputValue::Num(4.0));
-    task.priority = Some(NumValue::Framework {
-        name: "ice".to_owned(),
-        inputs,
-    });
-    assert_round_trips(&task, CONFIG, &[]);
 }
 
 #[test]
@@ -320,58 +295,6 @@ fn round_trips_kind_and_assignee() {
     assert_round_trips(&task, CONFIG, &[]);
 }
 
-#[test]
-fn emits_label_priority_as_a_string() {
-    let mut task = wip_task("label-priority");
-    task.priority = Some(NumValue::Label("high".to_owned()));
-    let source = emit_task(&task);
-    assert!(source.contains("priority: \"high\""), "{source}");
-}
-
-#[test]
-fn emits_moscow_framework_as_a_positional_call() {
-    // `moscow(level)` takes one positional argument, not a named one —
-    // distinct emission shape from every other named framework.
-    let mut task = wip_task("moscow-priority");
-    task.priority = Some(NumValue::Framework {
-        name: "moscow".to_owned(),
-        inputs: BTreeMap::from([("level".to_owned(), InputValue::Text("must".to_owned()))]),
-    });
-    let source = emit_task(&task);
-    assert!(source.contains("priority: moscow(\"must\")"), "{source}");
-}
-
-#[test]
-fn emits_unnamed_framework_via_the_generic_escape_hatch() {
-    let mut task = wip_task("custom-framework-priority");
-    task.priority = Some(NumValue::Framework {
-        name: "custom".to_owned(),
-        inputs: BTreeMap::new(),
-    });
-    let source = emit_task(&task);
-    assert!(
-        source.contains("priority: framework(\"custom\")"),
-        "{source}"
-    );
-}
-
-#[test]
-fn emits_unnamed_framework_with_inputs_via_the_generic_escape_hatch() {
-    let mut task = wip_task("custom-framework-with-inputs");
-    task.priority = Some(NumValue::Framework {
-        name: "custom".to_owned(),
-        inputs: BTreeMap::from([
-            ("flag".to_owned(), InputValue::Bool(true)),
-            ("note".to_owned(), InputValue::Text("careful".to_owned())),
-        ]),
-    });
-    let source = emit_task(&task);
-    assert!(
-        source.contains(r#"priority: framework("custom", flag: true, note: "careful")"#),
-        "{source}"
-    );
-}
-
 /// A body that calls a project helper evaluates when the emitter writes the
 /// project's import above it, and the round trip carries the body unchanged.
 /// The module exports its own `task` too, and the prelude imported last keeps
@@ -400,7 +323,7 @@ fn round_trips_a_body_that_calls_a_project_helper() {
 fn an_empty_import_list_writes_the_unchanged_file() {
     let mut task = wip_task("no-imports");
     task.body = "== Summary\n\nSome prose.".to_owned();
-    let expected = "#import \"@local/mindtape:0.8.0\": *\n\n\
+    let expected = "#import \"@local/mindtape:0.9.0\": *\n\n\
          #show: task.with(\n  title: \"no-imports\",\n  status: wip(2026, 6, 1),\n)\n\n\
          == Summary\n\nSome prose.\n";
     assert_eq!(emit_task_with(&task, &[]), expected);
@@ -421,7 +344,7 @@ fn emits_configured_imports_in_order_before_the_prelude() {
     );
     let expected = "#import \"/truth/prelude/2/lib.typ\": *\n\
          #import \"/helpers/labels.typ\": *\n\
-         #import \"@local/mindtape:0.8.0\": *\n\n\
+         #import \"@local/mindtape:0.9.0\": *\n\n\
          #show: task.with(\n";
     assert!(source.starts_with(expected), "{source}");
 }
@@ -429,7 +352,6 @@ fn emits_configured_imports_in_order_before_the_prelude() {
 #[test]
 fn emits_deterministic_field_order() {
     let mut task = wip_task("deterministic");
-    task.priority = Some(NumValue::Num(4.0));
     task.tags = vec!["a".to_owned()];
     let first = emit_task(&task);
     let second = emit_task(&task);

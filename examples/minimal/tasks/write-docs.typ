@@ -2,7 +2,7 @@
 #show: task.with(
   title: "Write onboarding docs",
   status: todo(2026, 6, 22),
-  priority: 3,
+  x-priority: (impact: 3, confidence: 1, ease: 5),
   links: depends-on("add-dark-mode.typ"),
   tags: ("docs",),
 )

@@ -7,7 +7,6 @@ use std::path::Path;
 use super::{LoadError, LoadOutcome, find_root, find_root_bounded, load_project};
 use crate::config::Config;
 use crate::model::Task;
-use crate::model::numeric::NumValue;
 use crate::parse_config;
 use typst_harvest::HVal;
 
@@ -16,7 +15,6 @@ pub(super) const TASK_BODY: &str = "#metadata((
   fields: (
     title: \"Build\",
     status: (name: \"wip\", date: datetime(year: 2026, month: 6, day: 1), note: none),
-    priority: 8,
   ),
   extras: (:),
 ))
@@ -103,7 +101,6 @@ fn loads_tasks_and_skips_non_tasks() {
     assert_eq!(task.id, "build");
     assert_eq!(task.title, "Build");
     assert_eq!(task.status.as_ref().unwrap().name, "wip");
-    assert_eq!(task.priority, Some(NumValue::Num(8.0)));
 }
 
 /// A root of `.` covers the whole project, templates included. A template is

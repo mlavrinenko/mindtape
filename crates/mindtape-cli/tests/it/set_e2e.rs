@@ -13,11 +13,11 @@ use std::path::Path;
 
 use crate::support;
 
-/// A bounded priority scale, which makes the project refuse an out-of-range
-/// value rather than `set` itself, an allow-list of tags, and a declared
-/// `x-kind`. The hazardous-value arm writes that declared field.
+/// A bounded `x-weight`, which makes the project refuse an out-of-range value
+/// rather than `set` itself, an allow-list of tags, and a declared `x-kind`.
+/// The hazardous-value arm writes that declared field.
 const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
-[tasks.priority]\nkind = \"int\"\nmin = 0\nmax = 9\n\n\
+[tasks.fields.x-weight]\ntype = { type = \"integer\", minimum = 0, maximum = 9 }\n\n\
 [tasks.fields.x-kind]\ntype = \"string\"\n\n\
 [tasks.fields.x-assignee]\ntype = \"string\"\n\n\
 [[tasks.status]]\nvalue = \"wip\"\n\n\
@@ -71,8 +71,8 @@ fn assert_refused(dir: &Path, token: &str, needles: &[&str]) {
 fn writes_a_scalar_field_of_each_shape() {
     let dir = scaffold();
 
-    let written = set_ok(dir.path(), "priority=8");
-    assert!(written.contains("priority: 8"), "{written}");
+    let written = set_ok(dir.path(), "x-weight=8");
+    assert!(written.contains("x-weight: 8"), "{written}");
 
     let written = set_ok(dir.path(), "due=2026-07-01");
     assert!(written.contains("due: on(2026, 7, 1)"), "{written}");
@@ -88,7 +88,7 @@ fn writes_a_scalar_field_of_each_shape() {
 #[test]
 fn a_set_write_ends_on_the_command_that_reads_the_task() {
     let dir = scaffold();
-    let stdout = support::stdout(dir.path(), &["set", "wire-oauth", "priority=8"]);
+    let stdout = support::stdout(dir.path(), &["set", "wire-oauth", "x-weight=8"]);
     assert_eq!(
         stdout.lines().last(),
         Some("next: mt eval wire-oauth"),
@@ -143,7 +143,7 @@ fn plain_assignment_replaces_a_list_field() {
 fn a_refused_value_leaves_the_file_byte_identical() {
     let dir = scaffold();
 
-    assert_refused(dir.path(), "priority=99", &["priority"]);
+    assert_refused(dir.path(), "x-weight=99", &["x-weight"]);
 }
 
 /// `mt set` refuses an unknown field by name, with a suggestion and the
@@ -182,14 +182,14 @@ fn a_field_with_its_own_command_names_that_command() {
 fn a_wrong_shaped_value_is_refused_naming_the_field() {
     let dir = scaffold();
 
-    let stderr = set_err(dir.path(), "priority=high");
-    assert!(stderr.contains("priority"), "{stderr}");
+    let stderr = set_err(dir.path(), "x-weight=high");
+    assert!(stderr.contains("x-weight"), "{stderr}");
 
     let stderr = set_err(dir.path(), "due=next tuesday");
     assert!(stderr.contains("YYYY-MM-DD"), "{stderr}");
 
     // `+=` is a list operator; a scalar field says so instead of appending.
-    let stderr = set_err(dir.path(), "priority+=8");
+    let stderr = set_err(dir.path(), "x-weight+=8");
     assert!(stderr.contains("list"), "{stderr}");
 }
 
@@ -217,7 +217,7 @@ fn a_hazardous_string_value_survives_the_round_trip() {
 #[test]
 fn a_refused_set_reports_the_file_and_line_of_the_breach() {
     let dir = scaffold();
-    let stderr = set_err(dir.path(), "priority=99");
+    let stderr = set_err(dir.path(), "x-weight=99");
     assert!(
         stderr.contains(&support::shown(
             "error: tasks/wire-oauth.typ:",
@@ -233,10 +233,10 @@ fn a_refused_set_reports_the_file_and_line_of_the_breach() {
 #[test]
 fn a_refused_insert_points_at_the_call_on_disk() {
     let dir = scaffold();
-    let stderr = set_err(dir.path(), "priority=99");
+    let stderr = set_err(dir.path(), "x-weight=99");
     assert!(
         stderr.contains(&support::shown(
-            "error: tasks/wire-oauth.typ:3: priority:",
+            "error: tasks/wire-oauth.typ:3: x-weight:",
             &["tasks/wire-oauth.typ"]
         )),
         "{stderr}"
@@ -247,18 +247,18 @@ fn a_refused_insert_points_at_the_call_on_disk() {
 #[test]
 fn a_refused_replace_points_at_the_field_on_disk() {
     let dir = scaffold();
-    let written = set_ok(dir.path(), "priority=5");
+    let written = set_ok(dir.path(), "x-weight=5");
     let line = written
         .lines()
-        .position(|text| text.trim_start().starts_with("priority:"))
+        .position(|text| text.trim_start().starts_with("x-weight:"))
         .unwrap()
         + 1;
     // Put a long note ahead of it so the candidate's own line would differ.
     let padded = written.replacen("title:", "// a\n  // b\n  title:", 1);
     mindtape::write_atomic(&dir.path().join("tasks/wire-oauth.typ"), padded.as_bytes()).unwrap();
-    let stderr = set_err(dir.path(), "priority=99");
+    let stderr = set_err(dir.path(), "x-weight=99");
     let expected = support::shown(
-        &format!("error: tasks/wire-oauth.typ:{}: priority:", line + 2),
+        &format!("error: tasks/wire-oauth.typ:{}: x-weight:", line + 2),
         &["tasks/wire-oauth.typ"],
     );
     assert!(stderr.contains(&expected), "{stderr}\n{padded}");
@@ -288,7 +288,7 @@ fn every_writable_field_can_be_set() {
     let dir = scaffold();
     for (token, expected) in [
         ("title=Renamed", "title: \"Renamed\""),
-        ("priority=7", "priority: 7"),
+        ("x-weight=7", "x-weight: 7"),
         ("x-kind=feat", "x-kind: \"feat\""),
         ("x-assignee=ada", "x-assignee: \"ada\""),
         ("waits-on=ci:abc", "waits-on: (\"ci:abc\",)"),

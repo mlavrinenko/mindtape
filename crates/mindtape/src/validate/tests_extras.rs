@@ -188,9 +188,9 @@ fn unknown_field_name_fails_load() {
 
 #[test]
 fn core_field_with_its_own_table_fails_load_naming_it() {
-    let problem = load_problem("[tasks.fields.priority]\nrequired = true\n").unwrap();
-    assert!(problem.contains("tasks.fields.priority"), "{problem}");
-    assert!(problem.contains("[tasks.priority]"), "{problem}");
+    let problem = load_problem("[tasks.fields.estimate]\nrequired = true\n").unwrap();
+    assert!(problem.contains("tasks.fields.estimate"), "{problem}");
+    assert!(problem.contains("[tasks.estimate]"), "{problem}");
 }
 
 /// The validation boundary refuses an `x-` extra no `[tasks.fields]` entry

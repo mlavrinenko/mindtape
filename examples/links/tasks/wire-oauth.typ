@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Wire OAuth into the API",
   status: wip(2026, 8, 12)[behind a feature flag],
-  priority: 8,
+  x-priority: (impact: 8, confidence: 1, ease: 5),
   tags: ("auth", "backend"),
   // docs:slice depends-on-related
   links: depends-on("pick-a-provider.typ")

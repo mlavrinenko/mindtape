@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Pick an auth provider",
   status: done(2026, 8, 4)[compared three providers, chose the self-hosted one],
-  priority: 6,
+  x-priority: (impact: 6, confidence: 1, ease: 5),
   tags: ("auth",),
 )
 

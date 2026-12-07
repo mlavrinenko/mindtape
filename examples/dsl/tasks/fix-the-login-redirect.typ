@@ -3,7 +3,7 @@
 #show: task.with(
   title: "Fix the login redirect",
   status: wip(2026, 6, 14)[reproduced on staging], // the status, the date it was set, and a note
-  priority: ice(impact: 8, confidence: 0.7, ease: 6), // a framework call or a number; difficulty too
+  x-priority: (impact: 8, confidence: 0.7, ease: 6), // the record the priority collector scores
   estimate: (days: 1, hours: 2), // units the project allows
   x-assignee: "ada", // who is working on it
   links: depends-on("add-a-session-store.typ"), // typed edges; a target is a path from this file

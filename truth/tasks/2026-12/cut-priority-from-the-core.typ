@@ -3,16 +3,11 @@
 #show: task.with(
   title: "Cut `priority` from the core",
   x-kind: "refactor",
-  priority: ice(
-    impact: 5,
-    confidence: 0.9,
-    ease: 3,
-  ),
   x-priority: (impact: 5, confidence: 0.9, ease: 3),
   x-difficulty: 2,
   tags: ("mt", "stateful"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 6),
+  status: done(2026, 12, 7),
   links: depends-on("ship-a-pack-per-framework.typ"),
 )
 

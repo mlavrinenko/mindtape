@@ -11,11 +11,11 @@ use crate::config::Config;
 use crate::filter::{Filter, FilterError};
 use crate::parse_config;
 
-// `sample()` is a backend task with priority 8 (so it matches both views).
+// `sample()` is a backend task with topo 8 (so it matches both views).
 fn config_with_views() -> Config {
     parse_config(
         "[views.backend]\nfilter = 'has_tag(\"backend\")'\n\
-         [views.hot]\nfilter = 'priority > 5'\n",
+         [views.hot]\nfilter = 'topo > 5'\n",
     )
     .unwrap()
 }
@@ -35,7 +35,7 @@ fn in_view_composes_with_boolean_operators() {
     let cfg = config_with_views();
     assert!(hit_views("@hot && @backend", &task, &cfg));
     assert!(hit_views("@hot || @backend", &task, &cfg));
-    // sample is hot (priority 8), so `!@hot` is false.
+    // sample is hot (topo 8), so `!@hot` is false.
     assert!(!hit_views("@backend && !@hot", &task, &cfg));
 }
 

@@ -61,11 +61,10 @@ separator = "/"
 slugify = false
 breadcrumb-root = true
 
-[tasks.priority]
-framework = "ice"
-allow-manual = false
+[tasks.fields.x-priority]
+type = { type = "object", properties = { impact = { type = "integer", minimum = 1, maximum = 10 }, confidence = { type = "number", minimum = 0, maximum = 1 }, ease = { type = "integer", minimum = 1, maximum = 10 } } }
 required = "!terminal"
-example = 5.0
+examples = [{ impact = 3, confidence = 0.9, ease = 6 }]
 
 [tasks.fields.x-difficulty]
 type = { type = "integer", minimum = 0, maximum = 9 }
@@ -184,7 +183,7 @@ actions = [
 name = "stamp"
 when = "template == \"task\""
 actions = [
-  { set = { x-kind = "bug", priority = 3 }, append = { tags = ["mt"] } },
+  { set = { x-kind = "bug", due = "2026-12-01" }, append = { tags = ["mt"] } },
   { dir = "backlog" },
 ]
 
@@ -198,7 +197,7 @@ path = "lib/extra"
 
 [views.default]
 filter = 'status == "wip"'
-sort = ["priority:desc"]
+sort = ["derived.priority:desc"]
 columns = ["title", "status"]
 description = "work in progress"
 
@@ -212,7 +211,7 @@ values = ["agent", "max"]
 
 [ls]
 default-view = "default"
-default-sort = ["priority:desc"]
+default-sort = ["derived.priority:desc"]
 date-format = "YYYY-MM-DD"
 overdue-color = "red"
 hyperlink-target = "file://{abs}"

@@ -17,7 +17,7 @@ use crate::config::params::ResolvedParam;
 /// set.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KeyOrigin {
-    /// The dotted path, such as `tasks.priority.framework`.
+    /// The dotted path, such as `tasks.estimate.required`.
     pub key: String,
     /// The layer or pack whose value won.
     pub origin: RuleOrigin,

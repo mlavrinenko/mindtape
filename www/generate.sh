@@ -193,11 +193,12 @@ PKGS="$(mktemp -d)"
 LIBVER="$(sed -n 's/^version = "\(.*\)"/\1/p' "$REPO/lib/typst.toml" | head -1)"
 mkdir -p "$PKGS/local/mindtape"
 ln -s "$REPO/lib" "$PKGS/local/mindtape/$LIBVER"
-# The task writes `x-kind`, which the fixture's config declares. A raw
-# `typst compile` does not read a config. It gets the declaration the loader
-# would pass, as the JSON `mindtape-declared` input the prelude reads.
+# The task writes `x-kind` and `x-priority`, which the fixture's config
+# declares. A raw `typst compile` does not read a config. It gets the
+# declaration the loader would pass, as the JSON `mindtape-declared` input the
+# prelude reads.
 typst compile --package-path "$PKGS" \
-  --input 'mindtape-declared=["x-kind"]' \
+  --input 'mindtape-declared=["x-kind", "x-priority"]' \
   "$FIX/tasks/throttle-failed-logins-per-ip.typ" "$OUT/hero-card.svg"
 # The page carries the task render's paper margin, and the docs card frames it
 # again, so the two would read as one wide gutter. Crop most of the page margin

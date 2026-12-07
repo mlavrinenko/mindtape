@@ -21,9 +21,6 @@
 #   writes. todo.txt has no third state, so this filter never emits cancelled.
 # status date: the completion date when done, else the creation date. A line
 #   with neither emits null.
-# priority: A/B/C -> 8/5/2, the same three-band scale taskwarrior.jq's H/M/L
-#   uses. D-Z stay unmapped and carry in `x-todotxt`.
-def todotxt_priority_map: {"A": 8, "B": 5, "C": 2};
 # due: a `due:YYYY-MM-DD` token becomes `due` and leaves the title. Every other
 #   `key:value` token stays in the title.
 # title/body: the description, with the prefix, the `+project` words and the
@@ -31,7 +28,8 @@ def todotxt_priority_map: {"A": 8, "B": 5, "C": 2};
 #   `@context` word stays in the title.
 # tags: the `+project` words.
 # extras: the raw priority letter, the `@context` words and every other
-#   `key:value` token carry through as `x-todotxt`.
+#   `key:value` token carry through as `x-todotxt`. The core carries no
+#   `priority`, so a project scores the letter with its own collector.
 # body: `#` and `\` are escaped, so a description with `#123` compiles.
 # docs:end
 
@@ -107,7 +105,6 @@ def to_canonical:
         date: (if $t.done then ($t.completed // $t.created) else $t.created end),
         note: null,
       },
-      priority: (if $t.priority then (todotxt_priority_map[$t.priority] // null) else null end),
         kind: null,
       estimate: {},
       links: [],

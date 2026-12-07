@@ -117,15 +117,15 @@ jq -n --argjson fields "$fields_dict" --argjson statuses "$statuses" \
 rm -rf "$tmp"
 
 # frameworks.json
-# The baked-in priority frameworks and their two scales, off the TOML that
-# declares them: names, typed inputs, score formulas, category labels, bands
-# and anchors. `tomlq` is the same yq package linecop-caps.json uses below,
-# pointed at TOML instead of YAML. Argued in www/frameworks.jq. The scales
-# ride in as an argument because they live in a different file from the
-# frameworks that score onto them.
-SCALES="$(tomlq -c '.tasks | {priority}' crates/mindtape/src/config/defaults.toml)"
-tomlq -f "$SCRIPT_DIR/frameworks.jq" --argjson scales "$SCALES" \
-  crates/mindtape/src/framework/frameworks.toml | emit frameworks.json
+# The five built-in priority frameworks, off the packs that declare them:
+# names, typed inputs, score formulas, category labels and the bands the score
+# falls in. `tomlq` is the same yq package linecop-caps.json uses below,
+# pointed at TOML instead of YAML. Argued in www/frameworks.jq. The pack names
+# ride in as an argument because a pack file does not carry its own name.
+PACKS="$(tomlq -s -c '.' \
+  crates/mindtape/src/packs/{ice,rice,wsjf,eisenhower,moscow}.toml)"
+jq --argjson packs '["ice", "rice", "wsjf", "eisenhower", "moscow"]' \
+  -f "$SCRIPT_DIR/frameworks.jq" <<<"$PACKS" | emit frameworks.json
 
 # filter-functions.json
 # The filter language's predicates and functions with their arities, off the

@@ -10,15 +10,12 @@ use crate::support;
 
 const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n[tasks.fields.x-assignee]\ntype = \"string\"\n";
 
-const ALPHA: &str = mindtape::typst_task!(
-    "(\n  title: \"Task alpha\",\n  status: proposed(2026, 8, 1),\n  priority: 5,\n)\n"
-);
-const BRAVO: &str = mindtape::typst_task!(
-    "(\n  title: \"Task bravo\",\n  status: proposed(2026, 8, 1),\n  priority: 5,\n)\n"
-);
+const ALPHA: &str =
+    mindtape::typst_task!("(\n  title: \"Task alpha\",\n  status: proposed(2026, 8, 1),\n  )\n");
+const BRAVO: &str =
+    mindtape::typst_task!("(\n  title: \"Task bravo\",\n  status: proposed(2026, 8, 1),\n  )\n");
 const STANDUP: &str = mindtape::typst_task!(
-    "(\n  title: \"Standup\",\n  status: wip(2026, 6, 1),\n  priority: 3,\n  \
-     recur: every(weeks: 1, materialize: \"mutate\"),\n)\n"
+    "(\n  title: \"Standup\",\n  status: wip(2026, 6, 1),\n       recur: every(weeks: 1, materialize: \"mutate\"),\n)\n"
 );
 
 /// A project holding `alpha`, `bravo` and the recurring `standup`.

@@ -7,7 +7,6 @@ use typst_harvest::HVal;
 use crate::config::Config;
 use crate::config::value_type::{Atom, Shape as ValueShape};
 use crate::model::Task;
-use crate::model::numeric::NumValue;
 use crate::model::writable::{ExtraField, FieldOp, Shape, Writable, WritableError, WritableField};
 use crate::template::RawValue;
 use crate::test_support::{bare_task, declared_field, declared_fields_config, writable_field};
@@ -65,7 +64,6 @@ fn a_text_field_renders_a_quoted_escaped_literal() {
 fn a_number_and_a_date_render_their_own_literal() {
     let task = bare_task("subject");
     for (name, value, expected) in [
-        ("priority", "8", "8"),
         ("due", "2026-07-01", "on(2026, 7, 1)"),
         ("start", "2026-07-02", "on(2026, 7, 2)"),
     ] {
@@ -75,11 +73,7 @@ fn a_number_and_a_date_render_their_own_literal() {
             "{name}"
         );
     }
-    for (name, value) in [
-        ("priority", "high"),
-        ("priority", "inf"),
-        ("due", "next tuesday"),
-    ] {
+    for (name, value) in [("due", "next tuesday"), ("start", "soon")] {
         assert!(
             render_op(writable_field(name), &set(value), &task).is_err(),
             "{name}={value}"
@@ -121,15 +115,15 @@ fn a_whole_array_replaces_a_list_field() {
 fn an_append_to_a_scalar_names_the_field() {
     let task = bare_task("subject");
     let err = render_op(
-        writable_field("priority"),
-        &FieldOp::Append("8".to_owned()),
+        writable_field("title"),
+        &FieldOp::Append("more".to_owned()),
         &task,
     )
     .unwrap_err();
     assert!(err.to_string().contains("list"));
     assert!(matches!(
         err,
-        WritableError::AppendToScalar { field } if field == "priority"
+        WritableError::AppendToScalar { field } if field == "title"
     ));
 }
 
@@ -206,12 +200,12 @@ fn a_declared_field_refuses_a_value_its_type_cannot_spell() {
 fn current_raw_and_current_literal_read_what_the_task_holds() {
     let mut task = bare_task("subject");
     task.due = Some("2026-03-04".to_owned());
-    task.priority = Some(NumValue::Label("high".to_owned()));
+    task.title = "Renamed".to_owned();
     task.tags = vec!["a".to_owned(), "b".to_owned()];
 
     for (name, expected) in [
         ("due", Some(RawValue::Str("2026-03-04".to_owned()))),
-        ("priority", Some(RawValue::Str("high".to_owned()))),
+        ("title", Some(RawValue::Str("Renamed".to_owned()))),
         (
             "tags",
             Some(RawValue::List(vec!["a".to_owned(), "b".to_owned()])),
@@ -222,7 +216,7 @@ fn current_raw_and_current_literal_read_what_the_task_holds() {
 
     for (name, expected) in [
         ("due", Some("on(2026, 3, 4)")),
-        ("priority", Some("\"high\"")),
+        ("title", Some("\"Renamed\"")),
         ("tags", Some("(\"a\", \"b\")")),
     ] {
         assert_eq!(
@@ -231,14 +225,6 @@ fn current_raw_and_current_literal_read_what_the_task_holds() {
             "{name}"
         );
     }
-
-    // A number reads as its text form for a slot's kind coercion, `3` rather
-    // than a float an `int` slot refuses.
-    task.priority = Some(NumValue::Num(3.0));
-    assert_eq!(
-        current_raw(writable_field("priority"), &task),
-        Some(RawValue::Str("3".to_owned()))
-    );
 }
 
 /// `current_raw_in` and `current_literal_in` read a core field through the
@@ -390,16 +376,4 @@ fn list_items_accepts_arrays_and_scalars_but_refuses_links() {
         super::list_items(tags, &RawValue::Links(Vec::new())),
         Err(WritableError::WrongShape { .. })
     ));
-}
-
-/// A framework number renders as its label in both the raw and the Typst form,
-/// because the score needs config to resolve.
-#[test]
-fn a_framework_number_renders_as_its_label() {
-    let framework = NumValue::Framework {
-        name: "ice".to_owned(),
-        inputs: std::collections::BTreeMap::new(),
-    };
-    assert_eq!(super::num_raw(&framework), RawValue::Str("ice".to_owned()));
-    assert_eq!(super::num_literal(&framework), "\"ice\"");
 }

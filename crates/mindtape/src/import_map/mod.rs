@@ -11,8 +11,8 @@
 //! hands the resulting [`Task`] to `emit::emit_task`.
 //!
 //! Every policy check reports a [`ReportEntry`] rather than panicking or
-//! silently discarding data. An out-of-legend status, an unknown priority
-//! framework and an out-of-allow-list tag still land on the mapped [`Task`].
+//! silently discarding data. An out-of-legend status and an out-of-allow-list
+//! tag still land on the mapped [`Task`].
 //! Extras that violate the `x-<ns>` discipline get dropped and reported. The
 //! mapper carries an undeclared `x-` name to the write check, which refuses the
 //! record before it files. The CLI then decides fail, skip or continue per record.
@@ -22,7 +22,6 @@
 //! - `body.rs`: body synthesis and the fallback when a record has none.
 //! - `enum_fields.rs`: the tag allow-list checked against the config.
 //! - `extras.rs`: `x-<ns>` extras, kept or dropped by the namespace rule.
-//! - `priority.rs`: priority framework and score mapping.
 //! - `report.rs`: [`ReportEntry`], [`ImportReport`] and [`MapOptions`].
 //! - `status.rs`: `status:` legend membership, `--map` overrides, the default.
 //! - `stem.rs`: stems derived from titles.
@@ -30,7 +29,6 @@
 mod body;
 mod enum_fields;
 mod extras;
-mod priority;
 mod report;
 mod status;
 mod stem;
@@ -58,8 +56,8 @@ pub struct Mapped {
 }
 
 /// Reverse-project a canonical task-JSON record onto a [`Task`], reconciling
-/// it against `config`'s policy. The policy covers the status legend, the
-/// priority scale and framework strictness and the tag allow-list.
+/// it against `config`'s policy. The policy covers the status legend and the
+/// tag allow-list.
 /// It also covers the `x-<ns>` extras discipline and the body-header "every
 /// file passes `mt check`" guarantee. A declared field's own constraints,
 /// `x-kind` included, belong to [`mod@crate::validate`]. See the module doc for
@@ -69,7 +67,6 @@ pub fn map_canonical(canonical: &CanonicalTask, config: &Config, opts: &MapOptio
     let mut entries = Vec::new();
 
     let status = status::map_status(canonical.status.as_ref(), config, opts, &mut entries);
-    let priority = priority::map_priority(canonical.priority.as_ref(), config, &mut entries);
     let tags = enum_fields::map_tags(canonical.tags.clone(), config, opts, &mut entries);
     let body = body::map_body(canonical, config, &mut entries);
     let (extras, carried_extras) = extras::map_extras(&canonical.extras, config, &mut entries);
@@ -84,7 +81,6 @@ pub fn map_canonical(canonical: &CanonicalTask, config: &Config, opts: &MapOptio
         file: std::path::PathBuf::new(),
         title: canonical.title.clone(),
         status,
-        priority,
         estimate: canonical.estimate.clone(),
         estimate_counts,
         links,

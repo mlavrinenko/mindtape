@@ -3,17 +3,15 @@
 //! The checks cover the declared status lifecycle, enum field constraints, the
 //! estimate unit allow-list, the `required` rules (a filter expression per
 //! field, see [`crate::config::required`]), and the tag allow-list. They also
-//! cover the priority framework scoring/manual-override policy (see
-//! [`crate::validate::priority`]) and the typed `links:` edges (resolution,
-//! cardinality, notes, cycles, see [`crate::validate::links`]). Each `waits-on`
-//! entry must also reference a declared checker with a shell-safe id.
+//! cover the typed `links:` edges (resolution, cardinality, notes, cycles, see
+//! [`crate::validate::links`]). Each `waits-on` entry must also reference a
+//! declared checker with a shell-safe id.
 //!
 //! # Files
 //!
 //! - `candidate.rs`: validates a rendered task before a writer writes it.
 //! - `candidate_path.rs`: where a candidate outside the root still evaluates.
 //! - `links.rs`: the typed `links:` edge checks.
-//! - `priority.rs`: priority framework and manual-override checks.
 //! - `recur/mod.rs`: the task-level `recur` policy check.
 //! - `severity.rs`: how loudly a config-declared breach reports.
 //! - `violation.rs`: what a check reports and where in the source it points.
@@ -23,7 +21,6 @@ pub mod candidate;
 mod candidate_add;
 mod candidate_path;
 pub(crate) mod links;
-pub(crate) mod priority;
 pub(crate) mod recur;
 pub mod severity;
 pub(crate) mod violation;
@@ -37,7 +34,6 @@ use crate::config::{Config, IdFormat, Legend, RequiredRules};
 use crate::model::field_descriptor::Descriptor;
 use crate::model::field_refusal::at_leaf;
 use crate::model::fields;
-use crate::model::numeric::{NumValue, NumericField, format_num};
 use crate::model::{Status, Task};
 use crate::validate::severity::Severity;
 pub use crate::validate::violation::{Location, Violation, ViolationKind};
@@ -58,11 +54,6 @@ pub fn validate(tasks: &[Task], config: &Config) -> Vec<Violation> {
         for field in &described {
             check_field(task, config, field, &mut out);
         }
-        out.extend(crate::validate::priority::check_priority(
-            task,
-            &config.tasks.priority,
-            still_required(required.priority(task, config), task, "priority"),
-        ));
         let must_estimate = still_required(required.estimate(task, config), task, "estimate");
         check_estimate(task, config, must_estimate, &mut out);
         crate::validate::recur::check_all(task, config, &mut out);
@@ -151,7 +142,7 @@ fn check_shape(task: &Task, out: &mut Vec<Violation>) {
 /// nothing more. Exact equality is the whole test, and it is exact by that
 /// module's path convention rather than by luck. Every element path extends the
 /// field name
-/// (`status.date`, `tags[1]`, `priority.inputs.ease`), so the one path equal to
+/// (`status.date`, `tags[1]`, `estimate.days`), so the one path equal to
 /// the name is the one case where the projection came away with nothing.
 fn shape_reported(task: &Task, name: &str) -> bool {
     task.shape_errors.iter().any(|err| err.field == name)
@@ -334,37 +325,6 @@ fn check_field(task: &Task, config: &Config, field: &Descriptor, out: &mut Vec<V
             drawn.hint = breach.problem.hint;
             out.push(drawn);
         }
-    }
-}
-
-/// Resolve a value and check it lands on the scale. Returns at most one violation.
-///
-/// [`crate::validate::priority`] reads it for priority's manual-value path and
-/// its framework score, which both land on the same [`NumericField`] scale
-/// machinery.
-pub(crate) fn check_in_scale(
-    task: &Task,
-    name: &str,
-    value: &NumValue,
-    config: &NumericField,
-) -> Option<Violation> {
-    match config.resolve(value) {
-        None => Some(violation(
-            task,
-            name,
-            format!("`{}` is not a known {name} value", value.as_display()),
-        )),
-        Some(point) if point < config.min || point > config.max => Some(violation(
-            task,
-            name,
-            format!(
-                "{} is outside the {name} scale {}..{}",
-                format_num(point),
-                format_num(config.min),
-                format_num(config.max),
-            ),
-        )),
-        Some(_) => None,
     }
 }
 

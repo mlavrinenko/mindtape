@@ -104,9 +104,9 @@ fn a_typed_slot_reads_the_file_too() {
             &format!("weight@{path}"),
         ],
     );
-    assert!(written.contains("priority: 7,"), "{written}");
+    assert!(written.contains("x-weight: 7,"), "{written}");
     assert_eq!(
-        support::at(&support::task_json(dir.path(), "typed"), "/priority").as_f64(),
+        support::at(&support::task_json(dir.path(), "typed"), "/extras/x-weight").as_f64(),
         Some(7.0)
     );
 }

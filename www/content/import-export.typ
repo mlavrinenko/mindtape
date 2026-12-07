@@ -124,7 +124,8 @@ The empty filter `''` lists every task. Leave it out and `mt ls` applies the
 project's default #link(u("/named-sets/#views"))[view], which in a new project
 hides finished tasks, so their records would be missing from the file.
 
-A new project, made by `mt init --no-input`, takes the file back:
+A new project, made by `mt init --no-input --priority ice`, takes the file
+back:
 
 #terminal("round-trip-import")
 
