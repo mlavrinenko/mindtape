@@ -117,7 +117,7 @@ fn task_source(index: usize) -> String {
          \n\
          #show: task.with(\n\
          \x20 title: \"Bench task {index}\",\n\
-         \x20 priority: ice(\n\
+         \x20 x-priority: (\n\
          \x20   impact: {impact},\n\
          \x20   confidence: {confidence:.2},\n\
          \x20   ease: {ease},\n\

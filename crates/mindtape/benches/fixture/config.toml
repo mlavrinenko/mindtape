@@ -4,6 +4,11 @@
 # tasks live under target/bench/tasks-<n>/tasks/ and this config is what
 # `just bench::run` times `mt ls` and `mt check` against.
 
+# Priority: the shipped ICE pack, the same one-line adoption the flagship uses.
+# It declares the `x-priority` record and the `priority` collector that scores
+# it, so every open task carries a record and the load runs the formula.
+extends = ["mindtape:ice"]
+
 # The fixture's own copy of this checkout's `lib/`, written beside the tasks.
 # Every task imports `@local/mindtape` from here, so a warm load re-hashes a
 # shared project-local prelude the way the real backlog does. It also makes the
@@ -58,37 +63,6 @@ glyph = "❌"
 color = "red"
 terminal = true
 to = ["wip"]
-
-# Priority: strict ICE on a 0..9 scale. `allow-manual = false` — every task
-# scores through the framework, no hand-set ints.
-[tasks.priority]
-kind = "int"
-min = 0
-max = 9
-required = "!terminal"
-framework = "ice"
-allow-manual = false
-
-[[tasks.priority.bands]]
-label = "green"
-min = 0
-max = 2
-glyph = "🟢"
-color = "green"
-
-[[tasks.priority.bands]]
-label = "amber"
-min = 3
-max = 6
-glyph = "🟡"
-color = "yellow"
-
-[[tasks.priority.bands]]
-label = "red"
-min = 7
-max = 9
-glyph = "🔴"
-color = "red"
 
 [tasks.estimate]
 units = ["minutes", "hours", "days", "weeks"]

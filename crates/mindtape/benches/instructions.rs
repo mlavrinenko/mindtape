@@ -39,21 +39,24 @@ use mindtape::{Config, Filter, Readiness, Task, default_order_with, load_config,
 const N: usize = 2000;
 
 /// The filter `filter/match` matches, parsed once in setup.
-const FILTER: &str = "!terminal && priority >= 3 && has_tag(\"bench\")";
+const FILTER: &str = "!terminal && derived.priority >= 3 && has_tag(\"bench\")";
 
-/// The instruction ceiling for `filter/match/2000`. Measured at 32.1 M on
-/// 2026-11-27, and the ceiling leaves 6% of headroom over that.
-const FILTER_MATCH_CEILING: u64 = 34_000_000;
+/// The instruction ceiling for `filter/match/2000`. Measured at 23.3 M on
+/// 2026-12-07, and the ceiling leaves 6% of headroom over that.
+const FILTER_MATCH_CEILING: u64 = 24_800_000;
 
-/// The instruction ceiling for `sort/default/2000`. Measured at 18.3 M on
-/// 2026-11-25, which is 9.1 k instructions per task.
-const SORT_DEFAULT_CEILING: u64 = 19_500_000;
+/// The instruction ceiling for `sort/default/2000`. Measured at 5.2 M on
+/// 2026-12-07, which is 2.6 k instructions per task. The sort reads the
+/// `derived.priority` the load computed, so it resolves no framework call.
+const SORT_DEFAULT_CEILING: u64 = 5_600_000;
 
 /// The instruction ceiling for `load/warm/2000`: a whole warm load, the region
-/// `mt ls` pays before it filters anything. Measured at 173.1 M on 2026-11-27.
+/// `mt ls` pays before it filters anything. Measured at 236.2 M on 2026-12-07.
+/// The fixture moved from the retired core `priority` field to the
+/// `mindtape:ice` pack's record and collector, which the load runs per task.
 /// The dependency-hash memo and the cached call spans took it down from 2.5 G
 /// on the flagship's own backlog. The ceiling leaves 5% of headroom.
-const LOAD_WARM_CEILING: u64 = 182_000_000;
+const LOAD_WARM_CEILING: u64 = 248_000_000;
 
 /// The loaded set and its config, built once per case and excluded from the
 /// count: iai-callgrind zeroes the counters after setup returns.

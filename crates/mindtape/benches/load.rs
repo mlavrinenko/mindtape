@@ -58,8 +58,7 @@ fn load_cold(c: &mut Criterion) {
 
 /// Parsing a filter expression, the cost every `mt ls <filter>` pays once.
 fn filter_parse(c: &mut Criterion) {
-    let expr =
-        "!terminal && (miss(start) || start <= now()) && priority >= 3 && has_tag(\"bench\")";
+    let expr = "!terminal && (miss(start) || start <= now()) && derived.priority >= 3 && has_tag(\"bench\")";
     c.bench_function("filter/parse", |b| {
         b.iter(|| black_box(Filter::parse(black_box(expr)).unwrap()));
     });
@@ -77,7 +76,7 @@ fn loaded(n: usize) -> (mindtape::Config, Vec<mindtape::Task>) {
 /// is what `mt ls` spends on the query itself.
 fn filter_match(c: &mut Criterion) {
     let (config, tasks) = loaded(2000);
-    let filter = Filter::parse("!terminal && priority >= 3 && has_tag(\"bench\")").unwrap();
+    let filter = Filter::parse("!terminal && derived.priority >= 3 && has_tag(\"bench\")").unwrap();
     let readiness = Readiness::empty();
     c.bench_function("filter/match/2000", |b| {
         b.iter(|| {
