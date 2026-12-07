@@ -167,23 +167,17 @@ fn each_framework_pack_scores_the_record_and_names_the_bands() {
             "{}",
             pack.name
         );
-        let shown: Vec<(&str, &str, Option<&str>)> = collector
-            .display
-            .iter()
-            .map(|rule| {
-                (
-                    rule.when.as_deref().unwrap_or_default(),
-                    rule.value.as_str(),
-                    rule.color.as_deref(),
-                )
-            })
-            .collect();
         let expected: Vec<(&str, &str, Option<&str>)> = pack
             .bands
             .iter()
             .map(|(when, value, color)| (*when, *value, Some(*color)))
             .collect();
-        assert_eq!(shown, expected, "{}", pack.name);
+        assert_eq!(
+            crate::test_support::display_bands(&collector.display),
+            expected,
+            "{}",
+            pack.name
+        );
     }
 }
 
@@ -207,8 +201,8 @@ fn each_framework_pack_scores_its_example() {
         );
         #[allow(clippy::cast_precision_loss)]
         let value = FieldValue::Num(pack.score as f64);
-        let band = collector(&config).display_for(&value).unwrap();
-        assert_eq!(band.value, pack.band, "{}", pack.name);
+        let band = collector(&config).display_for(&value, false).unwrap();
+        assert_eq!(band.value.as_deref(), Some(pack.band), "{}", pack.name);
     }
 }
 

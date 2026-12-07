@@ -368,7 +368,8 @@ pub fn union_order(shown: &[Vec<ColumnId>]) -> Vec<ColumnId> {
     union
 }
 
-fn plain(text: String) -> CellSpec {
+/// A cell with no glyph and no color: the raw text, as its column reads it.
+pub(super) fn plain(text: String) -> CellSpec {
     CellSpec {
         text,
         glyph: None,

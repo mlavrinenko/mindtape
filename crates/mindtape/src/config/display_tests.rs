@@ -1,11 +1,13 @@
 #![allow(clippy::unwrap_used)]
 
+use evalexpr::{DefaultNumericTypes, build_operator_tree};
+
 use super::DisplayRule;
-use crate::config::parse_config;
+use crate::config::{Config, parse_config};
 use crate::model::fields::FieldValue;
 
 /// A config declaring `x-difficulty` with `display` rules.
-fn config(display: &str) -> crate::config::Config {
+fn config(display: &str) -> Config {
     parse_config(&format!(
         r#"
 [tasks.fields.x-difficulty]
@@ -16,112 +18,153 @@ display = {display}
     .unwrap()
 }
 
-fn rule<'a>(config: &'a crate::config::Config, value: &FieldValue) -> Option<&'a DisplayRule> {
+/// A config declaring `x-due` as a date with `display` rules.
+fn dated_config(display: &str) -> Config {
+    parse_config(&format!(
+        r#"
+[tasks.fields.x-due]
+type = "date"
+display = {display}
+"#
+    ))
+    .unwrap()
+}
+
+/// The rule `field` selects for `value` on a task whose terminal state is
+/// `terminal`.
+fn rule_on<'a>(
+    config: &'a Config,
+    field: &str,
+    value: &FieldValue,
+    terminal: bool,
+) -> Option<&'a DisplayRule> {
     config
         .tasks
         .fields
-        .get("x-difficulty")
+        .get(field)
         .unwrap()
-        .display_for(value)
+        .display_for(value, terminal)
+}
+
+/// The text `x-difficulty`'s first matching rule shows for `value`, or `None`
+/// when no rule matches or the rule keeps the raw cell text.
+fn shown<'a>(config: &'a Config, value: &FieldValue) -> Option<&'a str> {
+    rule_on(config, "x-difficulty", value, false).and_then(|rule| rule.value.as_deref())
+}
+
+/// The text `x-due`'s first matching rule shows for `value`.
+fn due_shown<'a>(config: &'a Config, value: &FieldValue) -> Option<&'a str> {
+    rule_on(config, "x-due", value, false).and_then(|rule| rule.value.as_deref())
+}
+
+/// The color `x-due`'s first matching rule takes for `value` on a task whose
+/// terminal state is `terminal`.
+fn due_color<'a>(config: &'a Config, value: &FieldValue, terminal: bool) -> Option<&'a str> {
+    rule_on(config, "x-due", value, terminal).and_then(|rule| rule.color.as_deref())
+}
+
+/// The text `x-difficulty`'s first matching rule shows for `value`, on a config
+/// declaring `display`.
+fn shown_with(display: &str, value: &FieldValue) -> Option<String> {
+    shown(&config(display), value).map(str::to_owned)
+}
+
+/// Assert that `display` shows `expected` for every `(value, expected)` pair.
+fn assert_bands(display: &str, cases: &[(FieldValue, &str)]) {
+    for (value, expected) in cases {
+        assert_eq!(
+            shown_with(display, value).as_deref(),
+            Some(*expected),
+            "{value:?}"
+        );
+    }
 }
 
 #[test]
 fn a_rule_without_when_matches_every_value() {
-    let config = config(r#"[{ value = "any" }]"#);
-    assert_eq!(rule(&config, &FieldValue::Num(2.0)).unwrap().value, "any");
-    assert_eq!(
-        rule(&config, &FieldValue::Str("text".to_owned()))
-            .unwrap()
-            .value,
-        "any"
+    assert_bands(
+        r#"[{ value = "any" }]"#,
+        &[
+            (FieldValue::Num(2.0), "any"),
+            (FieldValue::Str("text".to_owned()), "any"),
+        ],
     );
 }
 
 #[test]
 fn a_numeric_when_selects_its_band() {
-    let config = config(
+    assert_bands(
         r#"[
   { when = "value < 3", value = "junior", color = "green" },
   { when = "value < 6", value = "mid" },
   { value = "senior" },
 ]"#,
-    );
-    assert_eq!(
-        rule(&config, &FieldValue::Num(2.0)).unwrap().value,
-        "junior"
-    );
-    assert_eq!(rule(&config, &FieldValue::Num(4.0)).unwrap().value, "mid");
-    assert_eq!(
-        rule(&config, &FieldValue::Num(9.0)).unwrap().value,
-        "senior"
+        &[
+            (FieldValue::Num(2.0), "junior"),
+            (FieldValue::Num(4.0), "mid"),
+            (FieldValue::Num(9.0), "senior"),
+        ],
     );
 }
 
 #[test]
 fn a_string_when_compares_lexicographically() {
-    let config = config(
+    assert_bands(
         r#"[
   { when = "value < \"m\"", value = "first half" },
   { value = "second half" },
 ]"#,
-    );
-    assert_eq!(
-        rule(&config, &FieldValue::Str("alpha".to_owned()))
-            .unwrap()
-            .value,
-        "first half"
-    );
-    assert_eq!(
-        rule(&config, &FieldValue::Str("zulu".to_owned()))
-            .unwrap()
-            .value,
-        "second half"
+        &[
+            (FieldValue::Str("alpha".to_owned()), "first half"),
+            (FieldValue::Str("zulu".to_owned()), "second half"),
+        ],
     );
 }
 
 #[test]
 fn the_first_matching_rule_wins() {
-    let config = config(
-        r#"[
+    let display = r#"[
   { when = "value >= 0", value = "first" },
   { value = "second" },
-]"#,
+]"#;
+    assert_eq!(
+        shown_with(display, &FieldValue::Num(1.0)).as_deref(),
+        Some("first")
     );
-    assert_eq!(rule(&config, &FieldValue::Num(1.0)).unwrap().value, "first");
 }
 
 #[test]
 fn a_missing_value_matches_no_rule() {
     let config = config(r#"[{ value = "any" }]"#);
-    assert!(rule(&config, &FieldValue::Missing).is_none());
+    assert!(rule_on(&config, "x-difficulty", &FieldValue::Missing, false).is_none());
 }
 
 #[test]
 fn a_negative_literal_compares() {
-    let config = config(
+    assert_bands(
         r#"[
   { when = "value < -1", value = "below" },
   { value = "above" },
 ]"#,
+        &[
+            (FieldValue::Num(-2.0), "below"),
+            (FieldValue::Num(0.0), "above"),
+        ],
     );
-    assert_eq!(
-        rule(&config, &FieldValue::Num(-2.0)).unwrap().value,
-        "below"
-    );
-    assert_eq!(rule(&config, &FieldValue::Num(0.0)).unwrap().value, "above");
 }
 
 /// The config error `when` raises, as text.
 fn config_error(when: &str) -> String {
-    let config = config(&format!(r#"[{{ when = "{when}", value = "x" }}]"#));
+    let quoted = when.replace('"', "\\\"");
+    let config = config(&format!(r#"[{{ when = "{quoted}", value = "x" }}]"#));
     config.validate().unwrap_err().to_string()
 }
 
 #[test]
-fn a_name_other_than_value_is_a_config_error() {
+fn a_name_other_than_value_or_terminal_is_a_config_error() {
     let error = config_error("difficulty < 3");
     assert!(
-        error.contains("a display rule reads `value`, not `difficulty`"),
+        error.contains("a display rule reads `value` and `terminal`, not `difficulty`"),
         "{error}"
     );
 }
@@ -129,7 +172,7 @@ fn a_name_other_than_value_is_a_config_error() {
 #[test]
 fn a_when_outside_the_language_is_a_config_error() {
     for (when, expected) in [
-        ("len(value) < 3", "a display rule has no functions"),
+        ("len(value) < 3", "a display rule has no function"),
         ("value + 1 > 2", "isn't an operator a display rule has"),
     ] {
         let error = config_error(when);
@@ -166,52 +209,50 @@ fn validate_display_names_the_rule() {
 #[test]
 fn a_boolean_literal_selects_every_value_or_none() {
     let any = config(r#"[{ when = "true", value = "any" }]"#);
-    assert_eq!(rule(&any, &FieldValue::Num(2.0)).unwrap().value, "any");
+    assert_eq!(shown(&any, &FieldValue::Num(2.0)), Some("any"));
     let none = config(r#"[{ when = "false", value = "none" }]"#);
-    assert!(rule(&none, &FieldValue::Num(2.0)).is_none());
+    assert!(shown(&none, &FieldValue::Num(2.0)).is_none());
 }
 
 #[test]
 fn a_bare_value_matches_nothing() {
     let config = config(r#"[{ when = "value", value = "bare" }]"#);
-    assert!(rule(&config, &FieldValue::Num(2.0)).is_none());
+    assert!(shown(&config, &FieldValue::Num(2.0)).is_none());
 }
 
 #[test]
 fn a_boolean_literal_compares_as_text() {
     let config = config(r#"[{ when = "value == true", value = "yes" }]"#);
     assert_eq!(
-        rule(&config, &FieldValue::Str("true".to_owned()))
-            .unwrap()
-            .value,
-        "yes"
+        shown(&config, &FieldValue::Str("true".to_owned())),
+        Some("yes")
     );
-    assert!(rule(&config, &FieldValue::Str("false".to_owned())).is_none());
+    assert!(shown(&config, &FieldValue::Str("false".to_owned())).is_none());
 }
 
 #[test]
 fn a_float_literal_compares() {
     let config = config(r#"[{ when = "value == 1.5", value = "half" }]"#);
-    assert_eq!(rule(&config, &FieldValue::Num(1.5)).unwrap().value, "half");
-    assert!(rule(&config, &FieldValue::Num(2.0)).is_none());
+    assert_eq!(shown(&config, &FieldValue::Num(1.5)), Some("half"));
+    assert!(shown(&config, &FieldValue::Num(2.0)).is_none());
 }
 
 #[test]
 fn a_negated_string_matches_nothing() {
     let config = config(r#"[{ when = "-value < 0", value = "negative" }]"#);
-    assert!(rule(&config, &FieldValue::Str("text".to_owned())).is_none());
+    assert!(shown(&config, &FieldValue::Str("text".to_owned())).is_none());
 }
 
 #[test]
 fn a_comparison_as_an_operand_matches_nothing() {
     let config = config(r#"[{ when = "(value < 3) == true", value = "nested" }]"#);
-    assert!(rule(&config, &FieldValue::Num(2.0)).is_none());
+    assert!(shown(&config, &FieldValue::Num(2.0)).is_none());
 }
 
 #[test]
 fn a_bare_number_matches_nothing() {
     let config = config(r#"[{ when = "3", value = "bare" }]"#);
-    assert!(rule(&config, &FieldValue::Num(2.0)).is_none());
+    assert!(shown(&config, &FieldValue::Num(2.0)).is_none());
 }
 
 #[test]
@@ -223,7 +264,7 @@ fn an_empty_tuple_literal_is_a_config_error() {
 #[test]
 fn a_tuple_literal_matches_nothing() {
     let config = config(r#"[{ when = "value == (1, 2)", value = "tuple" }]"#);
-    assert!(rule(&config, &FieldValue::Num(2.0)).is_none());
+    assert!(shown(&config, &FieldValue::Num(2.0)).is_none());
 }
 
 #[test]
@@ -232,8 +273,104 @@ fn a_tuple_literal_is_not_a_comparable_literal() {
     assert!(super::literal(&tuple).is_err());
 }
 
+// --- the clock and the terminal flag
+// (`truth/tasks/2026-12/let-a-display-rule-read-the-clock.typ`) --
+
+/// The value the comparison side `side` resolves to.
+fn resolved(side: &str) -> FieldValue {
+    let tree = build_operator_tree::<DefaultNumericTypes>(&format!("value < {side}")).unwrap();
+    let comparison = super::unwrap_root(&tree);
+    let rhs = comparison.children().get(1).unwrap();
+    super::resolve(rhs, &FieldValue::Missing).unwrap()
+}
+
+#[test]
+fn a_calendar_span_resolves_to_a_date_and_a_clock_span_to_a_timestamp() {
+    let FieldValue::Str(days) = resolved(r#"ago("7 days")"#) else {
+        panic!("a date call resolves to text")
+    };
+    assert_eq!(days.len(), 10, "expected an ISO date, got {days:?}");
+    let FieldValue::Str(hours) = resolved(r#"ago("3 hours")"#) else {
+        panic!("a date call resolves to text")
+    };
+    assert!(hours.contains('T'), "expected a timestamp, got {hours:?}");
+}
+
+#[test]
+fn a_clock_call_selects_by_the_date_it_resolves_to() {
+    let config = dated_config(
+        r#"[
+  { when = "value < ago(\"7 days\")", color = "red" },
+  { when = "value < now()", color = "yellow" },
+]"#,
+    );
+    let cases = [
+        (crate::date::days_ago_iso(8), Some("red")),
+        (crate::date::days_ago_iso(6), Some("yellow")),
+        (crate::date::today_iso(), None),
+    ];
+    for (date, expected) in cases {
+        let value = FieldValue::Str(date.clone());
+        assert_eq!(due_color(&config, &value, false), expected, "{date}");
+    }
+}
+
+#[test]
+fn a_rule_without_value_keeps_the_cell_text() {
+    let config = dated_config(r#"[{ when = "value < now()", color = "red" }]"#);
+    let value = FieldValue::Str(crate::date::days_ago_iso(1));
+    assert_eq!(due_shown(&config, &value), None);
+    assert_eq!(due_color(&config, &value, false), Some("red"));
+}
+
+#[test]
+fn a_terminal_task_skips_a_rule_that_reads_terminal() {
+    let config = dated_config(
+        r#"[
+  { when = "value < ago(\"7 days\") && !terminal", color = "red" },
+  { when = "value < now() && !terminal", color = "yellow" },
+]"#,
+    );
+    let value = FieldValue::Str(crate::date::days_ago_iso(8));
+    assert_eq!(due_color(&config, &value, true), None);
+    assert_eq!(due_color(&config, &value, false), Some("red"));
+}
+
+#[test]
+fn a_terminal_rule_needs_no_date() {
+    let config = config(r#"[{ when = "!terminal", color = "red" }]"#);
+    let value = FieldValue::Num(2.0);
+    assert!(rule_on(&config, "x-difficulty", &value, false).is_some());
+    assert!(rule_on(&config, "x-difficulty", &value, true).is_none());
+}
+
+#[test]
+fn a_clock_call_on_a_non_date_field_is_a_config_error() {
+    for when in ["value < now()", r#"value < ago("1 day")"#] {
+        let error = config_error(when);
+        assert!(
+            error.contains("tasks.fields.x-difficulty.display[0].when"),
+            "{when}: {error}"
+        );
+        assert!(
+            error.contains("`now()` and `ago()` compare a date"),
+            "{when}: {error}"
+        );
+    }
+}
+
+#[test]
+fn a_clock_call_on_a_non_date_collector_is_a_config_error() {
+    let config = collector_config(r#"[{ when = "value < now()", color = "red" }]"#);
+    let error = config.validate().unwrap_err().to_string();
+    assert!(
+        error.contains("tasks.collectors.priority.display[0].when"),
+        "{error}"
+    );
+}
+
 /// A config declaring the `priority` collector with `display` rules.
-fn collector_config(display: &str) -> crate::config::Config {
+fn collector_config(display: &str) -> Config {
     parse_config(&format!(
         r#"
 [[tasks.collectors]]
@@ -248,11 +385,13 @@ display = {display}
 }
 
 /// The rule the `priority` collector selects for `value`.
-fn collector_rule<'a>(
-    config: &'a crate::config::Config,
-    value: &FieldValue,
-) -> Option<&'a DisplayRule> {
-    config.tasks.collectors.first().unwrap().display_for(value)
+fn collector_rule<'a>(config: &'a Config, value: &FieldValue) -> Option<&'a DisplayRule> {
+    config
+        .tasks
+        .collectors
+        .first()
+        .unwrap()
+        .display_for(value, false)
 }
 
 #[test]
@@ -265,13 +404,8 @@ fn a_collector_rule_labels_its_band() {
 ]"#,
     );
     for (value, expected) in [(1.0, "low"), (6.0, "normal"), (9.0, "high")] {
-        assert_eq!(
-            collector_rule(&config, &FieldValue::Num(value))
-                .unwrap()
-                .value,
-            expected,
-            "{value}"
-        );
+        let rule = collector_rule(&config, &FieldValue::Num(value)).unwrap();
+        assert_eq!(rule.value.as_deref(), Some(expected), "{value}");
     }
     assert!(collector_rule(&config, &FieldValue::Num(10.0)).is_none());
 }

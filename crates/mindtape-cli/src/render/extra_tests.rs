@@ -10,9 +10,9 @@
 
 use std::collections::BTreeMap;
 
-use mindtape::config::{Atom, DisplayRule, Shape};
+use mindtape::config::{Atom, DisplayRule, Legend, LegendEntry, Shape};
 use mindtape::test_support::{bare_task, declared_fields_config, typed_field};
-use mindtape::{Config, FieldValue, Task};
+use mindtape::{Config, FieldValue, Status, Task};
 use typst_harvest::HVal;
 
 use super::{cell, derived_cell, derived_raw, raw, render};
@@ -194,8 +194,18 @@ fn displaying(name: &str, ty: Shape, rules: Vec<DisplayRule>) -> Config {
 fn rule(when: Option<&str>, value: &str, color: Option<&str>) -> DisplayRule {
     DisplayRule {
         when: when.map(str::to_owned),
-        value: value.to_owned(),
+        value: Some(value.to_owned()),
         color: color.map(str::to_owned),
+    }
+}
+
+/// A rule with no `value`. The cell keeps its raw text and takes the color
+/// alone.
+fn color_only(when: Option<&str>, color: &str) -> DisplayRule {
+    DisplayRule {
+        when: when.map(str::to_owned),
+        value: None,
+        color: Some(color.to_owned()),
     }
 }
 
@@ -281,6 +291,71 @@ fn csv_keeps_the_raw_value() {
     assert_eq!(raw(&task, "x-difficulty", &config), "2");
 }
 
+/// `config` with a legend whose `done` status is terminal.
+fn with_terminal(mut config: Config) -> Config {
+    config.tasks.status = Legend {
+        entries: vec![
+            LegendEntry {
+                value: "wip".to_owned(),
+                ..LegendEntry::default()
+            },
+            LegendEntry {
+                value: "done".to_owned(),
+                terminal: true,
+                ..LegendEntry::default()
+            },
+        ],
+    };
+    config
+}
+
+/// `task` in the `done` status.
+fn done(mut task: Task) -> Task {
+    task.status = Some(Status {
+        name: "done".to_owned(),
+        date: None,
+        note: None,
+    });
+    task
+}
+
+/// A rule with no `value` keeps the raw cell text and applies the color alone.
+/// It is the general form of the overdue accent.
+#[test]
+fn a_color_only_rule_keeps_the_cell_text() {
+    let config = displaying(
+        "x-due",
+        Shape::atom(Atom::Date),
+        vec![color_only(Some("value < now()"), "red")],
+    );
+    let spec = cell(
+        &holding("x-due", HVal::Date("2020-01-01".to_owned())),
+        "x-due",
+        &config,
+    );
+    assert_eq!(spec.text, "2020-01-01");
+    assert!(spec.color.is_some());
+}
+
+/// A terminal task skips a rule that reads `terminal`. A closed task keeps its
+/// plain cell.
+#[test]
+fn a_terminal_task_skips_a_rule_that_reads_terminal() {
+    let config = with_terminal(displaying(
+        "x-due",
+        Shape::atom(Atom::Date),
+        vec![
+            color_only(Some(r#"value < ago("7 days") && !terminal"#), "red"),
+            color_only(Some("value < now() && !terminal"), "yellow"),
+        ],
+    ));
+    let open = holding("x-due", HVal::Date("2020-01-01".to_owned()));
+    assert!(cell(&open, "x-due", &config).color.is_some());
+    let spec = cell(&done(open), "x-due", &config);
+    assert_eq!(spec.text, "2020-01-01");
+    assert!(spec.color.is_none());
+}
+
 /// [`crate::test_util::derived_config`] with `rules` as the `score` collector's
 /// `display`.
 fn displaying_score(rules: Vec<DisplayRule>) -> Config {
@@ -313,11 +388,16 @@ fn a_derived_display_rule_replaces_the_cell_text() {
     }
 }
 
+/// A derived rule colors the cell, and one with no `value` keeps the raw text.
 #[test]
 fn a_derived_display_rule_colors_the_cell() {
-    let config = displaying_score(vec![rule(None, "normal", Some("yellow"))]);
-    let spec = derived_cell(&scored(HVal::Int(6)), "derived.score", &config);
+    let labelled = displaying_score(vec![rule(None, "normal", Some("yellow"))]);
+    let spec = derived_cell(&scored(HVal::Int(6)), "derived.score", &labelled);
     assert_eq!(spec.text, "normal");
+    assert!(spec.color.is_some());
+    let colored = displaying_score(vec![color_only(Some("value <= 6"), "yellow")]);
+    let spec = derived_cell(&scored(HVal::Int(6)), "derived.score", &colored);
+    assert_eq!(spec.text, "6");
     assert!(spec.color.is_some());
 }
 

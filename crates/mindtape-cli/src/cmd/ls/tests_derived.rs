@@ -137,7 +137,7 @@ fn labelled_config() -> Config {
 fn display_rule(when: &str, value: &str, color: &str) -> DisplayRule {
     DisplayRule {
         when: Some(when.to_owned()),
-        value: value.to_owned(),
+        value: Some(value.to_owned()),
         color: Some(color.to_owned()),
     }
 }

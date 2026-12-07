@@ -843,11 +843,14 @@
           ]
         },
         "value": {
-          "description": "The text the cell shows in place of the value.",
-          "type": "string"
+          "description": "The text the cell shows in place of the value. Absent keeps the raw cell\ntext and applies the color alone.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "when": {
-          "description": "The expression over `value` that selects this rule. Absent matches every\nvalue.",
+          "description": "The expression over `value` and `terminal` that selects this rule.\nAbsent matches every value.",
           "type": [
             "string",
             "null"
@@ -855,9 +858,6 @@
           "x-expression": "filter"
         }
       },
-      "required": [
-        "value"
-      ],
       "type": "object"
     },
     "EstimateConfig": {

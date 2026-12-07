@@ -3,11 +3,15 @@
 //!
 //! A rule is `{ when = "...", value = "...", color = "..." }`. The rules run
 //! in order, and the first one whose `when` matches wins. `when` is an
-//! expression over `value`, the field's or the collector's own value: the same
-//! `evalexpr` parser and comparison rules as [`crate::filter`], with no task
-//! fields and no functions. An absent `when` matches every value. `value`
-//! replaces the cell text, and `color` colors it. The raw value still backs a
-//! filter, a sort, `--json` and CSV. `display` changes the table cell only.
+//! expression over `value`, the field's or the collector's own value, and over
+//! `terminal`, the task's terminal state. It uses the same `evalexpr` parser
+//! and comparison rules as [`crate::filter`], with no task fields. A comparison
+//! side may be `now()` or `ago("...")`, the date calls a filter reads, on a
+//! field or a collector whose type is a date. An absent `when` matches every
+//! value. `value` replaces the cell text, and `color` colors it. A rule with no
+//! `value` keeps the raw cell text and applies the color alone. The raw value
+//! still backs a filter, a sort, `--json` and CSV. `display` changes the table
+//! cell only.
 //!
 //! Config load checks each `when` once ([`validate_display`], called from
 //! [`crate::config::Config::validate`]). A malformed rule is one config error
@@ -17,8 +21,11 @@ use evalexpr::{DefaultNumericTypes, Node, Operator, Value, build_operator_tree};
 use serde::{Deserialize, Serialize};
 
 use crate::config::Config;
+use crate::config::value_type::{Atom, Shape};
 use crate::filter::compare::compare_values;
-use crate::filter::expr::{connective, describe, restore_name, unwrap_root};
+use crate::filter::expr::{
+    connective, describe, resolve_now_or_literal, restore_name, unwrap_root,
+};
 use crate::filter::parse_error;
 use crate::model::fields::FieldValue;
 use crate::problem::Problem;
@@ -28,13 +35,15 @@ use crate::problem::Problem;
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, schemars::JsonSchema)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
 pub struct DisplayRule {
-    /// The expression over `value` that selects this rule. Absent matches every
-    /// value.
+    /// The expression over `value` and `terminal` that selects this rule.
+    /// Absent matches every value.
     #[schemars(extend("x-expression" = "filter"))]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub when: Option<String>,
-    /// The text the cell shows in place of the value.
-    pub value: String,
+    /// The text the cell shows in place of the value. Absent keeps the raw cell
+    /// text and applies the color alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
     /// The cell's color, a name the render layer knows. An unknown name renders
     /// uncolored, the same as a legend's color.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -42,55 +51,68 @@ pub struct DisplayRule {
 }
 
 impl DisplayRule {
-    /// Whether this rule selects `value`. A missing or record value doesn't
-    /// match any rule. The cell stays blank. A malformed `when` doesn't match
-    /// anything. [`validate_display`] rejects it at config load.
+    /// Whether this rule selects `value` on a task whose terminal state is
+    /// `terminal`. A missing or record value doesn't match any rule. The cell
+    /// stays blank. A malformed `when` doesn't match anything.
+    /// [`validate_display`] rejects it at config load.
     #[must_use]
-    pub fn matches(&self, value: &FieldValue) -> bool {
+    pub fn matches(&self, value: &FieldValue, terminal: bool) -> bool {
         if matches!(value, FieldValue::Missing | FieldValue::Record) {
             return false;
         }
         match &self.when {
             None => true,
             Some(source) => DisplayWhen::parse(source)
-                .map(|when| when.matches(value))
+                .map(|when| when.matches(value, terminal))
                 .unwrap_or(false),
         }
     }
 
-    /// Check this rule's `when` at config load.
-    fn check(&self) -> Result<(), String> {
-        match &self.when {
-            None => Ok(()),
-            Some(source) => DisplayWhen::parse(source).map(|_| ()),
+    /// Check this rule's `when` at config load, against the type `ty` the field
+    /// or the collector declares. A date call compares a date, so a rule that
+    /// reads one on any other type is a config error.
+    fn check(&self, ty: &Shape) -> Result<(), String> {
+        let Some(source) = &self.when else {
+            return Ok(());
+        };
+        let when = DisplayWhen::parse(source)?;
+        if ty.is_atom(Atom::Date) || !uses_date_call(&when.tree) {
+            return Ok(());
         }
+        Err("`now()` and `ago()` compare a date, and this field is not one".to_owned())
     }
 }
 
 impl crate::config::tasks::FieldConfig {
-    /// The first display rule that selects `value`, or `None` when the field
-    /// declares none or none matches.
+    /// The first display rule that selects `value` on a task whose terminal
+    /// state is `terminal`, or `None` when the field declares none or none
+    /// matches.
     #[must_use]
-    pub fn display_for(&self, value: &FieldValue) -> Option<&DisplayRule> {
-        first_match(&self.display, value)
+    pub fn display_for(&self, value: &FieldValue, terminal: bool) -> Option<&DisplayRule> {
+        first_match(&self.display, value, terminal)
     }
 }
 
 impl crate::config::CollectorSpec {
-    /// The first display rule that selects `value`, or `None` when the
-    /// collector declares none or none matches.
+    /// The first display rule that selects `value` on a task whose terminal
+    /// state is `terminal`, or `None` when the collector declares none or none
+    /// matches.
     #[must_use]
-    pub fn display_for(&self, value: &FieldValue) -> Option<&DisplayRule> {
-        first_match(&self.display, value)
+    pub fn display_for(&self, value: &FieldValue, terminal: bool) -> Option<&DisplayRule> {
+        first_match(&self.display, value, terminal)
     }
 }
 
 /// The first rule in `rules` that selects `value`.
-fn first_match<'a>(rules: &'a [DisplayRule], value: &FieldValue) -> Option<&'a DisplayRule> {
-    rules.iter().find(|rule| rule.matches(value))
+fn first_match<'a>(
+    rules: &'a [DisplayRule],
+    value: &FieldValue,
+    terminal: bool,
+) -> Option<&'a DisplayRule> {
+    rules.iter().find(|rule| rule.matches(value, terminal))
 }
 
-/// A parsed `when` expression over `value`.
+/// A parsed `when` expression over `value` and `terminal`.
 struct DisplayWhen {
     tree: Node<DefaultNumericTypes>,
 }
@@ -104,31 +126,28 @@ impl DisplayWhen {
         Ok(Self { tree })
     }
 
-    /// Whether `value` satisfies the expression.
-    fn matches(&self, value: &FieldValue) -> bool {
-        eval_bool(&self.tree, value).unwrap_or(false)
+    /// Whether `value` satisfies the expression on a task whose terminal state
+    /// is `terminal`.
+    fn matches(&self, value: &FieldValue, terminal: bool) -> bool {
+        eval_bool(&self.tree, value, terminal).unwrap_or(false)
     }
 }
 
-/// Reject a name other than `value`, a function call, and an operator the
-/// display grammar does not have.
+/// Reject a name other than `value` and `terminal`, a function call other than
+/// `now()` and `ago()`, and an operator the display grammar does not have.
 fn check(node: &Node<DefaultNumericTypes>) -> Result<(), String> {
     let node = unwrap_root(node);
     match node.operator() {
         Operator::VariableIdentifierRead { identifier } => {
-            if identifier == "value" {
-                Ok(())
-            } else {
-                Err(format!(
-                    "a display rule reads `value`, not `{}`",
-                    restore_name(identifier)
-                ))
-            }
+            only(identifier, &["value", "terminal"], |name| {
+                format!("a display rule reads `value` and `terminal`, not `{name}`")
+            })
         }
-        Operator::FunctionIdentifier { identifier } => Err(format!(
-            "a display rule has no functions; `{}(...)` is not available",
-            restore_name(identifier)
-        )),
+        Operator::FunctionIdentifier { identifier } => only(identifier, &["now", "ago"], |name| {
+            format!(
+                "a display rule has no function `{name}(...)`; only `now()` and `ago()` are available"
+            )
+        }),
         Operator::Const { .. } => Ok(()),
         Operator::Eq
         | Operator::Neq
@@ -157,9 +176,35 @@ fn check(node: &Node<DefaultNumericTypes>) -> Result<(), String> {
     }
 }
 
-/// The boolean walk: `&&`, `||`, `!`, parentheses, and comparisons.
-fn eval_bool(node: &Node<DefaultNumericTypes>, value: &FieldValue) -> Result<bool, String> {
-    if let Some(result) = connective(node, &|child| eval_bool(child, value), |text| text) {
+/// `Ok` when `identifier` is one of `allowed`, and `refusal`'s message naming
+/// it otherwise.
+fn only(
+    identifier: &str,
+    allowed: &[&str],
+    refusal: impl Fn(&str) -> String,
+) -> Result<(), String> {
+    if allowed.contains(&identifier) {
+        return Ok(());
+    }
+    Err(refusal(&restore_name(identifier)))
+}
+
+/// Whether `node` holds a `now()` or `ago()` call.
+fn uses_date_call(node: &Node<DefaultNumericTypes>) -> bool {
+    if let Operator::FunctionIdentifier { identifier } = node.operator() {
+        return matches!(identifier.as_str(), "now" | "ago");
+    }
+    node.children().iter().any(uses_date_call)
+}
+
+/// The boolean walk: `&&`, `||`, `!`, parentheses, `terminal`, and comparisons.
+fn eval_bool(
+    node: &Node<DefaultNumericTypes>,
+    value: &FieldValue,
+    terminal: bool,
+) -> Result<bool, String> {
+    let eval = |child: &Node<DefaultNumericTypes>| eval_bool(child, value, terminal);
+    if let Some(result) = connective(node, &eval, |text| text) {
         return result;
     }
     match node.operator() {
@@ -186,6 +231,7 @@ fn eval_bool(node: &Node<DefaultNumericTypes>, value: &FieldValue) -> Result<boo
         Operator::VariableIdentifierRead { identifier } if identifier == "value" => {
             Err("compare `value` to something".to_owned())
         }
+        Operator::VariableIdentifierRead { identifier } if identifier == "terminal" => Ok(terminal),
         _ => Err(format!(
             "{} isn't a condition a display rule has",
             describe(node)
@@ -193,7 +239,7 @@ fn eval_bool(node: &Node<DefaultNumericTypes>, value: &FieldValue) -> Result<boo
     }
 }
 
-/// One side of a comparison: `value` or a literal.
+/// One side of a comparison: `value`, a literal, or a date call.
 fn resolve(node: &Node<DefaultNumericTypes>, value: &FieldValue) -> Result<FieldValue, String> {
     let node = unwrap_root(node);
     match node.operator() {
@@ -201,6 +247,7 @@ fn resolve(node: &Node<DefaultNumericTypes>, value: &FieldValue) -> Result<Field
             Ok(value.clone())
         }
         Operator::Const { value } => literal(value),
+        Operator::FunctionIdentifier { .. } => resolve_now_or_literal(node).map(FieldValue::Str),
         Operator::Neg => {
             let child = node
                 .children()
@@ -240,24 +287,26 @@ pub(crate) fn validate_display(config: &Config) -> Vec<Problem> {
         problems.extend(rule_problems(
             &field.display,
             &format!("tasks.fields.{name}"),
+            field.ty.ty(),
         ));
     }
     for spec in &config.tasks.collectors {
         problems.extend(rule_problems(
             &spec.display,
             &format!("tasks.collectors.{}", spec.name),
+            &spec.returns,
         ));
     }
     problems
 }
 
 /// The problems in one `display` list, each naming the rule's own path.
-fn rule_problems(rules: &[DisplayRule], at: &str) -> Vec<Problem> {
+fn rule_problems(rules: &[DisplayRule], at: &str, ty: &Shape) -> Vec<Problem> {
     rules
         .iter()
         .enumerate()
         .filter_map(|(index, rule)| {
-            rule.check()
+            rule.check(ty)
                 .err()
                 .map(|text| Problem::new(format!("{at}.display[{index}].when: {text}")))
         })

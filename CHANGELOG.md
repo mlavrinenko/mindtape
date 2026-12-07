@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A display rule reads the clock and the terminal flag.** A `display` rule's
+  `when` reads `terminal`, the task's terminal state, and compares against
+  `now()` or `ago("7 days")`, the date calls a filter reads. Those two need a
+  field or a collector whose type is a date, and config load refuses them
+  anywhere else under the rule's own path. `value` is optional: a rule that
+  names none keeps the raw cell text and applies the color alone, so a date
+  shows its state without a second label. The config schema carries `value` as
+  optional, and the raw value still backs a filter, a sort, `--json` and CSV.
+
 - **A pack per framework: RICE, WSJF, Eisenhower and MoSCoW.** `mindtape:rice`,
   `mindtape:wsjf`, `mindtape:eisenhower` and `mindtape:moscow` each carry the
   practice `mindtape:ice` ships: the `x-priority` record its score reads, the

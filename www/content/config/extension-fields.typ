@@ -15,12 +15,12 @@
 
 #let schema = json("../../generated/config-schema.json")
 
-// The union spelling is a slice of examples/typed-choice/, which
-// `just check-examples` validates.
-#let union-slice = checked-slices(
+// The union spelling and the date field's `display` are slices of
+// examples/typed-choice/, which `just check-examples` validates.
+#let slices = checked-slices(
   json("../../generated/typed-choice-config.json"),
   "typed-choice-config",
-  ("union",),
+  ("union", "field-display"),
 )
 
 = Extension fields
@@ -48,7 +48,7 @@ the branches, and each branch is a schema of its own:
 
 #raw(
   render-slices(
-    union-slice,
+    slices,
     (("union", "the union spelling"),),
     comment: "#",
   ),
@@ -92,6 +92,24 @@ any key, `false` closes it, and a shape gives every undeclared key that shape. A
 out that leaf's path, such as `x-goals.product.effect`, and an `enum` miss offers
 the nearest allowed value. A refusal about the whole value stops at the field
 name.
+
+A declared field takes `display` rules, the same ones a collector takes. The
+first rule whose `when` matches wins. A rule replaces the cell text, or colors
+the raw text when it has no `value`. `when` reads `value` and `terminal`, and a
+date field may compare against `now()` or `ago("7 days")`. A date that colors
+itself needs no second label:
+
+#raw(
+  render-slices(
+    slices,
+    (("field-display", "a date field that colors itself"),),
+    comment: "#",
+  ),
+  lang: "toml",
+  block: true,
+)
+
+#link(u("/rules/collectors/"))[Collectors] has the rule grammar.
 
 A declared field is also a column name.
 #link(u("/columns/"))[`mt ls`] says how a column reads it, and how a

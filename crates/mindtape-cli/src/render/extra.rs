@@ -12,8 +12,8 @@
 //! The table and CSV read the same value and differ in two places: a date and a
 //! `display` rule. The table shows a date through `[ls] date-format`, and CSV
 //! leaves its ISO text, the way the `due` column's CSV cell does. A matching
-//! `display` rule replaces the table's cell text and color, and CSV keeps the
-//! raw value.
+//! `display` rule replaces the table's cell text and color, or colors the raw
+//! text when it has no `value`, and CSV keeps the raw value.
 
 use mindtape::config::{Atom, DisplayRule, Shape};
 use mindtape::{
@@ -22,6 +22,7 @@ use mindtape::{
 };
 
 use super::color::parse_color;
+use super::columns::plain;
 use super::field::CellSpec;
 
 /// What a list cell joins its elements with. The same separator
@@ -34,31 +35,23 @@ const LIST_SEP: &str = ", ";
 /// A number reads as its digits, a bool as `true` or `false`, a date through
 /// `[ls] date-format`, a list joined, and a string as written. A missing value
 /// is blank, as a built-in column's is. A root field with a matching `display`
-/// rule shows the rule's text and color instead. A dotted path renders by its
-/// type.
+/// rule shows the rule's text and color instead, or the raw text in the rule's
+/// color when the rule has no `value`. A dotted path renders by its type.
 #[must_use]
 pub fn cell(task: &Task, name: &str, config: &Config) -> CellSpec {
     let ty = extra_type(config, name);
     let value = extra(task, name, ty);
+    let text = raw_text(&value, ty.and_then(|ty| path_type(ty, name)), config);
     if name == root_of(name)
         && let Some(rule) = config
             .tasks
             .fields
             .get(name)
-            .and_then(|field| field.display_for(&value))
+            .and_then(|field| field.display_for(&value, terminal(task, config)))
     {
-        return displayed(rule);
+        return displayed(rule, text);
     }
-    CellSpec {
-        text: render(
-            &value,
-            ty.and_then(|ty| path_type(ty, name)),
-            Some(date_format(config)),
-        )
-        .unwrap_or_default(),
-        glyph: None,
-        color: None,
-    }
+    plain(text)
 }
 
 /// The plain value CSV emits for the `x-` column `name`: as [`cell`], with a
@@ -74,29 +67,42 @@ pub fn raw(task: &Task, name: &str, config: &Config) -> String {
 /// A number reads as its digits, a date through `[ls] date-format`, a list
 /// joined, and a string as written. A missing value is blank, as a built-in
 /// column's is. A collector with a matching `display` rule shows the rule's
-/// text and color instead. A record never reaches here: [`mindtape::is_column`]
-/// refuses one.
+/// text and color instead, or the raw text in the rule's color when the rule
+/// has no `value`. A record never reaches here: [`mindtape::is_column`] refuses
+/// one.
 #[must_use]
 pub fn derived_cell(task: &Task, name: &str, config: &Config) -> CellSpec {
     let ty = derived_type(config, name);
     let value = derived_extra(task, name, ty);
-    if let Some(rule) = collector(config, name).and_then(|spec| spec.display_for(&value)) {
-        return displayed(rule);
+    let text = raw_text(&value, ty, config);
+    if let Some(rule) =
+        collector(config, name).and_then(|spec| spec.display_for(&value, terminal(task, config)))
+    {
+        return displayed(rule, text);
     }
-    CellSpec {
-        text: render(&value, ty, Some(date_format(config))).unwrap_or_default(),
-        glyph: None,
-        color: None,
-    }
+    plain(text)
 }
 
-/// The cell a matching `display` rule renders: its text, in its color.
-fn displayed(rule: &DisplayRule) -> CellSpec {
+/// The raw cell text `value` reads as `leaf`, before any `display` rule: a date
+/// through `[ls] date-format`, and blank when the type cannot render it.
+fn raw_text(value: &FieldValue, leaf: Option<&Shape>, config: &Config) -> String {
+    render(value, leaf, Some(date_format(config))).unwrap_or_default()
+}
+
+/// The cell a matching `display` rule renders: its text, or `raw` when the rule
+/// has no `value`, in its color.
+fn displayed(rule: &DisplayRule, raw: String) -> CellSpec {
     CellSpec {
-        text: rule.value.clone(),
+        text: rule.value.clone().unwrap_or(raw),
         glyph: None,
         color: rule.color.as_deref().and_then(parse_color),
     }
+}
+
+/// Whether `task`'s status is in the project's terminal set, the flag a
+/// `display` rule reads as `terminal`.
+fn terminal(task: &Task, config: &Config) -> bool {
+    task.is_terminal(&config.tasks.status.terminal())
 }
 
 /// The collector `name` reads, when `name` is a collector's own field rather

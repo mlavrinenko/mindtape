@@ -32,6 +32,22 @@ pub use process::{
 
 use std::collections::BTreeMap;
 
+/// The `(when, value, color)` of each `display` rule, in order, for a test that
+/// compares a pack's bands.
+#[must_use]
+pub fn display_bands(rules: &[DisplayRule]) -> Vec<(&str, &str, Option<&str>)> {
+    rules
+        .iter()
+        .map(|rule| {
+            (
+                rule.when.as_deref().unwrap_or_default(),
+                rule.value.as_deref().unwrap_or_default(),
+                rule.color.as_deref(),
+            )
+        })
+        .collect()
+}
+
 /// A config declaring one `x-` field of each shape a write can render, a
 /// string list and a number list among them, plus a record and a dotted-path
 /// target. The names sort in the order a refusal and the completer list them.
@@ -210,6 +226,7 @@ macro_rules! typst_task {
     };
 }
 use crate::config::Config;
+use crate::config::DisplayRule;
 use crate::config::field_literal::FieldLiteral;
 use crate::config::tasks::FieldConfig;
 use crate::config::value_type::{Atom, Atoms, Constraints, Shape};

@@ -140,9 +140,15 @@ excludes has no field at all.
 `display` changes the table cell, not the value. A rule is
 `{ when = "…", value = "…", color = "…" }`, the rules run in order, and the
 first whose `when` matches wins. `when` is an expression over `value`, the
-collector's own value, and it compares the way a filter does. The raw value
-still backs a filter, a sort, `--json` and CSV. A banded score reads as a word
-in `mt ls` and as a number everywhere else:
+collector's own value, and over `terminal`, the task's terminal state. It
+compares the way a filter does, and a comparison side may be `now()` or
+`ago("7 days")`, the date calls a filter reads. Those two need a collector
+whose `returns` is a date, and config load refuses them anywhere else.
+
+`value` is optional. Leave it out and the cell keeps its raw text and takes the
+color alone, which is how a date shows its state without a second label. The
+raw value still backs a filter, a sort, `--json` and CSV. A banded score reads
+as a word in `mt ls` and as a number everywhere else:
 
 #raw(
   render-slices(

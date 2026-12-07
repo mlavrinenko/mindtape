@@ -60,3 +60,14 @@ type = { oneOf = [
   { type = "object", properties = { reason = "string" }, required = ["reason"] },
 ] }
 # docs:end
+
+# docs:slice typed-choice/field-display
+# A date field colors itself: the first rule whose `when` matches wins, and a
+# rule with no `value` keeps the cell text.
+[tasks.fields.x-due]
+type = "date"
+display = [
+  { when = "value < ago(\"7 days\") && !terminal", color = "red" },
+  { when = "value < now() && !terminal", color = "yellow" },
+]
+# docs:end

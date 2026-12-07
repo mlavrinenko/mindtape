@@ -150,19 +150,8 @@ fn ice_scores_the_record_and_names_the_bands() {
         collector.returns.to_schema(),
         json!({ "type": "integer", "minimum": 0, "maximum": 9 })
     );
-    let shown: Vec<(&str, &str, Option<&str>)> = collector
-        .display
-        .iter()
-        .map(|rule| {
-            (
-                rule.when.as_deref().unwrap_or_default(),
-                rule.value.as_str(),
-                rule.color.as_deref(),
-            )
-        })
-        .collect();
     assert_eq!(
-        shown,
+        crate::test_support::display_bands(&collector.display),
         [
             ("value <= 2", "🟢 low", Some("green")),
             ("value <= 6", "🟡 normal", Some("yellow")),
