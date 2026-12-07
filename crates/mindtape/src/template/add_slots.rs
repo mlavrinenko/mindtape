@@ -331,11 +331,10 @@ fn record_slot<'a>(field: &Descriptor<'a>, record: &Record) -> RequiredSlot<'a> 
         .properties()
         .iter()
         .map(|(leaf, shape)| {
-            let kind = slot_kind(shape);
             let fallback = declared
                 .get(leaf)
                 .map_or_else(String::new, |value| format!(", default: {value}"));
-            format!(r#"{leaf}: slot("{name}.{leaf}", kind: "{kind}"{fallback})"#)
+            record_leaf_slot(name, leaf, shape, &fallback)
         })
         .collect();
     let default = (!declared.is_empty()).then(|| {
@@ -353,6 +352,30 @@ fn record_slot<'a>(field: &Descriptor<'a>, record: &Record) -> RequiredSlot<'a> 
         env: field.env,
         default,
     }
+}
+
+/// One leaf of a record field as a fill slot: a `choice` over the leaf's own
+/// `enum` when its type carries one, else a slot of its own kind. A list leaf
+/// takes `multichoice`, as a list field does. Either way the slot falls back to
+/// `fallback`, the leaf's value in the field's `default` or `examples` record.
+fn record_leaf_slot(name: &str, leaf: &str, shape: &Shape, fallback: &str) -> String {
+    let allowed: Vec<String> = field_descriptor::listed(shape)
+        .iter()
+        .filter_map(|value| field_descriptor::canonical_text(shape, value))
+        .collect();
+    if !allowed.is_empty() && takes_choice(shape) {
+        let kind = if shape.is_list() {
+            "multichoice"
+        } else {
+            "choice"
+        };
+        let choices = choice_list(shape, &allowed);
+        return format!(
+            r#"{leaf}: slot("{name}.{leaf}", kind: "{kind}", choices: {choices}{fallback})"#
+        );
+    }
+    let kind = slot_kind(shape);
+    format!(r#"{leaf}: slot("{name}.{leaf}", kind: "{kind}"{fallback})"#)
 }
 
 /// The leaf values a record field's synthesized slots default to, rendered as

@@ -246,8 +246,10 @@ pub fn descriptors(config: &Config) -> Vec<Descriptor<'_>> {
 }
 
 /// Read the allowed values from a union's own `enum` when it carries one, else
-/// from the entry type's, which is where `items.enum` sits.
-fn listed(ty: &Shape) -> Vec<FieldLiteral> {
+/// from the entry type's, which is where `items.enum` sits. The `mt add` slot
+/// splice reads a record leaf's `enum` through it too, so a leaf's choices and
+/// the field's own come from one place.
+pub(crate) fn listed(ty: &Shape) -> Vec<FieldLiteral> {
     let own = ty.constraints().enum_literals();
     if matches!(ty.resolved(), Shape::Union(..)) && !own.is_empty() {
         own

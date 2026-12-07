@@ -44,11 +44,13 @@ lists `mt` provides.
   if v { "true" } else { "false" }
 } else { str(v) }
 
-// A TOML value as TOML writes it, strings quoted: a scalar bare, an array
-// bracketed, and a table braced. `toml-value` above renders the scalar-only
-// tables, where a bare string reads better.
+// A TOML value as TOML writes it, strings quoted and their own quotes escaped:
+// a scalar bare, an array bracketed, and a table braced. `toml-value` above
+// renders the scalar-only tables, where a bare string reads better.
 #let toml-inline(v) = {
-  if type(v) == str { "\"" + v + "\"" } else if type(v) == bool {
+  if type(v) == str {
+    "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+  } else if type(v) == bool {
     if v { "true" } else { "false" }
   } else if type(v) == array {
     "[" + v.map(toml-inline).join(", ") + "]"
@@ -65,6 +67,60 @@ lists `mt` provides.
     .map(((name, value)) => (raw(name), raw(toml-value(value)), notes.at(name)))
     .flatten(),
 )
+
+// A framework pack's tables: the record its score reads, the collector that
+// scores it, and the `[tasks.priority]` table the core keeps until the cut.
+// Every table reads the pack file `www/generate-packs.sh` copies, so a pack
+// edit reaches the page without a hand copy. A leaf's type is the shorthand
+// `"boolean"` or a table with `type` and its bounds or `enum`.
+#let framework-pack(name) = {
+  let pack = toml("../../generated/packs/" + name + ".toml")
+  let field = pack.tasks.fields.at("x-priority")
+  let collector = pack.tasks.collectors.first()
+  heading(level: 2)[The `x-priority` record]
+  table(
+    columns: (auto, auto, auto),
+    table.header([Leaf], [Type], [Range]),
+    ..field
+      .type
+      .properties
+      .pairs()
+      .map(((leaf, shape)) => (
+        raw(leaf),
+        raw(if type(shape) == str { shape } else { shape.type }),
+        if type(shape) == str {
+          [any]
+        } else if "enum" in shape {
+          shape.enum.map(raw).join([, ])
+        } else if "minimum" in shape {
+          [#shape.minimum to #shape.maximum]
+        } else {
+          [any]
+        },
+      ))
+      .flatten(),
+  )
+  heading(level: 2)[The `priority` collector]
+  table(
+    columns: (auto, auto),
+    table.header([Key], [Value]),
+    ..collector
+      .pairs()
+      .map(((key, value)) => (raw(key), raw(toml-inline(value))))
+      .flatten(),
+  )
+  heading(level: 2)[The `[tasks.priority]` table]
+  table(
+    columns: (auto, auto),
+    table.header([Key], [Value]),
+    ..pack
+      .tasks
+      .priority
+      .pairs()
+      .map(((key, value)) => (raw(key), raw(toml-value(value))))
+      .flatten(),
+  )
+}
 
 #param-table(pack.params, (
   statefulness: "Require every open task to name `stateful` or `stateless`.",
@@ -280,3 +336,47 @@ through:
 
 A `[[tasks.priority.bands]]` of yours replaces the bands. See
 #link(u("/priority/"))[Priority] for the frameworks.
+
+= The rules in `mindtape:rice`
+
+`extends = ["mindtape:rice"]` scores priority with the RICE framework: `reach`
+on 0..10, `impact` on 1..5, `confidence` on 0..1 and `effort` on 1..10,
+normalized to 0..9. The pack declares `x-priority`, a record of those four
+leaves, and the `priority` collector scores it with
+`round(reach * impact * confidence / effort * 0.18)`. As `mindtape:ice` does,
+it requires the record of every open task, fills the leaf slots `mt add`
+splices from its `examples` entry, and keeps `[tasks.priority]` until
+`cut-priority-from-the-core`.
+
+#framework-pack("rice")
+
+= The rules in `mindtape:wsjf`
+
+`extends = ["mindtape:wsjf"]` scores priority with WSJF: `cost_of_delay` on
+0..10 over `job_size` on 1..10, normalized to 0..9. The `priority` collector
+scores the record with `round(cost_of_delay / job_size * 0.9)`, and the pack
+carries the same `required = "!terminal"` record and `[tasks.priority]` table
+as `mindtape:ice`.
+
+#framework-pack("wsjf")
+
+= The rules in `mindtape:eisenhower`
+
+`extends = ["mindtape:eisenhower"]` scores priority with the Eisenhower
+matrix: `urgent` and `important`, two booleans. The `priority` collector
+scores the quadrants 9 for do, 6 for schedule, 3 for delegate and 0 for
+delete, and its `display` rules name them. The pack carries the same
+`required = "!terminal"` record and `[tasks.priority]` table as
+`mindtape:ice`.
+
+#framework-pack("eisenhower")
+
+= The rules in `mindtape:moscow`
+
+`extends = ["mindtape:moscow"]` scores priority with MoSCoW: `level`, one of
+`must`, `should`, `could` and `wont`. The `priority` collector scores the
+levels 9, 6, 3 and 0, and its `display` rules name them. The pack carries the
+same `required = "!terminal"` record and `[tasks.priority]` table as
+`mindtape:ice`.
+
+#framework-pack("moscow")

@@ -63,6 +63,14 @@ fn add(dir: &std::path::Path, name: &str, sets: &[&str]) -> String {
     support::add_and_read(dir, name, &borrowed)
 }
 
+/// `dir` passes `mt check`, and `mt ls` shows `band` in the derived priority
+/// column.
+fn assert_band(dir: &std::path::Path, band: &str) {
+    support::check_ok(dir);
+    let shown = support::stdout(dir, &["ls", "--columns", "title,derived.priority"]);
+    assert!(shown.contains(band), "{shown}");
+}
+
 #[test]
 fn each_framework_pack_files_a_task_from_its_own_slots() {
     for pack in &PACKS {
@@ -84,9 +92,7 @@ fn each_framework_pack_files_a_task_from_its_own_slots() {
             pack.name
         );
         assert!(!written.contains("slot("), "{}: {written}", pack.name);
-        support::check_ok(dir.path());
-        let shown = support::stdout(dir.path(), &["ls", "--columns", "title,derived.priority"]);
-        assert!(shown.contains(pack.band), "{}: {shown}", pack.name);
+        assert_band(dir.path(), pack.band);
     }
 }
 
@@ -108,7 +114,29 @@ fn the_record_drives_the_score() {
         written.contains("x-priority: (confidence: 1.0, effort: 1, impact: 5, reach: 10)"),
         "{written}"
     );
-    support::check_ok(dir.path());
-    let shown = support::stdout(dir.path(), &["ls", "--columns", "title,derived.priority"]);
-    assert!(shown.contains("🔴 high"), "{shown}");
+    assert_band(dir.path(), "🔴 high");
+}
+
+/// The `MoSCoW` level leaf carries its `enum` into the spliced slot, so
+/// `mt add --describe` offers the four values and `--set` writes one.
+#[test]
+fn the_moscow_level_leaf_is_a_choice() {
+    let dir = project(&PACKS[3]);
+    let described = support::stdout(dir.path(), &["add", "--describe"]);
+    assert!(
+        described.contains(
+            "x-priority.level  choice  optional  one of: must, should, could, wont  = \"must\""
+        ),
+        "{described}"
+    );
+    let written = add(
+        dir.path(),
+        "should",
+        &["level=should", "x-priority.level=should"],
+    );
+    assert!(
+        written.contains("x-priority: (level: \"should\")"),
+        "{written}"
+    );
+    assert_band(dir.path(), "🟠 should");
 }

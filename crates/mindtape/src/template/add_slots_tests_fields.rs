@@ -324,6 +324,36 @@ fn a_record_field_yields_a_leaf_slot_per_property_with_the_example_as_default() 
     );
 }
 
+/// A record leaf whose type carries an `enum` fills a `choice` slot over those
+/// values, so `mt add` offers them and `--set <field>.<leaf>=<value>` writes
+/// one. A leaf without an `enum` keeps its own kind.
+#[test]
+fn a_record_leaf_with_an_enum_yields_a_choice_slot() {
+    let slot = slot_for(
+        "[tasks.fields.x-priority]\ntype = { type = \"object\", properties = { level = { type = \"string\", enum = [\"must\", \"should\", \"could\", \"wont\"] }, impact = \"integer\" } }\nrequired = true\nexamples = [{ level = \"must\", impact = 3 }]\n",
+        "x-priority",
+    );
+    assert_eq!(
+        slot.call,
+        "(impact: slot(\"x-priority.impact\", kind: \"int\", default: 3), \
+         level: slot(\"x-priority.level\", kind: \"choice\", choices: (\"must\", \"should\", \"could\", \"wont\"), default: \"must\"))"
+    );
+}
+
+/// A list leaf whose item type carries an `enum` fills a `multichoice` slot,
+/// as a list field does.
+#[test]
+fn a_record_list_leaf_with_an_item_enum_yields_a_multichoice_slot() {
+    let slot = slot_for(
+        "[tasks.fields.x-priority]\ntype = { type = \"object\", properties = { labels = { type = \"array\", items = { type = \"string\", enum = [\"a\", \"b\"] } } } }\nrequired = true\n",
+        "x-priority",
+    );
+    assert_eq!(
+        slot.call,
+        "(labels: slot(\"x-priority.labels\", kind: \"multichoice\", choices: (\"a\", \"b\")))"
+    );
+}
+
 /// A record field's `default` record wins over its example for the leaf
 /// defaults, so `mt add` files the value the config declares.
 #[test]

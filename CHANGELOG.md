@@ -18,7 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   frameworks score a nested `if` — the Eisenhower quadrants 9/6/3/0 and the
   MoSCoW levels 9/6/3/0 — and their `display` rules name the quadrant or the
   level rather than the number. Each record carries an `examples` entry, so
-  `mt add` fills the leaf slots it splices in a bare project. A project that
+  `mt add` fills the leaf slots it splices in a bare project, and a leaf whose
+  type carries an `enum` fills a `choice` slot over its values. A project that
   needs its own engine writes a collector and a `score.typ`, with no pack at
   all. `[tasks.priority]` stays until `cut-priority-from-the-core`.
 
