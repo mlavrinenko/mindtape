@@ -15,7 +15,7 @@ groups:
       crates/mindtape/src/packs/tweaks.toml: 540d051dabcb38b215d5459108733ff797dd5dfb7bad6df396e2e4249978e8d9
       crates/mindtape/src/packs/wip-caps.toml: a31a58b8e8c0afbca88b55c3e4ff44e1105fa83425c1f822c213e44af2154de1
       crates/mindtape/src/packs/wsjf.toml: aeb8798a40026f979d7816986cf75de1927e243f8d170e8090b2d3dec1fcea75
-      examples/api-service/.mindtape/config.toml: 9eda1dc01480daf38bfb2547267d6bd269cd7e6d2d7188eceb255b36bff9342f
+      examples/api-service/.mindtape/config.toml: ba1ce85700c49f698a1d863211664749a48cf83f1d615da730e309ec1bac297a
       examples/api-service/.mindtape/templates/milestone.typ: 41764c30b7813594cdd642c9289b69131ea881819b3f003491623351fbe148cc
       examples/api-service/.mindtape/templates/task.typ: df5ca8f49c36624f0c29b8f2a400517ac1d0b23f58655612d96ffab5de4d6fcc
       examples/api-service/Cargo.lock: fb82d06c279532ad92269838be453a3ed883dcd8cf12daaad8fdd0e26f854805
@@ -39,8 +39,8 @@ groups:
       examples/api-service/tasks/verify-webhooks-with-the-acme-pay-sdk.typ: 844e7ebfeb1c8592d2157efc8f3cd86819ab1218da9437a4ce85d44e793eec7e
       www/generate-api-service.sh: 3bac77fa7defd08d4febe05b0edd103f4cabd8783d21157ccb36b508c70fba3d
     dependents:
-      skills/mindtape/evals/README.md: 1d42d470984ba44ffce0420bffcfb4f843e6625882bd0085b440d43d8f60eb47
-      skills/mindtape/evals/evals.json: e20f3ddc419cf07593a0fdd862142fdc4fc02a994db5bcbe15a60b12a484ca73
+      skills/mindtape/evals/README.md: 0cc869c85e3c4d7d30cf32b951e061a7a9fe83a5f173bd2f8429046afa236760
+      skills/mindtape/evals/evals.json: 5424cf52ac0b0fee8769f60fee77414845b5981d3c76b88039bcf402ce56169f
       www/content/limit-work-in-progress.typ: 5d4988e65ab70a731d777917cbc9709e6261015320bc27c38526c9370d2b0a71
       www/content/require-a-task-shape.typ: d2d8557b6a302fbfaf71f9fd393945a22a94f59da9fe9c74e8c19df64c6d18ef
       www/content/split-oversized-tasks.typ: 62b56c741b02b3409c4405c14c8608124df508b0651e73c91d32bb8fdaba7546
@@ -258,10 +258,10 @@ groups:
       www/content/agents.typ: 6b56e7fc0f4e54308818d3a593bd4d18ce414372cbcf7f87912c13394e43343f
   cli-recur-docs:
     source:
-      crates/mindtape-cli/src/cmd/recur/mod.rs: cd4c0006ca28420d1c0423d3ae7feb7d120fd1264f92c7ed899785a5c051b93d
+      crates/mindtape-cli/src/cmd/recur/mod.rs: dda5e2c2aeaf6ffa6a8185891e3d2e49ff451725ac70d38d3dc3a8d463706da2
     dependents:
-      www/content/cli/recur.typ: bebd3e40a3ba904954b76426ff56335947ae07cd9c02eed5a2a46fd6ce47b67c
-      www/content/recurring.typ: a3acefcde5abae54e98ea8408145b45260195fd5fc100e4824028eb16b9cb7d8
+      www/content/cli/recur.typ: 1cff573b092ffe6dc5af8861d6042543cbead57cb1ba78c0b4715597a40afcb2
+      www/content/recurring.typ: ceb5da99a0983d16f71a438ca25171faf10efee1e52a0a4de8c90cf37ef080e9
   cli-rm-docs:
     source:
       crates/mindtape-cli/src/cmd/rm/mod.rs: 409598df08161cdbb066e7b161b297bf64c63b805a80da47c8535b336fce6b52

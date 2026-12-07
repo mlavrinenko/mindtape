@@ -1843,6 +1843,11 @@
           "description": "Anchor used when a task's `recur` omits one.",
           "type": "string"
         },
+        "due-field": {
+          "default": "x-due",
+          "description": "The declared date field the `\"due\"` anchor reads and `mt recur` writes.\nThe anchor's name stays `\"due\"`. The project owns the field.",
+          "type": "string"
+        },
         "enabled": {
           "default": true,
           "description": "Whether the config enables the recurrence feature. `false` rejects any\nauthored `recur` field outright, at both `mt check` and `mt recur`.",
@@ -2394,6 +2399,7 @@
               "due"
             ],
             "default-anchor": "completion",
+            "due-field": "x-due",
             "enabled": true,
             "materialize": "spawn",
             "max-advance": 52,
@@ -2783,6 +2789,7 @@
             "due"
           ],
           "default-anchor": "completion",
+          "due-field": "x-due",
           "enabled": true,
           "materialize": "spawn",
           "max-advance": 52,

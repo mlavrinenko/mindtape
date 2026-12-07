@@ -1,7 +1,7 @@
 #import "../utils/page.typ": page
 #import "../utils/ui.typ": terminal
 #import "../utils/site.typ": u
-#import "../utils/slices.typ": checked-slices, render-slices
+#import "../utils/slices.typ": checked-slices, render-slices, slice-block
 #import "../utils/config-ref.typ": config-keys-table
 
 #let meta = (
@@ -43,7 +43,7 @@ to write the next one.
   render-slices(slices, (
     ("every-days", "every day"),
     ("every-weeks", "every Monday"),
-    ("every-years", "every year, counted from the due date"),
+    ("every-years", "every year, counted from the due field"),
   )),
   lang: "typ",
   block: true,
@@ -71,9 +71,9 @@ weeks. A series without `start` keeps the 2001-01-01 epoch. `start` needs a
 Four more arguments control the series:
 
 - `anchor` sets the date the next occurrence counts from. `"completion"`
-  counts from the day you run `mt recur`. `"due"` counts from the task's
-  `due` date and skips any occurrence already past, so finishing late doesn't
-  shift the schedule.
+  counts from the day you run `mt recur`. `"due"` counts from the task's date
+  in the field `[tasks.recur] due-field` names, and skips any occurrence
+  already past, so finishing late doesn't shift the schedule.
 - `until` is the last date an occurrence may fall on.
 - `count` is the number of occurrences left. `mt recur` lowers it by one each
   time.
@@ -86,6 +86,23 @@ Four more arguments control the series:
 leaves them out, and limits the values a task may use:
 
 #config-keys-table(json("../generated/config-schema.json"), "tasks.recur")
+
+`due-field` names the date field the `"due"` anchor reads and `mt recur`
+writes. It defaults to `x-due`, so a project declares that field as a date:
+
+#slice-block(
+  "recurring-config",
+  ("due-field",),
+  (
+    (
+      "due-field",
+      "the date field the `due` anchor reads, and the key that names it",
+    ),
+  ),
+)
+
+`mt check` refuses an `anchor: "due"` or an `rrule(...)` in a project that
+does not declare the field as a date, and `mt recur` refuses to run there.
 
 #raw(
   render-slices(slices, (
@@ -136,7 +153,6 @@ To allow it, set `[tasks.recur] rrule = true` in the project's config.
 Without that key, `mt check` reports each `rrule(...)` as disabled. With it,
 `mt check` checks the rule and quotes one that doesn't parse.
 
-An `rrule(...)` series counts from the task's `due` date, because RFC 5545
-can't count from a completion date. `mt check` refuses
-`anchor: "completion"` on one. A task without a `due` date counts from
-today.
+An `rrule(...)` series counts from the task's date in the `due-field` field,
+because RFC 5545 can't count from a completion date. `mt check` refuses
+`anchor: "completion"` on one. A task without that date counts from today.

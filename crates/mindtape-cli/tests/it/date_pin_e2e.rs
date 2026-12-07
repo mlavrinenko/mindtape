@@ -207,7 +207,7 @@ fn mindtape_now_stamps_the_pinned_date_on_add() {
 
 #[test]
 fn mindtape_now_stamps_the_pinned_date_on_recur_spawn() {
-    let dir = support::scaffold_project(CONFIG);
+    let dir = support::scaffold_project(&support::with_due_field(CONFIG));
     write_file(
         dir.path(),
         "tasks/water-plants.typ",

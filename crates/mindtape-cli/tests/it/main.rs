@@ -116,6 +116,7 @@ mod path_separator_e2e;
 mod pre_write_refusal_e2e;
 mod read_json_e2e;
 mod read_no_write_e2e;
+mod recur_anchor_e2e;
 mod recur_e2e;
 mod recur_import_roundtrip_e2e;
 mod release_workflow_e2e;

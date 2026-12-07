@@ -66,6 +66,9 @@ axis!(Recurrence ("How do you write repeating tasks?", default = Off) {
         => "# recurrence: the built-in every(...) rules only.\n",
     Rrule = "rrule": "with every(...) or rrule(\"FREQ=...\")"
         => "# recurrence: also accept RFC-5545 rrule(\"FREQ=...\") strings.\n\
+            # An rrule(...) is date-anchored, so it reads the date field\n\
+            # [tasks.recur] due-field names. Declare it here.\n\
+            [tasks.fields.x-due]\ntype = \"date\"\n\
             [tasks.recur]\nrrule = true\n",
 });
 

@@ -2,7 +2,8 @@
 //!
 //! Lives here (not an inline `#[path]` unit test) so the fixtures exercise the
 //! real prelude (`every()`, `recurred-from`) and the compiled `mt` binary
-//! end-to-end, mirroring `add_e2e.rs`/`read_no_write_e2e.rs`.
+//! end-to-end, mirroring `add_e2e.rs`/`read_no_write_e2e.rs`. The anchor-field
+//! half lives in `recur_anchor_e2e.rs`.
 #![allow(clippy::unwrap_used, clippy::disallowed_methods)]
 
 use mindtape::test_support::tempdir;
@@ -11,13 +12,15 @@ use std::path::Path;
 
 use crate::support;
 
+/// The floor every fixture here shares. `mt recur` reads and writes the date
+/// field `[tasks.recur] due-field` names, so [`scaffold`] declares it.
 const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n";
 
 /// A weekly, spawn-materialized recurring task (`materialize` defaults to
 /// `spawn`), due today plus a week from whenever the fixture lands. Callers
 /// overwrite `due:`/`recur:` inline when a test needs a specific stop-condition
 /// shape.
-const WEEKLY_SPAWN: &str = mindtape::typst_task!(
+pub(crate) const WEEKLY_SPAWN: &str = mindtape::typst_task!(
     "(\n  \
 title: \"Water plants\",\n  \
 status: wip(2026, 6, 1),\n  \
@@ -33,11 +36,11 @@ recur: every(weeks: 1, materialize: \"mutate\"),\n\
 )\n\n== Body\n"
 );
 
-fn scaffold(files: &[(&str, &str)]) -> tempfile::TempDir {
-    support::scaffold_config(CONFIG, files)
+pub(crate) fn scaffold(files: &[(&str, &str)]) -> tempfile::TempDir {
+    support::scaffold_config(&support::with_due_field(CONFIG), files)
 }
 
-fn mt(dir: &Path) -> assert_cmd::Command {
+pub(crate) fn mt(dir: &Path) -> assert_cmd::Command {
     // These recurrence-math tests assume the real wall clock, which is what
     // `support::mt` hands them: it clears any ambient `$MINDTAPE_NOW` pin, so a
     // caller that exports one cannot leak into "today" here — see
@@ -45,7 +48,7 @@ fn mt(dir: &Path) -> assert_cmd::Command {
     support::mt(dir)
 }
 
-fn tasks_dir_entries(dir: &Path) -> Vec<String> {
+pub(crate) fn tasks_dir_entries(dir: &Path) -> Vec<String> {
     let mut names: Vec<String> = std::fs::read_dir(dir.join("tasks"))
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
@@ -347,7 +350,9 @@ fn a_second_hop_names_only_its_immediate_predecessor() {
 #[test]
 fn a_rejected_spawn_creates_no_file() {
     let dir = tempdir();
-    let config = "[tasks]\nroots = [\"tasks\"]\n\n[tasks.tags]\nallowed = [\"ok\"]\n";
+    let config = support::with_due_field(
+        "[tasks]\nroots = [\"tasks\"]\n\n[tasks.tags]\nallowed = [\"ok\"]\n",
+    );
     let body = mindtape::typst_task!(
         "(\n  \
 title: \"Water plants\",\n  \
@@ -357,7 +362,7 @@ recur: every(weeks: 1),\n\
 )\n\n== Body\n"
     );
     std::fs::create_dir_all(dir.path().join(".mindtape")).unwrap();
-    write_file(dir.path(), ".mindtape/config.toml", config);
+    write_file(dir.path(), ".mindtape/config.toml", &config);
     support::install_lib(dir.path());
     write_file(dir.path(), "tasks/water-plants.typ", body);
 

@@ -293,3 +293,20 @@ fn a_dict_ref_on_a_number_field_expands_to_readable_entries() {
         ]
     );
 }
+
+/// `[tasks.recur] due-field` names the date field the `"due"` anchor reads, so
+/// a config that names none fails the load rather than every task that recurs.
+#[test]
+fn an_empty_recur_due_field_fails_the_config() {
+    let config = crate::config::parse_config("[tasks.recur]\ndue-field = \"\"\n").unwrap();
+    let text = config.validate().unwrap_err().text;
+    assert!(text.contains("tasks.recur.due-field"), "{text}");
+}
+
+/// The default names `x-due`, so a config that leaves the key out loads.
+#[test]
+fn the_default_recur_due_field_loads() {
+    let config = crate::config::parse_config("").unwrap();
+    assert_eq!(config.tasks.recur.due_field, "x-due");
+    assert!(config.validate().is_ok(), "{:?}", config.validate());
+}

@@ -91,7 +91,7 @@ pub(super) fn build_advance_chain(
 ) -> Result<Vec<(PathBuf, NaiveDate, String)>> {
     let recur_config = &project.config.tasks.recur;
     let dir = parent_dir(abs)?;
-    let (today, mut due_cursor, mut start_cursor) = dates(task)?;
+    let (today, mut due_cursor, mut start_cursor) = dates(task, &project.config)?;
     let mut current = recur.clone();
     let mut occurrence = occurrence_index(&project.outcome.tasks, task);
     let mut predecessor_stem = stem_of(&task.file);

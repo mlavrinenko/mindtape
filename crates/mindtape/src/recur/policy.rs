@@ -2,6 +2,24 @@
 
 use super::{PeriodUnit, Recur, RecurConfig, Rule};
 
+/// The `[tasks.recur]` problems that don't need a task: the `due-field` name
+/// the `"due"` anchor reads.
+///
+/// [`check_policy`] runs it beside the `enabled` gate, and
+/// [`crate::config::Config::validate`] runs it once for the whole project. A
+/// config that leaves the key empty then fails the load rather than every task
+/// that recurs.
+#[must_use]
+pub fn check_config(config: &RecurConfig) -> Vec<String> {
+    let mut out = Vec::new();
+    if config.due_field.trim().is_empty() {
+        out.push(
+            "tasks.recur.due-field: must name the date field the `due` anchor reads".to_owned(),
+        );
+    }
+    out
+}
+
 /// Policy problems for `recur` against `config`: the feature gate, the
 /// unit/anchor allow-lists, the fixed vocabulary of `materialize`, the
 /// weekday-set/period-unit pairing, and the `rrule` gate and grammar.
@@ -12,7 +30,7 @@ use super::{PeriodUnit, Recur, RecurConfig, Rule};
 /// file.
 #[must_use]
 pub fn check_policy(recur: &Recur, config: &RecurConfig) -> Vec<String> {
-    let mut out = Vec::new();
+    let mut out = check_config(config);
     if !config.enabled {
         out.push("recurrence is disabled ([tasks.recur] enabled = false)".to_owned());
         return out;

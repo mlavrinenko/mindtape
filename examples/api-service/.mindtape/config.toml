@@ -33,6 +33,11 @@ type = { type = "object", properties = { impact = { type = "integer", minimum = 
 required = "!terminal"
 examples = [{ impact = 3, confidence = 0.9, ease = 6 }]
 
+# `mt recur` writes the date field `[tasks.recur] due-field` names; declare it
+# so the write lands on a known field.
+[tasks.fields.x-due]
+type = "date"
+
 [[tasks.rules]]
 name = "one-milestone"
 when = 'status == "wip" && x-kind == "milestone"'

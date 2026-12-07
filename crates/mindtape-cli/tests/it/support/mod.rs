@@ -28,7 +28,8 @@ pub use fixtures::{
     commit, commit_repo, git, git_commit_all, goal_project, init_preset, install_lib, package_root,
     project_with_raw_slot_template, project_with_slot_template, project_with_task,
     project_with_tasks, project_with_template, project_with_template_and_config, scaffold,
-    scaffold_config, scaffold_project, scaffold_with_existing_dup, stage_file, write_aliased_task,
+    scaffold_config, scaffold_project, scaffold_with_existing_dup, stage_file, with_due_field,
+    write_aliased_task,
 };
 #[cfg(unix)]
 pub use merge_driver::{merge_branches, run_driver, text_merge_conflicts};

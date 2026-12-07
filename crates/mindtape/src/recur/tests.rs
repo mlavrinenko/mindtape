@@ -156,6 +156,38 @@ fn check_policy_default_config_is_clean() {
     assert!(check_policy(&recur(weekly()), &RecurConfig::default()).is_empty());
 }
 
+/// The `"due"` anchor reads a field, so a config that names none is a problem
+/// on every task that recurs, and on the config itself.
+#[test]
+fn check_policy_rejects_an_empty_due_field() {
+    let config = RecurConfig {
+        due_field: String::new(),
+        ..RecurConfig::default()
+    };
+    let problems = check_policy(&recur(weekly()), &config);
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert!(
+        problems[0].contains("tasks.recur.due-field"),
+        "{problems:?}"
+    );
+    assert_eq!(check_config(&config), problems);
+}
+
+/// A whitespace-only name is no more a field than an empty one.
+#[test]
+fn check_config_rejects_a_blank_due_field() {
+    let config = RecurConfig {
+        due_field: "  ".to_owned(),
+        ..RecurConfig::default()
+    };
+    assert_eq!(check_config(&config).len(), 1);
+}
+
+#[test]
+fn check_config_accepts_the_default_due_field() {
+    assert!(check_config(&RecurConfig::default()).is_empty());
+}
+
 #[test]
 fn check_policy_rejects_unit_outside_allow_list() {
     let config = RecurConfig {

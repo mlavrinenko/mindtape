@@ -26,7 +26,8 @@ use crate::test_support::PRELUDE;
 
 /// The declared fields every fixture in this module validates against.
 pub(super) const CONFIG: &str = "[tasks.fields.x-kind]\ntype = \"string\"\n\
-     [tasks.fields.x-assignee]\ntype = \"string\"\n";
+     [tasks.fields.x-assignee]\ntype = \"string\"\n\
+     [tasks.fields.x-due]\ntype = \"date\"\n";
 
 /// `CONFIG` plus a project-declared custom link kind, for the `edge(...)`
 /// escape-hatch coverage.

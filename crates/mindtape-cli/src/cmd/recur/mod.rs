@@ -124,14 +124,46 @@ fn policy_refusal(problems: &[String]) -> Option<Diag> {
     }))
 }
 
-/// Today, and the task's current `due`/`start`, as [`NaiveDate`]s.
-fn dates(task: &Task) -> Result<(NaiveDate, Option<NaiveDate>, Option<NaiveDate>)> {
+/// Today, and the task's current anchor date and `start`, as [`NaiveDate`]s.
+///
+/// The anchor date is the task's value in the field `[tasks.recur] due-field`
+/// points at, read through the type `[tasks.fields]` declares for it. A
+/// project whose `due-field` points at a field it never declares gets a
+/// refusal here rather than a silent fall back to today, which would move the
+/// schedule.
+fn dates(
+    task: &Task,
+    config: &mindtape::Config,
+) -> Result<(NaiveDate, Option<NaiveDate>, Option<NaiveDate>)> {
     let Some(today) = recur_dates::ymd_to_date(today_ymd()) else {
         return Err(Diag::failed("today's date is out of range"));
     };
-    let due = task.due.as_deref().and_then(recur_dates::parse_iso);
+    let due = anchor_date(task, config)?;
     let start = task.start.as_deref().and_then(recur_dates::parse_iso);
     Ok((today, due, start))
+}
+
+/// The task's date in the field `[tasks.recur] due-field` names, or `None`
+/// when the task leaves it unset.
+///
+/// # Errors
+/// Returns a refusal when `[tasks.fields]` does not declare the field, since
+/// the value's type is what makes it a date.
+fn anchor_date(task: &Task, config: &mindtape::Config) -> Result<Option<NaiveDate>> {
+    let name = &config.tasks.recur.due_field;
+    let Some(ty) = mindtape::extra_type(config, name) else {
+        return Err(Diag::refused(
+            "[tasks.recur] due-field names a field [tasks.fields] does not declare",
+        )
+        .value(name)
+        .hint(Hint::library(&format!(
+            "declare it as [tasks.fields.{name}] with type = \"date\""
+        ))));
+    };
+    match mindtape::extra(task, name, Some(ty)) {
+        mindtape::FieldValue::Str(text) => Ok(recur_dates::parse_iso(&text)),
+        _ => Ok(None),
+    }
 }
 
 /// Bail unless the series still has budget left. The check runs before the
@@ -194,7 +226,7 @@ fn plan_and_read(
     abs: &Path,
     recur: &Recur,
 ) -> Result<(NaiveDate, Option<NaiveDate>, Option<NaiveDate>, String)> {
-    let (today, due, start) = dates(task)?;
+    let (today, due, start) = dates(task, &project.config)?;
     let next = plan_next(recur, &project.config.tasks.recur, today, due)?;
     let source = std::fs::read_to_string(abs).map_err(|err| Diag::cannot_read(abs, &err))?;
     Ok((next, due, start, source))
@@ -365,7 +397,8 @@ fn do_skip(project: &Project, task: &Task, abs: &Path, recur: &Recur, dry_run: b
     let (next, due, start, source) = plan_and_read(project, task, abs, recur)?;
     let call = task_with(&source)?;
     let next_start = crate::cmd::recur::edit::shift_start(due, start, next);
-    let edits = due_start_edits(&source, &call, next, next_start)?;
+    let field = &project.config.tasks.recur.due_field;
+    let edits = due_start_edits(&source, &call, field, next, next_start)?;
     let new_source = apply_counted(&source, edits, recur.count)?;
 
     let verb = land(project, abs, new_source, dry_run, ["would skip", "skipped"])?;

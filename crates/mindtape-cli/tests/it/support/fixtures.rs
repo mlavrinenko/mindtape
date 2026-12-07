@@ -102,6 +102,13 @@ pub fn scaffold_config(config: &str, files: &[(&str, &str)]) -> tempfile::TempDi
     dir
 }
 
+/// `config` plus the `[tasks.fields.x-due]` declaration `mt recur` needs: the
+/// date field `[tasks.recur] due-field` names by default. `mt recur` refuses a
+/// project that leaves it out, before planning any date.
+pub fn with_due_field(config: &str) -> String {
+    format!("{config}[tasks.fields.x-due]\ntype = \"date\"\n")
+}
+
 /// Run `git` in `dir` and assert it succeeded.
 pub fn git(dir: &Path, args: &[&str]) {
     mindtape::test_support::git(dir, args);

@@ -24,14 +24,15 @@ pub fn on_call(date: NaiveDate) -> String {
 }
 
 /// The date inputs one occurrence-advance needs: today (for the status
-/// stamp), the source task's current `due`/`start`, and the freshly computed
-/// `next_due`. Bundled so [`status_due_start_edits`] takes one argument
-/// instead of four.
+/// stamp), the source task's current anchor date and `start`, and the freshly
+/// computed `next_due`. Bundled so [`status_due_start_edits`] takes one
+/// argument instead of four.
 #[derive(Debug, Clone, Copy)]
 pub struct OccurrenceDates {
     /// Today's date, which the status stamp carries.
     pub today: (i32, u8, u8),
-    /// The source task's current `due:`, if it set one.
+    /// The source task's current date in the `[tasks.recur] due-field` field,
+    /// if it set one.
     pub old_due: Option<NaiveDate>,
     /// The source task's current `start:`, if it set one.
     pub old_start: Option<NaiveDate>,
@@ -54,16 +55,20 @@ pub fn shift_start(
     start.checked_add_signed(delta)
 }
 
-/// The `due:`/`start:` edits for one occurrence advance: `due` set to
-/// `next_due`, and `start` set to `next_start` when the caller computed a shift
-/// (see [`shift_start`]).
+/// The anchor-field/`start:` edits for one occurrence advance: `field` (the
+/// name `[tasks.recur] due-field` gives) set to `next_due`, and `start` set to
+/// `next_start` when the caller computed a shift (see [`shift_start`]).
+///
+/// `upsert_named_arg` writes `{name}: {value}` verbatim, so a kebab-case field
+/// name doesn't need escaping.
 pub fn due_start_edits(
     source: &str,
     call: &Call,
+    field: &str,
     next_due: NaiveDate,
     next_start: Option<NaiveDate>,
 ) -> Result<Vec<Edit>> {
-    let mut edits = vec![upsert_named_arg(source, call, "due", &on_call(next_due))?];
+    let mut edits = vec![upsert_named_arg(source, call, field, &on_call(next_due))?];
     if let Some(start) = next_start {
         edits.push(upsert_named_arg(source, call, "start", &on_call(start))?);
     }
@@ -97,7 +102,9 @@ pub fn status_due_start_edits(
         &mindtape::status_value(&status, dates.today, None),
     )?];
     let next_start = shift_start(dates.old_due, dates.old_start, dates.next_due);
-    edits.extend(due_start_edits(source, &call, dates.next_due, next_start)?);
+    let field = &config.tasks.recur.due_field;
+    let due_edits = due_start_edits(source, &call, field, dates.next_due, next_start)?;
+    edits.extend(due_edits);
     Ok(edits)
 }
 

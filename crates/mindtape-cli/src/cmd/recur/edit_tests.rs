@@ -13,7 +13,7 @@ const SOURCE: &str = mindtape::typst_task!(
   title: "Water plants",
   status: done(2026, 6, 1),
   priority: 3,
-  due: on(2026, 6, 8),
+  x-due: on(2026, 6, 8),
   start: on(2026, 6, 6),
   recur: every(weeks: 1, count: 5),
 )
@@ -117,18 +117,25 @@ fn shift_start_none_without_both_dates() {
 #[test]
 fn due_start_edits_sets_both_when_start_given() {
     let call = task_with(SOURCE).unwrap();
-    let edits = due_start_edits(SOURCE, &call, date(2026, 6, 15), Some(date(2026, 6, 13))).unwrap();
+    let edits = due_start_edits(
+        SOURCE,
+        &call,
+        "x-due",
+        date(2026, 6, 15),
+        Some(date(2026, 6, 13)),
+    )
+    .unwrap();
     let result = apply_edits(SOURCE, edits).unwrap();
-    assert!(result.contains("due: on(2026, 6, 15)"));
+    assert!(result.contains("x-due: on(2026, 6, 15)"));
     assert!(result.contains("start: on(2026, 6, 13)"));
 }
 
 #[test]
 fn due_start_edits_skips_start_when_no_shift() {
     let call = task_with(SOURCE).unwrap();
-    let edits = due_start_edits(SOURCE, &call, date(2026, 6, 15), None).unwrap();
+    let edits = due_start_edits(SOURCE, &call, "x-due", date(2026, 6, 15), None).unwrap();
     let result = apply_edits(SOURCE, edits).unwrap();
-    assert!(result.contains("due: on(2026, 6, 15)"));
+    assert!(result.contains("x-due: on(2026, 6, 15)"));
     assert!(
         result.contains("start: on(2026, 6, 6)"),
         "start left untouched"
@@ -151,7 +158,7 @@ fn status_due_start_edits_stamps_the_initial_legend_value() {
     let result = apply_edits(SOURCE, edits).unwrap();
     // The embedded floor's first non-terminal legend value is "proposed".
     assert!(result.contains("proposed(2026, 6, 15)"));
-    assert!(result.contains("due: on(2026, 6, 15)"));
+    assert!(result.contains("x-due: on(2026, 6, 15)"));
     assert!(result.contains("start: on(2026, 6, 13)"));
 }
 

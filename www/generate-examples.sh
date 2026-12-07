@@ -166,6 +166,7 @@ CONFIG_SOURCES=(
   "examples/self-validating/.mindtape/config.toml"
   "examples/goals/.mindtape/config.toml"
   "examples/typed-choice/.mindtape/config.toml"
+  "examples/recurring/.mindtape/config.toml"
   "examples/docs-shapes/.mindtape/config.toml"
   "examples/across-projects/.config/mindtape/at.toml"
   "crates/mindtape/src/at/board.toml"
@@ -182,7 +183,7 @@ CONFIG_SOURCES=(
 # structurally cannot see from inside a single page. `api-service` holds the recipe
 # slices. The Recipes pages render them through www/utils/recipes.typ, and
 # generate-api-service.sh reads the same markers to require a session for each.
-CONFIG_FACTS=(across-projects add-hooks api-service commit-rules derived-tags estimates goals hooks import-adapters import-export links ls named-sets priority packs quickstart rules self-validating shipped-board statuses templates typed-choice)
+CONFIG_FACTS=(across-projects add-hooks api-service commit-rules derived-tags estimates goals hooks import-adapters import-export links ls named-sets priority packs quickstart recurring rules self-validating shipped-board statuses templates typed-choice)
 
 # Same two-pass shape as `slice_fixture`: awk writes each slice to its own temp file
 # and one index row per slice. Then jq builds the JSON with `--rawfile` so no escaping

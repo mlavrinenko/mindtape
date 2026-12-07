@@ -8,6 +8,10 @@
 # expressions out of these files, so the recurrence reference cannot describe
 # a shape `mt check` would refuse.
 #
+# The `"due"` anchor reads `x-due`, the project's own date field, which
+# `[tasks.recur] due-field` names. `mt check` refuses an `anchor: "due"` or an
+# `rrule(...)` in a project that leaves the field undeclared.
+#
 # `rrule = true` is the one line that matters here, because `mt check` refuses
 # an `rrule(...)` without it. Every other example leaves it at its default
 # `false`. See [tasks.recur] in the configuration reference for the rest of
@@ -29,6 +33,15 @@ roots = ["tasks"]
 type = { type = "object", properties = { impact = { type = "integer", minimum = 1, maximum = 10 }, confidence = { type = "number", minimum = 0, maximum = 1 }, ease = { type = "integer", minimum = 1, maximum = 10 } } }
 examples = [{ impact = 3, confidence = 0.9, ease = 6 }]
 
+# docs:slice recurring/due-field
+# The date the `"due"` anchor counts from, and the key that names it. A
+# project owns the field, so the name is config.
+[tasks.fields.x-due]
+type = "date"
+noun = "date"
+examples = ["2026-10-05"]
+display = [{ when = "value < now() && !terminal", color = "red" }]
+
 [[tasks.collectors]]
 name = "priority"
 when = "has(x-priority)"
@@ -37,6 +50,8 @@ returns = { type = "integer", minimum = 0, maximum = 9 }
 
 [tasks.recur]
 rrule = true
+due-field = "x-due"
+# docs:end
 
 [[tasks.status]]
 value = "todo"

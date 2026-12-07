@@ -5,7 +5,7 @@
   status: todo(2026, 9, 14),
   x-priority: (impact: 7, confidence: 1, ease: 5),
   tags: ("security",),
-  due: on(2026, 10, 1),
+  x-due: on(2026, 10, 1),
   // docs:slice every-policy
   recur: every(
     months: 3,

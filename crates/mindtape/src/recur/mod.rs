@@ -30,7 +30,7 @@ use serde::{Deserialize, Serialize};
 use typst_harvest::HVal;
 
 pub use canonical::{CanonicalRecur, CanonicalRule};
-pub use policy::check_policy;
+pub use policy::{check_config, check_policy};
 
 /// A task's recurrence holds the rule plus the policy riding along with it.
 ///
@@ -134,6 +134,9 @@ pub struct RecurConfig {
     pub anchors: Vec<String>,
     /// Anchor used when a task's `recur` omits one.
     pub default_anchor: String,
+    /// The declared date field the `"due"` anchor reads and `mt recur` writes.
+    /// The anchor's name stays `"due"`. The project owns the field.
+    pub due_field: String,
     /// Materialize model used when a task's `recur` omits one.
     pub materialize: String,
     /// Whether a `recur` field may use `rrule(...)`. Off by default. Without
@@ -155,6 +158,7 @@ impl Default for RecurConfig {
             ],
             anchors: vec!["completion".to_owned(), "due".to_owned()],
             default_anchor: "completion".to_owned(),
+            due_field: "x-due".to_owned(),
             materialize: "spawn".to_owned(),
             rrule: false,
             max_advance: 52,

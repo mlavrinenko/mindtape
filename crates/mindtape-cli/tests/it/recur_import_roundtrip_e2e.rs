@@ -20,9 +20,10 @@ fn repo_root() -> PathBuf {
 /// `[tasks.recur]` policy and `x-priority` declaration, and not its
 /// `[[typst.local-packages]]` override, which `support::install_lib`
 /// substitutes with the in-tree prelude directly regardless of project
-/// location.
+/// location. The `x-due` declaration `mt recur` needs comes from
+/// [`support::with_due_field`].
 fn scaffold() -> tempfile::TempDir {
-    support::scaffold_project(
+    support::scaffold_project(&support::with_due_field(
         "[tasks]\nroots = [\"tasks\"]\n\
          [tasks.recur]\nrrule = true\n\
          [tasks.fields.x-priority]\ntype = { type = \"object\", additionalProperties = true }\n\
@@ -30,7 +31,7 @@ fn scaffold() -> tempfile::TempDir {
          [[tasks.status]]\nvalue = \"wip\"\n\
          [[tasks.status]]\nvalue = \"done\"\nterminal = true\n\
          [[tasks.status]]\nvalue = \"cancelled\"\nterminal = true\n",
-    )
+    ))
 }
 
 /// `(title, recur)` pairs from `mt ls --json`'s envelope (`{"tasks": [...],

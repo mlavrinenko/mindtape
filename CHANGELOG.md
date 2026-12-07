@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A recur anchor names a field.** `[tasks.recur] due-field` picks the
+  declared date field the `"due"` anchor reads and `mt recur` writes, and it
+  defaults to `x-due`. The anchor's name stays `"due"`; the project owns the
+  field. `mt recur` reads that field instead of the core `due`, and writes the
+  next occurrence back into it, so `--skip` and `--advance` shift it too. An
+  `rrule(...)` is date-anchored, so it reads the same field. `mt check` refuses
+  an `anchor: "due"` or an `rrule(...)` in a project that does not declare the
+  field as a date, and `mt recur` refuses to run there. A project that runs
+  `mt recur` therefore declares `[tasks.fields.x-due]` with `type = "date"`,
+  and its tasks write `x-due:` where they wrote `due:`. `mt init --recurrence
+  rrule` scaffolds the declaration. The config schema carries the key.
+
 - **A display rule reads the clock and the terminal flag.** A `display` rule's
   `when` reads `terminal`, the task's terminal state, and compares against
   `now()` or `ago("7 days")`, the date calls a filter reads. Those two need a

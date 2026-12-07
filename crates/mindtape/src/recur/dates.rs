@@ -2,10 +2,10 @@
 //!
 //! Every function takes its reference date as an argument, so this module never
 //! reads the clock. `mt recur` (`crates/mindtape-cli`) passes today's date and
-//! the task's current `due`. `chrono` gives calendar-correct period arithmetic
-//! (month/year-end clamping via [`Months`]), and the weekday-set path is a
-//! plain forward scan. See `truth/tasks/2026-07/recurring-tasks.typ`'s "Anchor"
-//! section.
+//! the task's date in the field `[tasks.recur] due-field` names. `chrono` gives
+//! calendar-correct period arithmetic (month/year-end clamping via [`Months`]),
+//! and the weekday-set path is a plain forward scan. See
+//! `truth/tasks/2026-07/recurring-tasks.typ`'s "Anchor" section.
 
 use chrono::{Datelike, Days, Months, NaiveDate, Weekday};
 use thiserror::Error;
@@ -24,10 +24,10 @@ pub enum RecurError {
     #[error("no weekday in the `on:` set was reachable within a period")]
     NoMatchingWeekday,
     /// [`next_date`]'s due-anchor catch-up hit its step ceiling without
-    /// reaching a date after today. Carries the `due` it started from. Means
-    /// either a rule that does not move forward (`every(days: 0)`) or a `due`
-    /// implausibly far in the past. The loop stops at the ceiling rather than
-    /// running forever.
+    /// reaching a date after today. Carries the anchor date it started from.
+    /// Means either a rule that does not move forward (`every(days: 0)`) or an
+    /// anchor date implausibly far in the past. The loop stops at the ceiling
+    /// rather than running forever.
     #[error("recurrence did not reach today within {MAX_CATCH_UP_STEPS} steps from {0}")]
     CatchUpExhausted(String),
     /// The `rrule` crate could not produce a next occurrence. The cause is a
@@ -76,11 +76,15 @@ const MAX_CATCH_UP_STEPS: usize = 10_000;
 
 /// Compute the single next occurrence date.
 ///
-/// `anchor: "due"` catches up: advance by the rule from `due` (falling back
-/// to `today` when the task has none) until strictly after `today`, so a late
-/// completion never yields an already-overdue occurrence (Org `++`). Any
+/// `anchor: "due"` catches up: advance by the rule from `anchor_date` (falling
+/// back to `today` when the task has none) until strictly after `today`, so a
+/// late completion never yields an already-overdue occurrence (Org `++`). Any
 /// other anchor (`"completion"`, the default) advances once from `today`, which
 /// is always in the future, so it skips the catch-up loop.
+///
+/// `anchor_date` is the task's date in the field `[tasks.recur] due-field`
+/// names. The caller resolves that field. This function only does the
+/// arithmetic.
 ///
 /// [`MAX_CATCH_UP_STEPS`] bounds the catch-up. A rule that stands still
 /// (`every(days: 0)`) is [`RecurError::CatchUpExhausted`], not a hang.
@@ -91,10 +95,10 @@ pub fn next_date(
     recur: &Recur,
     config: &RecurConfig,
     today: NaiveDate,
-    due: Option<NaiveDate>,
+    anchor_date: Option<NaiveDate>,
 ) -> Result<NaiveDate, RecurError> {
     if effective_anchor(recur, config) == "due" {
-        let mut candidate = due.unwrap_or(today);
+        let mut candidate = anchor_date.unwrap_or(today);
         for _ in 0..MAX_CATCH_UP_STEPS {
             candidate = advance_once(&recur.rule, candidate)?;
             if candidate > today {
@@ -102,7 +106,7 @@ pub fn next_date(
             }
         }
         Err(RecurError::CatchUpExhausted(format_iso(
-            due.unwrap_or(today),
+            anchor_date.unwrap_or(today),
         )))
     } else {
         advance_once(&recur.rule, today)

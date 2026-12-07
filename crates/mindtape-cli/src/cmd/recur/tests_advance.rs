@@ -26,7 +26,7 @@ use mindtape::test_support::PRELUDE;
 
 const RECUR_TASK_SRC: &str = mindtape::typst_task!(
     "(\n  title: \"Chore\",\n  status: wip(2026, 6, 1),\n  \
-     due: on(2026, 6, 15),\n  start: on(2026, 6, 10),\n  \
+     x-due: on(2026, 6, 15),\n  start: on(2026, 6, 10),\n  \
      recur: every(weeks: 1, anchor: \"due\", count: 3),\n)\n\n== Summary\n\nBody.\n"
 );
 
@@ -116,6 +116,7 @@ fn check_advance_preconditions_passes_at_max_advance_boundary() {
 fn advance_fixture() -> (tempfile::TempDir, Project, Task, PathBuf, Recur) {
     let config_text = "[[tasks.status]]\nvalue = \"wip\"\n\
                        [[tasks.status]]\nvalue = \"done\"\nterminal = true\n\
+                       [tasks.fields.x-due]\ntype = \"date\"\n\
                        [tasks.recur]\nmax-advance = 52\n";
     let (dir, project) = setup(&[("chore.typ", RECUR_TASK_SRC)], config_text);
     assert_eq!(project.outcome.tasks.len(), 1, "fixture must load");
@@ -204,7 +205,7 @@ fn do_advance_spawns_files() {
 // source text and works on the parse plane.
 
 const SPAWN_SRC: &str = "#show: task.with(\n  title: \"Chore\",\n  status: wip(2026, 6, 1),\n  \
-     due: on(2026, 6, 15),\n  start: on(2026, 6, 10),\n  \
+     x-due: on(2026, 6, 15),\n  start: on(2026, 6, 10),\n  \
      recur: every(weeks: 1, count: 10),\n)\n\n== Summary\n\nBody.\n";
 
 /// A minimal project holding one weekly recurring task on disk, with
@@ -216,11 +217,17 @@ fn chain_project(dir: &Path, stem_template: &str) -> (Project, Task, PathBuf, Re
     let file_path = task_dir.join("chore.typ");
     std::fs::write(&file_path, SPAWN_SRC).unwrap();
 
-    let config_text =
-        format!("[[tasks.status]]\nvalue = \"wip\"\n[tasks.naming]\nstem = \"{stem_template}\"\n");
+    let config_text = format!(
+        "[[tasks.status]]\nvalue = \"wip\"\n\
+         [tasks.fields.x-due]\ntype = \"date\"\n\
+         [tasks.naming]\nstem = \"{stem_template}\"\n"
+    );
     let config = parse_config(&config_text).unwrap();
     let mut task = bare_task("chore");
-    task.due = Some("2026-06-15".to_owned());
+    task.extras.insert(
+        "x-due".to_owned(),
+        mindtape::test_support::text("2026-06-15"),
+    );
     task.start = Some("2026-06-10".to_owned());
     task.recur = Some(weekly(Some(10), None));
 

@@ -21,7 +21,7 @@ const STANDUP: &str = mindtape::typst_task!(
 /// A project holding `alpha`, `bravo` and the recurring `standup`.
 fn project() -> tempfile::TempDir {
     support::scaffold_config(
-        CONFIG,
+        &support::with_due_field(CONFIG),
         &[
             ("alpha.typ", ALPHA),
             ("bravo.typ", BRAVO),
@@ -118,7 +118,8 @@ fn closing_a_recurring_task_names_its_stem_for_a_hash() {
 #[test]
 fn a_spawn_names_the_new_file_from_the_project_root() {
     let spawn = STANDUP.replace(", materialize: \"mutate\"", "");
-    let dir = support::scaffold_config(CONFIG, &[("standup.typ", &spawn)]);
+    let dir =
+        support::scaffold_config(&support::with_due_field(CONFIG), &[("standup.typ", &spawn)]);
 
     let spawned = first_line(dir.path(), &["recur", "standup"]);
     assert!(
