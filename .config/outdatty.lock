@@ -336,7 +336,7 @@ groups:
       .just/advisory.just: aba945d5469a9c6241742b71cc5dc883f3d746c62015347a7f3c501433220574
       .just/bench.just: 8bf02fd6de39d38f667c455904d5681dea4dc9d677ac9bdaa25589b0c3faabf6
       .just/crap.just: 76f4c1401a351afd26d0745916906ff602dc14dbb2d41ac7c107ae5a63889ec8
-      .just/docs.just: 4062818dab643f542a667bb2dd9caf652b0e8efd3b8768e9d9a05640c9e3f3a4
+      .just/docs.just: a1f0ef2d48000823e9286fb3f015f51a28054b1ce3920104cb952a4d94f426f1
       .just/install.just: d5b6fa1381014bf12de6551f5356a832667bd0d107998cbe86c03ce7eee16989
       .just/lint.just: 636f210d2139c23dfc6bad352b15a376c97397316572fe2da1bfb9e6594fe473
       .just/meta.just: 50f81441c79a969597f3538652bcd95391806d272137b9bb5ac16388ca8a45fe
@@ -355,7 +355,7 @@ groups:
       nix/dev/vale-grammars.nix: 85993191fcba292d43062397720bc1990089d62a986529daa3bd9936e1166738
       nix/dev/vale.nix: 86aa6e042b719684294a2533b6f2f7dcd0b1bdd53906e58ebacbe6bf0f285bac
     dependents:
-      docs/src/agents.typ: ad0dcfc2ca71608ee9453c5075131f24b78b2c248562033489bd041e708a78b6
+      docs/src/agents.typ: 9bd0cf8db94535812b31fa39f3904bcf0a03f174d049fcb1c186f168e0ed66da
       docs/src/contributing.typ: b2437330b499e3e6e18f916b74639ad9b144733ecee7f9d700a9adf7b495b572
       docs/src/contributing/coverage-crap.typ: 65539e3bdc7d0041c4f7376ae5cab0040d59ddebc915104d88a803cee96c06a2
       docs/src/contributing/crap-baseline.typ: 07406188acce4909e9a893d47453e4b54547f0a98035e8ec37955420be958c61
@@ -387,7 +387,7 @@ groups:
       .just/scripts/check-doc-anchors.sh: c2758152df29b37ba8efb5ed791a10ac9939ff0d9559e76945ad57d31ac966b8
       .just/scripts/check-doc-blocks.sh: 4aacad15bd43895e421ba1c51f507b807ae5a22506d0e0bff03666ad6fe8c064
       .just/scripts/check-doc-coverage.sh: 36139364bb5c4e3393a77a56cb075c0976645c42d8ee4f02ff12021c74235669
-      .just/scripts/check-doc-facts.sh: cf2fa0881e21de70d31b83c9bad6f9f7a8857628555e855f9e92e44931ff8377
+      .just/scripts/check-doc-facts.sh: 5b54f9852e662b1b65190ee545df0114ed625ec0e9e09b71a96a778ff055bb31
       .just/scripts/check-doc-prose-budget.sh: 30100578bc0888aeabed0422a70bcec8abf51e06505c840ebd3cdb7259b97572
       .just/scripts/check-doc-recipes.sh: 3034dc67fb07abbe5ce5491770ace0c43e8982196169e6894d4a7cda3fb701e5
       .just/scripts/check-doc-spans.jq: 41528a59d42cc6f3721798ecc4547ea559bbfbddfdf6103edaf449294da3bd84
@@ -516,15 +516,6 @@ groups:
       www/content/recurring.typ: a3acefcde5abae54e98ea8408145b45260195fd5fc100e4824028eb16b9cb7d8
       www/content/templates.typ: 268ada035eaf7046ace2c3a6f05fc232a3828a8b541866efcf6de6cc7aa375ce
       www/content/tie-work-to-goals.typ: 43a891fcc529d3b4372ae5f7f9311cce04468ca124bad89fe2785e0652607666
-  priority-frameworks:
-    source:
-      crates/mindtape/src/packs/eisenhower.toml: 9f1e26cc65bdbacb6c91d54029fb8ca85ee376846b781c40925e8606101556a2
-      crates/mindtape/src/packs/ice.toml: 961593ef1b55bf8a1cba1559f435b47d68833bd4cc17e60abc81cdf30b67607a
-      crates/mindtape/src/packs/moscow.toml: 12a6646fdce78f93c5e9375681d8bab7cf4789250295a76e6d456fbe5c75af12
-      crates/mindtape/src/packs/rice.toml: 87303e77905984811df0e7933d8d784fd1f4f3698c9b6b9ad3f7b1d103bdf757
-      crates/mindtape/src/packs/wsjf.toml: aeb8798a40026f979d7816986cf75de1927e243f8d170e8090b2d3dec1fcea75
-    dependents:
-      www/utils/framework-notes.typ: b77ca756b8fd22d61956202f63ed075c25078d026107df6ee5b02bebfc6886d3
   release-docs:
     source:
       .config/release.toml: df72343747c303c3246bf302016d27869a1a51e9667dd6bea6c25c4cc8632cea

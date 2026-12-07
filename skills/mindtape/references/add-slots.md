@@ -41,11 +41,11 @@ YAML
 ## Use slot names or writable fields as keys
 
 A `--set` or `-f` key must name a slot of the active template, or a field
-`mt set` writes: `title`, `priority`,
+`mt set` writes: `title`,
 `waits-on`, `tags`, `due`, `start`, and every `x-<ns>` field the project
 declares with a scalar or a list type. A field the template has no slot for is
-inserted after fill, so `mt add fix bug --set priority=3` writes
-`priority: 3`. A record field and a dotted path are refused with a hint naming
+inserted after fill, so `mt add fix bug --set x-difficulty=3` writes
+`x-difficulty: 3`. A record field and a dotted path are refused with a hint naming
 the hand edit. Any other key is refused and nothing is written:
 `mt add fix bug --set duee=2026-01-01` fails with
 `error: unknown slot or field: 'duee'` and a `hint:` to run
@@ -57,14 +57,12 @@ the hand edit. Any other key is refused and nothing is written:
 - An `e.g.` line under a slot is the template's example of a good value's
   shape. `mt add` never files it, so pass your own value.
 
-A slot name need not match a field name. A template writes a framework
-priority as `priority: ice(impact: slot("impact"), …)`, so its slots are the
-inputs: `--set impact=8 --set confidence=0.9 --set ease=4`, never
-`--set priority=8`. Under a strict framework (`framework` with
-`allow-manual = false` in `[tasks.priority]`) a scalar priority is invalid, so
-`mt add` splices the framework call into a template that omits priority, and
-the inputs are still the slots. The same holds for any field the template
-nests inside a call.
+A slot name need not match a field name. A template writes a record as
+`x-priority: (impact: slot("impact"), …)`, so its slots are the leaves:
+`--set impact=8 --set confidence=0.9 --set ease=4`, never
+`--set x-priority=8`. A required record that the template leaves out takes its
+leaves from the record's `examples` entry, and `--set x-priority.impact=8`
+overrides one. The same holds for any field the template nests inside a call.
 
 For tags, pass `+word` positionals, which fill the `tags` slot
 (`mt add fix login +backend +auth`), or repeat the append operator:
@@ -73,7 +71,7 @@ For tags, pass `+word` positionals, which fill the `tags` slot
 `--set tags=backend,auth` names one tag with a comma, not two.
 
 The scalar fields also have direct flags, which mean the same as `--set`:
-`--priority`, `--due` and `--start`.
+`--due` and `--start`.
 Pass one field once: a flag plus a `--set` token naming it is refused.
 
 When a template fills a field through a whole-value slot under another name,

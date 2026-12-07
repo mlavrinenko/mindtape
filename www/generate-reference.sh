@@ -87,8 +87,12 @@ EOF
 capture --exit 1 --expect 'is not an allowed tag' named-sets-allowed "$SETS" 'mt set fix-the-refund-rounding tags+=payments'
 
 # /priority/
-capture priority-ls "$REPO/examples/priority" 'mt ls --columns title,derived.priority --sort derived.priority:desc'
-capture --exit 2 --expect 'this field is gone' priority-strict "$REPO/examples/priority" 'mt set fix-the-signup-email-typo priority=8'
+capture_lines priority-ls "$REPO/examples/priority" <<'EOF'
+mt ls --columns title,derived.priority --sort derived.priority:desc
+mt ls 'derived.priority >= 7'
+EOF
+capture_copy PR examples/priority
+capture priority-set "$PR" 'mt set add-rate-limits-to-the-public-api x-priority.impact=4'
 
 # /estimates/
 # A rule reading changed() needs a git repository. The copy gets one.

@@ -18,7 +18,8 @@
 #let arrays = json("../generated/rule-arrays.json").arrays
 
 A pack is a TOML file in config syntax that a project adopts by name: its
-rules, its priority framework, its views, whatever you'd otherwise copy around.
+rules, its priority record and collector, its views, whatever you'd otherwise
+copy around.
 Each project can still change any of it locally.
 #link(u("/config/"))[Configuration] lists the `extends` and `disable` keys.
 This page covers how `mt` adopts and merges a pack.

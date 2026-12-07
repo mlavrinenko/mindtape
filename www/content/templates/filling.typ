@@ -111,14 +111,14 @@ otherwise. A later `-f` file replaces an earlier one, and `null` clears it.
   today's date instead. `--status <name>` picks another.
 - `id`: a new UUID when `[tasks.id] format` is `uuid-v4` or `uuid-v7`. Any
   other format makes the file name the identity.
-- Required fields the template leaves out. If the config requires `priority`,
+- Required fields the template leaves out. If the config requires
   `x-difficulty`, `estimate` or an `x-<ns>` field such as `x-assignee` and the
   template doesn't set it, `mt add` adds a slot for it, and it shows up in
   `--describe` and the editor. A required declared field reads the variable
   its `[tasks.fields.<name>]` `env` names, as this repo's `x-assignee` reads
   `MINDTAPE_PRINCIPAL`. A requirement that depends only on the status reads
   the status the task lands at, and `--status done` skips the slot for a field
-  with `required = "!terminal"`. A framework priority gets one slot per input.
+  with `required = "!terminal"`. A required record gets one slot per leaf.
 
 = The destination file
 

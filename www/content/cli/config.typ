@@ -25,8 +25,8 @@ other questions, so neither combines with `--resolved`.
 
 The report at `contrib/jq/reports/essentials.jq` prints a project's shape from
 the resolved config. The output covers the roots and their exclusions, the
-status legend, the actors and roles, and the priority framework with its bounds
-and inputs. It covers the declared fields, estimate, kinds, link kinds, comments,
+status legend and the actors and roles. It covers the declared fields, estimate,
+kinds, link kinds, comments,
 extensions and templates. It covers the commit trailer and run, the hooks, the
 `[rm]` filter, the tags, the views, the dictionaries and the derived fields.
 Every rule appears with the moments it fires at: `add`, `flip`, `commit` or

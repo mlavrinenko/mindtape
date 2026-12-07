@@ -52,7 +52,7 @@ doesn't descend into a list, and its refusal points at a filter or a sort.
 
 A declared column's header is the shortest suffix of its key that no other
 column in the table shares, with the `x-` prefix dropped. A `derived.<name>`
-column takes the same rule, so `derived.score` reads `SCORE`:
+column takes the same rule, so `derived.priority` reads `PRIORITY`:
 
 #let examples = json("../generated/header-examples.json").examples
 

@@ -15,8 +15,9 @@
 #   - No `[templates]`, so `mt add` falls back to the built-in task template
 #     whose only slot is `title`. A writable field with no slot, such as
 #     `x-priority.impact`, still lands: `mt add … --set x-priority.impact=8`
-#     inserts it after the slots are filled. The fixture teaches the field
-#     writer, not a refusal.
+#     inserts it after the slots are filled. The record's formula reads all
+#     three leaves, so a caller passes all three. The fixture teaches the
+#     field writer, not a refusal.
 #
 # Keep both absences. Fixing them here would quietly delete the eval coverage
 # they exist to provide.

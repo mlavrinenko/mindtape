@@ -1,24 +1,21 @@
 #import "../utils/page.typ": page
-#import "../utils/ui.typ": exit-code, terminal
+#import "../utils/ui.typ": terminal
 #import "../utils/site.typ": u
 #import "../utils/slices.typ": checked-slices, render-slices
-#import "../utils/framework-notes.typ": bands-table, framework-table, scale-span
 
 #let meta = (
   route: "/priority/",
   label: "Priority",
   title: "Priority",
-  summary: "How priority works as a number on a configured scale, set by hand or scored by a framework.",
+  summary: "How a project scores a task: an `x-priority` record of inputs, and `derived.priority` from a collector formula.",
 )
 #metadata(meta) <page-meta>
 
 #show: page.with(..meta)
 
-// The scale, bands and framework table come from
-// www/generated/frameworks.json (www/generate-facts.sh). The two blocks are
-// slices of examples/priority, which `just check-examples` validates, and
-// www/generate-reference.sh runs the listing and the refused write there.
-#let fw = json("../generated/frameworks.json")
+// The config block is a slice of examples/priority/.mindtape/config.toml and
+// the task block a slice of its tasks, which `just check-examples` validates.
+// www/generate-reference.sh runs the listing and the leaf write there.
 #let config = checked-slices(
   json("../generated/priority-config.json"),
   "priority-config",
@@ -30,76 +27,88 @@
   ("ice-call",),
 )
 
-A task's `priority` holds a number on a scale. `mt` labels each number with the
-band it falls in, and sorts and filters by the number. You can set the number
-by hand, such as `priority: 7`, or let a framework compute it from inputs like
-impact and effort. A hand-set number takes seconds. A framework takes more
-input, but it scores every task on the same scale. You can then compare their
-scores.
+A task's priority comes from a collector, not from a field `mt` owns. You
+declare an `x-priority` record of the inputs you want to weigh, and a
+`[[tasks.collectors]]` entry whose `query.formula` scores it. `mt` prints the
+score as `derived.priority`, and sorts and filters by it. A record of three
+guesses takes seconds to fill in, and every task lands on the same scale. Their
+scores compare.
 
-= Scale and bands
+= The record and the collector
 
-The default scale runs from #scale-span(fw.scales.priority). Each band is a
-`[[tasks.collectors]]` `display` entry:
-
-#bands-table(fw)
-
-`[tasks.fields.x-priority]` declares the record the score reads, and its
-`required` takes a filter that selects the tasks that must carry one. Bands you
-declare replace the default list. `mt config show --defaults` prints the
-default values, and #link(u("/config/"))[Configuration] lists every key.
-
-= Frameworks
-
-A framework computes the priority from inputs you fill in on the task. This
-project enables ICE:
+`[tasks.fields.x-priority]` declares the record, and the collector scores it:
 
 #raw(
   render-slices(
     config,
-    (("framework", "score priority with ICE, and refuse a raw number"),),
+    (
+      (
+        "framework",
+        "the record the score reads, and the collector that scores it",
+      ),
+    ),
     comment: "#",
   ),
   lang: "toml",
   block: true,
 )
 
-Then a task calls the framework instead of giving a number:
+`query.field` names the record, and each key of the record is a variable in
+`query.formula`. `returns` bounds the score, and `display` maps it to a label
+and a colour, so `mt ls` shows the band rather than the number. The record's
+`required` and the collector's `when` both read `"!terminal"`, so an open task
+is scored and a closed one is exempt.
+#link(u("/rules/collectors/"))[Collectors] covers every key.
+
+= The task
+
+A task writes the record and nothing else:
 
 #raw(
-  render-slices(tasks, (("ice-call", "an ICE call"),)),
+  render-slices(tasks, (("ice-call", "the record on a task"),)),
   lang: "typ",
   block: true,
 )
 
-`mt` computes the score and labels it with its band. `--sort priority` and a
-filter such as `priority >= 7` read the score:
+`mt` computes the score from those three numbers and never writes it back to
+the file. Change a leaf and the score follows. A template that writes none of
+the leaves takes them from the record's `examples` entry, which
+#link(u("/templates/"))[Templates & slots] covers.
+
+= Read the score
+
+`derived.priority` is a column, a sort key and a filter field:
 
 #terminal("priority-ls")
 
-`allow-manual` decides whether `mt` still accepts a raw number while a
-framework is on. It defaults to `true`. With `false`, every task must
-call the framework, so `mt` refuses a raw number and exits
-#exit-code("priority-strict"):
+The cell shows the band, and `--sort derived.priority:desc` orders by the raw
+score behind it. A filter reads the same number.
 
-#terminal("priority-strict")
+= Write the inputs
 
-To adopt exactly this setup without writing the keys, extend the
-#link(u("/packs/built-in/#the-rules-in-mindtape-ice"))[`mindtape:ice`] pack. It sets
-`framework`, `allow-manual = false`, `required` and `example`, and the default
-scale and bands stay.
+`mt set` writes one leaf at a time:
 
-#link(u("/templates/"))[Templates & slots] shows how `mt add` fills a
-framework's inputs.
+#terminal("priority-set")
 
-= Built-in frameworks
+A required record fills the rest from its `examples` entry, so
+`mt add --set x-priority.impact=7` writes one leaf as it files the task.
 
-#framework-table(fw)
+= Adopt the pack
 
-To write your own, declare `[tasks.fields.x-priority]` with its inputs, their
-types and bounds, and add a `[[tasks.collectors]]` entry whose `query.formula`
-scores them. The five built-in packs set theirs the same way, and you can
-override any of their keys. A task calls a framework with
-`framework("name", input: value, ...)`. A collector whose `display` pins one
+`mindtape:ice` declares this record and this collector, so one line replaces
+both blocks: `extends = ["mindtape:ice"]`. The pack sets `required`, `when`,
+`returns` and `display` too, and a project that extends it gets later fixes to
+each. `mindtape:rice`, `mindtape:wsjf`, `mindtape:eisenhower` and
+`mindtape:moscow` declare the same pair with different inputs, and
+#link(u("/packs/built-in/"))[Built-in packs] lists each one's record and
+collector.
+
+= Your own formula
+
+Declare `[tasks.fields.x-priority]` with the inputs you want, their types and
+bounds, and add a `[[tasks.collectors]]` entry whose `query.formula` scores
+them. A formula reads each key of the record as a variable. A key the record
+does not carry is a collector problem on every task that has one, naming the
+key, rather than a task that scores zero. A collector whose `display` pins one
 score per entry sorts each task into a category, and each category has a fixed
 score on the scale.

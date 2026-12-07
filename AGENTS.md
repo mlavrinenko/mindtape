@@ -65,4 +65,4 @@ The Typst plumbing comes from seven crates.io dependencies pinned in `Cargo.lock
 
 ## Task definition language (lib/prelude.typ)
 
-`mt add` writes a task file, and `mt` changes it. `mt config show --resolved` prints this repo’s shape. An open task imports `truth/prelude/2/lib.typ`, rates every goal under `== Goals` after `Dogfood` with `#Helps`, `#Hinders` or `#Neutral`, and opens `AS-IS` with the essence on one plain line, then the steps. Edit only the body, a framework priority or `estimate`, then run `mt check`.
+`mt add` writes a task file, and `mt` changes it. `mt config show --resolved` prints this repo’s shape. An open task imports `truth/prelude/2/lib.typ`, rates every goal under `== Goals` after `Dogfood` with `#Helps`, `#Hinders` or `#Neutral`, and opens `AS-IS` with the essence on one plain line, then the steps. Edit only the body, an `x-priority` record or `estimate`, then run `mt check`.

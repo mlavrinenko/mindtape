@@ -1,10 +1,10 @@
 # Editing a task file by hand
 
 Reference for the mindtape skill. Read this only when a task needs what no
-command writes: the body, a framework priority, the `estimate` dict, or a list
-inside an `x-<ns>` record. Change everything else with `mt` commands. A hand
-edit bypasses the work `mt` commands perform: status stamping, slug and hash
-assignment, link injection and resolution, and field validation.
+command writes: the body, a record such as `x-priority`, the `estimate` dict,
+or a list inside an `x-<ns>` record. Change everything else with `mt` commands.
+A hand edit bypasses the work `mt` commands perform: status stamping, slug and
+hash assignment, link injection and resolution, and field validation.
 
 ## Naming a task
 
@@ -17,7 +17,7 @@ one. Link a task's file path when you name it to a person.
 | To change | Run |
 |-----------|-----|
 | `links:` | `mt link`, one typed edge at a time or from an adjacency map. It checks the kind, the target and the note rule before it writes. |
-| `title`, `priority` (the raw number), `waits-on`, `tags`, `due`, `start`, and each `x-<ns>` field the config declares | `mt set <task> <field>=<value>`. It validates before it writes. |
+| `title`, `waits-on`, `tags`, `due`, `start`, and each `x-<ns>` field the config declares | `mt set <task> <field>=<value>`. It validates before it writes. |
 | One leaf of an `x-<ns>` record | `mt set <task> <path>=<value>`, as in `mt set 7tw x-goals.product.effect=helps`. It rewrites that value and leaves the rest of the literal as written. |
 | Status | `mt <status> <task>` |
 
@@ -28,7 +28,7 @@ A task file is Typst. Edit the fields inside `task.with(...)`:
 #show: task.with(
   title: "Fix login bug",
   status: wip(2026, 6, 28)[started investigation],  // (name, y, m, d)[note]
-  priority: 6,                          // raw int, or a call like ice(...)
+  x-priority: (impact: 6, confidence: 0.9, ease: 4),  // a record a collector scores
   x-difficulty: 3,
   x-kind: "bug",                        // declared enum from config
   x-assignee: "ada",                    // declared actor field from config
@@ -45,7 +45,7 @@ Rules:
   links. To retire a task, run `mt rm`, which rewrites them to tombstones.
   Without git, `[rm] strategy` decides: `reject` (the default, lists the
   referrers), `unlink`, or `retire` (keeps the file, flips the status).
-- Take statuses, kinds, the priority scale and tags from
+- Take statuses, kinds, the priority record and tags from
   `.mindtape/config.toml`.
 - Name a custom field `x-<ns>`, such as `x-speconaut: ...`, and declare that
   name in `[tasks.fields]` or retire it in `[tasks.retired]`. An undeclared

@@ -34,7 +34,7 @@ so each output on this page is what the command printed.
 
 `mt import` reads a file, or standard input if you don't give one. It checks
 each record against this project's config: the
-#link(u("/statuses/"))[status legend], the priority scale, the values of
+#link(u("/statuses/"))[status legend], the values of
 declared fields such as `x-kind`, and the allowed tags. It checks the batch as
 one set, so records that link to each other resolve. `mt import` reports a
 record that fails and doesn't write it. The rest still land.
@@ -155,8 +155,8 @@ For other columns, build the rows in `jq` and format them with `@csv`:
 
 #terminal("export-csv-jq")
 
-A priority from a framework such as `ice` is an object, which `@csv` refuses.
-The recipe then takes its `score`.
+The `x-priority` record is an object, which `@csv` refuses. The recipe takes
+`derived.priority`, the number the collector scores it with.
 
 == To Taskwarrior
 

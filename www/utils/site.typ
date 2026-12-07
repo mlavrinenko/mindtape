@@ -113,7 +113,7 @@
 //   - Recipes: an engineer with a problem wants the config that solves it.
 //   - Tasks: authoring a task file.
 //   - Fields: setting the values a task's fields may take, such as the
-//     statuses, the priority scale, the estimate units and the named sets.
+//     statuses, the priority record, the estimate units and the named sets.
 //   - Checks: setting what `mt` refuses, in tasks, commits and flips.
 //   - Reference: looking one thing up in a page that lists every command,
 //     operator, config key or JSON field.

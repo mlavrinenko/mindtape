@@ -71,18 +71,6 @@ if [ -n "$missing_fields" ]; then
     exit 1
 fi
 
-frameworks=$(jq -r '.frameworks[].name' www/generated/frameworks.json)
-printf '#import "/www/utils/framework-notes.typ": framework-notes\n#metadata(framework-notes.keys()) <framework-notes-keys>\n' \
-    > "$tmp/framework-keys.typ"
-documented_frameworks=$(typst query --root . "$tmp/framework-keys.typ" '<framework-notes-keys>' \
-    --field value --one | jq -r '.[]')
-missing_frameworks=$(comm -23 <(sort <<<"$frameworks") <(sort <<<"$documented_frameworks"))
-if [ -n "$missing_frameworks" ]; then
-    echo "check-doc-facts: undocumented priority frameworks (no www/utils/framework-notes.typ entry):" >&2
-    while IFS= read -r name; do echo "  - $name" >&2; done <<<"$missing_frameworks"
-    exit 1
-fi
-
 flags=$(jq -r '.flags[].long' www/generated/sweep-flags.json)
 printf '#import "/www/utils/sweep-flag-notes.typ": sweep-flag-notes\n#metadata(sweep-flag-notes.keys()) <sweep-flag-notes-keys>\n' \
     > "$tmp/sweep-flag-keys.typ"

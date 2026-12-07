@@ -61,7 +61,7 @@ md-check:
 coverage:
     bash .just/scripts/check-doc-coverage.sh
 
-[doc("Fail if a derived crate, DSL field, framework, or sweep flag fact has no doc entry")]
+[doc("Fail if a derived crate, DSL field, or sweep flag fact has no doc entry")]
 [group("gate")]
 facts:
     bash .just/scripts/check-doc-facts.sh

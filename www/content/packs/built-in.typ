@@ -301,7 +301,7 @@ writes none.
     .flatten(),
 )
 
-The `display` entries specify the bands the core floor declares. The first
+The `display` entries specify the bands the score falls in. The first
 match wins. The table then shows the label, and the raw score still backs a
 filter and a sort.
 
@@ -309,7 +309,7 @@ filter and a sort.
 
 The collector's `display` list names the bands the score falls in. A
 `[[tasks.collectors]]` entry of yours replaces them. See
-#link(u("/priority/"))[Priority] for the frameworks.
+#link(u("/priority/"))[Priority] for the record and the formula behind them.
 
 = The rules in `mindtape:rice`
 

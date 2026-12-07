@@ -81,7 +81,7 @@ which every task comes after what it depends on. Unrelated tasks share a
 level.
 
 `blocks` counts the open tasks that wait on this one, directly or through
-other tasks. A priority framework scores each task on its own, so a cheap
+other tasks. A collector scores each task on its own, so a cheap
 decision that five tasks wait on can score low. `blocks` shows what finishing
 it unblocks. A finished task doesn't block anything, and `blocks` falls as
 work closes.

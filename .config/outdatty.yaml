@@ -526,7 +526,7 @@ groups:
 
   # The Typst task DSL is mirrored in the docs and the CLI's embedded copy.
   # concepts.typ, priority.typ, and templates.typ each carry their own
-  # `task.with(...)`/`ice(...)`/`slot(...)` snippet taken from this file's
+  # `task.with(...)`/`slot(...)` snippet taken from this file's
   # signatures. Each is also in a CLI group above for the command facts it
   # restates (dual membership, as with SKILL.md below). dsl.typ stays the
   # detailed reference the others defer to.
@@ -538,7 +538,7 @@ groups:
   # names the prelude and the `#show: task.with(...)` call, and both leave the
   # field shape to `mt config show --resolved`.
   # `www/generated/dsl-fields.json` carries the field names, but this group is
-  # about the full task DSL shape (field types, framework packagers, the
+  # about the full task DSL shape (field types, record shapes, the
   # validation-layer split), which no fact file captures.
   - name: prelude-docs
     source:
@@ -557,26 +557,6 @@ groups:
       # Dual membership, for SKILL.md's reason: the slot detail it keeps here
       # also restates DSL shape (a framework priority's leaves are its slots).
       - skills/mindtape/references/add-slots.md
-
-  # The built-in priority frameworks. /priority/ restates none of them: the
-  # names, inputs, bounds, formulas, categories and both scales are derived into
-  # www/generated/frameworks.json, so this group does not list that page. It
-  # lists the one thing derivation cannot carry: www/utils/framework-notes.typ
-  # says what each formula means, and re-formulating `ice` or re-purposing an
-  # input leaves that prose compiling and wrong. Two failure modes a hash cannot
-  # see are already covered without it: a framework pack that leaves the tree
-  # fails the page render by name, and one that arrives fails `just
-  # docs::facts` until it has an entry. So a one-dependent group is the
-  # whole wiring.
-  - name: priority-frameworks
-    source:
-      - crates/mindtape/src/packs/ice.toml
-      - crates/mindtape/src/packs/rice.toml
-      - crates/mindtape/src/packs/wsjf.toml
-      - crates/mindtape/src/packs/eisenhower.toml
-      - crates/mindtape/src/packs/moscow.toml
-    dependents:
-      - www/utils/framework-notes.typ
 
   # The Typst library version appears in every #import example and the CLI's
   # embedded constant. Bump lib/typst.toml and these must follow.

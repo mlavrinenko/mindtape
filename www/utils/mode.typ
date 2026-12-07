@@ -1,5 +1,5 @@
 // The render mode, read from `sys.inputs` and nothing else, so a module that
-// must not read www/generated/ (framework-notes.typ) can import it.
+// must not read www/generated/ can import it.
 //
 // www/generate-md.sh renders each page a second time with typlite and
 // `--input markdown=1`, into `<route>index.md` beside the page's HTML. In that

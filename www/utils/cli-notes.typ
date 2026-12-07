@@ -67,9 +67,10 @@
       or add flag, and the error names it: `status`
       (`flip`), `links` (`link`), `reviewed` (`review`), `recur` (`recur`),
       `dir` (`--dir` when adding) and the id (`mv`). A
-      #link(u("/priority/"))[framework priority] such as `ice(...)` and an
+      #link(u("/priority/"))[record] such as `x-priority` and an
       #link(u("/estimates/"))[`estimate`] aren't single values, so `mt set`
-      doesn't write them. Edit those in the file. Adding a value a list
+      writes one leaf at a time and refuses the record root. Edit those in the
+      file. Adding a value a list
       already holds doesn't write anything, so you can safely run it again. A write
       ends on `next: mt eval <task>`, the command that reads it back.],
     outputs: ("set",),

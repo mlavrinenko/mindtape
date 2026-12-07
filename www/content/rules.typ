@@ -165,7 +165,7 @@ line below is the breach on the task already in flight, reported against the
 #terminal("rules-wip-cap")
 
 The same rule caps a view (`when = '@stuck'`), a
-#link(u("/priority/"))[priority band] or an `x-kind` value.
+`derived.priority` score or an `x-kind` value.
 
 = Collectors
 

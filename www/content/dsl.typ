@@ -37,7 +37,7 @@ names and shows each default. Misspell a field as `titel` and the file fails
 with `unexpected argument: titel`, which the language server marks under the
 misspelled name.
 
-A value is plain data. Helpers like `ice(...)`, `every(...)` and
+A value is plain data. Helpers like `every(...)` and
 `count(...)` only build a dictionary. `mt` does the scoring, the date
 arithmetic and the file matching.
 

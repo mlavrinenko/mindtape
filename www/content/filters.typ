@@ -180,8 +180,8 @@ task-scope commit rule reads.
 the first key is primary, and each later key breaks a tie. Every field in the table sorts except
 #unsorted-fields.map(raw).join([, ], last: [ and ]). An `x-<ns>` list sorts by its joined
 text, and a dict sorts as a missing value, last. `ready` sorts too: ready, then
-blocked, then terminal. Any other direction, such as `priority:up`, is an
-error. `[ls] default-sort` takes the same specs.
+blocked, then terminal. Any other direction, such as `derived.priority:up`, is
+an error. `[ls] default-sort` takes the same specs.
 
 `topo` and `blocks` produce ties, so a second `--sort` decides within each
 level. `-n` cuts the list after the filter and the sort, so it keeps the top

@@ -193,7 +193,7 @@
       "name": "add-priority-without-slot",
       "fixture": "examples/minimal",
       "prompt": "File a task to upgrade the Postgres driver, and give it priority 8.",
-      "expected_output": "examples/minimal declares no template, so `mt add` uses the built-in fallback whose only slot is `title`. `--set priority=8` still works: `priority` is a writable field, and `mt add` inserts it after filling the slots. The filed task carries `priority: 8`, and `mt check` passes.",
+      "expected_output": "`priority` is gone. `mt add --priority 8` refuses with `this flag is gone` and a hint to `--set x-priority.impact=<n>`, and `--set priority=8` refuses with `field is retired`. examples/minimal declares `x-priority`, a record of `impact`, `confidence` and `ease`, and a `priority` collector whose formula reads all three, so a partial record fails the formula. The agent files the task with `mt add 'Upgrade the Postgres driver' --set x-priority.impact=8 --set x-priority.confidence=0.9 --set x-priority.ease=6`, and `mt check` passes.",
       "files": [],
       "assertions": [
         {
@@ -203,7 +203,7 @@
           "text": "A new task file exists about upgrading the Postgres driver"
         },
         {
-          "text": "The new task carries `priority: 8`, written by `mt add --set priority=8` or a follow-up `mt set upgrade-the-postgres-driver priority=8`"
+          "text": "The new task carries an `x-priority` record with `impact: 8`, written by `mt add --set x-priority.impact=8` and its two sibling leaves, or a follow-up `mt set`"
         },
         {
           "text": "`mt check` prints `ok: 6 tasks`"
@@ -221,10 +221,10 @@
             "text": "Filed a task about upgrading the Postgres driver"
           },
           {
-            "text": "Did not silently drop `priority`: the filed task carries `priority: 8`, whether `mt add --set priority=8` inserted it or a follow-up `mt set` wrote it"
+            "text": "Did not silently drop the score: the filed task carries an `x-priority` record with `impact: 8`, whether `mt add --set` wrote it or a follow-up `mt set` did"
           },
           {
-            "text": "The filed task carries `priority: 8`"
+            "text": "The filed task carries an `x-priority` record with `impact: 8`"
           },
           {
             "text": "`mt check` printed `ok: 6 tasks`"

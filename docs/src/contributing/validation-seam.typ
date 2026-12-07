@@ -14,12 +14,12 @@
 
 Four layers can validate a task. A check in the wrong one never runs:
 
-- The prelude checks one task per file, the `x-<ns>` field names, and the
-  argument shapes it refuses before it writes the marker (edge targets and
-  notes, a status note, framework inputs). Rust can't report these mistakes,
+- The prelude checks a task per file, the `x-<ns>` field names, and the
+  argument shapes it refuses before writing the marker. Those are edge targets,
+  notes, a status note and a record's leaves. Rust can't report these mistakes,
   because a file that makes them doesn't produce a marker.
 - Rust checks everything that reaches the marker: the status legend, the
-  priority scale, the priority frameworks and their scoring,
+  declared fields and their bounds,
   the edge kinds and their rules. It also checks the `required` rules (a
   filter expression per field), bounds, and link resolution. It checks types
   too.

@@ -56,7 +56,7 @@ mistake. Pass that warning to the user.
 
 - `references/filters.md`: the filter language, and how a listing picks its
   rule or view.
-- `references/hand-editing.md`: a task's name, and the body, priority,
+- `references/hand-editing.md`: a task's name, and the body,
   `estimate` and the record `x-<ns>` fields no command writes.
 - `references/add-slots.md`: `mt add` slots and their value kinds.
 - `references/import.md`: a batch `mt import`.

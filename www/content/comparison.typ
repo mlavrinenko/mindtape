@@ -115,7 +115,7 @@
     [#cap("green")[Yes.]],
 
     [#link(u("/priority/"))[Priority]],
-    [A number on your scale, or scored from inputs by ICE, RICE, WSJF and others.],
+    [A record of your inputs, scored by a formula you declare.],
     [`P0`–`P3`.],
     [`H`/`M`/`L`, and an urgency score computed from many attributes.],
     [`(A)`–`(Z)`.],
@@ -214,14 +214,14 @@
   tasks in the repo too, but none of them checks a hand-edited task against
   your rules.
 - #strong[You set the rules.] One #link(u("/config/"))[config] sets the
-  statuses, the priority scale, the declared fields, the allowed tags and estimate
+  statuses, the declared fields, the allowed tags and estimate
   units, and #link(u("/rules/"))[rules] you write as filter expressions or
   Typst functions. `mt check` applies them in CI, and every command that writes
   a task applies them first.
-- #strong[Priority from inputs.] ICE, RICE, WSJF, Eisenhower and MoSCoW compute
-  the priority (#link(u("/priority/"))[Priority]). Taskwarrior computes its
-  urgency too, from the due date, tags, age and your own attributes, with
-  coefficients you tune.
+- #strong[Priority from inputs.] ICE, RICE, WSJF, Eisenhower and MoSCoW score a
+  task from the inputs it records (#link(u("/priority/"))[Priority]). Taskwarrior
+  computes its urgency too, from the due date, tags, age and your own
+  attributes, with coefficients you tune.
 - #strong[A task is Typst.] It can import a shared module and call your own
   functions. See #link(u("/self-validating-tasks/"))[Self-validating tasks].
 

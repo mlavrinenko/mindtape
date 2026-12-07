@@ -18,8 +18,8 @@
 # calls generate.sh rather than this script. www/generate-site-pages.sh
 # derives that one and needs generate.sh's own captures. See both headers.
 #
-# Twenty artifacts, each read back from the source that owns it. A block below
-# argues each, and the last three live in www/generate-facts-tables.sh.
+# Nineteen artifacts, each read back from the source that owns it. A block
+# below argues each, and the last three live in www/generate-facts-tables.sh.
 #
 # linecop-caps.json is the one artifact without a consumer. This script derives
 # it beside gates.json, which docs/src/contributing.typ's gate table reads.
@@ -115,17 +115,6 @@ jq -n --argjson fields "$fields_dict" --argjson statuses "$statuses" \
     statuses: $statuses}' \
   | emit dsl-fields.json
 rm -rf "$tmp"
-
-# frameworks.json
-# The five built-in priority frameworks, off the packs that declare them:
-# names, typed inputs, score formulas, category labels and the bands the score
-# falls in. `tomlq` is the same yq package linecop-caps.json uses below,
-# pointed at TOML instead of YAML. Argued in www/frameworks.jq. The pack names
-# ride in as an argument because a pack file does not carry its own name.
-PACKS="$(tomlq -s -c '.' \
-  crates/mindtape/src/packs/{ice,rice,wsjf,eisenhower,moscow}.toml)"
-jq --argjson packs '["ice", "rice", "wsjf", "eisenhower", "moscow"]' \
-  -f "$SCRIPT_DIR/frameworks.jq" <<<"$PACKS" | emit frameworks.json
 
 # filter-functions.json
 # The filter language's predicates and functions with their arities, off the

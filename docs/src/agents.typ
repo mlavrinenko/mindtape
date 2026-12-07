@@ -139,5 +139,5 @@ Rust types. When an output changes shape, bump its version and run
 `mt config show --resolved` prints this repo's shape. An open task imports
 `truth/prelude/2/lib.typ`, rates every goal under `== Goals` after `Dogfood`
 with `#Helps`, `#Hinders` or `#Neutral`, and opens `AS-IS` with the essence on
-one plain line, then the steps. Edit only the body, a framework priority or
+one plain line, then the steps. Edit only the body, an `x-priority` record or
 `estimate`, then run `mt check`.

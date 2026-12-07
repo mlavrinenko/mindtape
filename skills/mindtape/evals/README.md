@@ -30,8 +30,8 @@ Evals run against the tracked example projects, not a fixture of their own:
 
 `examples/minimal` is the smallest config, with its own four-status legend
 (`todo`, `wip`, `done`, `cancelled`). Its two absences are the test: no
-`blocked` in the legend, and no template, so `--set priority=8` uses the field
-writer and inserts `priority: 8` after the slots.
+`blocked` in the legend, and no template, so `--set x-priority.impact=8` uses
+the field writer and inserts the record after the slots.
 
 `just check-examples` validates both projects, so a config change cannot leave
 them stale. An unvalidated fixture can drift through several config changes and
@@ -182,10 +182,12 @@ the user, and changed no other task. All six assertions passed.
 tasks, including the four done ones, and the executor did not try `--all`. No
 task file changed, and all four assertions passed.
 
-**Eval 4.** The built-in template's only slot is `title`, but the field writer
-accepts `--set priority=8` and inserts `priority: 8` after fill, so the
-eval expects that path. The assertions were updated with the shared field
-writer; the eval has not been rerun.
+**Eval 4.** The built-in template's only slot is `title`, and `priority` is
+gone: `--priority 8` refuses with `this flag is gone`, and `--set priority=8`
+with `field is retired`. The fixture declares `x-priority`, whose formula reads
+all three leaves, so the eval expects `--set x-priority.impact=8` with its two
+siblings. The assertions were updated with the priority cut; the eval has not
+been rerun.
 
 **Eval 5.** `mt flip --list` showed the legend has no `blocked` status. The
 executor filed `upstream-design-system-release.typ` and linked `add-dark-mode`
