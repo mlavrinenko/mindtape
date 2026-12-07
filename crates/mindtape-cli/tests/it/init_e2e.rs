@@ -193,8 +193,9 @@ fn init_spells_the_organization_flag_in_american_english() {
 
 /// A strict-framework answer set scaffolds like any other. It adopts the
 /// `mindtape:ice` pack, which loads to a strict ICE priority on every open
-/// task. The fallback template supplies it through the spliced framework leaf
-/// slots (covered end-to-end in `ANSWER_SETS` above).
+/// task. It also installs a template that writes the pack's `x-priority`
+/// record beside `priority` from one slot per leaf (covered end-to-end in
+/// `ANSWER_SETS` above).
 #[test]
 fn strict_framework_priority_answer_set_scaffolds() {
     let dir = tempdir();
@@ -205,6 +206,9 @@ fn strict_framework_priority_answer_set_scaffolds() {
     );
     let config = std::fs::read_to_string(dir.path().join(".mindtape/config.toml")).unwrap();
     assert!(config.contains("extends = [\"mindtape:ice\"]"), "{config}");
+    let template =
+        std::fs::read_to_string(dir.path().join(".mindtape/templates/task.typ")).unwrap();
+    assert!(template.contains("x-priority:"), "{template}");
     let shown = support::stdout(dir.path(), &["config", "show", "--json"]);
     let shown: serde_json::Value = serde_json::from_str(&shown).unwrap();
     let key = |name: &str| {

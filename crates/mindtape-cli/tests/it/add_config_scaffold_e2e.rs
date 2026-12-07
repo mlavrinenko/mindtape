@@ -189,11 +189,13 @@ const PRODUCTION_GOALS: &str = "+ #Helps(adopter, to: guide-the-implementer)[bec
 
 /// Mirrors a project's `[tasks.estimate]`: required on every non-terminal
 /// task, capped at 5 `src-files` by a rule, no minimum, and an example that
-/// fills the spliced slot.
+/// fills the spliced slot. The production template writes `x-priority` beside
+/// `priority`. The config declares that record, as the repo's own config does.
 const ESTIMATE_REQUIRED_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
      [tasks.priority]\nframework = \"ice\"\n\
      [tasks.fields.x-kind]\ntype = \"string\"\n\
      [tasks.fields.x-difficulty]\ntype = \"integer\"\n\
+     [tasks.fields.x-priority]\ntype = { type = \"object\", additionalProperties = true }\nrequired = \"!terminal\"\n\
      [tasks.estimate]\nunits = [\"src-files\"]\nrequired = \"!terminal\"\n\
      example = { src-files = 2 }\n\
      [[tasks.rules]]\nassert = \"estimate.src-files <= 5\"\nseverity = \"error\"\n";

@@ -79,12 +79,30 @@ axis!(Recurrence ("How do you write repeating tasks?", default = Off) {
 /// task template the `gated` preset does.
 const SPEC_TEMPLATE: &str = include_str!("../presets/gated/templates/task.typ");
 
+/// The `ice-strict` priority choice adopts `mindtape:ice`, whose `x-priority`
+/// record every open task must carry. The template writes it beside `priority`
+/// from one slot per leaf, so the two agree. It carries the `spec` sections
+/// too, so it serves either headers choice.
+const ICE_TEMPLATE: &str = include_str!("../axes/ice_template.typ");
+
 impl Headers {
     /// Templates this choice must scaffold beside the config.
     pub(super) fn templates(self) -> Vec<(String, String)> {
         match self {
             Self::Off => Vec::new(),
             Self::Spec => vec![("task.typ".to_owned(), SPEC_TEMPLATE.to_owned())],
+        }
+    }
+}
+
+impl Priority {
+    /// Templates this choice must scaffold beside the config. Only
+    /// `ice-strict` needs one: the pack requires a record the built-in
+    /// template cannot write, and a record field is a hand edit at `mt add`.
+    pub(super) fn templates(self) -> Vec<(String, String)> {
+        match self {
+            Self::IceStrict => vec![("task.typ".to_owned(), ICE_TEMPLATE.to_owned())],
+            Self::Off | Self::Bands | Self::Ice => Vec::new(),
         }
     }
 }

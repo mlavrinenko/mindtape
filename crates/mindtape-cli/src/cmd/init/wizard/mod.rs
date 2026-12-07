@@ -276,8 +276,17 @@ pub fn assemble(answers: Answers) -> Result<Outcome> {
     })?;
     Ok(Outcome {
         config,
-        templates: answers.headers.templates(),
+        templates: templates(answers),
     })
+}
+
+/// The templates the answers require, in the order `mt init` writes them. A
+/// later entry with the same file name wins, so the `ice-strict` template,
+/// which carries the `spec` sections too, replaces the headers choice's copy.
+fn templates(answers: Answers) -> Vec<(String, String)> {
+    let mut templates = answers.headers.templates();
+    templates.extend(answers.priority.templates());
+    templates
 }
 
 /// The recorded answer block documents the answers that built the project, and

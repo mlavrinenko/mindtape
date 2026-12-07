@@ -1,5 +1,26 @@
 #import "/truth/prelude/2/lib.typ": *
 
+// One slot per ICE leaf feeds both `priority` and `x-priority`, so the two
+// agree. `x-priority` goes when `cut-priority-from-the-core` lands.
+#let impact = slot(
+  "impact",
+  kind: "int",
+  prompt: "1-10, rises with what the unpinned line decides",
+  example: 5,
+)
+#let confidence = slot(
+  "confidence",
+  kind: "float",
+  prompt: "0-1, high: cargo-mutants ran the suite, it did not guess",
+  example: 0.9,
+)
+#let ease = slot(
+  "ease",
+  kind: "int",
+  prompt: "1-10, falls with how far the mutant sits from a seam",
+  example: 6,
+)
+
 #show: task.with(
   title: slot(
     "title",
@@ -7,26 +28,8 @@
     example: "Pin compare_due in crates/mindtape/src/sort.rs",
   ),
   x-kind: "test",
-  priority: ice(
-    impact: slot(
-      "impact",
-      kind: "int",
-      prompt: "1-10, rises with what the unpinned line decides",
-      example: 5,
-    ),
-    confidence: slot(
-      "confidence",
-      kind: "float",
-      prompt: "0-1, high: cargo-mutants ran the suite, it did not guess",
-      example: 0.9,
-    ),
-    ease: slot(
-      "ease",
-      kind: "int",
-      prompt: "1-10, falls with how far the mutant sits from a seam",
-      example: 6,
-    ),
-  ),
+  priority: ice(impact: impact, confidence: confidence, ease: ease),
+  x-priority: (impact: impact, confidence: confidence, ease: ease),
   x-difficulty: slot(
     "x-difficulty",
     kind: "int",

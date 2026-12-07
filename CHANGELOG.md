@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The ICE pack carries its own record, score and bands.** `mindtape:ice`
+  declares `x-priority`, a record of `impact`, `confidence` and `ease`, and the
+  `priority` collector scores it with `round(impact * confidence * ease *
+  0.09)`. Its `display` rules name the bands the core floor declares — 🟢 low,
+  🟡 normal, 🔴 high — so `mt ls --columns title,derived.priority` shows the
+  label, and the raw score still backs a filter and a sort. `required =
+  "!terminal"` makes every open task carry the record, and its `examples` entry
+  fills the slot `mt check` splices for a template that writes none.
+  `[tasks.priority]` stays until `cut-priority-from-the-core`, so a task writes
+  `x-priority` beside `priority`; the templates fill both from one slot per
+  leaf, so the two agree. `mt init --priority ice-strict` installs a template
+  that writes both.
+
 - **A field example meets its type's constraints.** A `[tasks.fields.<name>]`
   `default` and `examples` entry is checked against the compiled validator
   behind the field's `type`, so a value outside `minimum`, `maximum`, `enum`,

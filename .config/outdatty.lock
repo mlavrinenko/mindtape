@@ -7,7 +7,7 @@ groups:
       crates/mindtape/src/packs/commits.toml: 45b2a10729e70f2ede390fe796a6e784a3d8b7c5b7ac37b784adc96bfb090e04
       crates/mindtape/src/packs/dogfood.toml: 9eb6274aec4572f93f4020bf2b5b6bc376042e24a117c8d3102311e84563c2d1
       crates/mindtape/src/packs/flow.toml: 96c1d26471d5181de48eedbfb1f8c5769e539fd73198555471905114ded6d76e
-      crates/mindtape/src/packs/ice.toml: fc82bc4388152c8d755244c532f7311481f6333dbbc9ee3498220abdc5b35e1a
+      crates/mindtape/src/packs/ice.toml: a1306260dad132f7dc452b91bbc1ab349b7092b891391c6cd03f6a0877b99081
       crates/mindtape/src/packs/tasks.toml: 6f01174ef6967552a65db9b051f0ddfc58498d3021762fb5ccf5a09a84237109
       crates/mindtape/src/packs/tweaks.toml: 540d051dabcb38b215d5459108733ff797dd5dfb7bad6df396e2e4249978e8d9
       crates/mindtape/src/packs/wip-caps.toml: a31a58b8e8c0afbca88b55c3e4ff44e1105fa83425c1f822c213e44af2154de1
@@ -593,27 +593,27 @@ groups:
       docs/src/contributing/gates.typ: 1e4aa90714f09aa53b0ffd900db73d860ce9477527605f88f96a911f2f62ea6a
   sweep-templates:
     source:
-      .mindtape/templates/sweep-size.typ: 93811edda20a8b2542fb8b4cf14ee8b532adba1089782ac5f8992afa0289891e
+      .mindtape/templates/sweep-size.typ: d3665f02964a1f9e8e6faff8f0383384a8adcf8a1bfb03a4bf243d1c68e0de2b
     dependents:
-      .mindtape/templates/sweep-dry.typ: afe51eee346fa985f5cfd2f32b18d697b04d5f15c06416eea8d65a09d18e1a6a
-      .mindtape/templates/sweep-mutants.typ: a9b16217749cfb48668e21f097a55277eb33baf53a234a35a91d0e39c39a6be4
-      .mindtape/templates/sweep-undertested.typ: 4283d2cd7629015584d1d5f64212f3de8b72f5fa5f137a2cd539ef9a76047779
+      .mindtape/templates/sweep-dry.typ: c9af29d55c1273ac6fdb957f3b32438d52434a4de5407d049b474f94a88f184b
+      .mindtape/templates/sweep-mutants.typ: fec651fe8f528c5266f4de2bca75490ddd5bec7b1317fc42083fe5e23f6489f7
+      .mindtape/templates/sweep-undertested.typ: bdc2d4aa0db89360bf1917fdaf3ebad169c36522244e64233ecd6310d41712a5
       contrib/ask-refactoring/dry.sh: cc9897d18b4613ec2ea13034a0aa3146ae2c1fb7868c09cae9c193c106e759e0
       contrib/ask-refactoring/mutants.sh: 3523f7db5461d8a2f64debac5c58447a7e69655199f8218ce72bad437643f71e
       contrib/ask-refactoring/size.sh: c1a8541d67e095d2660b26c50eef508e6f89e47db30508fdcf4bfb0ebf326f4d
       contrib/ask-refactoring/undertested.sh: 05d8991c1bad08452f0a6bb7292deefed4f07b46f4f3b2247f639143a8813ef2
   task-templates:
     source:
-      .mindtape/templates/task.typ: feb3af1a9db0efb1193aca5eebc3a4f27cfb1e69d1926fe16c4c73818875d613
+      .mindtape/templates/task.typ: b0c0b890bc9edf2bc08a73b0330367fbc185a372444c70c41200782fbcc00329
     dependents:
-      .mindtape/templates/decision.typ: 8bcde48dcf68193dc6cb2f909abb77755b582eccc439afc80fccbdf960da21c7
-      .mindtape/templates/dev-stateful.typ: bf604ddcc980ddb1dc4fae7402e77aa4e07eea12f6e4e14edd6d03a60b37f85c
-      .mindtape/templates/dev.typ: 133a17577ddd7357cfd641206e4497c6114ad8d39606b7e67af3d03dbc1e0da3
-      .mindtape/templates/docs.typ: 278eb2c9e37e5297322f5e88c7dbfecff38f150ae02c679ad9b214497f66f869
-      .mindtape/templates/feat-stateful.typ: d5510890e44c13b127d7b1a8a93960d7c768ee220435499ce9ee9873197c9d28
-      .mindtape/templates/feat.typ: 5cb2e6ad3ca9b781b206a358277b8513b626cf3e7fd61b93b74d8cada6e7780e
-      .mindtape/templates/fix-stateful.typ: 69a66a1a3590b7d6439cba38f1a06f49b5fb4fe47e75139d0b835fbf36aac1f8
-      .mindtape/templates/fix.typ: c6b941b37823cedc9d36c2b38cea6c13b77914844750a2b9c957aa937464417c
+      .mindtape/templates/decision.typ: f04da3401610a744f51e0b383ffcccd450079627ef2b908009fdf590c5a46336
+      .mindtape/templates/dev-stateful.typ: 3238a7b9ec125758ffc6999e48680c3a48d39909437d13354c9329f8dac7e021
+      .mindtape/templates/dev.typ: 6b92a82220976d1f6abc742acf141776f6c1aab9ceef907537c84044e8f16776
+      .mindtape/templates/docs.typ: 6017e7af4834050aca72bb275323031e1068551ffdaf2c58bcb6228c2bc2f2cd
+      .mindtape/templates/feat-stateful.typ: 4722f93ee943edecfb6a88955db504919568c90c4b7194f597cd2b3215c3e25d
+      .mindtape/templates/feat.typ: 8acdfabfbba93e29ffe146288a4fc8f0178105ecc3825ccba1cd41259d83958e
+      .mindtape/templates/fix-stateful.typ: 87c896890d41bb0ada9937dc7228e306613b95cbd5eed7246f8487efcfd45a87
+      .mindtape/templates/fix.typ: 59d63cbb63bef70550d1641aacf4dd0830578d003737c2324a0acd2b9a4adc27
   typst-pkg-version:
     source:
       lib/typst.toml: 9d19262d12032cab3966b6fbe51643e3c369cd6bef14fc23006175f2cb41314d

@@ -61,11 +61,11 @@ first N rows after the sort, and `mt ls @view` uses one of the views that
   number or a boolean compares like any field: `x-machine == "alpha"`, and the
   declared `type` decides which of the three it reads as. A list never equals a
   literal, so `has(x-machine, "alpha")` tests membership, and it sorts by its
-  joined text. A dict such as `x-goals` takes `has()` and `miss()` only. A
-  dotted name reads a leaf of a declared record, as in
-  `x-goals.product.effect`. An undeclared name in a saved filter fails the
-  config load, with the `[tasks.fields]` entry to add; an ad-hoc filter refuses
-  it the same way.
+  joined text. A dict such as `x-goals` or `x-priority` takes `has()` and
+  `miss()` only. A dotted name reads a leaf of a declared record, as in
+  `x-goals.product.effect` or `x-priority.impact`. An undeclared name in a
+  saved filter fails the config load, with the `[tasks.fields]` entry to add;
+  an ad-hoc filter refuses it the same way.
 
 A name keeps its hyphens, as in the task file: `x-goals`,
 `estimate.src-files`.

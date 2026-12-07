@@ -8,10 +8,11 @@
     confidence: 0.85,
     ease: 4,
   ),
+  x-priority: (impact: 4, confidence: 0.85, ease: 4),
   x-difficulty: 4,
   tags: ("mt", "stateful"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 6),
+  status: done(2026, 12, 7),
   links: depends-on(
     "let-a-collector-read-a-record-leaf.typ",
     "let-a-derived-field-be-a-column.typ",

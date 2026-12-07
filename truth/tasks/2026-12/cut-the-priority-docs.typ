@@ -8,6 +8,7 @@
     confidence: 0.9,
     ease: 5,
   ),
+  x-priority: (impact: 3, confidence: 0.9, ease: 5),
   x-difficulty: 2,
   tags: ("www", "docs", "stateless"),
   x-assignee: "agent",

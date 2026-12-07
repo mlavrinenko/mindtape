@@ -1,15 +1,18 @@
 //! The `mindtape:flow` and `mindtape:ice` packs, loaded through the real
 //! registry. They cover the status legend with its edges, the
 //! `review-stale-task-before-starting` gate and its `days` parameter, and the
-//! ICE priority over the floor's scale. A project's own legend replaces the
-//! pack's whole. How a flip moves through the graph is the CLI tests' business
-//! (`flow_pack_e2e.rs`).
+//! ICE priority. The ICE tests read the record its score reads, the formula
+//! collector, the bands its display names, and the floor's scale it leaves in
+//! place. A project's own legend replaces the pack's whole. How a flip moves
+//! through the graph is the CLI tests' business (`flow_pack_e2e.rs`).
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
+use serde_json::json;
+
 use super::tests_budget::load;
-use crate::config::Config;
 use crate::config::layers::load_config_layered_from;
 use crate::config::status::LegendEntry;
+use crate::config::{CollectorQuery, Config, Requirement, Shape};
 use crate::test_support::home_and_project;
 
 fn legend(config: &Config) -> &[LegendEntry] {
@@ -110,6 +113,79 @@ fn ice_sets_the_framework_over_the_floors_scale_and_bands() {
         .map(|band| band.label.as_str())
         .collect();
     assert_eq!(labels, ["low", "normal", "high"]);
+}
+
+#[test]
+fn ice_declares_the_record_its_score_reads() {
+    let config = load("extends = [\"mindtape:ice\"]\n");
+    let field = &config.tasks.fields["x-priority"];
+    assert_eq!(field.required, Requirement::Expr("!terminal".to_owned()));
+    assert_eq!(field.examples.len(), 1);
+    let Shape::Record(record, _) = field.ty.ty() else {
+        panic!("x-priority is a record");
+    };
+    let leaves: Vec<(&str, serde_json::Value)> = record
+        .properties()
+        .iter()
+        .map(|(name, shape)| (name.as_str(), shape.to_schema()))
+        .collect();
+    assert_eq!(
+        leaves,
+        [
+            (
+                "confidence",
+                json!({ "type": "number", "minimum": 0, "maximum": 1 })
+            ),
+            (
+                "ease",
+                json!({ "type": "integer", "minimum": 1, "maximum": 10 })
+            ),
+            (
+                "impact",
+                json!({ "type": "integer", "minimum": 1, "maximum": 10 })
+            ),
+        ]
+    );
+}
+
+#[test]
+fn ice_scores_the_record_and_names_the_bands() {
+    let config = load("extends = [\"mindtape:ice\"]\n");
+    let collector = config
+        .tasks
+        .collectors
+        .iter()
+        .find(|collector| collector.name == "priority")
+        .unwrap();
+    assert_eq!(collector.when.as_deref(), Some("!terminal"));
+    let CollectorQuery::Formula(query) = &collector.query else {
+        panic!("a formula query");
+    };
+    assert_eq!(query.formula, "round(impact * confidence * ease * 0.09)");
+    assert_eq!(query.field, "x-priority");
+    assert_eq!(
+        collector.returns.to_schema(),
+        json!({ "type": "integer", "minimum": 0, "maximum": 9 })
+    );
+    let shown: Vec<(&str, &str, Option<&str>)> = collector
+        .display
+        .iter()
+        .map(|rule| {
+            (
+                rule.when.as_deref().unwrap_or_default(),
+                rule.value.as_str(),
+                rule.color.as_deref(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        shown,
+        [
+            ("value <= 2", "🟢 low", Some("green")),
+            ("value <= 6", "🟡 normal", Some("yellow")),
+            ("value <= 9", "🔴 high", Some("red")),
+        ]
+    );
 }
 
 #[test]

@@ -8,6 +8,7 @@
     confidence: 0.9,
     ease: 3,
   ),
+  x-priority: (impact: 5, confidence: 0.9, ease: 3),
   x-difficulty: 2,
   tags: ("mt", "stateful"),
   x-assignee: "agent",

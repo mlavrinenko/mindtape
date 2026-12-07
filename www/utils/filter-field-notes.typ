@@ -22,6 +22,7 @@
   "x-assignee": [Text. A #link(u("/config/"))[declared field], whose value names a project actor the config declares.],
   "x-difficulty": [A number. A #link(u("/config/"))[declared field], whose `[tasks.fields.x-difficulty]` sets the scale.],
   "x-goals": [The goal ratings a milestone records, keyed by goal name, as in `x-goals.product.effect`.],
+  "x-priority": [The ICE estimates a task records, keyed by leaf, as in `x-priority.impact`.],
   "title": [Text.],
   "id": [Text.],
   "due": [ISO dates, compared as text, as in `due < now()`.],

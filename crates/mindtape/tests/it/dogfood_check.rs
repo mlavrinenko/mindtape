@@ -133,7 +133,7 @@ fn dogfood_config_requires_kind_on_open_tasks_only() {
 /// second copy of it. `tweak.typ` files anything too, done, where the commit
 /// subject carries the kind. The match uses the head's own two-space indent. A
 /// body `slot(…, kind: "text")` argument sits there too, but never in the head,
-/// which ends at the first `)` line.
+/// which opens at `#show: task.with(` and ends at the first `)` line after it.
 #[test]
 fn dogfood_templates_stamp_a_known_kind_or_leave_it_to_config() {
     let config = config();
@@ -152,6 +152,7 @@ fn dogfood_templates_stamp_a_known_kind_or_leave_it_to_config() {
         let source = std::fs::read_to_string(&path).unwrap();
         let kind = source
             .lines()
+            .skip_while(|line| !line.starts_with("#show: task.with("))
             .take_while(|line| *line != ")")
             .find_map(|line| line.strip_prefix("  x-kind: \""))
             .and_then(|rest| rest.strip_suffix("\","));

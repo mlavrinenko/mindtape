@@ -5423,7 +5423,16 @@
     {
       "file": "crates/mindtape-cli/src/cmd/init/wizard/axes.rs",
       "function": "Headers::templates",
-      "line": 84,
+      "line": 90,
+      "cyclomatic": 3.0,
+      "coverage": 100.0,
+      "crap": 3.0,
+      "crate": "mindtape-cli"
+    },
+    {
+      "file": "crates/mindtape-cli/src/cmd/init/wizard/axes.rs",
+      "function": "Priority::templates",
+      "line": 102,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -5477,7 +5486,7 @@
     {
       "file": "crates/mindtape-cli/src/cmd/init/wizard/mod.rs",
       "function": "parse_answer_comment",
-      "line": 317,
+      "line": 326,
       "cyclomatic": 18.0,
       "coverage": 100.0,
       "crap": 18.0,
@@ -5486,7 +5495,7 @@
     {
       "file": "crates/mindtape-cli/src/cmd/init/wizard/mod.rs",
       "function": "render_answer_comment",
-      "line": 285,
+      "line": 294,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -5499,6 +5508,15 @@
       "cyclomatic": 14.0,
       "coverage": 100.0,
       "crap": 14.0,
+      "crate": "mindtape-cli"
+    },
+    {
+      "file": "crates/mindtape-cli/src/cmd/init/wizard/mod.rs",
+      "function": "templates",
+      "line": 286,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
       "crate": "mindtape-cli"
     },
     {

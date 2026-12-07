@@ -1,17 +1,40 @@
 # mindtape:ice — priority scored by the ICE framework.
 #
-# `framework = "ice"` computes the score from `priority: ice(impact,
-# confidence, ease)` inputs (the built-in ICE definition ships in the baked-in
-# config layer). `allow-manual = false` is strict: every task must score
-# through the framework, no hand-set integers. The pack sets only those two
-# keys, `required` and `example`: the floor's 0..9 scale and its `low`,
-# `normal` and `high` bands show through, so a project that wants other bands
-# declares its own `[[tasks.priority.bands]]`.
+# `x-priority` is the record the score reads: `impact` and `ease` on 1..10,
+# `confidence` on 0..1. The `priority` collector scores it with
+# `round(impact * confidence * ease * 0.09)`, so a task writes its three
+# estimates once and the 0..9 score follows. `display` names the bands the
+# score falls in — 🟢 low, 🟡 normal, 🔴 high — so `mt ls` shows the label
+# rather than the number, and the raw score still backs a filter and a sort.
 #
-# `required = "!terminal"`: an open task is scored, a closed one is exempt, so
-# finishing work never means backfilling a prediction nobody will route on.
+# `required = "!terminal"` on the record and on the collector: an open task is
+# scored, a closed one is exempt, so finishing work never means backfilling a
+# prediction nobody will route on. The record's `examples` entry is what
+# `mt check` fills a template's spliced slot with.
+#
+# `[tasks.priority]` stays until `cut-priority-from-the-core` removes it: the
+# core still scores `priority: ice(...)` from the framework definition, and
+# `allow-manual = false` keeps every task scoring through it. A task writes
+# both until the cut, and the two agree because the template fills them from
+# one set of slots.
 #
 # Adopt it as `extends = ["mindtape:ice"]`.
+
+[tasks.fields.x-priority]
+type = { type = "object", properties = { impact = { type = "integer", minimum = 1, maximum = 10 }, confidence = { type = "number", minimum = 0, maximum = 1 }, ease = { type = "integer", minimum = 1, maximum = 10 } } }
+required = "!terminal"
+examples = [{ impact = 3, confidence = 0.9, ease = 6 }]
+
+[[tasks.collectors]]
+name = "priority"
+when = "!terminal"
+query = { formula = "round(impact * confidence * ease * 0.09)", field = "x-priority" }
+returns = { type = "integer", minimum = 0, maximum = 9 }
+display = [
+  { when = "value <= 2", value = "🟢 low", color = "green" },
+  { when = "value <= 6", value = "🟡 normal", color = "yellow" },
+  { when = "value <= 9", value = "🔴 high", color = "red" },
+]
 
 [tasks.priority]
 framework = "ice"
