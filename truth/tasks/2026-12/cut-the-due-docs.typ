@@ -7,7 +7,7 @@
   x-difficulty: 2,
   tags: ("www", "docs", "stateless"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 7),
+  status: done(2026, 12, 8),
   links: depends-on("cut-due-from-the-core.typ"),
 )
 

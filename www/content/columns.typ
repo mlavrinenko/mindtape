@@ -88,6 +88,12 @@ in `[tasks.fields]`, and a `derived.<name>` column reads the collector's
 `returns`. A task with no value for the field leaves the cell blank, as a
 built-in column's is.
 
+A date field is the case worth a declaration. `[tasks.fields.x-due]` with
+`type = "date"` gives `mt ls` a `DUE` column, `--sort x-due` an order, and
+`x-due < now()` a filter, and its `display` rule colors the cell without
+changing the value a filter, a sort, `--json` or CSV reads. The core carries no
+date field. A date column needs the declaration.
+
 == The built-in columns
 
 #let whens = json("../generated/ls-column-whens.json").columns
