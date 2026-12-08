@@ -593,27 +593,27 @@ groups:
       docs/src/contributing/gates.typ: 1e4aa90714f09aa53b0ffd900db73d860ce9477527605f88f96a911f2f62ea6a
   sweep-templates:
     source:
-      .mindtape/templates/sweep-size.typ: 35ba8c116e13b955f1fe4ce1ea19d2441a470ea400ba2e437a42813f63754e60
+      .mindtape/templates/sweep-size.typ: 56102d78cafa16dc72fc5e7852cc1feb480268206e703f13bcfd02f570fe6eec
     dependents:
-      .mindtape/templates/sweep-dry.typ: 2511277c1d844437afc637791c50b8dec301e9521951a6d093aacdff3545c87f
-      .mindtape/templates/sweep-mutants.typ: 39115dac8e9b8fff5200abbf4905ad9a785d301c2d0d85e3e9afac98a644b321
-      .mindtape/templates/sweep-undertested.typ: a725cc68bbd701438983367d4b67b4af3e2d4583c42ae4fad88849bfc73bcfb1
+      .mindtape/templates/sweep-dry.typ: e3e34c6f4ec2f747e99e1a0c82832707f1ae12a6410c06e3b931e8e5615251b6
+      .mindtape/templates/sweep-mutants.typ: 9ce66a57d6e5b91e8e385b34d7e098f589591db65cdb7c59597258198cbddad2
+      .mindtape/templates/sweep-undertested.typ: deb2946247babc4e5cce2888ff7e481eb4dba873804d98998c4a9e92f5137b6f
       contrib/ask-refactoring/dry.sh: cc9897d18b4613ec2ea13034a0aa3146ae2c1fb7868c09cae9c193c106e759e0
       contrib/ask-refactoring/mutants.sh: 3523f7db5461d8a2f64debac5c58447a7e69655199f8218ce72bad437643f71e
       contrib/ask-refactoring/size.sh: c1a8541d67e095d2660b26c50eef508e6f89e47db30508fdcf4bfb0ebf326f4d
       contrib/ask-refactoring/undertested.sh: 05d8991c1bad08452f0a6bb7292deefed4f07b46f4f3b2247f639143a8813ef2
   task-templates:
     source:
-      .mindtape/templates/task.typ: a1470901f6249b60a57d39064216d74f2f456398a70733f81bb9450144af4251
+      .mindtape/templates/task.typ: 265904d3c1daca85c55651c8d6789faa92f48c021489b8cf3b01d8e6959dbac9
     dependents:
-      .mindtape/templates/decision.typ: d7ece0b7f5fc5c8a12c8cb1cc9772ec9ca55bc625d09daa76b59ebbadb9930ca
-      .mindtape/templates/dev-stateful.typ: 25ab866ce87ad953c2a60cb526a16ed95c3b502838e98cfd7eabf56eaf34b27e
-      .mindtape/templates/dev.typ: 84ba3db069b08b0d95c5b57531dab086512a9c9d7c6e20b60f7ae3d43b36a900
-      .mindtape/templates/docs.typ: 4ea4b768e82337d196026f387f65603a21bb19ea575553b78807e66c046d0974
-      .mindtape/templates/feat-stateful.typ: b7b9faf812dce07e853a89b7afa8dd91f36e05d63dd19e6989808287052e46a0
-      .mindtape/templates/feat.typ: cbf6fba415afa4e2fdf754002dcf852adb1307a4c845a763e6b776684773d5c9
-      .mindtape/templates/fix-stateful.typ: 809853a6e3c3bbf29d246f591793672b3ce32df358d1fd3c99bce4d45b7ecdea
-      .mindtape/templates/fix.typ: b047e65cdef6d9bba4e7a2dd208baa436271c565bb3676daa6fa82271a199505
+      .mindtape/templates/decision.typ: 99e264c31cf81efd5c6bf71e580eb9271f795792748feb7834a0a30b7b09dca8
+      .mindtape/templates/dev-stateful.typ: e690bd71428431d1c63f1ed232db0216340cf73ef910b174f912cc587f798bc3
+      .mindtape/templates/dev.typ: 4a5d795e1c48cc6afdac26f1c858454ac7e55c37036f201c9d11da03bfe97c74
+      .mindtape/templates/docs.typ: 4d2f40ef206e22e1a1fe986fa71b73d9eab38096ec2912793ff2552de0a43f0b
+      .mindtape/templates/feat-stateful.typ: 870e6bbc4110aaab2b0d4d6cd3aec41f1ade58b1e0d935751860fd10392c209d
+      .mindtape/templates/feat.typ: e7f14a0eae9907f9da8cf165ae1c0da571f70428aeb0319e7265789924155b05
+      .mindtape/templates/fix-stateful.typ: 5688c55aadb55a3d46d69ec1b2ed5249035781da941017839af968519b998ec0
+      .mindtape/templates/fix.typ: 81b136b7397080c058762cf08cb7490c190a9df0e99870b52053688176bc24eb
   typst-pkg-version:
     source:
       lib/typst.toml: ee64baa718e7e9f5da1b33f530385c77500298e4b5a77bc6285dc6d2bb5faf9d

@@ -1,26 +1,5 @@
 #import "/truth/prelude/2/lib.typ": *
 
-// One slot per ICE leaf feeds the `x-priority` record the `mindtape:ice`
-// pack's `priority` collector scores.
-#let impact = slot(
-  "impact",
-  kind: "int",
-  prompt: "1-10, rises as headroom falls",
-  example: 5,
-)
-#let confidence = slot(
-  "confidence",
-  kind: "float",
-  prompt: "0-1, high: linecop measures, it does not guess",
-  example: 0.9,
-)
-#let ease = slot(
-  "ease",
-  kind: "int",
-  prompt: "1-10, falls with how much code must move",
-  example: 6,
-)
-
 #show: task.with(
   title: slot(
     "title",
@@ -28,7 +7,26 @@
     example: "Split crates/mindtape-cli/src/cmd/add/mod.rs",
   ),
   x-kind: "refactor",
-  x-priority: (impact: impact, confidence: confidence, ease: ease),
+  x-priority: (
+    impact: slot(
+      "impact",
+      kind: "int",
+      prompt: "1-10, rises as headroom falls",
+      example: 5,
+    ),
+    confidence: slot(
+      "confidence",
+      kind: "float",
+      prompt: "0-1, high: linecop measures, it does not guess",
+      example: 0.9,
+    ),
+    ease: slot(
+      "ease",
+      kind: "int",
+      prompt: "1-10, falls with how much code must move",
+      example: 6,
+    ),
+  ),
   x-difficulty: slot(
     "x-difficulty",
     kind: "int",

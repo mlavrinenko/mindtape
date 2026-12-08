@@ -1,18 +1,16 @@
 #import "/truth/prelude/2/lib.typ": *
 
-// One slot per ICE leaf feeds the `x-priority` record the `mindtape:ice`
-// pack's `priority` collector scores.
-#let impact = slot("impact", kind: "int", default: 5)
-#let confidence = slot("confidence", kind: "float", default: 0.8)
-#let ease = slot("ease", kind: "int", default: 5)
-
 #show: task.with(
   title: slot(
     "title",
     prompt: "Task title, imperative verb first",
     example: "Test that a task without a due date sorts last",
   ),
-  x-priority: (impact: impact, confidence: confidence, ease: ease),
+  x-priority: (
+    impact: slot("impact", kind: "int", default: 5),
+    confidence: slot("confidence", kind: "float", default: 0.8),
+    ease: slot("ease", kind: "int", default: 5),
+  ),
   x-difficulty: slot("x-difficulty", kind: "int", default: 3),
   x-kind: slot("kind", example: "test"),
   tags: slot("tags", kind: "list", default: ("stateless",)),

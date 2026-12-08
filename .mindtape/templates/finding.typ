@@ -1,26 +1,5 @@
 #import "/truth/prelude/2/lib.typ": *
 
-// One slot per ICE leaf feeds the `x-priority` record the `mindtape:ice`
-// pack's `priority` collector scores.
-#let impact = slot(
-  "impact",
-  kind: "int",
-  prompt: "1-10, rises with what staying unfiled costs",
-  example: 4,
-)
-#let confidence = slot(
-  "confidence",
-  kind: "float",
-  prompt: "0-1, high: the evidence below is quoted, not recalled",
-  example: 0.9,
-)
-#let ease = slot(
-  "ease",
-  kind: "int",
-  prompt: "1-10, falls with how far the fix reaches",
-  example: 7,
-)
-
 #show: task.with(
   title: slot(
     "title",
@@ -28,7 +7,26 @@
     example: "Silence the cargo machete banner in the machete gate",
   ),
   x-kind: "dev",
-  x-priority: (impact: impact, confidence: confidence, ease: ease),
+  x-priority: (
+    impact: slot(
+      "impact",
+      kind: "int",
+      prompt: "1-10, rises with what staying unfiled costs",
+      example: 4,
+    ),
+    confidence: slot(
+      "confidence",
+      kind: "float",
+      prompt: "0-1, high: the evidence below is quoted, not recalled",
+      example: 0.9,
+    ),
+    ease: slot(
+      "ease",
+      kind: "int",
+      prompt: "1-10, falls with how far the fix reaches",
+      example: 7,
+    ),
+  ),
   x-difficulty: slot(
     "x-difficulty",
     kind: "int",
