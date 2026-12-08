@@ -394,6 +394,33 @@ fn a_sort_path_the_declared_type_lacks_is_refused() {
     assert!(super::validate_sort_spec_with("x-undeclared.leaf", &cfg).is_err());
 }
 
+/// A record root has no order, so a sort on it would order by nothing and the
+/// listing would look sorted. The predicate refuses it, and the hint offers a
+/// leaf that sorts. A scalar leaf still sorts, and a list root sorts by its
+/// joined text.
+#[test]
+fn a_record_root_is_refused_and_its_leaf_sorts() {
+    let cfg = parse_config(
+        "[tasks.fields.x-reviewed]\n\
+         type = { type = \"object\", properties = { at = \"date\", note = \"string\" } }\n\
+         [tasks.fields.x-tags]\n\
+         type = { type = \"array\", items = \"string\" }\n",
+    )
+    .unwrap();
+    assert!(!super::is_sort_field_with("x-reviewed", &cfg));
+    assert!(super::is_sort_field_with("x-reviewed.at", &cfg));
+    assert!(super::is_sort_field_with("x-tags", &cfg));
+    assert!(super::validate_sort_spec_with("x-reviewed", &cfg).is_err());
+    assert_eq!(super::sort_leaf_hint("x-reviewed.at", &cfg), None);
+    assert_eq!(super::sort_leaf_hint("x-tags", &cfg), None);
+    let problem = super::unknown_sort_field_with("x-reviewed", &cfg);
+    assert_eq!(problem.text, "unknown sort field: 'x-reviewed'");
+    assert_eq!(
+        problem.hint.as_deref(),
+        Some("name a leaf, such as x-reviewed.at")
+    );
+}
+
 /// The core dropped `assignee`. A sort on it points at the declared replacement
 /// instead of the core-field list.
 #[test]

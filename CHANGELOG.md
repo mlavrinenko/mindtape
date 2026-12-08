@@ -580,6 +580,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A sort on a record root is refused.** `mt ls --sort x-reviewed` on a
+  declared record exited 0 and sorted nothing, so the listing looked sorted and
+  wasn't. It now exits 2 and names a leaf that sorts, in the words `--columns`
+  already uses for the same root: `hint: name a leaf, such as x-reviewed.at`. A
+  scalar root still sorts, and a list root still sorts by its joined text. A
+  view's `sort` and `[ls] default-sort` take the same rule, since they read the
+  same predicate.
+
 - **`mt add` drops a template's comment from the task it files.** A template
   documents itself with a comment beside the slot it explains, and under
   `[tasks.comments] policy = "forbid"` that comment reached the filed task and

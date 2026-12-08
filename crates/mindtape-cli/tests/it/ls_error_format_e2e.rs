@@ -8,6 +8,23 @@ fn project() -> tempfile::TempDir {
     support::project_with_tasks(&[("alpha.typ", "Alpha")])
 }
 
+/// `project` with a declared `x-reviewed` record: the root a sort refuses,
+/// and whose `at` leaf sorts.
+fn project_with_reviewed() -> tempfile::TempDir {
+    let dir = project();
+    let config = dir.path().join(".mindtape/config.toml");
+    let base = std::fs::read_to_string(&config).unwrap();
+    std::fs::write(
+        &config,
+        format!(
+            "{base}\n[tasks.fields.x-reviewed]\n\
+             type = {{ type = \"object\", properties = {{ at = \"date\", note = \"string\" }} }}\n"
+        ),
+    )
+    .unwrap();
+    dir
+}
+
 #[test]
 fn an_unknown_sort_field_names_the_nearest_field() {
     support::assert_stderr(
@@ -26,6 +43,29 @@ fn an_unknown_sort_direction_says_the_two_choices() {
         2,
         "error: unknown sort direction: 'up'\nhint: use asc or desc\n",
     );
+}
+
+/// A record root has no order, so a sort on it would sort nothing and the
+/// listing would look sorted. The refusal offers a leaf that sorts, in the words
+/// `--columns` uses for the same root.
+#[test]
+fn a_sort_on_a_record_root_names_a_leaf() {
+    support::assert_stderr(
+        project_with_reviewed().path(),
+        &["ls", "--sort", "x-reviewed"],
+        2,
+        "error: unknown sort field: 'x-reviewed'\nhint: name a leaf, such as x-reviewed.at\n",
+    );
+}
+
+/// The leaf the refusal offers is a sort the listing accepts.
+#[test]
+fn a_sort_on_a_record_leaf_still_lists() {
+    let output = support::run(
+        project_with_reviewed().path(),
+        &["ls", "--sort", "x-reviewed.at"],
+    );
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
 }
 
 #[test]

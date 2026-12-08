@@ -389,9 +389,9 @@ fn removed_column(name: &str, tasks: &TasksConfig) -> Option<&'static str> {
 /// the root holds.
 fn declared_hint(name: &str, root: &str, ty: &Shape, tasks: &TasksConfig) -> String {
     if name == root
-        && let Some(leaf) = column_leaf(root, ty, tasks)
+        && let Some(leaf) = leaf_path(root, ty, &|path| is_column(path, tasks))
     {
-        return format!("name a leaf, such as {leaf}");
+        return leaf_hint(&leaf);
     }
     if name == root && matches!(ty.resolved(), Shape::Record(record, _) if record.is_empty()) {
         return format!("`{root}` is a record with no leaves");
@@ -402,24 +402,36 @@ fn declared_hint(name: &str, root: &str, ty: &Shape, tasks: &TasksConfig) -> Str
     format!("`{root}` is declared `type = {}`", ty.describe())
 }
 
-/// The first leaf of `ty` that [`is_column`] accepts, as a path from `root`, or
-/// `None` when no leaf of the type is a column.
+/// The first leaf of `ty` that `accepts` takes, as a path from `root`, or
+/// `None` when no leaf of the type does.
 ///
-/// A record's leaf is a column only when the path resolves to a scalar. A leaf
-/// that is itself a record, or a list of records, has no cell. Naming it would
-/// earn a second refusal, which is what this hint exists to avoid.
-fn column_leaf(root: &str, ty: &Shape, tasks: &TasksConfig) -> Option<String> {
+/// A record's leaf counts only when the path resolves to a type `accepts`
+/// takes. The search descends into a leaf that is itself a record, so a nested
+/// record still yields a leaf of its own. A leaf the caller would refuse earns a
+/// second refusal, which is what this hint exists to avoid.
+///
+/// [`is_column`] and [`crate::sort::is_sort_field_with`] share it: a column and
+/// a sort both refuse a record root, and both offer a leaf instead.
+pub(crate) fn leaf_path(root: &str, ty: &Shape, accepts: &dyn Fn(&str) -> bool) -> Option<String> {
     let Shape::Record(record, _) = ty.resolved() else {
         return None;
     };
     record.properties().keys().find_map(|leaf| {
         let path = format!("{root}.{leaf}");
-        if is_column(&path, tasks) {
+        if accepts(&path) {
             Some(path)
         } else {
-            column_leaf(&path, record.properties().get(leaf)?, tasks)
+            leaf_path(&path, record.properties().get(leaf)?, accepts)
         }
     })
+}
+
+/// The hint that offers a leaf of a record root: `name a leaf, such as
+/// x-goals.product`. The `--columns` and `--sort` refusals share it, since both
+/// refuse a record root for the same reason: it has no single value to show or
+/// order by.
+pub(crate) fn leaf_hint(leaf: &str) -> String {
+    format!("name a leaf, such as {leaf}")
 }
 
 /// Whether `ty` is a list whose entry is a record. [`Shape::field`] does

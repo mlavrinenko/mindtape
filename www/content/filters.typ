@@ -179,9 +179,10 @@ task-scope commit rule reads.
 `--sort` takes `field`, `field:asc` or `field:desc`. Repeat it to add keys:
 the first key is primary, and each later key breaks a tie. Every field in the table sorts except
 #unsorted-fields.map(raw).join([, ], last: [ and ]). An `x-<ns>` list sorts by its joined
-text, and a dict sorts as a missing value, last. `ready` sorts too: ready, then
-blocked, then terminal. Any other direction, such as `derived.priority:up`, is
-an error. `[ls] default-sort` takes the same specs.
+text. A declared record root has no order, so `--sort x-goals` draws a leaf
+to name instead, as `--columns` does. `ready` sorts too: ready, then blocked,
+then terminal. Any other direction, such as `derived.priority:up`, is an error.
+`[ls] default-sort` takes the same specs.
 
 `topo` and `blocks` produce ties, so a second `--sort` decides within each
 level. `-n` cuts the list after the filter and the sort, so it keeps the top

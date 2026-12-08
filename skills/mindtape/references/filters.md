@@ -78,9 +78,10 @@ that lack the field.
 
 `--sort` takes every field above except `estimate.<unit>`, `estimate`, `tags`
 and a list or record `derived.<name>`. An `x-<ns>` list sorts by its joined
-text, and a dict sorts as a missing value, last. It also takes `ready`, which
-sorts ready tasks before blocked ones and finished ones last. Bare `status`
-sorts by legend position.
+text. A declared record root has no order, so `--sort x-goals` draws a leaf to
+name instead, as `--columns` does. It also takes `ready`, which sorts ready
+tasks before blocked ones and finished ones last. Bare `status` sorts by legend
+position.
 
 ## Operators
 

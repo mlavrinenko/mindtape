@@ -4,7 +4,8 @@
 
 use std::cmp::{Ordering, Reverse};
 
-use crate::config::{CollectorSpec, Config};
+use crate::config::ls_columns;
+use crate::config::{CollectorSpec, Config, Shape};
 use crate::graph::ready::{Readiness, ReadyState};
 use crate::model::Task;
 use crate::model::fields::{self as fields, FieldValue};
@@ -36,7 +37,8 @@ pub fn is_sort_field(name: &str) -> bool {
 
 /// [`is_sort_field`] over a project's config too. A scalar derived field
 /// sorts, while a list or record does not. An `x-<ns>` path sorts only when
-/// the type `[tasks.fields]` declares for its root carries it.
+/// the type `[tasks.fields]` declares for its leaf is a scalar or a list. A
+/// record has no order, so a sort on it would order by nothing.
 #[must_use]
 pub fn is_sort_field_with(name: &str, config: &Config) -> bool {
     if fields::is_derived(name) {
@@ -44,9 +46,34 @@ pub fn is_sort_field_with(name: &str, config: &Config) -> bool {
             .is_some_and(crate::config::Shape::is_scalar);
     }
     if fields::is_extra(name) {
-        return config.tasks.declares(name) && fields::carries_path(config, name);
+        return leaf_sorts(config, name);
     }
     is_sort_field(name)
+}
+
+/// Whether the type `[tasks.fields]` declares for `name`'s leaf has an order: a
+/// scalar, or a list by its joined text. A record has none, and a path the
+/// declared type does not carry, or a root it does not declare, has no value at
+/// all.
+fn leaf_sorts(config: &Config, name: &str) -> bool {
+    fields::extra_type(config, name)
+        .and_then(|ty| fields::path_type(ty, name))
+        .is_some_and(|leaf| leaf.is_scalar() || leaf.is_list())
+}
+
+/// The next step for a sort name whose declared `x-` type has no order. A
+/// record root gets a leaf that sorts, in the words the `--columns` refusal
+/// uses. `None` when the name is not a declared record root, or when no leaf of
+/// it sorts.
+#[must_use]
+pub fn sort_leaf_hint(field: &str, config: &Config) -> Option<String> {
+    let ty = fields::extra_type(config, field)?;
+    let leaf = fields::path_type(ty, field)?;
+    if !matches!(leaf.resolved(), Shape::Record(..)) {
+        return None;
+    }
+    let leaf = ls_columns::leaf_path(field, leaf, &|path| is_sort_field_with(path, config))?;
+    Some(ls_columns::leaf_hint(&leaf))
 }
 
 /// Validate a single sort spec (`"field"`, `"field:asc"`, or `"field:desc"`).
@@ -119,11 +146,15 @@ pub fn sort_fields_with(collectors: &[CollectorSpec]) -> Vec<String> {
 
 /// The `--sort` / `[ls] default-sort` error for an unrecognised field.
 fn unknown_sort_field(field: &str) -> Problem {
+    unknown_field_problem(field).with(Unknown::near(field, &sort_fields()))
+}
+
+/// The `unknown sort field` problem for `field`, before any next step.
+fn unknown_field_problem(field: &str) -> Problem {
     Problem::new(format!(
         "unknown sort field: {}",
         crate::config::quote(field)
     ))
-    .with(Unknown::near(field, &sort_fields()))
 }
 
 /// The field that replaces a removed core sort name, when the project declares
@@ -149,28 +180,31 @@ pub fn removed_sort_replacement(field: &str, config: &Config) -> Option<&'static
     }
 }
 
-/// [`unknown_sort_field`] over a project's config: an `x-` root the config
-/// does not declare names the table to add, since no core field can be a
-/// useful suggestion for it.
+/// The next step for an `x-` sort name whose root `[tasks.fields]` does not
+/// declare: the table to add. `None` when the config declares the root, or when
+/// the name is no `x-` path.
+#[must_use]
+pub fn undeclared_root_hint(field: &str, config: &Config) -> Option<String> {
+    if !field.starts_with("x-") {
+        return None;
+    }
+    let root = field.split_once('.').map_or(field, |(root, _)| root);
+    (!config.tasks.fields.contains_key(root))
+        .then(|| format!("declare [tasks.fields.{root}] first"))
+}
+
+/// [`unknown_sort_field`] over a project's config. A record root gets a leaf
+/// that sorts. An `x-` root the config does not declare gets the table to add,
+/// since no core field can be a useful suggestion for either.
 fn unknown_sort_field_with(field: &str, config: &Config) -> Problem {
-    if let Some(replacement) = removed_sort_replacement(field, config) {
-        return Problem::new(format!(
-            "unknown sort field: {}",
-            crate::config::quote(field)
-        ))
-        .hint(format!("use {replacement} instead"));
+    let hint = removed_sort_replacement(field, config)
+        .map(|replacement| format!("use {replacement} instead"))
+        .or_else(|| sort_leaf_hint(field, config))
+        .or_else(|| undeclared_root_hint(field, config));
+    match hint {
+        Some(hint) => unknown_field_problem(field).hint(hint),
+        None => unknown_sort_field(field),
     }
-    if field.starts_with("x-") {
-        let root = field.split_once('.').map_or(field, |(root, _)| root);
-        if !config.tasks.fields.contains_key(root) {
-            return Problem::new(format!(
-                "unknown sort field: {}",
-                crate::config::quote(field)
-            ))
-            .hint(format!("declare [tasks.fields.{root}] first"));
-        }
-    }
-    unknown_sort_field(field)
 }
 
 /// Sort `tasks` by `specs` with a stable multi-key sort that applies the last
