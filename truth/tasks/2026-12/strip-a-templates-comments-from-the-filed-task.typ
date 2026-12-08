@@ -47,8 +47,8 @@ error: 6 problems in 3 tasks
 
 == TO-BE
 
-- 🟢 `mt add` drops a template's comment when the project's `[tasks.comments]` policy would report it. A template documents itself under `forbid`. A project that allows comments keeps them.
-- 🟢 The template keeps its comment for the maintainer reading `.mindtape/templates/`.
+- 🟢 `mt add` drops a template's comment when `[tasks.comments] policy = "forbid"` would fail the filed task. `allow` and `warn` keep it.
+- 🟢 The template keeps its comment for the maintainer reading `.mindtape/templates/`, and `mt check` does not scan a template for comments.
 - 🟢 A task filed from any template passes `mt check` with no hand edit, whatever the policy.
 
 ```
@@ -61,9 +61,9 @@ ok: 1258 tasks
 
 == Changes
 
-- `crates/mindtape/src/config/comments.rs`: `strip` drops every span `typst_cst::parse_comments` reports that the policy would report: `allow` drops none, `warn` and `forbid` drop every comment `allow-pattern` does not exempt. The strip and the check read one predicate.
+- `crates/mindtape/src/config/comments.rs`: `strip` drops every span `typst_cst::parse_comments` reports that the policy would fail: `allow` and `warn` drop none, `forbid` drops every comment `allow-pattern` does not exempt. The strip and the check read one predicate, `CommentsPolicy::blocks`.
 - `crates/mindtape-cli/src/cmd/add/mod.rs`: strip the template's comments after `resolve_template`, with `&config.tasks.comments`, so `mt check` and `mt templates` still read the authored source and a comment a caller writes in a slot value survives.
-- `crates/mindtape/src/config/comments_tests.rs`: the red test first, a line and a block comment under `forbid` stripping to neither, both surviving under `allow`, and an `allow-pattern` match surviving under `forbid`.
+- `crates/mindtape/src/config/comments_tests.rs`: the red test first, a line and a block comment under `forbid` stripping to neither, both surviving under `allow` and `warn`, and an `allow-pattern` match surviving under `forbid`.
 - `crates/mindtape-cli/src/cmd/add/pipeline_tests.rs`: a template with a comment files a task with none under `forbid`, and with both under `allow`.
 - `CHANGELOG.md`: one `[Unreleased] / Fixed` entry.
 
