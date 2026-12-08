@@ -1,17 +1,17 @@
 #import "/truth/prelude/2/lib.typ": *
 
-#let impact = 6
-#let confidence = 0.9
-#let ease = 6
-
 #show: task.with(
   title: "Check a dotted path in a command-line filter",
   x-kind: "fix",
-  x-priority: (impact: impact, confidence: confidence, ease: ease),
+  x-priority: (
+    impact: 6,
+    confidence: 0.9,
+    ease: 6,
+  ),
   x-difficulty: 3,
   tags: ("mt", "cli", "stateless"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 8),
+  status: proposed(2026, 12, 9),
 )
 
 == AS-IS

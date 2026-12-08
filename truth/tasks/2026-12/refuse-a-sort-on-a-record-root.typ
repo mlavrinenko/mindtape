@@ -1,17 +1,17 @@
 #import "/truth/prelude/2/lib.typ": *
 
-#let impact = 5
-#let confidence = 0.9
-#let ease = 8
-
 #show: task.with(
   title: "Refuse a sort on a record root",
   x-kind: "fix",
-  x-priority: (impact: impact, confidence: confidence, ease: ease),
+  x-priority: (
+    impact: 5,
+    confidence: 0.9,
+    ease: 8,
+  ),
   x-difficulty: 2,
   tags: ("mt", "cli", "stateless"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 8),
+  status: proposed(2026, 12, 9),
 )
 
 == AS-IS

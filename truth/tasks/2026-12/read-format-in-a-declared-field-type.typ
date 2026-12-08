@@ -1,17 +1,17 @@
 #import "/truth/prelude/2/lib.typ": *
 
-#let impact = 6
-#let confidence = 0.9
-#let ease = 4
-
 #show: task.with(
   title: "Read `format` in a declared field type",
   x-kind: "feat",
-  x-priority: (impact: impact, confidence: confidence, ease: ease),
+  x-priority: (
+    impact: 6,
+    confidence: 0.9,
+    ease: 4,
+  ),
   x-difficulty: 2,
   tags: ("mt", "cli", "stateful"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 8),
+  status: proposed(2026, 12, 9),
 )
 
 == AS-IS

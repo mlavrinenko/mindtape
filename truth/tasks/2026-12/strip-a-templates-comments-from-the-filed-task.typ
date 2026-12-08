@@ -1,13 +1,13 @@
 #import "/truth/prelude/2/lib.typ": *
 
-#let impact = 4
-#let confidence = 0.9
-#let ease = 7
-
 #show: task.with(
   title: "Strip a template's comments from the filed task",
   x-kind: "dev",
-  x-priority: (impact: impact, confidence: confidence, ease: ease),
+  x-priority: (
+    impact: 4,
+    confidence: 0.9,
+    ease: 7,
+  ),
   x-difficulty: 2,
   links: (
     (
@@ -18,7 +18,7 @@
   ),
   tags: ("mt", "cli", "tooling", "stateless"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 8),
+  status: proposed(2026, 12, 9),
 )
 
 == AS-IS
