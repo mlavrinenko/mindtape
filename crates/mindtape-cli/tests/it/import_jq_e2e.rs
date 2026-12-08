@@ -76,8 +76,9 @@ fn assert_golden(source: &str) {
 /// The project `mt init --no-input` writes, with this checkout's prelude. The
 /// adapters are config-blind, so they must emit status names the default
 /// legend holds. A reader's first import lands in exactly this project.
-/// Each adapter carries its tracker's own keys as one `x-` extra, which the
-/// project declares because the import refuses an undeclared name.
+/// Each adapter carries its tracker's own keys as one `x-` extra, and the due
+/// date as `x-due`, which the project declares because the import refuses an
+/// undeclared name.
 fn scaffold(source: &str) -> tempfile::TempDir {
     let dir = tempdir();
     support::run_ok(dir.path(), &["init", "--no-input"]);
@@ -91,7 +92,8 @@ fn scaffold(source: &str) -> tempfile::TempDir {
     let config = dir.path().join(".mindtape/config.toml");
     let mut text = std::fs::read_to_string(&config).unwrap();
     text.push_str(&format!(
-        "\n[tasks.fields.{extra}]\ntype = {{ type = \"object\", additionalProperties = true }}\n"
+        "\n[tasks.fields.{extra}]\ntype = {{ type = \"object\", additionalProperties = true }}\n\
+         \n[tasks.fields.x-due]\ntype = \"date\"\n"
     ));
     std::fs::write(&config, text).unwrap();
     dir

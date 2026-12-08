@@ -16,7 +16,7 @@
       "backend"
     ],
     "derived_tags": [],
-    "due": "2026-07-15",
+    "due": null,
     "start": null,
     "reviewed": null,
     "body": "== Summary\n\nFix the login timeout bug @office",
@@ -27,7 +27,8 @@
           "office"
         ],
         "kv": {}
-      }
+      },
+      "x-due": "2026-07-15"
     }
   },
   {

@@ -15,7 +15,8 @@ const TEMPLATES: &[&str] = &[
 ];
 
 const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
-     [tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"fix\"] }\n";
+     [tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"fix\"] }\n\
+     [tasks.fields.x-due]\ntype = \"date\"\n";
 
 /// A project whose one template is `bug.typ`, also written as `task.typ` so
 /// the built-in fallback is out of the listing.
@@ -327,7 +328,7 @@ fn a_template_status_is_the_status_it_is_filed_at() {
 /// A project with no `task.typ` gets the built-in template, whose breaches
 /// warn unless `[templates] fallback-severity` says `error`.
 fn fallback_project(extra: &str) -> tempfile::TempDir {
-    support::scaffold_project(&format!("{}{extra}", rule("dated", "has(due)")))
+    support::scaffold_project(&format!("{}{extra}", rule("dated", "has(x-due)")))
 }
 
 #[test]

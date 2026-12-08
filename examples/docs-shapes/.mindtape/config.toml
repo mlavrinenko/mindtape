@@ -26,6 +26,14 @@ type = { type = "string", enum = ["feat", "fix", "chore"] }
 [tasks.fields.x-goals]
 type = { type = "object", properties = { product = { type = "object", properties = { readable-tasks = { type = "object", properties = { effect = { type = "string", enum = ["helps", "hinders", "neutral"] } } } } } } }
 
+# The date the `fix` add hook fills. A declared field, so the hook's `set` names
+# a key the project owns.
+[tasks.fields.x-due]
+type = "date"
+noun = "date"
+examples = ["2026-12-01"]
+display = [{ when = "value < now() && !terminal", color = "red" }]
+
 # docs:slice rules/formula-record
 [tasks.fields.x-score]
 type = { type = "object", properties = { impact = "integer", confidence = "number", ease = "integer" } }
@@ -110,7 +118,7 @@ actions = [{ run = "just check", gate = true }]
 [[on.add]]
 name = "fixes"
 when = 'template == "fix"'
-actions = [{ set = { due = "2026-12-01" }, dir = "tasks/fixes" }]
+actions = [{ set = { x-due = "2026-12-01" }, dir = "tasks/fixes" }]
 # docs:end
 
 # docs:slice add-hooks/on-add-derive

@@ -37,6 +37,9 @@ type = "string"
 
 [tasks.fields.x-assignee]
 type = "string"
+
+[tasks.fields.x-due]
+type = "date"
 "#;
 
 /// The Typst helpers the derive tests call, written at the project root.
@@ -98,12 +101,12 @@ pub(super) fn read(dir: &Path, rel: &str) -> String {
     std::fs::read_to_string(dir.join(rel)).unwrap()
 }
 
-/// A hook that fills `x-kind`, `due` and the destination from `x-kind`.
+/// A hook that fills `x-kind`, `x-due` and the destination from `x-kind`.
 pub(super) const FILL_AND_DIR: &str = r#"
 [[on.add]]
 name = "fixes"
 when = 'template == "task"'
-actions = [{ set = { x-kind = "bug", due = "2026-12-01" }, dir = "tasks/{x-kind}" }]
+actions = [{ set = { x-kind = "bug", x-due = "2026-12-01" }, dir = "tasks/{x-kind}" }]
 
 [[on.add]]
 name = "regression"

@@ -19,7 +19,9 @@ def tw_status_map: {"pending": "proposed", "completed": "done", "deleted": "canc
 # title/body: `description` becomes the title and a `== Summary` section, so an
 #   imported task satisfies a Summary body-header rule.
 # tags: `project` becomes one tag, verbatim, unioned with `tags`.
-# due: the timestamp truncates to `YYYY-MM-DD`.
+# due: the timestamp truncates to `YYYY-MM-DD` and lands in `extras.x-due`, the
+#   date field a project declares. The canonical `due` key stays null, so the
+#   project's own field is the only one the import writes.
 # extras: `uuid`, `id`, `urgency`, `status`, `priority`, `annotations` and
 #   `depends` carry through as `x-tw`. The core carries no `priority`, so the
 #   raw letter rides along and a project scores it with its own collector.
@@ -45,7 +47,8 @@ def tw_status_date:
   end | tw_date;
 
 def to_canonical:
-  {
+  (.due | tw_date) as $due
+  | {
     id: "",
     file: "",
     title: (.description // ""),
@@ -63,21 +66,24 @@ def to_canonical:
     links: [],
     tags: ((if .project then [.project] else [] end) + (.tags // [])),
     derived_tags: [],
-    due: (.due | tw_date),
+    due: null,
     start: null,
     reviewed: null,
     body: ("== Summary\n\n" + ((.description // "") | esc_typ)),
-    extras: {
-      "x-tw": {
-        uuid: (.uuid // null),
-        id: (.id // null),
-        urgency: (.urgency // null),
-        status: (.status // null),
-        priority: (.priority // null),
-        annotations: (.annotations // []),
-        depends: (.depends // null),
+    extras: (
+      {
+        "x-tw": {
+          uuid: (.uuid // null),
+          id: (.id // null),
+          urgency: (.urgency // null),
+          status: (.status // null),
+          priority: (.priority // null),
+          annotations: (.annotations // []),
+          depends: (.depends // null),
+        }
       }
-    },
+      + (if $due then {"x-due": $due} else {} end)
+    ),
   };
 
 map(to_canonical)

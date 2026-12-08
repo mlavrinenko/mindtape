@@ -18,8 +18,8 @@ const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n";
 
 /// A weekly, spawn-materialized recurring task (`materialize` defaults to
 /// `spawn`), due today plus a week from whenever the fixture lands. Callers
-/// overwrite `due:`/`recur:` inline when a test needs a specific stop-condition
-/// shape.
+/// overwrite `x-due:`/`recur:` inline when a test needs a specific
+/// stop-condition shape.
 pub(crate) const WEEKLY_SPAWN: &str = mindtape::typst_task!(
     "(\n  \
 title: \"Water plants\",\n  \
@@ -69,9 +69,10 @@ fn successor_of(dir: &Path, stem: &str) -> Option<(String, String)> {
     })
 }
 
-/// The argument text of a task source's `due: on(…)`.
+/// The argument text of a task source's `x-due: on(…)`, the field
+/// `[tasks.recur] due-field` names.
 fn due_of(source: &str) -> String {
-    let rest = source.split_once("due: on(").unwrap().1;
+    let rest = source.split_once("x-due: on(").unwrap().1;
     rest.split_once(')').unwrap().0.to_owned()
 }
 
@@ -125,7 +126,7 @@ fn skip_allows_a_tracked_ignored_task() {
 
     let skipped =
         std::fs::read_to_string(dir.path().join("tasks/hidden/water-plants.typ")).unwrap();
-    assert!(skipped.contains("due: on("), "{skipped}");
+    assert!(skipped.contains("x-due: on("), "{skipped}");
     assert_eq!(
         hidden_entries(dir.path()),
         vec!["water-plants.typ".to_owned()]

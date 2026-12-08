@@ -33,10 +33,14 @@ type = { type = "object", properties = { impact = { type = "integer", minimum = 
 required = "!terminal"
 examples = [{ impact = 3, confidence = 0.9, ease = 6 }]
 
-# `mt recur` writes the date field `[tasks.recur] due-field` names; declare it
-# so the write lands on a known field.
+# The date a task is due. `mt recur` writes the field `[tasks.recur] due-field`
+# names, and the views below sort, filter and column on it. The display rule
+# keeps the raw date and colors an overdue one, so the table reads at a glance.
 [tasks.fields.x-due]
 type = "date"
+noun = "date"
+examples = ["2026-10-05"]
+display = [{ when = "value < now() && !terminal", color = "red" }]
 
 [[tasks.rules]]
 name = "one-milestone"
@@ -153,16 +157,25 @@ filter = "!terminal && (miss(start) || start <= now())"
 # Find the work nobody has looked at in two weeks.
 [views.stuck]
 filter = "!terminal && stale(14)"
-sort = ["derived.priority:desc", "due:asc"]
-columns = ["slug#", "status", "ready", "derived.priority", "due", "title"]
+sort = ["derived.priority:desc", "x-due:asc"]
+columns = ["slug#", "status", "ready", "derived.priority", "x-due", "title"]
 description = "Open and not reviewed in 14 days"
 
 # Plan the week: what is due Monday to Sunday, soonest first.
 [views.this-week]
-filter = '!terminal && has(due) && due >= "2026-09-28" && due <= "2026-10-04"'
-sort = ["due:asc"]
-columns = ["slug#", "status", "derived.priority", "due", "title"]
+filter = '!terminal && has(x-due) && x-due >= "2026-09-28" && x-due <= "2026-10-04"'
+sort = ["x-due:asc"]
+columns = ["slug#", "status", "derived.priority", "x-due", "title"]
 description = "Work due this week"
+
+# The default listing keeps the date column and the date ordering the core
+# `due` field used to supply. A declared field lands in the tail of the table,
+# so the column reads after the title.
+[ls]
+default-sort = ["ready", "derived.priority:desc", "status", "x-due", "id"]
+
+[ls.columns.x-due]
+when = "nonempty()"
 
 # Check the tasks against this checkout's prelude in lib/.
 [[typst.local-packages]]

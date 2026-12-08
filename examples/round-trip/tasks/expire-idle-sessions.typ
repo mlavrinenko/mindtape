@@ -4,7 +4,7 @@
   title: "Expire idle sessions",
   status: wip(2026, 9, 28),
   x-priority: (impact: 8, confidence: 1, ease: 5),
-  due: datetime(year: 2026, month: 10, day: 15),
+  x-due: datetime(year: 2026, month: 10, day: 15),
   x-assignee: "ada",
   tags: ("backend", "security"),
   links: depends-on("pick-a-session-store.typ"),

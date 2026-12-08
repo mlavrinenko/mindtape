@@ -6,7 +6,7 @@
   status: proposed(2026, 9, 30),
   estimate: (src-files: 1),
   tags: ("billing", "docs", "stateless"),
-  due: on(2026, 10, 3),
+  x-due: on(2026, 10, 3),
 )
 
 == AS-IS

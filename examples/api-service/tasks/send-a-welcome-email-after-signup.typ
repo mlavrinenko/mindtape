@@ -6,7 +6,7 @@
   status: proposed(2026, 9, 26),
   estimate: (src-files: 4),
   tags: ("notifications", "stateless"),
-  due: on(2026, 10, 30),
+  x-due: on(2026, 10, 30),
   start: on(2026, 10, 15),
 )
 

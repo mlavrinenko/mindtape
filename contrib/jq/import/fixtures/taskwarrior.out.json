@@ -17,7 +17,7 @@
       "bug"
     ],
     "derived_tags": [],
-    "due": "2026-07-15",
+    "due": null,
     "start": null,
     "reviewed": null,
     "body": "== Summary\n\nFix the login timeout bug",
@@ -30,7 +30,8 @@
         "priority": "H",
         "annotations": [],
         "depends": null
-      }
+      },
+      "x-due": "2026-07-15"
     }
   },
   {

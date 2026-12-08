@@ -1,5 +1,5 @@
 //! End-to-end tests for writable fields `mt add` writes without a template
-//! slot: the shared library writer makes `--set due=…` and `--set tags+=…`
+//! slot: the shared library writer makes `--set x-due=…` and `--set tags+=…`
 //! work on a template that never mentions those fields.
 #![allow(clippy::unwrap_used, clippy::disallowed_methods)]
 
@@ -36,6 +36,11 @@ const LITERAL_TAGS_TEMPLATE: &str = mindtape::typst_task!(
 "#
 );
 
+/// The config a case with no template of its own scaffolds onto: the bare
+/// `[tasks]` root plus the declared date field the `dated` case writes.
+const DATED_CONFIG: &str =
+    "[tasks]\nroots = [\"tasks\"]\n\n[tasks.fields.x-due]\ntype = \"date\"\n";
+
 /// One field-write shape and what the filed task must say after it.
 struct Case {
     template: Option<&'static str>,
@@ -49,8 +54,8 @@ const CASES: &[Case] = &[
     Case {
         template: None,
         name: "dated",
-        sets: &["title=Remove the legacy import", "due=2026-12-01"],
-        contains: &["due: on(2026, 12, 1)"],
+        sets: &["title=Remove the legacy import", "x-due=2026-12-01"],
+        contains: &["x-due: on(2026, 12, 1)"],
         absent: &[],
     },
     Case {
@@ -95,7 +100,9 @@ fn writable_fields_apply_in_order_without_a_slot() {
     for case in CASES {
         let dir = match case.template {
             Some(template) => support::project_with_template(template),
-            None => support::scaffold(),
+            // The one case with no template of its own writes a declared date
+            // field, so it scaffolds onto a config that declares it.
+            None => support::scaffold_config(DATED_CONFIG, &[]),
         };
         let mut args = vec!["add", "--name", case.name];
         for set in case.sets {
@@ -117,7 +124,8 @@ fn writable_fields_apply_in_order_without_a_slot() {
 #[test]
 fn a_root_outside_the_project_is_refused_naming_tasks_roots() {
     let outside = format!("../mt-outside-root-{}", std::process::id());
-    let config = format!("[tasks]\nroots = [\"{outside}\"]\n");
+    let config =
+        format!("[tasks]\nroots = [\"{outside}\"]\n\n[tasks.fields.x-due]\ntype = \"date\"\n");
     let dir = support::project_with_template_and_config(&config, TAGS_TEMPLATE);
 
     let output = support::mt(dir.path())
@@ -127,7 +135,7 @@ fn a_root_outside_the_project_is_refused_naming_tasks_roots() {
             "--name",
             "outside-root",
             "--set",
-            "due=2026-12-01",
+            "x-due=2026-12-01",
         ])
         .assert()
         .failure()

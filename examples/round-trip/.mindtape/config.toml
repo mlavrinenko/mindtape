@@ -23,6 +23,14 @@ type = { type = "object", additionalProperties = true }
 [tasks.fields.x-assignee]
 type = "string"
 
+# The date a task is due. The round trip carries it through `extras`, so the
+# importing project declares it too.
+[tasks.fields.x-due]
+type = "date"
+noun = "date"
+examples = ["2026-10-15"]
+display = [{ when = "value < now() && !terminal", color = "red" }]
+
 [[tasks.roots]]
 path = "tasks"
 derive-tags = true

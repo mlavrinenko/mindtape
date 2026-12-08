@@ -31,10 +31,11 @@ capture_one() { capture "$1" "$2" "$(cat)"; }
 # imports from other trackers
 capture_scratch P
 capture_prep "$P" 'mt init --no-input'
-# The jq adapters carry each tracker's own keys as `x-` extras. Declare them,
-# or `mt import` refuses every record that carries one. Each adapter carries a
-# tracker-shaped object, and the declaration stays open.
-capture_prep "$P" 'printf "[tasks.fields.x-tw]\ntype = { type = \"object\", additionalProperties = true }\n\n[tasks.fields.x-gh]\ntype = { type = \"object\", additionalProperties = true }\n\n[tasks.fields.x-todotxt]\ntype = { type = \"object\", additionalProperties = true }\n" >> .mindtape/config.toml'
+# The jq adapters carry each tracker's own keys as `x-` extras, and the due
+# date as `x-due`. Declare them, or `mt import` refuses every record that
+# carries one. Each adapter carries a tracker-shaped object, and the
+# declaration stays open.
+capture_prep "$P" 'printf "[tasks.fields.x-tw]\ntype = { type = \"object\", additionalProperties = true }\n\n[tasks.fields.x-gh]\ntype = { type = \"object\", additionalProperties = true }\n\n[tasks.fields.x-todotxt]\ntype = { type = \"object\", additionalProperties = true }\n\n[tasks.fields.x-due]\ntype = \"date\"\n" >> .mindtape/config.toml'
 mkdir -p "$P/contrib/jq/import"
 cp "$JQ"/*.jq "$P/contrib/jq/import/"
 cp "$JQ/fixtures/taskwarrior.in.json" "$P/taskwarrior.json"
@@ -58,7 +59,7 @@ mt ls '' --json > tasks.json
 EOF
 capture_lines round-trip-import "$NEW" <<'EOF'
 mt init --no-input --priority ice
-printf '[tasks.fields.x-ops]\ntype = { type = "object", additionalProperties = true }\n\n[tasks.fields.x-assignee]\ntype = "string"\n' >> .mindtape/config.toml
+printf '[tasks.fields.x-ops]\ntype = { type = "object", additionalProperties = true }\n\n[tasks.fields.x-assignee]\ntype = "string"\n\n[tasks.fields.x-due]\ntype = "date"\n' >> .mindtape/config.toml
 mt import ../round-trip/tasks.json
 mt ls ''
 EOF
@@ -72,13 +73,13 @@ mt ls '' --json | jq -r '.tasks[] | select(.status.name != "cancelled")
       (if ($p | type) == "number" and $p >= 7 then "(A)" else empty end),
       .title,
       (.tags[] | "+" + .),
-      (.due // empty | "due:" + .) ]
+      (.extras["x-due"] // empty | "due:" + .) ]
   | join(" ")'
 EOF
 capture export-csv "$SRC" "mt ls '' --format csv"
 capture_one export-csv-jq "$SRC" <<'EOF'
 mt ls '' --json | jq -r '["title", "status", "priority", "due"],
-  (.tasks[] | [.title, .status.name, .derived.priority, .due])
+  (.tasks[] | [.title, .status.name, .derived.priority, .extras["x-due"]])
   | @csv'
 EOF
 capture_one export-taskwarrior "$SRC" <<'EOF'
@@ -86,7 +87,7 @@ mt ls '' --json | jq '[.tasks[] | {
     description: .title,
     status: ({done: "completed", cancelled: "deleted"}[.status.name] // "pending"),
     tags: .tags,
-    due: (if .due then (.due | gsub("-"; "")) + "T000000Z" else null end)
+    due: (if .extras["x-due"] then (.extras["x-due"] | gsub("-"; "")) + "T000000Z" else null end)
   } | with_entries(select(.value != null))]'
 EOF
 

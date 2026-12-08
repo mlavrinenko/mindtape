@@ -21,8 +21,10 @@
 #   writes. todo.txt has no third state, so this filter never emits cancelled.
 # status date: the completion date when done, else the creation date. A line
 #   with neither emits null.
-# due: a `due:YYYY-MM-DD` token becomes `due` and leaves the title. Every other
-#   `key:value` token stays in the title.
+# due: a `due:YYYY-MM-DD` token becomes `extras.x-due`, the date field a project
+#   declares, and leaves the title. Every other `key:value` token stays in the
+#   title. The canonical `due` key stays null, so the project's own field is the
+#   only one the import writes.
 # title/body: the description, with the prefix, the `+project` words and the
 #   `due:` token stripped, becomes the title and a `== Summary` section. An
 #   `@context` word stays in the title.
@@ -110,17 +112,20 @@ def to_canonical:
       links: [],
       tags: $tags,
       derived_tags: [],
-      due: $due,
+      due: null,
       start: null,
       reviewed: null,
       body: ("== Summary\n\n" + ($title | esc_typ)),
-      extras: {
-        "x-todotxt": {
-          priority: $t.priority,
-          contexts: $contexts,
-          kv: (reduce $other_kv[] as $pair ({}; . + $pair)),
+      extras: (
+        {
+          "x-todotxt": {
+            priority: $t.priority,
+            contexts: $contexts,
+            kv: (reduce $other_kv[] as $pair ({}; . + $pair)),
+          }
         }
-      },
+        + (if $due then {"x-due": $due} else {} end)
+      ),
     };
 
 map(to_canonical)

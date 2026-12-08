@@ -23,7 +23,7 @@ fn hooks_fill_fields_and_choose_the_destination_in_order() {
     );
     let written = read(dir.path(), "tasks/bug/lesson.typ");
     assert!(written.contains("x-kind: \"bug\""), "{written}");
-    assert!(written.contains("due: on(2026, 12, 1)"), "{written}");
+    assert!(written.contains("x-due: on(2026, 12, 1)"), "{written}");
     assert!(
         written.contains("tags: (\"base\", \"regression\")"),
         "{written}"
@@ -190,7 +190,7 @@ fn no_hooks_skips_them_but_keeps_explicit_fields() {
     assert!(!stderr.contains("on.add"), "{stderr}");
     let written = read(dir.path(), "tasks/plain.typ");
     assert!(written.contains("x-assignee: \"ada\""), "{written}");
-    assert!(!written.contains("due:"), "{written}");
+    assert!(!written.contains("x-due:"), "{written}");
 }
 
 #[test]

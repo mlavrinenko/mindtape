@@ -64,7 +64,7 @@ chunks=
 capture_scratch chunks
 mkdir -p "$chunks/.mindtape/config.d"
 printf 'extends = ["./.mindtape/config.d"]\n' >"$chunks/.mindtape/config.toml"
-printf '[[tasks.rules]]\nname = "has-due"\nassert = "has(due)"\n' \
+printf '[tasks.fields.x-due]\ntype = "date"\n\n[[tasks.rules]]\nname = "has-due"\nassert = "has(x-due)"\n' \
   >"$chunks/.mindtape/config.d/a.toml"
 printf '[[tasks.rules]]\nname = "has-title"\nassert = "has(title)"\n' \
   >"$chunks/.mindtape/config.d/b.toml"
@@ -109,7 +109,7 @@ refused packs-unknown 'unknown pack' 'cat .mindtape/config.toml' \
   $'.mindtape/config.toml=extends = ["mindtape:task"]\n'
 refused packs-shape 'may not declare' 'head .mindtape/config.toml team.toml' \
   $'.mindtape/config.toml=extends = ["./team.toml"]\n' \
-  $'team.toml=extends = ["mindtape:tasks"]\n\n[[tasks.rules]]\nname = "has-due"\nassert = "has(due)"\nmessage = "name a due date"\n'
+  $'team.toml=extends = ["mindtape:tasks"]\n\n[[tasks.rules]]\nname = "has-due"\nassert = "has(x-due)"\nmessage = "name a due date"\n'
 refused packs-conflict 'set different values' 'head .mindtape/config.toml team.toml ops.toml' \
   $'.mindtape/config.toml=extends = ["./team.toml", "./ops.toml"]\n' \
   $'team.toml=[tasks.fields.x-priority]\nrequired = "!terminal"\n' \
@@ -170,7 +170,7 @@ name = "close-gate"
 when = 'into("done")'
 actions = [{ run = "just check", gate = true, message = "the checks must pass" }]
 TOML
-printf '[[tasks.rules]]\nname = "has-due"\nassert = "has(due)"\n' >"$work/ops.toml"
+printf '[[tasks.rules]]\nname = "has-due"\nassert = "has(x-due)"\n' >"$work/ops.toml"
 git -C "$work" add -A
 git -C "$work" commit -qm "Gate a close on the checks, add the ops pack"
 git -C "$work" tag -a -m v2 v2

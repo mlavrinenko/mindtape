@@ -18,16 +18,17 @@ use std::path::Path;
 
 use crate::support;
 
-const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n";
+/// The bare root plus the declared date field the fixture task writes.
+const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n[tasks.fields.x-due]\ntype = \"date\"\n";
 
 /// A non-terminal task, status-dated 2026-06-01, due 2026-07-10. It gives
-/// `now()`/`due`/`stale()` filters and the today-stamping commands something to
-/// bite on once a pin lands around those dates.
+/// `now()`/`x-due`/`stale()` filters and the today-stamping commands something
+/// to bite on once a pin lands around those dates.
 const WIRE_OAUTH: &str = mindtape::typst_task!(
     "(\n  \
 title: \"Wire OAuth\",\n  \
 status: wip(2026, 6, 1),\n  \
-due: on(2026, 7, 10),\n\
+x-due: on(2026, 7, 10),\n\
 )\n\n== Body\n"
 );
 
@@ -111,11 +112,19 @@ fn mindtape_now_drives_the_now_filter() {
     let dir = scaffold();
 
     // Pinned before the due date: not yet overdue.
-    let before = support::ls_ids(dir.path(), "due < now()", &[("MINDTAPE_NOW", "2026-07-01")]);
+    let before = support::ls_ids(
+        dir.path(),
+        "x-due < now()",
+        &[("MINDTAPE_NOW", "2026-07-01")],
+    );
     assert!(before.is_empty(), "{before:?}");
 
     // Pinned after the due date: overdue.
-    let after = support::ls_ids(dir.path(), "due < now()", &[("MINDTAPE_NOW", "2026-07-11")]);
+    let after = support::ls_ids(
+        dir.path(),
+        "x-due < now()",
+        &[("MINDTAPE_NOW", "2026-07-11")],
+    );
     assert_eq!(after, vec!["wire-oauth"]);
 }
 
@@ -124,7 +133,7 @@ fn mindtape_now_rfc3339_timestamp_truncates_to_its_date() {
     let dir = scaffold();
     let ids = support::ls_ids(
         dir.path(),
-        "due < now()",
+        "x-due < now()",
         &[("MINDTAPE_NOW", "2026-07-11T23:59:59Z")],
     );
     assert_eq!(ids, vec!["wire-oauth"]);
@@ -207,7 +216,7 @@ fn mindtape_now_stamps_the_pinned_date_on_add() {
 
 #[test]
 fn mindtape_now_stamps_the_pinned_date_on_recur_spawn() {
-    let dir = support::scaffold_project(&support::with_due_field(CONFIG));
+    let dir = support::scaffold_project(CONFIG);
     write_file(
         dir.path(),
         "tasks/water-plants.typ",

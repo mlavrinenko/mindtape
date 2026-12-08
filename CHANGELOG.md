@@ -585,6 +585,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The examples write `x-due`.** Every example task writes `x-due:` and every
+  example config declares `[tasks.fields.x-due]` with a noun, an example and
+  the overdue `display` rule. The api-service views sort, filter and column on
+  it, and its default listing keeps the date column and the date ordering
+  through `[ls] default-sort` and `[ls.columns.x-due]`. The `personal` preset
+  declares the field and sorts on it, and the Taskwarrior and todo.txt jq
+  adapters write the date to `extras.x-due` rather than the canonical `due`
+  key. The core `due` field still exists; the cut lands next.
+
 - **The core names no field, and the canonical record drops `kind`.** A project
   that keeps the field writes `x-kind:` and declares `[tasks.fields.x-kind]`;
   the ordinary `x-` path carries the value in `extras`. `kind` leaves every

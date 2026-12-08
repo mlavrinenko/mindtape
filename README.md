@@ -56,16 +56,16 @@ And here’s how `mt ls` lists it, with the rest of the backlog.
 
 ```
 $ mt ls
-SLUG#  STATUS    READY       DUE         TITLE
-zpz    proposed  ▶ ready     2026-10-02  Index the orders by customer
-qre    wip       ▶ ready                 Reject expired sessions on token refresh
-05c    proposed  ▶ ready     2026-10-05  Rotate the JWT signing key
-ygv    proposed  ▶ ready     2026-10-03  Document the webhook retry policy
-re8    proposed  ▶ ready                 Add a Redis client to the app state
-8f7    wip       ▶ ready                 Harden session tokens
-4ze    proposed  ▶ ready     2026-10-20  Replace the deprecated search client
-9ds    proposed  🔒 blocked              Verify webhooks with the acme-pay SDK
-2q0    proposed  🔒 blocked              Throttle failed logins per IP
+SLUG#  STATUS    READY       TITLE                                     DUE
+zpz    proposed  ▶ ready     Index the orders by customer              2026-10-02
+qre    wip       ▶ ready     Reject expired sessions on token refresh  
+05c    proposed  ▶ ready     Rotate the JWT signing key                2026-10-05
+ygv    proposed  ▶ ready     Document the webhook retry policy         2026-10-03
+re8    proposed  ▶ ready     Add a Redis client to the app state       
+8f7    wip       ▶ ready     Harden session tokens                     
+4ze    proposed  ▶ ready     Replace the deprecated search client      2026-10-20
+9ds    proposed  🔒 blocked  Verify webhooks with the acme-pay SDK     
+2q0    proposed  🔒 blocked  Throttle failed logins per IP             
 
 9 of 14 tasks · default view (!terminal && (miss(start) || start <= now()))
 ```

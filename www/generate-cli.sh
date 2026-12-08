@@ -54,10 +54,10 @@ mt ls --json                    # shorthand for --format json
 mt ls --format csv              # table (default), json, csv, path or path0
 mt ls --columns slug#,title,file --hyperlinks always   # clickable slug# and file
 mt ls ready --format path       # bare paths, one per line, for another program
-mt ls 'has(due)' --format path0 | xargs -0 wc -l   # NUL-delimited
+mt ls 'has(x-due)' --format path0 | xargs -0 wc -l   # NUL-delimited
 EOF
 capture_lines ls-sort-examples "$FIX" <<'EOF'
-mt ls --sort due:asc --sort derived.priority:desc   # composed, repeatable
+mt ls --sort x-due:asc --sort derived.priority:desc   # composed, repeatable
 mt ls --sort @this-week                      # splice a view's sort chain
 EOF
 capture_lines ls-columns-examples "$FIX" <<'EOF'
@@ -92,9 +92,9 @@ EOF
 # The imports run in a project `mt init --no-input` made, because the jq
 # adapters emit the default legend's status names.
 init_scratch P
-# The canonical fixture carries the Taskwarrior keys as `x-tw`. Declare the
-# extra, or `mt import` refuses every record that names it.
-capture_prep "$P" 'printf "[tasks.fields.x-tw]\ntype = { type = \"object\", additionalProperties = true }\n" >> .mindtape/config.toml'
+# The canonical fixture carries the Taskwarrior keys as `x-tw` and the due date
+# as `x-due`. Declare both, or `mt import` refuses every record that carries one.
+capture_prep "$P" 'printf "[tasks.fields.x-tw]\ntype = { type = \"object\", additionalProperties = true }\n\n[tasks.fields.x-due]\ntype = \"date\"\n" >> .mindtape/config.toml'
 mkdir -p "$P/contrib/jq/import"
 cp "$REPO/contrib/jq/import/taskwarrior.jq" "$P/contrib/jq/import/"
 cp "$REPO/contrib/jq/import/fixtures/taskwarrior.in.json" "$P/task-export.json"
@@ -124,11 +124,14 @@ mt mv add-redis-client add-redis
 EOF
 
 init_scratch P
+# `x-due` is a declared field. The project declares it before `mt set` writes
+# one.
+capture_prep "$P" 'printf "\n[tasks.fields.x-due]\ntype = \"date\"\n" >> .mindtape/config.toml'
 capture_prep "$P" 'mt add fix the login bug'
 printf 'Fix the login bug on empty passwords\n' >"$P/title.txt"
 capture_lines set "$P" <<'EOF'
 mt set fix-the-login-bug start=2026-07-01
-mt set fix-the-login-bug due=2026-07-10
+mt set fix-the-login-bug x-due=2026-07-10
 mt set fix-the-login-bug tags+=backend
 mt set fix-the-login-bug tags+=backend
 mt set fix-the-login-bug title@title.txt
