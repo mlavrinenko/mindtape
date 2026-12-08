@@ -25,7 +25,7 @@ fn estimate_is_presence_only() {
 #[test]
 fn presence_functions() {
     let task = sample();
-    assert!(hit("has(due)", &task));
+    assert!(hit("has(title)", &task));
     assert!(hit("miss(start)", &task));
     assert!(!hit("has(start)", &task));
     assert!(hit("has(tags)", &task));

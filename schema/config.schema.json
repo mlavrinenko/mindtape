@@ -1530,13 +1530,6 @@
           "default": "never",
           "description": "Whether the `slug#` and `file` cells carry terminal hyperlinks: `auto`,\n`always`, or `never` (the default). `--hyperlinks` overrides it for one\nrun."
         },
-        "overdue-color": {
-          "description": "Color for the overdue due-date accent. Defaults to `\"red\"`.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "ready": {
           "$ref": "#/$defs/ReadyConfig",
           "default": {},

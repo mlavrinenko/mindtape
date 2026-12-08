@@ -32,14 +32,17 @@ type = "string"
 
 [tasks.fields.x-assignee]
 type = "string"
+
+[tasks.fields.x-due]
+type = "date"
 "#,
     )
     .unwrap()
 }
 
-/// A task with status, a `derived.priority` score, and optional due set,
-/// shared with the `sort_compare_tests.rs` sibling.
-pub(super) fn task(id: &str, status: &str, priority: f64, due: Option<&str>) -> Task {
+/// A task with status and a `derived.priority` score, shared with the
+/// `sort_compare_tests.rs` sibling.
+pub(super) fn task(id: &str, status: &str, priority: f64) -> Task {
     let mut t = bare_task(id);
     t.status = Some(Status {
         name: status.to_owned(),
@@ -51,25 +54,24 @@ pub(super) fn task(id: &str, status: &str, priority: f64, due: Option<&str>) -> 
         "priority".to_owned(),
         typst_harvest::HVal::Int(priority as i64),
     );
-    t.due = due.map(ToOwned::to_owned);
     t
 }
 
 #[test]
 fn status_index_follows_legend_order() {
     let cfg = config();
-    assert_eq!(status_index(&task("a", "proposed", 5.0, None), &cfg), 0);
-    assert_eq!(status_index(&task("a", "wip", 5.0, None), &cfg), 1);
-    assert_eq!(status_index(&task("a", "done", 5.0, None), &cfg), 2);
+    assert_eq!(status_index(&task("a", "proposed", 5.0), &cfg), 0);
+    assert_eq!(status_index(&task("a", "wip", 5.0), &cfg), 1);
+    assert_eq!(status_index(&task("a", "done", 5.0), &cfg), 2);
 }
 
 #[test]
 fn default_order_sorts_priority_desc_then_status() {
     let cfg = config();
     let mut tasks = vec![
-        task("low-wip", "wip", 2.0, None),
-        task("high-wip", "wip", 8.0, None),
-        task("any-proposed", "proposed", 1.0, None),
+        task("low-wip", "wip", 2.0),
+        task("high-wip", "wip", 8.0),
+        task("any-proposed", "proposed", 1.0),
     ];
     default_order(&mut tasks, &cfg);
     let ids: Vec<&str> = tasks.iter().map(|t| t.id.as_str()).collect();
@@ -83,8 +85,8 @@ fn default_order_breaks_priority_ties_by_status() {
     let cfg = config();
     // Equal priority: the lifecycle index breaks the tie (proposed before wip).
     let mut tasks = vec![
-        task("the-wip", "wip", 5.0, None),
-        task("the-proposed", "proposed", 5.0, None),
+        task("the-wip", "wip", 5.0),
+        task("the-proposed", "proposed", 5.0),
     ];
     default_order(&mut tasks, &cfg);
     let ids: Vec<&str> = tasks.iter().map(|t| t.id.as_str()).collect();
@@ -92,16 +94,16 @@ fn default_order_breaks_priority_ties_by_status() {
 }
 
 #[test]
-fn default_order_breaks_priority_ties_by_due_ascending() {
+fn default_order_breaks_priority_ties_by_id() {
     let cfg = config();
     let mut tasks = vec![
-        task("late", "wip", 5.0, Some("2026-09-01")),
-        task("early", "wip", 5.0, Some("2026-07-01")),
-        task("none", "wip", 5.0, None),
+        task("c-third", "wip", 5.0),
+        task("a-first", "wip", 5.0),
+        task("b-second", "wip", 5.0),
     ];
     default_order(&mut tasks, &cfg);
     let ids: Vec<&str> = tasks.iter().map(|t| t.id.as_str()).collect();
-    assert_eq!(ids, vec!["early", "late", "none"]);
+    assert_eq!(ids, vec!["a-first", "b-second", "c-third"]);
 }
 
 #[test]
@@ -111,9 +113,9 @@ fn default_order_floats_ready_above_blocked() {
     let cfg = config(); // proposed(0), wip(1), done(2)
     // A blocked task earlier in the lifecycle vs a ready task later in it: the
     // readiness band leads, so the ready task sorts first despite its status.
-    let mut blocked = task("blocked-proposed", "proposed", 8.0, None);
+    let mut blocked = task("blocked-proposed", "proposed", 8.0);
     blocked.links = vec![dep_edge("missing.typ")];
-    let ready = task("ready-wip", "wip", 1.0, None);
+    let ready = task("ready-wip", "wip", 1.0);
 
     let mut tasks = vec![blocked, ready];
     let readiness = Readiness::compute(&tasks, &cfg);
@@ -165,7 +167,7 @@ fn validate_sort_spec_rejects_an_unknown_direction() {
 
 #[test]
 fn sort_by_specs_rejects_an_unknown_direction() {
-    let mut tasks = vec![task("a", "wip", 5.0, None)];
+    let mut tasks = vec![task("a", "wip", 5.0)];
     let err = sort_by_specs(
         &mut tasks,
         &["id:wtf".to_owned()],
@@ -188,7 +190,7 @@ fn the_file_sort_field_is_an_unknown_field() {
     assert!(!spec.contains("path"), "{spec}");
 
     let applied = sort_by_specs(
-        &mut [task("a", "wip", 5.0, None)],
+        &mut [task("a", "wip", 5.0)],
         &["file:desc".to_owned()],
         &config(),
         &crate::graph::ready::Readiness::empty(),
@@ -200,10 +202,7 @@ fn the_file_sort_field_is_an_unknown_field() {
 #[test]
 fn sort_by_specs_orders_by_id_ascending() {
     let cfg = config();
-    let mut tasks = vec![
-        task("z-task", "wip", 5.0, None),
-        task("a-task", "wip", 5.0, None),
-    ];
+    let mut tasks = vec![task("z-task", "wip", 5.0), task("a-task", "wip", 5.0)];
     sort_by_specs(
         &mut tasks,
         &["id".to_owned()],
@@ -217,7 +216,7 @@ fn sort_by_specs_orders_by_id_ascending() {
 #[test]
 fn sort_by_specs_rejects_unknown_field() {
     let cfg = config();
-    let mut tasks = vec![task("a", "wip", 5.0, None)];
+    let mut tasks = vec![task("a", "wip", 5.0)];
     assert!(
         sort_by_specs(
             &mut tasks,
@@ -248,10 +247,7 @@ default-sort = ["id"]
     .unwrap();
     // When default_sort = ["id"], tasks sort by id ascending — overriding the
     // built-in score-first chain.
-    let mut tasks = vec![
-        task("z-task", "wip", 9.0, None),
-        task("a-task", "wip", 1.0, None),
-    ];
+    let mut tasks = vec![task("z-task", "wip", 9.0), task("a-task", "wip", 1.0)];
     default_order_with(&mut tasks, &cfg, &crate::graph::ready::Readiness::empty());
     assert_eq!(tasks.first().unwrap().id, "a-task");
 }
@@ -261,7 +257,7 @@ default-sort = ["id"]
 /// A task carrying the graph ranks the loader derives (`crate::graph::dep_rank`),
 /// plus a score, the shape the tiebreak tests need.
 fn ranked(id: &str, topo: u32, blocks: u32, priority: f64) -> Task {
-    let mut t = task(id, "wip", priority, None);
+    let mut t = task(id, "wip", priority);
     t.topo = topo;
     t.blocks = blocks;
     t

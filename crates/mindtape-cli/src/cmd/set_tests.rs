@@ -71,7 +71,7 @@ fn a_numeric_field_renders_a_bare_number() {
 
 #[test]
 fn a_date_field_renders_an_on_call() {
-    assert_renders("due=2026-07-01", "on(2026, 7, 1)");
+    assert_renders("start=2026-07-01", "on(2026, 7, 1)");
 }
 
 /// A one-element array needs its trailing comma, or Typst reads it as a
@@ -121,7 +121,7 @@ fn a_non_finite_number_is_refused() {
 
 #[test]
 fn a_non_date_value_is_refused_naming_the_format() {
-    let err = rendered("due=next tuesday", &[]).unwrap_err().to_string();
+    let err = rendered("start=next tuesday", &[]).unwrap_err().to_string();
     assert!(err.contains("YYYY-MM-DD"), "{err}");
 }
 
@@ -339,7 +339,6 @@ fn the_long_help_says_what_each_shape_takes() {
         &[
             ("x-points", "(as a number)"),
             ("tags", "(as a list)"),
-            ("due", "(as YYYY-MM-DD)"),
             ("x-shipped", "(as true or false)"),
             ("x-due", "(as YYYY-MM-DD)"),
             ("x-owners", "(as a list)"),

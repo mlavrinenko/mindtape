@@ -309,7 +309,6 @@ fn stub_task() -> Task {
         blocks: 0,
         children: 0,
         children_done: 0,
-        due: None,
         start: None,
         reviewed: None,
         modified: None,

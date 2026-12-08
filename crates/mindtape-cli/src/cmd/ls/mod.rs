@@ -71,7 +71,7 @@ pub struct LsFlags {
     #[arg(long)]
     pub skip: Option<usize>,
 
-    /// Sort by a field, such as `--sort due:asc`.
+    /// Sort by a field, such as `--sort start:asc`.
     ///
     /// Repeat it to break ties, or pass `@view` to sort as that view does.
     #[arg(long)]

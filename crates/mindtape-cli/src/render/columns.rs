@@ -25,7 +25,7 @@
 use crate::diag::Result;
 use mindtape::{
     ColumnFacts, Condition, ConditionEnv, Config, ReadyState, StemHashes, Task, column_names,
-    format_iso, is_column, today_iso, waits_on,
+    is_column, waits_on,
 };
 
 use super::RenderCtx;
@@ -50,7 +50,6 @@ pub enum ColumnId {
     StemHash,
     Status,
     Ready,
-    Due,
     Title,
     Why,
     Children,
@@ -72,15 +71,14 @@ pub enum ColumnId {
 /// the output is a captured table. Appending it after `Title` cannot disturb
 /// the built-in look of an unconfigured `mt ls` on a terminal.
 ///
-/// A project that declares `x-assignee` gets that column after `Due`, with the
-/// other short scalars and before the flex `Title`. When it renders at all, the
-/// rows disagree about it, and that is metadata to read alongside status and
-/// due, not a trailing path.
-const BUILTIN: [ColumnId; 9] = [
+/// A project that declares `x-assignee` gets that column after `Ready`, with
+/// the other short scalars and before the flex `Title`. When it renders at all,
+/// the rows disagree about it, and that is metadata to read alongside status,
+/// not a trailing path.
+const BUILTIN: [ColumnId; 8] = [
     ColumnId::StemHash,
     ColumnId::Status,
     ColumnId::Ready,
-    ColumnId::Due,
     ColumnId::Title,
     ColumnId::Why,
     ColumnId::Children,
@@ -105,11 +103,11 @@ pub fn order(config: &Config) -> Vec<ColumnId> {
     order.extend(declared(config));
     order.extend(file);
     if config.tasks.declares(X_ASSIGNEE) {
-        let after_due = order
+        let after_ready = order
             .iter()
-            .position(|col| *col == ColumnId::Due)
+            .position(|col| *col == ColumnId::Ready)
             .map_or(order.len(), |at| at + 1);
-        order.insert(after_due, ColumnId::Extra(X_ASSIGNEE.to_owned()));
+        order.insert(after_ready, ColumnId::Extra(X_ASSIGNEE.to_owned()));
     }
     order
 }
@@ -135,7 +133,6 @@ impl ColumnId {
             ColumnId::StemHash => "slug#",
             ColumnId::Status => "status",
             ColumnId::Ready => "ready",
-            ColumnId::Due => "due",
             ColumnId::Title => "title",
             ColumnId::Why => "why",
             ColumnId::Children => "children",
@@ -183,7 +180,6 @@ impl ColumnId {
             ColumnId::StemHash => plain(hash.to_owned()),
             ColumnId::Status => status_cell(task, config),
             ColumnId::Ready => ready_cell(readiness.state(task), config),
-            ColumnId::Due => due_cell(task, config),
             ColumnId::Title => plain(task.title.clone()),
             ColumnId::Why => plain(waits_on(readiness.blockers(task))),
             ColumnId::Children => plain(children_text(task)),
@@ -434,37 +430,6 @@ fn status_cell(task: &Task, config: &Config) -> CellSpec {
     match StatusField::values(task).first() {
         Some(name) => StatusField::cell_spec(name, config),
         None => plain(String::new()),
-    }
-}
-
-/// Due cell: accented with `[ls] overdue-color` (red by embedded-floor
-/// default) when the task is overdue (past due, non-terminal), else plain.
-///
-/// The overdue check compares the raw ISO value. Only the displayed text goes
-/// through the configured `date_format` (or the default `YYYY-MM-DD`).
-#[must_use]
-pub fn due_cell(task: &Task, config: &Config) -> CellSpec {
-    let raw = task.due.as_deref().unwrap_or_default();
-    let overdue = task
-        .due
-        .as_deref()
-        .is_some_and(|due| due < today_iso().as_str())
-        && !task.is_terminal(&config.tasks.status.terminal());
-    let fmt = config.ls.date_format.as_deref().unwrap_or("YYYY-MM-DD");
-    let text = if raw.is_empty() {
-        String::new()
-    } else {
-        format_iso(raw, fmt)
-    };
-    let overdue_color = config.ls.overdue_color.as_deref().unwrap_or("red");
-    CellSpec {
-        text,
-        glyph: None,
-        color: if overdue {
-            parse_color(overdue_color)
-        } else {
-            None
-        },
     }
 }
 

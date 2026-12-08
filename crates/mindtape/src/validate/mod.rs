@@ -108,12 +108,13 @@ fn check_extra_names(task: &Task, config: &Config, out: &mut Vec<Violation>) {
             .any(|field| field == name)
         {
             if !terminal {
-                push(
-                    out,
-                    task,
-                    name,
-                    format!("retired field `{name}` may only appear on a terminal task"),
-                );
+                let mut message =
+                    format!("retired field `{name}` may only appear on a terminal task");
+                if let Some(hint) = crate::filter::removed_field_hint(name) {
+                    message.push_str("; ");
+                    message.push_str(hint);
+                }
+                push(out, task, name, message);
             }
             continue;
         }

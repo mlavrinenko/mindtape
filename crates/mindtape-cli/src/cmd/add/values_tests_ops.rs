@@ -21,7 +21,7 @@ fn reject_unknown_keys_allows_known_slots_and_writable_fields() {
     let config = Config::default();
     assert!(
         reject_unknown_keys(
-            &ops(&[("title", "Fine"), ("due", "2026-01-01")]),
+            &ops(&[("title", "Fine"), ("start", "2026-01-01")]),
             &specs,
             &config
         )
@@ -104,13 +104,13 @@ fn an_append_to_a_scalar_writable_field_is_refused_by_name() {
     let specs = specs_of(BUILTIN_TASK);
     let err = crate::diag::plain(
         &reject_unknown_keys(
-            &[("due".to_owned(), FieldOp::Append("8".to_owned()))],
+            &[("start".to_owned(), FieldOp::Append("8".to_owned()))],
             &specs,
             &Config::default(),
         )
         .unwrap_err(),
     );
-    assert!(err.contains("due"), "{err}");
+    assert!(err.contains("start"), "{err}");
     assert!(err.contains("list"), "{err}");
 }
 

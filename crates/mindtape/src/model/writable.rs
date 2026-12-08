@@ -273,10 +273,6 @@ pub const WRITABLE: &[WritableField] = &[
         shape: Shape::List(ListSource::Core(|task| &task.tags)),
     },
     WritableField {
-        name: "due",
-        shape: Shape::Date,
-    },
-    WritableField {
         name: "start",
         shape: Shape::Date,
     },
@@ -327,6 +323,7 @@ pub fn removed(name: &str) -> Option<&'static str> {
         "priority" => {
             Some("use x-priority.impact=<n> (and its siblings) instead; derived.priority scores it")
         }
+        "due" => Some("use x-due instead; declare it in [tasks.fields.x-due]"),
         _ => None,
     }
 }

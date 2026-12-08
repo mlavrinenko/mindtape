@@ -63,7 +63,7 @@
 #let failed = _mk("failed")
 
 // Generic date shortcut: `on(2026, 6, 18)` instead of `datetime(year: …, …)`.
-// Serves every date slot uniformly (due, start, reviewed, …).
+// Serves every date slot uniformly (start, reviewed, …).
 #let on(y, m, d) = datetime(year: y, month: m, day: d)
 
 // Framework packagers. These are pure sugar: they only shape a
@@ -620,7 +620,6 @@
     (
       ("status", _status-detail(status)),
       ("estimate", _fmt-estimate(m.at("estimate", default: (:)))),
-      ("due", _fmt-date(m.at("due", default: none))),
       ("start", _fmt-date(m.at("start", default: none))),
       ("reviewed", _fmt-date(m.at("reviewed", default: none))),
       ("recur", _fmt-recur(m.at("recur", default: none))),
@@ -715,7 +714,6 @@
   links: (),
   waits-on: (),
   tags: (),
-  due: none,
   start: none,
   reviewed: none,
   recur: none,
@@ -735,7 +733,6 @@
     links: _flat-links(links),
     waits-on: waits-on,
     tags: tags,
-    due: due,
     start: start,
     reviewed: reviewed,
     recur: recur,

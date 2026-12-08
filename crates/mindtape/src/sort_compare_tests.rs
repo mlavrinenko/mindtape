@@ -36,8 +36,8 @@ fn ids_by(mut tasks: Vec<Task>, field: &str, cfg: &Config) -> Vec<String> {
 fn sort_by_specs_orders_by_status_lifecycle() {
     let cfg = config();
     let tasks = vec![
-        task("s-done", "done", 5.0, None),
-        task("s-proposed", "proposed", 5.0, None),
+        task("s-done", "done", 5.0),
+        task("s-proposed", "proposed", 5.0),
     ];
     assert_eq!(ids_by(tasks, "status", &cfg), vec!["s-proposed", "s-done"]);
 }
@@ -47,10 +47,7 @@ fn sort_by_specs_orders_by_status_name_alphabetically() {
     // The explicit name property sorts lexicographically, unlike bare `status`
     // (legend order) and `status.index` (the same order numerically).
     let cfg = config();
-    let tasks = vec![
-        task("s-wip", "wip", 5.0, None),
-        task("s-done", "done", 5.0, None),
-    ];
+    let tasks = vec![task("s-wip", "wip", 5.0), task("s-done", "done", 5.0)];
     assert_eq!(ids_by(tasks, "status.name", &cfg), vec!["s-done", "s-wip"]);
 }
 
@@ -58,8 +55,8 @@ fn sort_by_specs_orders_by_status_name_alphabetically() {
 fn sort_by_specs_orders_by_status_index_like_the_legend() {
     let cfg = config();
     let tasks = vec![
-        task("s-done", "done", 5.0, None),
-        task("s-proposed", "proposed", 5.0, None),
+        task("s-done", "done", 5.0),
+        task("s-proposed", "proposed", 5.0),
     ];
     assert_eq!(
         ids_by(tasks, "status.index", &cfg),
@@ -71,7 +68,7 @@ fn sort_by_specs_orders_by_status_index_like_the_legend() {
 fn sort_by_specs_orders_by_status_date() {
     let cfg = config();
     let dated = |id: &str, date: &str| {
-        let mut task = task(id, "wip", 5.0, None);
+        let mut task = task(id, "wip", 5.0);
         task.status.as_mut().unwrap().date = Some(date.to_owned());
         task
     };
@@ -82,8 +79,8 @@ fn sort_by_specs_orders_by_status_date() {
 #[test]
 fn sort_by_specs_orders_a_missing_status_date_last() {
     let cfg = config();
-    let mut undated = task("undated", "wip", 5.0, None);
-    let mut dated = task("dated", "wip", 5.0, None);
+    let mut undated = task("undated", "wip", 5.0);
+    let mut dated = task("dated", "wip", 5.0);
     dated.status.as_mut().unwrap().date = Some("2026-01-02".to_owned());
     undated.status.as_mut().unwrap().date = None;
     assert_eq!(
@@ -98,9 +95,9 @@ fn sort_by_specs_descending_orders_a_missing_status_date_first() {
     // ascending case becomes missing-first — the documented convention every
     // field follows.
     let cfg = config();
-    let mut dated = task("dated", "wip", 5.0, None);
+    let mut dated = task("dated", "wip", 5.0);
     dated.status.as_mut().unwrap().date = Some("2026-01-02".to_owned());
-    let undated = task("undated", "wip", 5.0, None);
+    let undated = task("undated", "wip", 5.0);
     assert_eq!(
         ids_by(vec![dated, undated], "status.date:desc", &cfg),
         vec!["undated", "dated"]
@@ -111,7 +108,7 @@ fn sort_by_specs_descending_orders_a_missing_status_date_first() {
 fn sort_by_specs_orders_by_status_note() {
     let cfg = config();
     let noted = |id: &str, note: &str| {
-        let mut task = task(id, "wip", 5.0, None);
+        let mut task = task(id, "wip", 5.0);
         task.status.as_mut().unwrap().note = Some(note.to_owned());
         task
     };
@@ -122,10 +119,7 @@ fn sort_by_specs_orders_by_status_note() {
 #[test]
 fn sort_by_specs_orders_by_the_derived_score_ascending() {
     let cfg = config();
-    let tasks = vec![
-        task("p-high", "wip", 8.0, None),
-        task("p-low", "wip", 2.0, None),
-    ];
+    let tasks = vec![task("p-high", "wip", 8.0), task("p-low", "wip", 2.0)];
     assert_eq!(
         ids_by(tasks, "derived.priority", &cfg),
         vec!["p-low", "p-high"]
@@ -136,9 +130,9 @@ fn sort_by_specs_orders_by_the_derived_score_ascending() {
 fn sort_by_specs_orders_by_ready_band() {
     use crate::graph::ready::Readiness;
     let cfg = config();
-    let mut blocked = task("r-blocked", "wip", 5.0, None);
+    let mut blocked = task("r-blocked", "wip", 5.0);
     blocked.links = vec![dep_edge("missing.typ")];
-    let ready = task("r-ready", "wip", 5.0, None);
+    let ready = task("r-ready", "wip", 5.0);
     let mut tasks = vec![blocked, ready];
     let readiness = Readiness::compute(&tasks, &cfg);
     sort_by_specs(&mut tasks, &["ready".to_owned()], &cfg, &readiness).unwrap();
@@ -173,14 +167,17 @@ fn sort_by_specs_orders_by_x_kind() {
 }
 
 #[test]
-fn sort_by_specs_orders_by_due_ascending() {
+fn sort_by_specs_orders_by_a_declared_date_field() {
     let cfg = config();
     let mut late = bare_task("due-late");
-    late.due = Some("2026-09-01".to_owned());
+    late.extras
+        .insert("x-due".to_owned(), HVal::Date("2026-09-01".to_owned()));
     let mut early = bare_task("due-early");
-    early.due = Some("2026-07-01".to_owned());
+    early
+        .extras
+        .insert("x-due".to_owned(), HVal::Date("2026-07-01".to_owned()));
     assert_eq!(
-        ids_by(vec![late, early], "due", &cfg),
+        ids_by(vec![late, early], "x-due", &cfg),
         vec!["due-early", "due-late"]
     );
 }

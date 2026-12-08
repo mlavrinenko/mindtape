@@ -84,6 +84,9 @@ examples = ["bug"]
 [tasks.fields.x-assignee]
 type = { type = "string", enum = ["@dicts.actors"] }
 
+[tasks.fields.x-due]
+type = "date"
+
 [tasks.estimate]
 units = ["hours"]
 required = false
@@ -183,7 +186,7 @@ actions = [
 name = "stamp"
 when = "template == \"task\""
 actions = [
-  { set = { x-kind = "bug", due = "2026-12-01" }, append = { tags = ["mt"] } },
+  { set = { x-kind = "bug", x-due = "2026-12-01" }, append = { tags = ["mt"] } },
   { dir = "backlog" },
 ]
 
@@ -213,7 +216,6 @@ values = ["agent", "max"]
 default-view = "default"
 default-sort = ["derived.priority:desc"]
 date-format = "YYYY-MM-DD"
-overdue-color = "red"
 hyperlink-target = "file://{abs}"
 
 [[ls.rules]]

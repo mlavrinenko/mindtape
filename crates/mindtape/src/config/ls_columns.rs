@@ -19,7 +19,7 @@
 //! The predicates are what make that expressible. `nonempty()`, `contested()`,
 //! `named()` and `blocked()` describe the listing, so the built-in policy each
 //! column from a Rust match is a line of the embedded floor. `#` and `title`
-//! are `true`, `status` / `due` are `nonempty()`, `x-assignee` is
+//! are `true`, `status` is `nonempty()`, `x-assignee` is
 //! `contested()`, `ready` is `blocked()`, and `file` is the expression above.
 //!
 //! A scalar replaces wholesale across config layers. A project overrides an
@@ -370,6 +370,7 @@ pub fn unknown_column(name: &str, tasks: &TasksConfig) -> Problem {
 /// The column that replaces a removed core column, when the project declares
 /// it. `priority` left the core for the `derived.priority` collector, so
 /// `--columns priority` points at the score instead of the core-column list.
+/// `due` left for the declared `x-due` field.
 fn removed_column(name: &str, tasks: &TasksConfig) -> Option<&'static str> {
     match name {
         "priority" => tasks
@@ -377,6 +378,7 @@ fn removed_column(name: &str, tasks: &TasksConfig) -> Option<&'static str> {
             .iter()
             .any(|spec| spec.name == "priority")
             .then_some("derived.priority"),
+        "due" => tasks.declares("x-due").then_some("x-due"),
         _ => None,
     }
 }

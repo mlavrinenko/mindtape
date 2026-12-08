@@ -63,22 +63,14 @@ fn a_text_field_renders_a_quoted_escaped_literal() {
 #[test]
 fn a_number_and_a_date_render_their_own_literal() {
     let task = bare_task("subject");
-    for (name, value, expected) in [
-        ("due", "2026-07-01", "on(2026, 7, 1)"),
-        ("start", "2026-07-02", "on(2026, 7, 2)"),
-    ] {
-        assert_eq!(
-            render_op(writable_field(name), &set(value), &task).unwrap(),
-            Some(expected.to_owned()),
-            "{name}"
-        );
-    }
-    for (name, value) in [("due", "next tuesday"), ("start", "soon")] {
-        assert!(
-            render_op(writable_field(name), &set(value), &task).is_err(),
-            "{name}={value}"
-        );
-    }
+    assert_eq!(
+        render_op(writable_field("start"), &set("2026-07-02"), &task).unwrap(),
+        Some("on(2026, 7, 2)".to_owned())
+    );
+    assert!(
+        render_op(writable_field("start"), &set("soon"), &task).is_err(),
+        "start=soon"
+    );
 }
 
 #[test]
@@ -199,12 +191,12 @@ fn a_declared_field_refuses_a_value_its_type_cannot_spell() {
 #[test]
 fn current_raw_and_current_literal_read_what_the_task_holds() {
     let mut task = bare_task("subject");
-    task.due = Some("2026-03-04".to_owned());
+    task.start = Some("2026-03-04".to_owned());
     task.title = "Renamed".to_owned();
     task.tags = vec!["a".to_owned(), "b".to_owned()];
 
     for (name, expected) in [
-        ("due", Some(RawValue::Str("2026-03-04".to_owned()))),
+        ("start", Some(RawValue::Str("2026-03-04".to_owned()))),
         ("title", Some(RawValue::Str("Renamed".to_owned()))),
         (
             "tags",
@@ -215,7 +207,7 @@ fn current_raw_and_current_literal_read_what_the_task_holds() {
     }
 
     for (name, expected) in [
-        ("due", Some("on(2026, 3, 4)")),
+        ("start", Some("on(2026, 3, 4)")),
         ("title", Some("\"Renamed\"")),
         ("tags", Some("(\"a\", \"b\")")),
     ] {
@@ -232,8 +224,8 @@ fn current_raw_and_current_literal_read_what_the_task_holds() {
 #[test]
 fn current_raw_in_and_current_literal_in_read_a_core_field() {
     let mut task = bare_task("subject");
-    task.due = Some("2026-03-04".to_owned());
-    let field = Writable::Core(writable_field("due"));
+    task.start = Some("2026-03-04".to_owned());
+    let field = Writable::Core(writable_field("start"));
     assert_eq!(
         current_raw_in(&field, &task, &Config::default()),
         Some(RawValue::Str("2026-03-04".to_owned()))

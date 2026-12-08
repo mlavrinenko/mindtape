@@ -93,7 +93,6 @@ pub fn map_canonical(canonical: &CanonicalTask, config: &Config, opts: &MapOptio
         blocks: 0,
         children: 0,
         children_done: 0,
-        due: canonical.due.clone(),
         start: canonical.start.clone(),
         reviewed: canonical.reviewed.clone(),
         modified: None,

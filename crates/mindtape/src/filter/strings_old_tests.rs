@@ -145,7 +145,7 @@ fn old_status_is_checked_against_the_legend() {
 fn old_on_an_unset_field_is_missing() {
     let config = parse_config("").unwrap();
     let task = titled("Fix the login");
-    let filter = Filter::parse(r#"old("due") != "ada""#).unwrap();
+    let filter = Filter::parse(r#"old("start") != "ada""#).unwrap();
     assert!(
         filter
             .matches_add(&task, &task, &config, &crate::Readiness::empty())

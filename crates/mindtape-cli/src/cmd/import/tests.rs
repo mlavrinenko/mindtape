@@ -17,6 +17,7 @@ use mindtape::test_support::PRELUDE;
 /// An explicit `wip`/`done` legend and a declared `x-test` field. The fixture
 /// exercises `--map`/`--status` against a legend with no `proposed` entry.
 const CONFIG_TEXT: &str = "[tasks.fields.x-test]\ntype = \"string\"\n\
+     [tasks.fields.x-due]\ntype = \"date\"\n\
      [[tasks.status]]\nvalue = \"wip\"\n\
      [[tasks.status]]\nvalue = \"done\"\nterminal = true\n";
 
@@ -78,7 +79,10 @@ fn fixture_tasks() -> Vec<Task> {
     let mut beta = bare_task("task-beta");
     beta.title = "Task Beta".to_owned();
     beta.status = Some(status("done", "2026-05-20"));
-    beta.due = Some("2026-07-01".to_owned());
+    // A declared date field arrives as a JSON string, and the emitter writes
+    // it back as one, so the round trip preserves the string.
+    beta.extras
+        .insert("x-due".to_owned(), HVal::Str("2026-07-01".to_owned()));
     beta.body = "== Summary\n\nFinish beta.".to_owned();
 
     let mut gamma = bare_task("task-gamma");

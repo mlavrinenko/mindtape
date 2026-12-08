@@ -26,9 +26,6 @@ fn sample() -> Task {
     });
     t.estimate = BTreeMap::from([("hours".to_owned(), 8.0)]);
     t.tags = vec!["x".to_owned()];
-    // Populated so `due` clears its floored `nonempty()` — several csv tests
-    // below assert on its presence.
-    t.due = Some("2026-07-01".to_owned());
     t
 }
 
@@ -46,7 +43,7 @@ fn table_contains_fields() {
 }
 
 #[test]
-fn table_has_handle_column() {
+fn table_has_the_slug_handle_column() {
     let out = render(
         &[sample()],
         OutputFormat::Table,
@@ -54,9 +51,11 @@ fn table_has_handle_column() {
         None,
     )
     .unwrap();
-    // The header row must have "#" and the first task is ordinal 1.
-    assert!(out.contains('#'));
-    assert!(out.contains("1"));
+    // The handle is the `slug#` column, and it leads the table.
+    assert!(
+        out.lines().next().unwrap().starts_with("SLUG#"),
+        "the handle column leads: {out}"
+    );
 }
 
 #[test]
@@ -100,8 +99,8 @@ fn csv_has_header_and_row() {
         None,
     )
     .unwrap();
-    assert!(out.contains("id,status,due,title"));
-    assert!(out.contains("t1,wip,2026-07-01,Build"));
+    assert!(out.contains("id,status,title"));
+    assert!(out.contains("t1,wip,Build"));
 }
 
 #[test]
@@ -139,8 +138,8 @@ fn csv_includes_ready_when_blocked() {
         None,
     )
     .unwrap();
-    assert_eq!(out.lines().next().unwrap(), "id,status,ready,due,title");
-    assert!(out.contains("t2,wip,blocked,2026-07-01,Build"));
+    assert_eq!(out.lines().next().unwrap(), "id,status,ready,title");
+    assert!(out.contains("t2,wip,blocked,Build"));
 }
 
 #[test]
@@ -153,7 +152,7 @@ fn csv_omits_fields_without_ls_column() {
     task.extras
         .insert("kind".to_owned(), HVal::Str("bug-report".to_owned()));
     let out = render(&[task], OutputFormat::Csv, TestCtx::default().ctx(), None).unwrap();
-    assert_eq!(out.lines().next().unwrap(), "id,status,due,title");
+    assert_eq!(out.lines().next().unwrap(), "id,status,title");
     assert!(
         !out.contains("bug-report"),
         "kind has no ls column and must not leak into csv"
@@ -345,16 +344,16 @@ fn csv_assignee_column_appears_on_a_mixed_listing() {
     let fixture = TestCtx::with_config(config);
     let out = render(&[a, b], OutputFormat::Csv, fixture.ctx(), None).unwrap();
     let mut lines = out.lines();
-    assert_eq!(lines.next().unwrap(), "id,status,due,x-assignee,title");
-    assert_eq!(lines.next().unwrap(), "t1,wip,2026-07-01,agent,Build");
-    assert_eq!(lines.next().unwrap(), "t2,wip,2026-07-01,max,Build");
+    assert_eq!(lines.next().unwrap(), "id,status,x-assignee,title");
+    assert_eq!(lines.next().unwrap(), "t1,wip,agent,Build");
+    assert_eq!(lines.next().unwrap(), "t2,wip,max,Build");
 }
 
 // declared `x-` columns
 //
 // CSV emits an `x-` column under its key, not the table's short header: the
 // key is stable and unambiguous. The cell is the plain value, so a date keeps
-// its ISO text the way the `due` column's does.
+// its ISO text.
 
 /// `[ls] columns-order` naming `columns`, over the declared-field fixture with
 /// the embedded floor's visibility. The fixture alone carries no `[ls.columns]`

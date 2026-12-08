@@ -27,11 +27,10 @@ use crate::suggest::Unknown;
 /// pin it onto `mt ls @agent`, and `named()` would keep it off a mixed listing.
 /// Each project declares the field, so one without it has no column to show.
 /// The `when` expressions live in `crates/mindtape/src/config/defaults.toml`.
-pub const LS_COLUMNS: [&str; 10] = [
+pub const LS_COLUMNS: [&str; 9] = [
     "slug#",
     "status",
     "ready",
-    "due",
     "x-assignee",
     "title",
     "why",
@@ -79,9 +78,6 @@ pub struct LsConfig {
     /// Glyph, color and label for the ready and blocked states in the `READY`
     /// column. An unset key takes the built-in default.
     pub ready: ReadyConfig,
-    /// Color for the overdue due-date accent. Defaults to `"red"`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub overdue_color: Option<String>,
     /// Ordered auto-activation rules applied to a bare `mt ls` (no CLI
     /// filter, no `@view`): the first rule whose condition holds (or that
     /// has none) wins and supplies its filter, sort, and columns.

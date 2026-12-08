@@ -70,7 +70,6 @@ fn apply_sets_and_appends_the_task_fields() {
 
     for (field, op) in [
         set("title", "Renamed"),
-        set("due", "2026-12-01"),
         set("start", "2026-11-01"),
         set_list("tags", &["backend"]),
         set_list("waits-on", &["ci:abc"]),
@@ -85,7 +84,6 @@ fn apply_sets_and_appends_the_task_fields() {
     }
 
     assert_eq!(task.title, "Renamed");
-    assert_eq!(task.due.as_deref(), Some("2026-12-01"));
     assert_eq!(task.start.as_deref(), Some("2026-11-01"));
     assert_eq!(task.tags, ["backend", "auth"]);
     assert_eq!(task.waits_on, ["ci:abc", "ci:def"]);
@@ -109,17 +107,15 @@ fn apply_op_in_writes_a_core_field() {
 #[test]
 fn apply_refuses_a_bad_date_and_a_label_on_a_numeric_field() {
     let mut task = bare_task("subject");
-    for (name, value) in [("due", "soon"), ("start", "next tuesday")] {
-        assert!(
-            apply_op(
-                &mut task,
-                writable_field(name),
-                &FieldOp::Set(RawValue::Str(value.to_owned())),
-            )
-            .is_err(),
-            "{name}={value}"
-        );
-    }
+    assert!(
+        apply_op(
+            &mut task,
+            writable_field("start"),
+            &FieldOp::Set(RawValue::Str("next tuesday".to_owned())),
+        )
+        .is_err(),
+        "start=next tuesday"
+    );
 }
 
 /// A writable field table entry the writer has no task slot for is a shape

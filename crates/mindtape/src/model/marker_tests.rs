@@ -187,7 +187,7 @@ fn reports_a_wrong_typed_status_part_and_keeps_the_status() {
 /// `id` falls back to the file stem, which looks exactly like no `id:` authored.
 #[test]
 fn reports_every_wrong_typed_scalar_string_slot() {
-    for field_name in ["title", "due", "start", "reviewed", "id"] {
+    for field_name in ["title", "start", "reviewed", "id"] {
         assert_reports_shape_error(
             field_name,
             HVal::Int(42),
@@ -202,10 +202,10 @@ fn reports_every_wrong_typed_scalar_string_slot() {
 /// check must then accept it rather than reporting every dated task.
 #[test]
 fn a_datetime_date_slot_is_not_a_shape_error() {
-    let task = task_with("due", HVal::Date("2026-06-18".to_owned()));
+    let task = task_with("start", HVal::Date("2026-06-18".to_owned()));
 
     assert_eq!(task.shape_errors, Vec::new());
-    assert_eq!(task.due.as_deref(), Some("2026-06-18"));
+    assert_eq!(task.start.as_deref(), Some("2026-06-18"));
 }
 
 /// `shape_error` specifies the Typst kind of the offending value in its

@@ -43,9 +43,8 @@ use crate::model::marker::{ShapeError, field, field_str, parse_status, parse_str
 /// Every marker field the core owns, as `Task::from_marker` reads them. The
 /// list rejects a core field because the core reads that name itself. A retired
 /// name is one the core leaves to `extras`.
-pub(crate) const CORE_FIELDS: [&str; 11] = [
-    "title", "status", "estimate", "links", "waits-on", "tags", "due", "start", "reviewed",
-    "recur", "id",
+pub(crate) const CORE_FIELDS: [&str; 10] = [
+    "title", "status", "estimate", "links", "waits-on", "tags", "start", "reviewed", "recur", "id",
 ];
 
 /// A task's status, holding a lifecycle name, the date the task entered it, and
@@ -142,8 +141,6 @@ pub struct Task {
     pub children: u32,
     /// How many of those [`children`](Self::children) are terminal.
     pub children_done: u32,
-    /// Due date, `YYYY-MM-DD`.
-    pub due: Option<String>,
     /// Start date, `YYYY-MM-DD`.
     pub start: Option<String>,
     /// Last re-affirmation date, `YYYY-MM-DD`.
@@ -263,7 +260,6 @@ impl Task {
             blocks: 0,
             children: 0,
             children_done: 0,
-            due: field_str(fields, "due", &mut errors),
             start: field_str(fields, "start", &mut errors),
             reviewed: field_str(fields, "reviewed", &mut errors),
             modified: None,

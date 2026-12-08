@@ -9,12 +9,12 @@
 use crate::recur_e2e::{WEEKLY_SPAWN, mt, scaffold, tasks_dir_entries};
 use crate::support;
 
-/// A weekly-spawn task that writes both the core `due` and the configured
-/// `x-due`, a day apart. The two anchors then plan different dates.
-fn two_date_fixture() -> tempfile::TempDir {
+/// A weekly-spawn task anchored on `"due"`, the anchor that reads the
+/// configured field, with that field set to 2026-06-15.
+fn due_anchored_fixture() -> tempfile::TempDir {
     let body = WEEKLY_SPAWN.replace(
         "recur: every(weeks: 1),",
-        "due: on(2026, 6, 16),\n  x-due: on(2026, 6, 15),\n  \
+        "x-due: on(2026, 6, 15),\n  \
          recur: every(weeks: 1, anchor: \"due\"),",
     );
     scaffold(&[("water-plants.typ", &body)])
@@ -38,16 +38,11 @@ fn due_anchored_body() -> String {
     )
 }
 
-/// The configured field moved a week past 2026-06-15, and the core `due` did
-/// not move at all.
+/// The configured field moved a week past 2026-06-15.
 fn assert_anchor_moved(source: &str) {
     assert!(
         source.contains("x-due: on(2026, 6, 22)"),
         "the next occurrence counts from x-due, a week past 2026-06-15: {source}"
-    );
-    assert!(
-        source.contains("due: on(2026, 6, 16)"),
-        "the core due is not the anchor and must not move: {source}"
     );
 }
 
@@ -62,7 +57,7 @@ fn assert_refused(dir: &tempfile::TempDir, args: &[&str], needle: &str) {
 /// different dates, and the configured field wins.
 #[test]
 fn the_due_anchor_reads_and_writes_the_configured_field() {
-    let dir = two_date_fixture();
+    let dir = due_anchored_fixture();
 
     mt(dir.path())
         .env("MINDTAPE_NOW", "2026-06-18")
@@ -83,7 +78,7 @@ fn the_due_anchor_reads_and_writes_the_configured_field() {
 /// `mt recur --skip` moves the same configured field in place.
 #[test]
 fn skip_shifts_the_configured_field() {
-    let dir = two_date_fixture();
+    let dir = due_anchored_fixture();
 
     mt(dir.path())
         .env("MINDTAPE_NOW", "2026-06-18")

@@ -199,7 +199,6 @@ fn round_trips_custom_link_kind() {
 fn round_trips_estimate_and_dates() {
     let mut task = wip_task("estimate-and-dates");
     task.estimate = BTreeMap::from([("days".to_owned(), 1.0), ("hours".to_owned(), 2.5)]);
-    task.due = Some("2026-07-01".to_owned());
     task.start = Some("2026-06-15".to_owned());
     task.reviewed = Some("2026-06-20".to_owned());
     task.tags = vec!["backend".to_owned()];
@@ -324,7 +323,7 @@ fn round_trips_a_body_that_calls_a_project_helper() {
 fn an_empty_import_list_writes_the_unchanged_file() {
     let mut task = wip_task("no-imports");
     task.body = "== Summary\n\nSome prose.".to_owned();
-    let expected = "#import \"@local/mindtape:0.9.0\": *\n\n\
+    let expected = "#import \"@local/mindtape:0.10.0\": *\n\n\
          #show: task.with(\n  title: \"no-imports\",\n  status: wip(2026, 6, 1),\n)\n\n\
          == Summary\n\nSome prose.\n";
     assert_eq!(emit_task_with(&task, &[]), expected);
@@ -345,7 +344,7 @@ fn emits_configured_imports_in_order_before_the_prelude() {
     );
     let expected = "#import \"/truth/prelude/2/lib.typ\": *\n\
          #import \"/helpers/labels.typ\": *\n\
-         #import \"@local/mindtape:0.9.0\": *\n\n\
+         #import \"@local/mindtape:0.10.0\": *\n\n\
          #show: task.with(\n";
     assert!(source.starts_with(expected), "{source}");
 }

@@ -219,47 +219,70 @@ pub(crate) fn refuse_legacy(into: Option<&String>, to: Option<&String>) -> Resul
         })))
 }
 
-/// Refuse the removed `--assignee` flag by name, with the `x-assignee`
-/// replacement in the hint. The flag stays declared but hidden. The caller
-/// sees this instead of clap's generic unknown-argument error.
+/// Refuse a removed flag by name, with the replacement in the hint. The flag
+/// stays declared but hidden. The caller sees this instead of clap's generic
+/// unknown-argument error.
+///
+/// # Errors
+/// A usage error when the caller passed the flag.
+fn refuse_removed(flag: &'static str, hint: &'static str, passed: Option<&String>) -> Result<()> {
+    if passed.is_none() {
+        return Ok(());
+    }
+    Err(Diag::usage("this flag is gone")
+        .value(flag)
+        .hint(Hint::new(hint)))
+}
+
+/// Refuse the removed `--assignee` flag, naming the declared field that
+/// replaces it.
 ///
 /// # Errors
 /// A usage error when the caller passed `--assignee`.
 pub(crate) fn refuse_assignee(assignee: Option<&String>) -> Result<()> {
-    if assignee.is_none() {
-        return Ok(());
-    }
-    Err(Diag::usage("this flag is gone")
-        .value("--assignee")
-        .hint(Hint::new(
-            "use --set x-assignee=<name> instead of --assignee",
-        )))
+    refuse_removed(
+        "--assignee",
+        "use --set x-assignee=<name> instead of --assignee",
+        assignee,
+    )
+}
+
+/// Refuse the removed `--due` flag, naming the declared field that replaces it.
+///
+/// # Errors
+/// A usage error when the caller passed `--due`.
+pub(crate) fn refuse_due(due: Option<&String>) -> Result<()> {
+    refuse_removed(
+        "--due",
+        "use --set x-due=<YYYY-MM-DD> instead of --due, and declare [tasks.fields.x-due]",
+        due,
+    )
 }
 
 /// Refuse the removed `--priority` flag, naming the record and the collector
 /// that replace it.
+///
+/// # Errors
+/// A usage error when the caller passed `--priority`.
 pub(crate) fn refuse_priority(priority: Option<&String>) -> Result<()> {
-    if priority.is_none() {
-        return Ok(());
-    }
-    Err(Diag::usage("this flag is gone")
-        .value("--priority")
-        .hint(Hint::new(
-            "use --set x-priority.impact=<n> instead of --priority; derived.priority scores it",
-        )))
+    refuse_removed(
+        "--priority",
+        "use --set x-priority.impact=<n> instead of --priority; derived.priority scores it",
+        priority,
+    )
 }
 
 /// Refuse the removed `--difficulty` flag, naming the declared field that
 /// replaces it.
+///
+/// # Errors
+/// A usage error when the caller passed `--difficulty`.
 pub(crate) fn refuse_difficulty(difficulty: Option<&String>) -> Result<()> {
-    if difficulty.is_none() {
-        return Ok(());
-    }
-    Err(Diag::usage("this flag is gone")
-        .value("--difficulty")
-        .hint(Hint::new(
-            "use --set x-difficulty=<value> instead of --difficulty",
-        )))
+    refuse_removed(
+        "--difficulty",
+        "use --set x-difficulty=<value> instead of --difficulty",
+        difficulty,
+    )
 }
 
 /// Warn when `dest` lands outside every configured root, since recursive loading

@@ -18,6 +18,7 @@ pub fn removed_field_hint(name: &str) -> Option<&'static str> {
         "priority" => {
             Some("use derived.priority instead; declare it with a [[tasks.collectors]] entry")
         }
+        "due" => Some("use x-due instead; declare it in [tasks.fields.x-due]"),
         _ => None,
     }
 }

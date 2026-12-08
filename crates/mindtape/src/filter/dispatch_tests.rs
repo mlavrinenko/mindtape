@@ -173,7 +173,7 @@ fn names_term_covers_language_words_fields_and_config_names() {
     let config =
         parse_config("[views.triage]\nfilter = \"ready\"\n\n[dicts.verbs]\nvalues = [\"fix\"]\n")
             .unwrap();
-    for word in ["ready", "has", "due", "triage", "verbs", "done"] {
+    for word in ["ready", "has", "start", "triage", "verbs", "done"] {
         assert!(Filter::names_term(word, &config), "{word}");
     }
     for word in ["k3x", "alpha", "@triage"] {

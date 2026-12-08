@@ -28,7 +28,7 @@ fn valid_views_pass() {
             "summer",
             ViewSpec {
                 filter: "has_tag(\"summer\")".to_owned(),
-                sort: vec!["status:asc".to_owned(), "due:asc".to_owned()],
+                sort: vec!["status:asc".to_owned(), "start:asc".to_owned()],
                 columns: vec!["status".to_owned(), "title".to_owned()],
                 description: Some("Summer push".to_owned()),
             },

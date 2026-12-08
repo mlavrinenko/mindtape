@@ -42,7 +42,7 @@ YAML
 
 A `--set` or `-f` key must name a slot of the active template, or a field
 `mt set` writes: `title`,
-`waits-on`, `tags`, `due`, `start`, and every `x-<ns>` field the project
+`waits-on`, `tags`, `start`, and every `x-<ns>` field the project
 declares with a scalar or a list type. A field the template has no slot for is
 inserted after fill, so `mt add fix bug --set x-difficulty=3` writes
 `x-difficulty: 3`. A record field and a dotted path are refused with a hint naming
@@ -70,8 +70,7 @@ For tags, pass `+word` positionals, which fill the `tags` slot
 `+=` appends to. `--set tags=backend` is one item and replaces the list, so
 `--set tags=backend,auth` names one tag with a comma, not two.
 
-The scalar fields also have direct flags, which mean the same as `--set`:
-`--due` and `--start`.
+`--start` is a direct flag, which means the same as `--set start=`.
 Pass one field once: a flag plus a `--set` token naming it is refused.
 
 When a template fills a field through a whole-value slot under another name,

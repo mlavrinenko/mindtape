@@ -1,7 +1,7 @@
 #![allow(clippy::unwrap_used)]
 use mindtape::config::Config;
 use mindtape::test_support::{bare_task, floor_config};
-use mindtape::{ConditionEnv, Readiness, today_iso};
+use mindtape::{ConditionEnv, Readiness};
 
 use super::super::TestCtx;
 use super::*;
@@ -131,34 +131,6 @@ fn file_renders_when_order_explicit() {
             true
         ),
         "file column must render once the render order is explicitly named"
-    );
-}
-
-#[test]
-fn due_today_is_not_overdue() {
-    let mut task = bare_task("t");
-    task.due = Some(today_iso());
-    let config = Config::default();
-    let cell = due_cell(&task, &config);
-    assert!(
-        cell.color.is_none(),
-        "due today must not be rendered as overdue"
-    );
-}
-
-#[test]
-fn due_yesterday_is_overdue() {
-    let mut task = bare_task("t");
-    // Actually yesterday, not a hardcoded date two decades back: the
-    // boundary this pins is `due < today`, and only a date adjacent to
-    // today exercises it. `days_ago_iso` reads the same pinnable clock
-    // `due_cell` compares against, so the pair cannot drift apart.
-    task.due = Some(mindtape::days_ago_iso(1));
-    let config = Config::default();
-    let cell = due_cell(&task, &config);
-    assert!(
-        cell.color.is_some(),
-        "due in the past must be rendered as overdue"
     );
 }
 
@@ -346,7 +318,7 @@ fn bare_ls_hides_assignee_on_a_single_actor_listing() {
 }
 
 #[test]
-fn assignee_renders_between_due_and_title() {
+fn assignee_renders_before_the_title() {
     let order = assignee_order(&assignee_config(), "agent", "max");
     let at = |id: ColumnId| order.iter().position(|c| *c == id);
     assert!(
@@ -358,7 +330,7 @@ fn assignee_renders_between_due_and_title() {
 #[test]
 fn explicit_columns_order_still_defers_to_the_contested_rule() {
     // Naming a column does not override its `when` — the same way an
-    // explicitly listed `due` stays hidden when no task has one.
+    // explicitly listed `why` stays hidden when nothing is blocked.
     // `[ls.columns.x-assignee] when = 'true'` is the override.
     let mut config = assignee_config();
     config.ls.columns_order = vec!["title".to_owned(), "x-assignee".to_owned()];
@@ -409,13 +381,13 @@ fn children_text_renders_the_count_for_a_parent() {
 
 #[test]
 fn union_order_slots_a_new_column_after_the_one_it_follows() {
-    use ColumnId::{Due, Status, StemHash, Title};
+    use ColumnId::{Ready, Status, StemHash, Title};
     let joined = union_order(&[
         vec![StemHash, Title],
-        vec![StemHash, Status, Due, Title],
+        vec![StemHash, Status, Ready, Title],
         vec![Title, Status],
     ]);
-    assert_eq!(joined, [StemHash, Status, Due, Title]);
+    assert_eq!(joined, [StemHash, Status, Ready, Title]);
     assert!(union_order(&[]).is_empty());
 }
 

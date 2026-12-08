@@ -193,7 +193,6 @@ fn set_scalar(
     let text = scalar_text(field.name, value)?;
     match field.name {
         "title" => task.title = text,
-        "due" => task.due = Some(date_value(field.name, &text)?),
         "start" => task.start = Some(date_value(field.name, &text)?),
         _ => {
             return Err(WritableError::WrongShape {

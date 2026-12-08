@@ -29,11 +29,14 @@ fn a_field_with_no_slot_is_touched_in_operation_order() {
     let specs = specs_of(r#"#f(title: slot("title"))"#);
     let values = collected(&[
         ("tags", FieldOp::Append("b".to_owned())),
-        ("due", FieldOp::Set(RawValue::Str("2026-01-01".to_owned()))),
+        (
+            "start",
+            FieldOp::Set(RawValue::Str("2026-01-01".to_owned())),
+        ),
         ("tags", FieldOp::Set(RawValue::List(vec!["a".to_owned()]))),
     ]);
     let fields = touched(&values, &specs, &Config::default());
-    assert_eq!(names(&fields), ["tags", "due"]);
+    assert_eq!(names(&fields), ["tags", "start"]);
     assert_eq!(fields[0].1.len(), 2);
     assert!(matches!(fields[0].1[0], FieldOp::Append(_)));
     assert_eq!(fields[1].1.len(), 1);
@@ -110,7 +113,7 @@ fn upsert_skips_a_field_the_task_does_not_hold() {
     assert_eq!(
         upsert(
             source,
-            &[Writable::Core(writable::get("due").unwrap())],
+            &[Writable::Core(writable::get("start").unwrap())],
             &[],
             &task,
             &Config::default()

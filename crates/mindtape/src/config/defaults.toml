@@ -72,9 +72,6 @@ default-filter = "terminal"
 [views.default]
 filter = "!terminal && (miss(start) || start <= now())"
 
-[ls]
-overdue-color = "red"
-
 # When each column renders. One boolean expression per column, in the condition
 # language, evaluated against the rows the listing would show: `nonempty()` (any
 # cell carries text), `contested()` (the rows disagree), `named()` (the caller
@@ -96,9 +93,6 @@ when = "nonempty()"
 # cell and nothing to report. The column exists to say something is stuck.
 [ls.columns.ready]
 when = "blocked()"
-
-[ls.columns.due]
-when = "nonempty()"
 
 # Only when the rows disagree about who works them. A listing already narrowed
 # to one actor (`mt ls @agent`) learns nothing from a column repeating that

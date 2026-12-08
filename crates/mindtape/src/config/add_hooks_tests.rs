@@ -59,7 +59,7 @@ fn hook(when: &str, action: &str) -> String {
 fn a_valid_hook_keeps_its_shape_and_passes() {
     let text = "[tasks]\nroots = [\"tasks\"]\n\
                 [[on.add]]\nname = \"fixes\"\nwhen = 'template == \"fix\"'\n\
-                actions = [{ set = { due = \"2026-12-01\", start = \"2026-12-05\" }, \
+                actions = [{ set = { start = \"2026-12-05\" }, \
                 append = { tags = [\"backend\"] }, dir = \"tasks/{template}\" }]\n";
     let (_dir, root) = project(Some("fix"));
     let config = parse_config(text).unwrap();
@@ -79,8 +79,8 @@ fn action_fields_are_checked_by_the_shared_writer() {
             "on.add[0].actions[0].set.nope: unknown writable field",
         ),
         (
-            "{ append = { due = [\"2026-12-01\"] } }",
-            "on.add[0].actions[0].append.due: += appends to a list field",
+            "{ append = { start = [\"2026-12-01\"] } }",
+            "on.add[0].actions[0].append.start: += appends to a list field",
         ),
         (
             "{ append = { tags = [] } }",
@@ -435,7 +435,7 @@ fn dir_value_reads_each_form() {
 #[test]
 fn writer_and_filter_errors_are_validation_errors() {
     refuses(
-        &hook("", "{ set = { due = \"soon\" } }"),
+        &hook("", "{ set = { start = \"soon\" } }"),
         None,
         "a YYYY-MM-DD date is expected",
     );

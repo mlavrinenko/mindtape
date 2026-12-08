@@ -8,16 +8,17 @@ read back, and doesn't leave a file behind:
 #link(u("/concepts/#which-files-count-as-tasks"))[Which files count as tasks].
 
 `--set` names a template slot or a field `mt set` writes. `mt add` inserts a field the
-template has no slot for after fill, and `mt add --set due=2026-12-01` works on
+template has no slot for after fill, and `mt add --set x-due=2026-12-01` works on
 any template. `--dir <path>` sets one
 destination: a relative path resolves from the project root. The same command
 then lands in the same place from any subdirectory. `mt add` takes an absolute
 one as-is. `mt add` refuses the removed `--into` and `--to` with that hint.
 
-`--due` and `--start`
-are direct aliases for `--set` on those scalar fields. The removed `--difficulty`
+`--start`
+is a direct alias for `--set` on that scalar field. The removed `--difficulty`
 refuses with a hint to `--set x-difficulty=<value>`, the removed `--assignee`
-with a hint to `--set x-assignee=<name>`, and the removed `--priority` with a
+with a hint to `--set x-assignee=<name>`, the removed `--due` with a hint to
+`--set x-due=<YYYY-MM-DD>`, and the removed `--priority` with a
 hint to `--set x-priority.impact=<n>`. `mt add` runs the
 project's #link(u("/hooks/add/"))[`[[on.add]]`] hooks after it collects the
 values, and a hook can fill a field or choose the destination.

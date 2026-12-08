@@ -141,10 +141,6 @@ pub const FIELDS: &[FieldDef] = &[
         get: |task, _config| FieldValue::Str(task.id.clone()),
     },
     FieldDef {
-        name: "due",
-        get: |task, _config| opt_str(task.due.clone()),
-    },
-    FieldDef {
         name: "start",
         get: |task, _config| opt_str(task.start.clone()),
     },

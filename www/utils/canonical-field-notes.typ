@@ -61,7 +61,6 @@
     kind: "computed",
     note: [Finished children over all children, from 0 to 1. `null` with no children.],
   ),
-  due: (kind: "authored", note: [`YYYY-MM-DD`.]),
   start: (kind: "authored", note: [`YYYY-MM-DD`.]),
   reviewed: (kind: "authored", note: [`YYYY-MM-DD`.]),
   body: (

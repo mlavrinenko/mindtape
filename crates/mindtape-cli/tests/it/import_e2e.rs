@@ -214,7 +214,7 @@ fn rebuild(dir: &Path, stem: &str) -> String {
 fn assert_header(rebuilt: &str, project: &str) {
     let expected = [
         format!("#import \"{project}\": *"),
-        "#import \"@local/mindtape:0.9.0\": *".to_owned(),
+        "#import \"@local/mindtape:0.10.0\": *".to_owned(),
     ];
     assert_eq!(
         rebuilt

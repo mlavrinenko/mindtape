@@ -97,8 +97,8 @@ fn emit_list(name: &str, items: &[String]) -> Option<String> {
 }
 
 /// Every set field, in the fixed emission order: title, status, estimate,
-/// links, waits-on, tags, due/start/reviewed, recur, then the declared fields
-/// in their `BTreeMap` key order.
+/// links, waits-on, tags, start/reviewed, recur, then the declared fields in
+/// their `BTreeMap` key order.
 fn emit_fields(task: &Task) -> Vec<String> {
     let mut fields = vec![format!("title: {}", typ_str(&task.title))];
     if let Some(status) = task.status.as_ref().and_then(emit_status) {
@@ -113,7 +113,6 @@ fn emit_fields(task: &Task) -> Vec<String> {
     fields.extend(emit_list(crate::waits::FIELD, &task.waits_on));
     fields.extend(emit_list("tags", &task.tags));
     for (name, value) in [
-        ("due", task.due.as_deref()),
         ("start", task.start.as_deref()),
         ("reviewed", task.reviewed.as_deref()),
     ] {

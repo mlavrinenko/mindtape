@@ -41,7 +41,7 @@ fn eval_json_emits_the_task_object() {
 
     // The `eval` envelope, with the task record flat: one file is not a
     // listing, so there is nothing for `applied` or `truncated` to describe.
-    mindtape::test_support::assert_schema_at(&task, "eval", 5);
+    mindtape::test_support::assert_schema_at(&task, "eval", 6);
     assert_eq!(support::at(&task, "/title").as_str(), Some("Evaluate me"));
     assert_eq!(support::at(&task, "/id").as_str(), Some("test"));
     assert!(

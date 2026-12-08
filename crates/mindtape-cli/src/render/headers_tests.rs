@@ -68,7 +68,6 @@ fn every_built_in_keeps_its_fixed_header() {
         (ColumnId::StemHash, "SLUG#"),
         (ColumnId::Status, "STATUS"),
         (ColumnId::Ready, "READY"),
-        (ColumnId::Due, "DUE"),
         (ColumnId::Title, "TITLE"),
         (ColumnId::Why, "WHY"),
         (ColumnId::Children, "CHILDREN"),

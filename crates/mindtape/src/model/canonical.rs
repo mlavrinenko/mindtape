@@ -24,7 +24,6 @@
 //! | `why`           | computed | unfinished blocking targets `[{stem, status, kind}]`, empty unless blocked |
 //! | `children`      | computed | count of tasks whose `parent` edge names this one  |
 //! | `progress`      | computed | terminal children / children, `0..1`, null with no children |
-//! | `due`           | authored |                                                      |
 //! | `start`         | authored |                                                      |
 //! | `reviewed`      | authored |                                                      |
 //! | `body`          | authored | raw Typst source after `#show: task.with(...)`       |
@@ -95,8 +94,6 @@ pub struct CanonicalTask {
     /// children (read-only).
     #[serde(default)]
     pub progress: Option<f64>,
-    /// Due date, `YYYY-MM-DD`.
-    pub due: Option<String>,
     /// Start date, `YYYY-MM-DD`.
     pub start: Option<String>,
     /// Last re-affirmation date, `YYYY-MM-DD`.
@@ -286,7 +283,6 @@ impl CanonicalTask {
             why: Vec::new(),
             children: task.children,
             progress: task.progress(),
-            due: task.due.clone(),
             start: task.start.clone(),
             reviewed: task.reviewed.clone(),
             body: task.body.clone(),

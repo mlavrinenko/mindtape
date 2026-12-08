@@ -73,8 +73,8 @@ fn a_task_field_in_a_when_fails_at_load() {
 #[test]
 fn a_blank_when_is_refused_rather_than_read_as_always() {
     for blank in ["", "   "] {
-        let msg = only_message("due", blank);
-        assert!(msg.contains("ls.columns.due.when"), "{msg}");
+        let msg = only_message("status", blank);
+        assert!(msg.contains("ls.columns.status.when"), "{msg}");
         assert!(msg.contains("empty expression"), "{msg}");
     }
 }

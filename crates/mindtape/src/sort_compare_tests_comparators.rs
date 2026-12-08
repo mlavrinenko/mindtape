@@ -13,7 +13,7 @@ use crate::model::fields::FieldValue;
 #[test]
 fn priority_value_reads_the_derived_score() {
     let cfg = config();
-    let item = task("a", "wip", 7.0, None);
+    let item = task("a", "wip", 7.0);
     assert_eq!(priority_value(&item, &cfg), Some(7.0));
 }
 
@@ -22,7 +22,7 @@ fn priority_value_reads_the_derived_score() {
 #[test]
 fn priority_value_is_missing_without_a_collector() {
     let cfg = crate::config::Config::default();
-    let item = task("a", "wip", 7.0, None);
+    let item = task("a", "wip", 7.0);
     assert_eq!(priority_value(&item, &cfg), None);
 }
 

@@ -117,12 +117,12 @@ fn injects_into_an_empty_argument_list_without_a_leading_comma() {
 fn several_insertions_are_each_separated() {
     let out = upsert(
         &format!("{IMPORT}#show: task.with(title: \"Two\")\n"),
-        &[("status", "wip(2026, 1, 1)"), ("due", "on(2026, 2, 2)")],
+        &[("status", "wip(2026, 1, 1)"), ("start", "on(2026, 2, 2)")],
     );
     assert_eq!(
         out,
         format!(
-            "{IMPORT}#show: task.with(title: \"Two\", status: wip(2026, 1, 1), due: on(2026, 2, 2))\n"
+            "{IMPORT}#show: task.with(title: \"Two\", status: wip(2026, 1, 1), start: on(2026, 2, 2))\n"
         )
     );
     assert_loads("two-inserts.typ", &out);

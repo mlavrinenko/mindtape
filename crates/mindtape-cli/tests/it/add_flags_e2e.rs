@@ -5,16 +5,13 @@ use crate::support;
 
 /// One flag, its value, the literal the filed task must carry, a stem, and the
 /// config a project needs before the flag reaches a field.
-const CASES: &[(&str, &str, &str, &str, &str)] = &[
-    ("--due", "2026-12-01", "due: on(2026, 12, 1)", "dated", ""),
-    (
-        "--start",
-        "2026-11-01",
-        "start: on(2026, 11, 1)",
-        "started",
-        "",
-    ),
-];
+const CASES: &[(&str, &str, &str, &str, &str)] = &[(
+    "--start",
+    "2026-11-01",
+    "start: on(2026, 11, 1)",
+    "started",
+    "",
+)];
 
 #[test]
 fn every_scalar_flag_writes_its_field() {
@@ -55,6 +52,11 @@ fn the_removed_difficulty_flag_points_at_x_difficulty() {
 #[test]
 fn the_removed_priority_flag_points_at_x_priority() {
     assert_removed_flag("--priority", "6", "--set x-priority.impact=<n>");
+}
+
+#[test]
+fn the_removed_due_flag_points_at_x_due() {
+    assert_removed_flag("--due", "2026-12-01", "--set x-due=<YYYY-MM-DD>");
 }
 
 /// `status` has its own add flag, so the generic writer's `mt flip` hint would

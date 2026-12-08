@@ -8,8 +8,6 @@ use mindtape::{ColumnConfig, Config, Readiness, Status, Task};
 use typst_harvest::HVal;
 
 use super::super::TestCtx;
-use super::super::color::parse_color;
-use super::super::columns::due_cell;
 use super::{render, render_highlighted};
 
 /// The built-in floor with one column's `when` replaced, the whole of what a
@@ -34,13 +32,6 @@ fn task(id: &str, title: &str, status: &str) -> Task {
         date: None,
         note: None,
     });
-    t.due = Some("2026-07-01".to_owned());
-    t
-}
-
-fn task_with_due(id: &str, status: &str, due: &str) -> Task {
-    let mut t = task(id, id, status);
-    t.due = Some(due.to_owned());
     t
 }
 
@@ -129,25 +120,24 @@ fn readiness_column_appears_only_when_blocked() {
 
 #[test]
 fn empty_columns_hidden_by_default() {
-    // A task with status but no due date: DUE carries nothing, so its floored
-    // `nonempty()` drops it; STATUS and TITLE stay.
+    // A task with no status: STATUS carries nothing, so its floored
+    // `nonempty()` drops it; TITLE stays.
     let mut t = task("a", "A", "wip");
-    t.due = None;
+    t.status = None;
     let out = render(&[t], TestCtx::default().ctx()).unwrap();
     let header = out.lines().next().unwrap();
-    assert!(!header.contains("DUE"), "empty DUE must hide");
-    assert!(header.contains("STATUS"));
+    assert!(!header.contains("STATUS"), "empty STATUS must hide");
     assert!(header.contains("TITLE"));
 }
 
 #[test]
 fn when_true_forces_blank_column() {
     let mut t = task("a", "A", "wip");
-    t.due = None;
-    let config = with_column("due", "true");
+    t.status = None;
+    let config = with_column("status", "true");
     let out = render(&[t], TestCtx::with_config(config).ctx()).unwrap();
     assert!(
-        out.lines().next().unwrap().contains("DUE"),
+        out.lines().next().unwrap().contains("STATUS"),
         "when = 'true' must render even when blank"
     );
 }
@@ -178,81 +168,6 @@ fn columns_order_selects_and_orders() {
     assert!(title_at < status_at, "columns-order must reorder");
     assert!(!header.contains("SLUG#"), "unlisted slug# column excluded");
     assert!(!header.contains("PRIORITY"), "unlisted column excluded");
-}
-
-#[test]
-fn due_cell_overdue_non_terminal_is_red() {
-    let task = task_with_due("t", "wip", "2020-01-01");
-    let config = config_with_terminal(&["done"]);
-    let cell = due_cell(&task, &config);
-    assert!(cell.color.is_some(), "expected red color for overdue task");
-}
-
-#[test]
-fn due_cell_overdue_terminal_is_plain() {
-    let task = task_with_due("t", "done", "2020-01-01");
-    let config = config_with_terminal(&["done"]);
-    let cell = due_cell(&task, &config);
-    assert!(cell.color.is_none(), "terminal task must not be accented");
-}
-
-#[test]
-fn due_cell_future_due_is_plain() {
-    let task = task_with_due("t", "wip", "2999-12-31");
-    let config = config_with_terminal(&["done"]);
-    let cell = due_cell(&task, &config);
-    assert!(cell.color.is_none(), "future due must not be accented");
-}
-
-#[test]
-fn due_cell_applies_date_format() {
-    let task = task_with_due("t", "wip", "2026-06-27");
-    let mut config = config_with_terminal(&["done"]);
-    config.ls.date_format = Some("DD.MM.YYYY".to_owned());
-    let cell = due_cell(&task, &config);
-    assert_eq!(
-        cell.text, "27.06.2026",
-        "date format must rewrite displayed text"
-    );
-}
-
-#[test]
-fn due_cell_overdue_formatted_text_still_red() {
-    // Formatting must not interfere with the overdue colour.
-    let task = task_with_due("t", "wip", "2020-01-01");
-    let mut config = config_with_terminal(&["done"]);
-    config.ls.date_format = Some("DD.MM.YYYY".to_owned());
-    let cell = due_cell(&task, &config);
-    assert!(
-        cell.color.is_some(),
-        "overdue must still be red after formatting"
-    );
-    assert_eq!(cell.text, "01.01.2020");
-}
-
-#[test]
-fn due_cell_overdue_color_override_changes_accent() {
-    let task = task_with_due("t", "wip", "2020-01-01");
-    let mut config = config_with_terminal(&["done"]);
-    config.ls.overdue_color = Some("blue".to_owned());
-    let cell = due_cell(&task, &config);
-    assert_eq!(
-        cell.color,
-        parse_color("blue"),
-        "overdue accent must honour [ls] overdue-color"
-    );
-}
-
-#[test]
-fn due_cell_overdue_color_unset_falls_back_to_red() {
-    let task = task_with_due("t", "wip", "2020-01-01");
-    let config = config_with_terminal(&["done"]);
-    let cell = due_cell(&task, &config);
-    assert_eq!(
-        cell.color,
-        parse_color("red"),
-        "unset overdue-color must default to red"
-    );
 }
 
 /// The `slug#` column prints the hash the context carries, computed over every

@@ -212,6 +212,23 @@ fn an_undeclared_extra_is_a_violation() {
     );
 }
 
+/// Assert that validation refuses an open task writing the retired `name`,
+/// with `message`.
+fn assert_retired_refusal(name: &str, message: &str) {
+    let mut cfg = config();
+    cfg.tasks.retired.fields = vec![name.to_owned()];
+    let mut open = task("b", "wip");
+    open.extras
+        .insert(name.to_owned(), HVal::Str("v".to_owned()));
+    let violations = validate(&[open], &cfg);
+    assert!(
+        violations
+            .iter()
+            .any(|violation| violation.field == name && violation.message == message),
+        "{violations:?}"
+    );
+}
+
 /// A retired extra is in the allowed set on a terminal task, and the
 /// open/terminal rule still applies to it at validation.
 #[test]
@@ -223,15 +240,18 @@ fn a_retired_extra_follows_the_open_terminal_rule() {
         .insert("x-old".to_owned(), HVal::Str("v".to_owned()));
     assert!(validate(&[done], &cfg).is_empty());
 
-    let mut open = task("b", "wip");
-    open.extras
-        .insert("x-old".to_owned(), HVal::Str("v".to_owned()));
-    let violations = validate(&[open], &cfg);
-    assert!(
-        violations.iter().any(|violation| {
-            violation.field == "x-old"
-                && violation.message == "retired field `x-old` may only appear on a terminal task"
-        }),
-        "{violations:?}"
+    assert_retired_refusal(
+        "x-old",
+        "retired field `x-old` may only appear on a terminal task",
+    );
+}
+
+/// A retired name the core once carried names its replacement in the message,
+/// so an open task that still writes `due` learns where the value goes.
+#[test]
+fn a_retired_core_field_names_its_replacement() {
+    assert_retired_refusal(
+        "due",
+        "retired field `due` may only appear on a terminal task; use x-due instead; declare it in [tasks.fields.x-due]",
     );
 }

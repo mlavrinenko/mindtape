@@ -95,7 +95,6 @@ built-in column's is.
   "slug#": [The stem hash, which addresses the task. See #link(u("/columns/stem-hash/"))[The stem hash].],
   status: [The status glyph and label.],
   ready: [Whether the task waits on an unfinished dependency. It shows only when one does.],
-  due: [The due date.],
   "x-assignee": [Who works the task. It shows only when the rows disagree, and naming it doesn't show it: set `[ls.columns.x-assignee] when = 'true'` for that.],
   title: [The title.],
   why: [The unfinished blocking targets the task waits on, with their status. `mt ls blocked --columns title,why` tells you what to unblock without reading any links, and `--json` includes `why` on every task.],

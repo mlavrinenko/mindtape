@@ -73,7 +73,7 @@ pub(super) fn seed(
 /// Every scalar `mt add` flag as an ordered field write, in the same shape
 /// `--set field=value` builds.
 fn flag_ops(args: &super::AddArgs) -> Vec<(String, FieldOp)> {
-    [("due", &args.due), ("start", &args.start)]
+    [("start", &args.start)]
         .into_iter()
         .filter_map(|(name, value)| {
             value

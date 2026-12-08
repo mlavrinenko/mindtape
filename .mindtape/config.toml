@@ -83,6 +83,15 @@ examples = ["agent"]
 env = "MINDTAPE_PRINCIPAL"
 noun = "assignee"
 
+# The date a task is due. A declared field, so the project owns its name, its
+# noun and the accent an overdue one takes. `mt recur` writes it too: it is the
+# field `[tasks.recur] due-field` names by default.
+[tasks.fields.x-due]
+type = "date"
+noun = "due date"
+examples = ["2026-12-31"]
+display = [{ when = "value < now() && !terminal", color = "red" }]
+
 # The task packs cap a section's word count. Count prose here, so a quoted
 # command or a code listing does not spend the budget the cap is about; a rule
 # that wants to count code still sets its own `count`.
@@ -243,14 +252,10 @@ allowed = [
 ]
 
 [tasks.retired]
-fields = ["assignee", "difficulty", "priority"]
+fields = ["assignee", "difficulty", "priority", "due"]
 
 [dicts.actors]
 path = ".mindtape/actors.toml"
-
-# The default `mt ls` listing is inherited from the embedded floor's
-# `[views.default]` view. Redeclare `[views.default]` here to add a
-# sort/columns bundle.
 
 # `mt check` warns (never fails) once the working tree outgrows the paths the
 # in-flight task's Changes section names. `keep-work-inside-changes-plan`
@@ -316,6 +321,19 @@ values = [
   "!crates/*/tests/**",
   "!**/*test*.rs",
 ]
+
+# The default listing keeps a date column and a date ordering. A declared field
+# lands in the tail of the table, so the column reads after the title. There is
+# no priority collector here, so the chain leaves that key out.
+[ls]
+default-sort = ["ready", "status", "x-due", "id"]
+
+[ls.columns.x-due]
+when = "nonempty()"
+
+# The default `mt ls` listing is inherited from the embedded floor's
+# `[views.default]` view. Redeclare `[views.default]` here to add a
+# sort/columns bundle.
 
 # The sweep's own inbox: everything `just advisory ask-refactoring` filed that is still
 # open. It is both a listing (`mt ls @ask-refactoring`) and the sweep's re-run

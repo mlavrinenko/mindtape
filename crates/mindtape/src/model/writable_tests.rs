@@ -15,7 +15,7 @@ use super::{
 fn the_table_is_the_emitters_field_order() {
     assert_eq!(
         names().collect::<Vec<_>>(),
-        ["title", "waits-on", "tags", "due", "start",]
+        ["title", "waits-on", "tags", "start"]
     );
 }
 
@@ -24,7 +24,7 @@ fn only_the_two_array_fields_are_lists() {
     assert!(is_list("tags"));
     assert!(is_list("waits-on"));
     assert!(!is_list("title"));
-    assert!(!is_list("due"));
+    assert!(!is_list("start"));
     assert!(!is_list("nope"));
 }
 

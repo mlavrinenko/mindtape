@@ -66,7 +66,7 @@ you name neither a slot nor a field `mt set` writes, `mt add` refuses and
 points at `mt set --help`.
 
 A token may also set a field the template has no slot for.
-`mt add --set due=2026-12-01` inserts `due` in the filed task, and
+`mt add --set x-due=2026-12-01` inserts `x-due` in the filed task, and
 `--set tags+=bug` appends to the tags the template already writes, or to a
 `tags` slot's `default`, or inserts the list when the template writes none.
 #link(u("/cli/add/"))[`mt add`] lists the fields `mt set` writes, the dotted

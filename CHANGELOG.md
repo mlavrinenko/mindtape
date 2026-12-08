@@ -844,6 +844,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **The core `due` field.** A project declares `x-due` in
+  `[tasks.fields.x-due]` with `type = "date"` instead. `mt ls`, `mt set`,
+  `mt add --set` and `mt import` read the declared field; `--due` refuses with
+  a hint to `--set x-due=<YYYY-MM-DD>`, and a filter, a `--sort`, a
+  `--columns`, a hook and an import map each name the replacement. A terminal
+  task keeps `due:` through `[tasks.retired]`, and an open one migrates. The
+  prelude drops the argument at 0.10.0, and 0.9.0 stays readable. `[ls]
+  overdue-color` goes with it: the declared field's `display` rule colors the
+  cell, and `[tasks.recur] due-field` names the field `mt recur` shifts.
+
 - **The core `priority` field.** A project declares `x-priority` in
   `[tasks.fields.x-priority]` and scores it with a `[[tasks.collectors]]`
   entry; `mindtape:ice`, `mindtape:rice`, `mindtape:wsjf`,

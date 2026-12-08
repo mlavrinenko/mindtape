@@ -144,6 +144,7 @@ pub fn removed_sort_replacement(field: &str, config: &Config) -> Option<&'static
             .iter()
             .any(|spec| spec.name == "priority")
             .then_some("derived.priority"),
+        "due" => config.tasks.declares("x-due").then_some("x-due"),
         _ => None,
     }
 }
@@ -298,7 +299,7 @@ pub fn default_order(tasks: &mut [Task], config: &Config) {
 /// When `config.ls.default_sort` holds a chain, [`sort_by_specs`] applies it
 /// (validated at load). Otherwise the built-in chain applies: ready work first
 /// (ready → blocked → settled), then the `derived.priority` score descending,
-/// status lifecycle, due ascending, id as stable tiebreak.
+/// status lifecycle, id as stable tiebreak.
 ///
 /// Compute `readiness` over the full loaded set (see [`Readiness::compute`]).
 /// Pass [`Readiness::empty`] when no set context applies.
@@ -317,7 +318,7 @@ pub fn default_order_with(tasks: &mut [Task], config: &Config, readiness: &Readi
 /// One task's place in the default order, resolved once.
 ///
 /// The fields are the chain's keys in order: readiness band, the
-/// `derived.priority` score descending, status lifecycle, due ascending, id.
+/// `derived.priority` score descending, status lifecycle, id.
 /// Each pair's leading `u8` carries that key's missing-value rule, so the
 /// derived `Ord` reproduces the comparator the chain ran per comparison.
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
@@ -327,9 +328,6 @@ struct DefaultKey {
     /// descending.
     priority: (u8, Option<Reverse<SortF64>>),
     status: usize,
-    /// `0` for a present due date, `1` for a missing one, then the date
-    /// ascending.
-    due: (u8, Option<String>),
     id: String,
 }
 
@@ -342,10 +340,6 @@ impl DefaultKey {
                 None => (0, None),
             },
             status: status_index(task, config),
-            due: match task.due.as_deref() {
-                Some(text) => (0, Some(text.to_owned())),
-                None => (1, None),
-            },
             id: task.id.clone(),
         }
     }

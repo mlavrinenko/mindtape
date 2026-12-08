@@ -59,7 +59,7 @@ mod title;
 use notes::report_injected;
 pub(crate) use target::minted_stem;
 pub(crate) use target::{
-    dest_dir, refuse_assignee, refuse_difficulty, refuse_legacy, refuse_priority,
+    dest_dir, refuse_assignee, refuse_difficulty, refuse_due, refuse_legacy, refuse_priority,
     warn_if_outside_roots,
 };
 use target::{output_stem, resolve_dir, resolve_outcome};
@@ -132,8 +132,8 @@ pub struct AddArgs {
     #[arg(long, hide = true, value_name = "NAME")]
     pub assignee: Option<String>,
 
-    /// The due date, as YYYY-MM-DD.
-    #[arg(long, value_name = "DATE")]
+    /// Removed. Use `--set x-due=<YYYY-MM-DD>`.
+    #[arg(long, hide = true, value_name = "DATE")]
     pub due: Option<String>,
 
     /// The start date, as YYYY-MM-DD.
@@ -245,6 +245,7 @@ pub fn run(args: &AddArgs) -> Result<()> {
     refuse_assignee(args.assignee.as_ref())?;
     refuse_difficulty(args.difficulty.as_ref())?;
     refuse_priority(args.priority.as_ref())?;
+    refuse_due(args.due.as_ref())?;
     let project = util::open()?;
     let config = &project.config;
 

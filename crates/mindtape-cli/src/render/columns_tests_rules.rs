@@ -45,6 +45,25 @@ fn captured(config: Config, tasks: &[Task], column: &ColumnId) -> bool {
     order(config, tasks, false, "table").contains(column)
 }
 
+/// The floor with `x-due` declared, so a test can drive a declared date column
+/// through the listing predicates.
+fn dated_config() -> Config {
+    parse_config("[tasks.fields.x-due]\ntype = \"date\"\n").unwrap()
+}
+
+/// [`dated_config`] with `x-due`'s `when` replaced.
+fn dated_when(expr: &str) -> Config {
+    let mut config = dated_config();
+    config.ls.columns.insert(
+        "x-due".to_owned(),
+        ColumnConfig {
+            when: Some(expr.to_owned()),
+            ..ColumnConfig::default()
+        },
+    );
+    config
+}
+
 /// The floor with one column's `when` replaced. A scalar replaces wholesale
 /// across config layers, so this is exactly the one line a project writes.
 fn when(column: &str, expr: &str) -> Config {
@@ -155,11 +174,14 @@ fn an_unevaluable_when_names_the_column() {
 /// `nonempty()` reads this column's own cells.
 #[test]
 fn nonempty_reads_this_column_s_cells() {
-    let config = || when("due", "!nonempty()");
-    assert!(captured(config(), &[titled("a", "A")], &ColumnId::Due));
+    let config = || dated_when("!nonempty()");
+    let column = ColumnId::Extra("x-due".to_owned());
+    assert!(captured(config(), &[titled("a", "A")], &column));
     let mut dated = titled("b", "B");
-    dated.due = Some("2026-07-01".to_owned());
-    assert!(!captured(config(), &[dated], &ColumnId::Due));
+    dated
+        .extras
+        .insert("x-due".to_owned(), HVal::Date("2026-07-01".to_owned()));
+    assert!(!captured(config(), &[dated], &column));
 }
 
 /// `contested()` reads whether the rows disagree.
@@ -190,22 +212,23 @@ fn named_reads_the_requested_order() {
 /// render when the rows say so.
 #[test]
 fn blocked_reads_the_listing_not_the_column() {
-    let config = || when("due", "blocked()");
+    let config = || dated_when("blocked()");
+    let column = ColumnId::Extra("x-due".to_owned());
     let clear = [titled("a", "A")];
-    assert!(!captured(config(), &clear, &ColumnId::Due));
+    assert!(!captured(config(), &clear, &column));
 
     let mut waiting = titled("b", "B");
     waiting.links = vec![dep_edge("a.typ")];
     let stuck = [titled("a", "A"), waiting];
-    assert!(captured(config(), &stuck, &ColumnId::Due));
+    assert!(captured(config(), &stuck, &column));
 }
 
 /// Each column resolves against its own facts: one run, one expression text,
 /// two different answers, because `nonempty()` means this column's cells.
 #[test]
 fn facts_do_not_leak_between_columns() {
-    let mut config = floor_config();
-    for column in ["due", "title"] {
+    let mut config = dated_config();
+    for column in ["x-due", "title"] {
         config.ls.columns.insert(
             column.to_owned(),
             ColumnConfig {
@@ -214,11 +237,11 @@ fn facts_do_not_leak_between_columns() {
             },
         );
     }
-    // `title` carries text and `due` does not, so the same expression must
+    // `title` carries text and `x-due` does not, so the same expression must
     // hold for one and not the other.
     let order = order(config, &[titled("a", "A")], false, "table");
     assert!(order.contains(&ColumnId::Title));
-    assert!(!order.contains(&ColumnId::Due));
+    assert!(!order.contains(&ColumnId::Extra("x-due".to_owned())));
 }
 
 // declared `x-` columns
@@ -242,7 +265,6 @@ fn the_default_order_puts_declared_fields_before_file() {
             "slug#",
             "status",
             "ready",
-            "due",
             "title",
             "why",
             "children",

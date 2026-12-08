@@ -31,7 +31,6 @@ pub(super) fn sample() -> Task {
         blocks: 0,
         children: 0,
         children_done: 0,
-        due: Some("2026-07-01".to_owned()),
         start: None,
         reviewed: None,
         modified: None,
@@ -138,9 +137,10 @@ fn numeric_fields_compare_as_numbers() {
 
 #[test]
 fn date_string_comparison() {
-    let task = sample();
-    assert!(hit("due < \"2026-08-01\"", &task));
-    assert!(!hit("due > \"2026-08-01\"", &task));
+    let mut task = sample();
+    task.start = Some("2026-07-01".to_owned());
+    assert!(hit("start < \"2026-08-01\"", &task));
+    assert!(!hit("start > \"2026-08-01\"", &task));
 }
 
 #[test]
@@ -344,10 +344,10 @@ fn missing_field_is_unequal_to_every_literal() {
     assert!(!hit_with("x-kind >= \"umbrella\"", &task, &kind));
     // Field-agnostic: the same holds for every optional field, string or
     // numeric (a missing `progress` is `Missing`, not zero).
-    task.due = None;
+    task.start = None;
     task.status = None;
     task.children = 0;
-    assert!(hit("due != \"2026-01-01\"", &task));
+    assert!(hit("start != \"2026-01-01\"", &task));
     assert!(hit("status != \"wip\"", &task));
     assert!(hit("progress != 1", &task));
     assert!(!hit("progress >= 0", &task));

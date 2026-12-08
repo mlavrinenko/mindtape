@@ -93,11 +93,11 @@ fn the_supported_set_lists_every_snapshot_and_ends_at_the_current_version() {
 }
 
 #[test]
-fn the_supported_set_names_the_eight_versions_this_release_reads() {
+fn the_supported_set_names_the_nine_versions_this_release_reads() {
     assert_eq!(
         PRELUDE_SUPPORTED,
         [
-            "0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0"
+            "0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "0.10.0"
         ]
     );
     assert!(prelude_supports("0.2.0"));

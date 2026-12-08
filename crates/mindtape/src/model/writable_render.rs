@@ -157,7 +157,6 @@ fn held<'a>(field: &WritableField, task: &'a Task) -> Option<Held<'a>> {
         "title" => Some(Held::Text(&task.title)),
         "waits-on" => Some(Held::Items(&task.waits_on)),
         "tags" => Some(Held::Items(&task.tags)),
-        "due" => task.due.as_deref().map(Held::Date),
         "start" => task.start.as_deref().map(Held::Date),
         _ => None,
     }

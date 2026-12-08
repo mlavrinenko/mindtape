@@ -17,7 +17,7 @@ one. Link a task's file path when you name it to a person.
 | To change | Run |
 |-----------|-----|
 | `links:` | `mt link`, one typed edge at a time or from an adjacency map. It checks the kind, the target and the note rule before it writes. |
-| `title`, `waits-on`, `tags`, `due`, `start`, and each `x-<ns>` field the config declares | `mt set <task> <field>=<value>`. It validates before it writes. |
+| `title`, `waits-on`, `tags`, `start`, and each `x-<ns>` field the config declares | `mt set <task> <field>=<value>`. It validates before it writes. |
 | One leaf of an `x-<ns>` record | `mt set <task> <path>=<value>`, as in `mt set 7tw x-goals.product.effect=helps`. It rewrites that value and leaves the rest of the literal as written. |
 | Status | `mt <status> <task>` |
 
@@ -35,7 +35,7 @@ A task file is Typst. Edit the fields inside `task.with(...)`:
   estimate: (hours: 4),                 // optional unit dict
   links: depends-on("other-task.typ"),  // path from this file to the target
   tags: ("backend",),
-  due: on(2026, 7, 1),                  // ISO date, or omit
+  x-due: on(2026, 7, 1),                // a declared date field, or omit
 )
 ```
 
