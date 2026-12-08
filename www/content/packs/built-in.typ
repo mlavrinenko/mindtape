@@ -187,6 +187,27 @@ the same as `mindtape:budget`, so a project can adopt both. Your own
 
 #rule-table(tweaks.commits.rules)
 
+= The field in `mindtape:dates`
+
+`extends = ["mindtape:dates"]` gives a task a due date. The pack declares the
+`x-due` date field, the column that shows it, and the field the `"due"` recur
+anchor reads. A `display` rule colors an overdue date red and keeps the raw
+date. The raw date still backs a filter and a sort.
+
+#let dates = toml("../../generated/packs/dates.toml")
+
+#table(
+  columns: (auto, auto),
+  table.header([Key], [Value]),
+  raw("tasks.fields.x-due"), raw(dates.tasks.fields.at("x-due").type),
+  raw("ls.columns.x-due"), raw(dates.ls.columns.at("x-due").when),
+  raw("tasks.recur.due-field"), raw(dates.tasks.recur.at("due-field")),
+)
+
+The pack leaves `[ls] default-sort` alone. Add `x-due` to it to order the
+default listing on the date. A `display` rule or a `[ls.columns.x-due]` key in
+the project's own layer replaces the pack's.
+
 = The rules in `mindtape:commits`
 
 #let commits = toml("../../generated/packs/commits.toml")

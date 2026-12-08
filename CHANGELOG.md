@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A due date in one line: `mindtape:dates`.** The pack declares `x-due` as a
+  date field with a noun, an example and the `display` rule that colors an
+  overdue date red, the `x-due` column that shows it when any row carries the
+  field, and `[tasks.recur] due-field = "x-due"` for the `"due"` anchor. A
+  project that wants the date in its default order adds `x-due` to
+  `[ls] default-sort`, and one that wants another color writes its own
+  `display` rule in its own layer. `examples/api-service` adopts the pack in
+  place of the field block it declared by hand.
+
 - **A recur anchor names a field.** `[tasks.recur] due-field` picks the
   declared date field the `"due"` anchor reads and `mt recur` writes, and it
   defaults to `x-due`. The anchor's name stays `"due"`; the project owns the

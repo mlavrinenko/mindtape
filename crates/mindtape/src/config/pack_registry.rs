@@ -28,6 +28,7 @@ pub(crate) const EMBEDDED_PACKS: &[(&str, &str)] = &[
     ("wip-caps", include_str!("../packs/wip-caps.toml")),
     ("budget", include_str!("../packs/budget.toml")),
     ("tweaks", include_str!("../packs/tweaks.toml")),
+    ("dates", include_str!("../packs/dates.toml")),
     ("commits", include_str!("../packs/commits.toml")),
     ("dogfood", include_str!("../packs/dogfood.toml")),
     ("flow", include_str!("../packs/flow.toml")),

@@ -5,6 +5,7 @@ groups:
     source:
       crates/mindtape/src/packs/budget.toml: 06c58ee56d0d43cd8f62013a090588e6faa9388b57c4e20136df045f897fcd63
       crates/mindtape/src/packs/commits.toml: 45b2a10729e70f2ede390fe796a6e784a3d8b7c5b7ac37b784adc96bfb090e04
+      crates/mindtape/src/packs/dates.toml: 7a4209a8571b940db8a588777996676565ef0e1ff4eee3dd34dbc4f33556df21
       crates/mindtape/src/packs/dogfood.toml: 9eb6274aec4572f93f4020bf2b5b6bc376042e24a117c8d3102311e84563c2d1
       crates/mindtape/src/packs/eisenhower.toml: 9f1e26cc65bdbacb6c91d54029fb8ca85ee376846b781c40925e8606101556a2
       crates/mindtape/src/packs/flow.toml: 96c1d26471d5181de48eedbfb1f8c5769e539fd73198555471905114ded6d76e
@@ -15,7 +16,7 @@ groups:
       crates/mindtape/src/packs/tweaks.toml: 540d051dabcb38b215d5459108733ff797dd5dfb7bad6df396e2e4249978e8d9
       crates/mindtape/src/packs/wip-caps.toml: a31a58b8e8c0afbca88b55c3e4ff44e1105fa83425c1f822c213e44af2154de1
       crates/mindtape/src/packs/wsjf.toml: aeb8798a40026f979d7816986cf75de1927e243f8d170e8090b2d3dec1fcea75
-      examples/api-service/.mindtape/config.toml: f7e0a333537111638604067a848a93fb8635128eb9bf04572e3c8e186b576ab4
+      examples/api-service/.mindtape/config.toml: 0384a24f124b5725325ce9e251c5ceea144e7d47443141bce747a6f5ce21f1d5
       examples/api-service/.mindtape/templates/milestone.typ: 41764c30b7813594cdd642c9289b69131ea881819b3f003491623351fbe148cc
       examples/api-service/.mindtape/templates/task.typ: df5ca8f49c36624f0c29b8f2a400517ac1d0b23f58655612d96ffab5de4d6fcc
       examples/api-service/Cargo.lock: fb82d06c279532ad92269838be453a3ed883dcd8cf12daaad8fdd0e26f854805
@@ -347,7 +348,7 @@ groups:
       .just/scripts/dry-reasons.sh: 9d4fd7e54d91f97df09efd1e47f8f9ffe7309811fb6397d3da50392e2fd4e4e2
       .just/scripts/wt-carry-lcov.sh: 97a4ef31a342a808c516133529368b33c6f976f8fb0cf5c573902ff4d0229d28
       .just/session.just: 4ec3006fe2b7e0d475e4cde780ead2e19d61a90ca48847664a3ef03a80955a04
-      Justfile: 21f51e5d2be7debda00c83ca45f7b49f396d896e6e080a3a2c6403106e195592
+      Justfile: f379a7840fdae43449ab922bcee662af912278991dec9bb911e6a5d4b3b314b8
       flake.nix: 325112feb8cc629198bd6721f88d54efc933a1aebbf80d9a2e32f5f5ffc3cbc0
       nix/dev/flake.nix: 7dc39578b41326c6c8c2e129756bcdfea195de702f7ac254a7649bec47467734
       nix/dev/shell.nix: 02cf465d9ffc1463ea8d94472310443706d86595d49a8a1f2a15272ec9030bea

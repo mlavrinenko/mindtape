@@ -7,7 +7,7 @@
   x-difficulty: 3,
   tags: ("mt", "stateful"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 7),
+  status: done(2026, 12, 8),
   links: depends-on("migrate-the-backlog-to-x-due.typ"),
 )
 

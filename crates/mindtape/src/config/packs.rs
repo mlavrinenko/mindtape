@@ -15,15 +15,13 @@
 //! the project layer may reference a pack in one. After the merge,
 //! [`append_template_dirs`] adds each directory pack's `templates/` to
 //! `templates.dirs`. A pack may declare any config key but the few
-//! [`crate::config::pack_resolve`] refuses, `extends` among them, so
-//! resolution is one level deep.
+//! [`crate::config::pack_resolve`] refuses, `extends` among them.
 //!
 //! Per layer, in order: [`fold_layer_packs`] resolves the layer's `extends`
 //! entries, takes each pack's rule arrays out, and folds the rest into one
 //! [`PackLayer`] sub-layer. [`crate::config::pack_fold`] holds the merge and
 //! its conflict check, which a key the layer sets itself settles. The
 //! sub-layer deep-merges into the document, then the layer's own keys on top.
-//! A layer's table then keeps the keys its packs set and it doesn't.
 //!
 //! That loop in [`fold_layer_packs`] is the seam later steps hook into. A
 //! step that rewrites a whole pack, rule expressions included, sits between
@@ -40,11 +38,11 @@
 //! a second copy. That replacement only ever looks at entries from an earlier
 //! source. Two same-named entries within one source's own array are both kept
 //! untouched, so a same-file mistake still reaches
-//! [`crate::body::headers::validate_header_rules`] /
-//! [`crate::body::content::validate_content_rules`] as a duplicate-name error
-//! instead of silently collapsing. `disable` then drops every entry (in any of
-//! the eight arrays) carrying a listed name, erroring on a name matching
-//! none.
+//! [`crate::body::headers::validate_header_rules`] and
+//! [`crate::body::content::validate_content_rules`]. Each reports a
+//! duplicate-name error instead of silently collapsing. `disable` then drops
+//! every entry (in any of the eight arrays) carrying a listed name, erroring
+//! on a name matching none.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -476,6 +474,10 @@ mod tests_budget;
 #[cfg(test)]
 #[path = "packs_tests_commits.rs"]
 mod tests_commits;
+
+#[cfg(test)]
+#[path = "packs_tests_dates.rs"]
+mod tests_dates;
 
 #[cfg(test)]
 #[path = "packs_tests_origins.rs"]

@@ -1,0 +1,27 @@
+# mindtape:dates — a due date on every task, and the column that shows it.
+#
+# `x-due` is a date field: `mt recur` writes it, `mt ls` sorts and filters on
+# it, and a `display` rule colors an overdue one red. The rule names no
+# `value`, so the cell keeps the raw date and only the color changes; the date
+# still backs a filter and a sort.
+#
+# `[ls.columns.x-due]` shows the column when any row carries the field. The
+# pack leaves `[ls] default-sort` to the project: a project that wants the date
+# in its default order adds `x-due` to it.
+#
+# `[tasks.recur] due-field` names the field the `"due"` anchor reads and
+# `mt recur` writes. It is the default, written here so the pack stands alone.
+#
+# Adopt it as `extends = ["mindtape:dates"]`.
+
+[tasks.fields.x-due]
+type = "date"
+noun = "due date"
+examples = ["2026-12-31"]
+display = [{ when = "value < now() && !terminal", color = "red" }]
+
+[tasks.recur]
+due-field = "x-due"
+
+[ls.columns.x-due]
+when = "nonempty()"

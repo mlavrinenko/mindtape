@@ -3,7 +3,8 @@
 
 # Require a task shape: AS-IS, TO-BE, Changes and Out of scope in every task.
 # docs:slice api-service/require-a-task-shape
-extends = ["mindtape:tasks"]
+# The dates pack adds the `x-due` field, its column and the recur anchor.
+extends = ["mindtape:tasks", "mindtape:dates"]
 # docs:end
 
 # Limit work in progress: one milestone and one task in wip, each started
@@ -32,15 +33,6 @@ type = { type = "object", additionalProperties = true }
 type = { type = "object", properties = { impact = { type = "integer", minimum = 1, maximum = 10 }, confidence = { type = "number", minimum = 0, maximum = 1 }, ease = { type = "integer", minimum = 1, maximum = 10 } } }
 required = "!terminal"
 examples = [{ impact = 3, confidence = 0.9, ease = 6 }]
-
-# The date a task is due. `mt recur` writes the field `[tasks.recur] due-field`
-# names, and the views below sort, filter and column on it. The display rule
-# keeps the raw date and colors an overdue one, so the table reads at a glance.
-[tasks.fields.x-due]
-type = "date"
-noun = "date"
-examples = ["2026-10-05"]
-display = [{ when = "value < now() && !terminal", color = "red" }]
 
 [[tasks.rules]]
 name = "one-milestone"
@@ -168,14 +160,10 @@ sort = ["x-due:asc"]
 columns = ["slug#", "status", "derived.priority", "x-due", "title"]
 description = "Work due this week"
 
-# The default listing keeps the date column and the date ordering the core
-# `due` field used to supply. A declared field lands in the tail of the table,
-# so the column reads after the title.
+# The dates pack supplies the `x-due` column. The default listing orders on the
+# date too, so the soonest due reads first within a status.
 [ls]
 default-sort = ["ready", "derived.priority:desc", "status", "x-due", "id"]
-
-[ls.columns.x-due]
-when = "nonempty()"
 
 # Check the tasks against this checkout's prelude in lib/.
 [[typst.local-packages]]
