@@ -7,17 +7,21 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use mindtape::test_support::tempdir;
-use mindtape::{AddConfig, Config, RawValue, SlotSpec, discover_slots, parse_config};
+use mindtape::test_support::write_file;
+use mindtape::{
+    AddConfig, CommentsPolicy, Config, RawValue, SlotSpec, discover_slots, parse_config,
+};
 
 use super::{
-    Ready, Session, field_aliases, fill_until_it_passes,
+    Input, Ready, Session, field_aliases, fill_until_it_passes,
     interactive::{Fill, fill_until_it_fills},
+    render,
 };
 use crate::cmd::add::AddArgs;
 use crate::cmd::add::interactive::Edited;
 use crate::cmd::add::values::{Collected, collect_values};
 use crate::pre_write::Problem;
-use crate::test_util::make_project;
+use crate::test_util::{make_project, make_project_in};
 use crate::util::Project;
 
 const TEMPLATE: &str = mindtape::typst_task!(
@@ -53,6 +57,22 @@ as-is: |-
   + Run `mt ls --sort due:asc`.
   + 🔴 The undated tasks print first.
 ";
+
+/// A template carrying a line comment beside the field it explains, and a
+/// block comment in the body. Every template had both before `90503e171`
+/// inlined the ICE slots.
+const COMMENTED_TEMPLATE: &str = mindtape::typst_task!(
+    r#"(
+  // a note for the maintainer
+  title: "Sort tasks",
+)
+
+== AS-IS
+
+/* another note */
+A task without a due date sorts first.
+"#
+);
 
 #[test]
 fn a_refused_buffer_re_opens_with_the_error_above_the_values() {
@@ -153,6 +173,61 @@ fn no_verify_skips_the_candidate_check() {
     let problems = super::check_candidate(&args, &fixture.project, "task", &ready).unwrap();
 
     assert!(problems.is_none());
+}
+
+/// A template's comment never reaches the task `mt add` files from it. The
+/// strip runs on the template source, before the fill, and the note stays in
+/// `.mindtape/templates/` for the maintainer. `allow` keeps both, since the
+/// policy fails neither.
+#[test]
+fn a_template_comment_never_reaches_the_filed_task() {
+    for (policy, kept) in [
+        (CommentsPolicy::Forbid, false),
+        (CommentsPolicy::Allow, true),
+    ] {
+        let dir = tempdir();
+        let (filed, template) = filed_from(dir.path(), COMMENTED_TEMPLATE, policy);
+
+        assert_eq!(
+            template, COMMENTED_TEMPLATE,
+            "the template keeps its comment"
+        );
+        assert_eq!(filed.contains("a note for the maintainer"), kept, "{filed}");
+        assert_eq!(filed.contains("another note"), kept, "{filed}");
+        assert!(filed.contains("Sort tasks"), "{filed}");
+    }
+}
+
+/// The task `mt add` files from `template` under `policy`, and the template
+/// still on disk: the source `run` resolves and strips, rendered the way the
+/// fast path renders it.
+fn filed_from(dir: &Path, template: &str, policy: CommentsPolicy) -> (String, String) {
+    let mut config = Config::default();
+    config.tasks.comments.policy = policy;
+    let project = make_project_in(dir, &[], config);
+    write_file(dir, ".mindtape/templates/task.typ", template);
+    let source = super::super::template_source(&project.config, &project.root, "task").unwrap();
+    let specs = discover_slots(&source);
+    let values = BTreeMap::new();
+    let explicit = BTreeSet::new();
+    let collected = collect_values(&[], &[], &[]).unwrap();
+    let args = AddArgs::default();
+    let input = Input {
+        args: &args,
+        project: &project,
+        template: "task",
+        source: &source,
+        specs: &specs,
+        collected: &collected,
+        values: &values,
+        explicit: &explicit,
+        status: None,
+        verify: true,
+    };
+
+    let filed = render(&input).unwrap().source;
+    let on_disk = std::fs::read_to_string(dir.join(".mindtape/templates/task.typ")).unwrap();
+    (filed, on_disk)
 }
 
 /// Run the loop on `editor` with a check that always refuses, and return the

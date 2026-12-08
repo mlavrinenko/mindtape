@@ -11,6 +11,11 @@
 //! that crate's own tests, which pin both. [`check_comments`] scans a task's whole
 //! source file, not only the body: an annotation dropped inside
 //! `task.with(...)` is the same problem.
+//!
+//! A template is the other side of the same policy. It documents itself for the
+//! maintainer reading `.mindtape/templates/`, and `mt check` does not scan it
+//! for comments. [`strip`] is what keeps the note out of the task `mt add`
+//! files from it, so the template's comment never becomes the task's.
 
 use std::path::{Path, PathBuf};
 
@@ -99,10 +104,7 @@ pub fn check_comments(
     if matches!(settings.policy, CommentsPolicy::Allow) {
         return Ok(Vec::new());
     }
-    let allow = settings
-        .allow_pattern
-        .as_deref()
-        .and_then(|pattern| Regex::new(pattern).ok());
+    let allow = allow_regex(settings);
     let mut out = Vec::new();
     for task in tasks {
         let abs = root.join(&task.file);
@@ -120,6 +122,45 @@ pub fn check_comments(
     Ok(out)
 }
 
+/// Drop every comment `settings` would fail in the filed task, and leave every
+/// other byte alone.
+///
+/// `allow` and `warn` drop none: neither fails a comment, and a template's note
+/// reaches the task as written. `forbid` drops every comment `allow-pattern`
+/// does not exempt. `mt add` runs this over a template's source. The template
+/// keeps the comment that documents it, and the task it files carries none.
+#[must_use]
+pub fn strip(source: &str, settings: &CommentsConfig) -> String {
+    if !settings.policy.blocks() {
+        return source.to_owned();
+    }
+    let allow = allow_regex(settings);
+    let edits: Vec<typst_edit::Edit> = parse_comments(source)
+        .into_iter()
+        .filter(|comment| !exempt(allow.as_ref(), comment))
+        .map(|comment| typst_edit::Edit::new(comment.range, ""))
+        .collect();
+    // Every range comes from the parser over this same source, so the splice
+    // cannot fail. A source it somehow refuses stays whole rather than losing
+    // bytes.
+    typst_edit::apply(source, edits).unwrap_or_else(|_| source.to_owned())
+}
+
+/// The compiled `allow-pattern`, or `None` when the config sets none. Config
+/// load refuses a pattern that does not compile, so a hand-built config is the
+/// only way to reach the `None` a bad pattern yields.
+fn allow_regex(settings: &CommentsConfig) -> Option<Regex> {
+    settings
+        .allow_pattern
+        .as_deref()
+        .and_then(|pattern| Regex::new(pattern).ok())
+}
+
+/// Whether `allow` exempts `comment` from the policy.
+fn exempt(allow: Option<&Regex>, comment: &Comment) -> bool {
+    allow.is_some_and(|re| re.is_match(&comment.text))
+}
+
 /// Violations for one task's already-read source: every comment not exempted
 /// by `allow`.
 fn task_violations(
@@ -130,7 +171,7 @@ fn task_violations(
 ) -> Vec<Violation> {
     parse_comments(source)
         .into_iter()
-        .filter(|comment| !allow.is_some_and(|re| re.is_match(&comment.text)))
+        .filter(|comment| !exempt(allow, comment))
         .map(|comment| to_violation(task, &comment, severity))
         .collect()
 }

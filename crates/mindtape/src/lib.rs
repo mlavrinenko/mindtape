@@ -69,7 +69,7 @@ pub use config::active_add::{ActiveAddHook, active_add};
 pub use config::active_rules::{
     ActiveRule, DerivedField, RuleSection, active_derived, active_rules,
 };
-pub use config::comments::{CommentsConfig, CommentsError, CommentsPolicy, check_comments};
+pub use config::comments::{CommentsConfig, CommentsError, CommentsPolicy, check_comments, strip};
 pub use config::commits::{CommitBreach, CommitRuleSpec, CommitScope, CommitsConfig, check_commit};
 pub use config::layers::{
     LayerSource, load_config_layered, load_config_layered_from, load_config_layered_in,

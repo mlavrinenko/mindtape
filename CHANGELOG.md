@@ -580,6 +580,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`mt add` drops a template's comment from the task it files.** A template
+  documents itself with a comment beside the slot it explains, and under
+  `[tasks.comments] policy = "forbid"` that comment reached the filed task and
+  failed `mt check`. `mt add` now strips the template's comments before it
+  fills the slots, so the template keeps its note for the maintainer reading
+  `.mindtape/templates/` and the task it files carries none. `allow` and `warn`
+  keep every comment, and an `allow-pattern` match survives `forbid`, since the
+  strip and the check read one predicate. A comment a caller writes in a slot
+  value survives too: the strip runs before the slots are spliced.
+
 - **`mt config show --resolved` checks the resolved config against the
   schema.** A key the config schema doesn't carry now fails at its file and
   line, with the nearest known key as a hint, rather than printing a line `mt`

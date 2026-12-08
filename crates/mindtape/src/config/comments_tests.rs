@@ -5,7 +5,7 @@ use crate::test_support::write_file;
 
 use typst_cst::CommentKind;
 
-use super::{CommentsPolicy, check_comments, shape, validate_comments};
+use super::{CommentsPolicy, check_comments, shape, strip, validate_comments};
 use crate::config::Config;
 use crate::test_support::bare_task;
 use crate::validate::severity::Severity;
@@ -119,6 +119,64 @@ fn warn_policy_still_reports_but_does_not_itself_block() {
     assert!(!only.is_fatal());
     assert!(!CommentsPolicy::Warn.blocks());
     assert!(CommentsPolicy::Forbid.blocks());
+}
+
+/// `source` after `policy` strips it, with no `allow-pattern`.
+fn stripped_by(source: &str, policy: CommentsPolicy) -> String {
+    strip(source, &config_with_policy(policy).tasks.comments)
+}
+
+#[test]
+fn forbid_strips_a_line_and_a_block_comment() {
+    let source = "// a stray note\n#let x = 1\n/* leftover review note */\n";
+
+    let stripped = stripped_by(source, CommentsPolicy::Forbid);
+
+    assert!(!stripped.contains("a stray note"), "{stripped}");
+    assert!(!stripped.contains("leftover review note"), "{stripped}");
+    assert!(stripped.contains("#let x = 1"), "{stripped}");
+}
+
+#[test]
+fn forbid_strips_only_the_comment_bytes() {
+    let source = "#let x = 1 // note\n#let y = 2\n";
+
+    let stripped = stripped_by(source, CommentsPolicy::Forbid);
+
+    assert_eq!(stripped, "#let x = 1 \n#let y = 2\n");
+}
+
+#[test]
+fn allow_and_warn_keep_every_comment() {
+    let source = "// a stray note\n/* leftover review note */\n";
+    for policy in [CommentsPolicy::Allow, CommentsPolicy::Warn] {
+        assert_eq!(stripped_by(source, policy), source, "{policy:?}");
+    }
+}
+
+#[test]
+fn forbid_keeps_a_comment_the_allow_pattern_exempts() {
+    let source = "// TODO: revisit before release\n// no, use in_view() instead\n";
+    let mut config = config_with_policy(CommentsPolicy::Forbid);
+    config.tasks.comments.allow_pattern = Some("^TODO:".to_owned());
+
+    let stripped = strip(source, &config.tasks.comments);
+
+    assert!(
+        stripped.contains("TODO: revisit before release"),
+        "{stripped}"
+    );
+    assert!(
+        !stripped.contains("no, use in_view() instead"),
+        "{stripped}"
+    );
+}
+
+#[test]
+fn forbid_strips_nothing_from_a_double_slash_inside_a_string_literal() {
+    let source = "#let s = \"http://example.com // not a comment\"\n";
+
+    assert_eq!(stripped_by(source, CommentsPolicy::Forbid), source);
 }
 
 #[test]

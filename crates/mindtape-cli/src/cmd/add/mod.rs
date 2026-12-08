@@ -235,6 +235,22 @@ fn print_describe(
     Ok(())
 }
 
+/// The template source `mt add` renders: the file's own text, minus the
+/// comments `[tasks.comments]` would fail in the filed task.
+///
+/// The strip runs before [`splice_config_slots`], so a comment a caller writes
+/// in a slot value survives. The template keeps the comment that documents it
+/// for the maintainer reading `.mindtape/templates/`. `mt check` does not scan
+/// a template for comments, and the note never fails the gate either.
+///
+/// # Errors
+/// Returns an error when the template is missing or unreadable, or when no
+/// template dir holds it and it is not the built-in.
+fn template_source(config: &Config, root: &Path, name: &str) -> Result<String> {
+    let source = resolve_template(config, root, name)?;
+    Ok(mindtape::strip(&source, &config.tasks.comments))
+}
+
 /// Run the `add` command.
 ///
 /// # Errors
@@ -253,7 +269,7 @@ pub fn run(args: &AddArgs) -> Result<()> {
         .template
         .clone()
         .unwrap_or_else(|| config.templates.default.clone());
-    let source = resolve_template(config, &project.root, &template_name)?;
+    let source = template_source(config, &project.root, &template_name)?;
     let status = filing_status(config, &source, args.status.as_deref());
     let (source, injected) = splice_config_slots(&source, config, status.as_deref())?;
     retired::refuse_template(&source, config)?;
