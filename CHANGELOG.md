@@ -592,6 +592,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A clock-unit `ago()` keeps its time of day.** `modified >= ago("3 hours")`
+  compared as "modified today", because a `date` field truncated the span's
+  timestamp to its date. A span with hours, minutes or seconds is an instant,
+  so the field no longer truncates it and the filter reads the last three
+  hours. A calendar span and `now()` still truncate, so `modified >=
+  ago("1 day") && modified < now()` is still yesterday.
+
 - **A dotted path in a command-line filter is checked against its declared
   type.** `mt ls 'x-reviewed.when < now()'` on a declared record exited 0 and
   printed an empty table, so a typo looked like a filter that worked. It now

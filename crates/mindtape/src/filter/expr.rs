@@ -303,6 +303,18 @@ pub(crate) fn resolve_now_or_literal(node: &Node<DefaultNumericTypes>) -> Result
     extract_literal(node)
 }
 
+/// Whether `node` is an `ago()` call that resolved to `text` for an instant: a
+/// span with a clock unit, which `ago()` writes as a timestamp. Such a literal
+/// is an instant, so a `date` field must not truncate it to a day:
+/// `modified >= ago("3 hours")` is the last three hours, not today.
+pub(crate) fn is_instant_ago(node: &Node<DefaultNumericTypes>, text: &str) -> bool {
+    let node = unwrap_root(node);
+    matches!(
+        node.operator(),
+        Operator::FunctionIdentifier { identifier } if identifier == "ago"
+    ) && crate::date::parse_datetime(text).is_some()
+}
+
 /// `ago("1 day")`: the local date or timestamp that span before the current
 /// instant.
 fn ago(children: &[Node<DefaultNumericTypes>]) -> Result<String, String> {

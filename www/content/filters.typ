@@ -128,9 +128,11 @@ timestamp instead, so `modified >= ago("3 hours")` is the last three hours.
 
 A `date` field compares as a day, so a `date-time` literal, `now()` included,
 truncates to its date: `x-due == now()` holds on the due day, and `x-due <
-now()` still means overdue. A `date-time` field compares as an instant, so
-`x-reviewed.at < now()` holds for a review at 08:00 today, and a `date` literal
-reads as its start of day. A field with no date format compares as text.
+now()` still means overdue. A clock-unit `ago()` is the exception: it stays an
+instant, so `modified >= ago("3 hours")` keeps its time of day. A `date-time`
+field compares as an instant, so `x-reviewed.at < now()` holds for a review at
+08:00 today, and a `date` literal reads as its start of day. A field with no
+date format compares as text.
 
 = Functions
 

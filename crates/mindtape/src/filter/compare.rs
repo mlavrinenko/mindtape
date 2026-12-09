@@ -11,7 +11,7 @@ use evalexpr::{DefaultNumericTypes, Node, Operator};
 use crate::config::{Atom, Legend};
 use crate::filter::expr::{
     call_args, compare_ordering, extract_identifier, extract_literal, identifier_of,
-    resolve_now_or_literal, restore_name, unwrap_root,
+    is_instant_ago, resolve_now_or_literal, restore_name, unwrap_root,
 };
 use crate::filter::predicates::changed_count;
 use crate::filter::{Ctx, FilterError, eval_bool, field_value};
@@ -32,7 +32,7 @@ pub(crate) fn comparison(node: &Node<DefaultNumericTypes>, ctx: &Ctx) -> Result<
     }
     let literal = resolve_now_or_literal(rhs).map_err(FilterError::Invalid)?;
     check_status(lhs, &literal, &ctx.config.tasks.status)?;
-    let atom = field_atom(lhs, ctx.config);
+    let atom = field_atom(lhs, ctx.config).filter(|_| !is_instant_ago(rhs, &literal));
     Ok(compare(op, &left_operand(lhs, ctx)?, &literal, atom))
 }
 
@@ -281,6 +281,9 @@ pub(crate) fn compare_values(
 /// `x-due == now()` holds on the due day and `x-due < now()` still means
 /// overdue. A `date-time` field is an instant, so `x-reviewed.at >
 /// "2026-12-09"` holds at 08:00 that day.
+///
+/// A clock-unit `ago()` never reaches here: [`is_instant_ago`] drops the atom
+/// first, because that span is an instant a `date` field must not truncate.
 fn align_literal(literal: &str, atom: Option<Atom>) -> Option<String> {
     match atom {
         Some(Atom::Date) => crate::date::date_part(literal).filter(|date| date != literal),

@@ -357,13 +357,13 @@ fn a_terminal_rule_needs_no_date() {
 }
 
 /// A `date-time` field is a date format too, so a clock call on it is not a
-/// config error. It compares as an instant, so a review at 08:00 today is
-/// before `now()`. A text compare against a bare date reads it as after.
+/// config error. It compares as an instant, so a review in 2000 is before
+/// `now()` and one in 2999 is not. Both sides spell a date that never moves, so
+/// the assertion does not depend on the hour the suite runs at.
 #[test]
 fn a_clock_call_on_a_date_time_field_compares_as_an_instant() {
     let config = timestamped_config(r#"[{ when = "value < now()", color = "red" }]"#);
     config.validate().unwrap();
-    let today = crate::date::today_iso();
     let rule = |value: &str| {
         config
             .tasks
@@ -374,7 +374,7 @@ fn a_clock_call_on_a_date_time_field_compares_as_an_instant() {
             .and_then(|rule| rule.color.as_deref())
     };
     assert_eq!(rule("2000-01-01T08:00:00"), Some("red"));
-    assert_eq!(rule(&format!("{today}T08:00:00")), None);
+    assert_eq!(rule("2999-01-01T00:00:00"), None);
 }
 
 #[test]

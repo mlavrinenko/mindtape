@@ -36,6 +36,19 @@ fn modified_compares_against_now_and_ago() {
     assert!(!hit("modified >= now()", &no_file));
 }
 
+/// A clock-unit `ago()` names an instant, so a `date` field does not truncate
+/// it: `modified >= ago("3 hours")` is the last three hours, not today.
+#[test]
+fn a_clock_span_ago_keeps_its_time_of_day() {
+    let mut recent = sample();
+    recent.modified = Some(crate::date::ago_iso("1 hour").unwrap());
+    assert!(hit("modified >= ago(\"3 hours\")", &recent));
+
+    let mut older = sample();
+    older.modified = Some(crate::date::ago_iso("5 hours").unwrap());
+    assert!(!hit("modified >= ago(\"3 hours\")", &older));
+}
+
 /// `ago()` without a duration reports the shape it wants.
 #[test]
 fn ago_without_a_duration_is_refused() {

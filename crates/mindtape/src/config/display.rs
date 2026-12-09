@@ -24,7 +24,7 @@ use crate::config::Config;
 use crate::config::value_type::{Atom, Shape};
 use crate::filter::compare::compare_values;
 use crate::filter::expr::{
-    connective, describe, resolve_now_or_literal, restore_name, unwrap_root,
+    connective, describe, is_instant_ago, resolve_now_or_literal, restore_name, unwrap_root,
 };
 use crate::filter::parse_error;
 use crate::model::fields::FieldValue;
@@ -200,6 +200,19 @@ fn uses_date_call(node: &Node<DefaultNumericTypes>) -> bool {
     node.children().iter().any(uses_date_call)
 }
 
+/// The atom a comparison reads: `atom`, unless the right side is a clock-unit
+/// `ago()`. That span is an instant, so a `date` field must not truncate it.
+fn comparison_atom(
+    rhs: &Node<DefaultNumericTypes>,
+    right: &FieldValue,
+    atom: Option<Atom>,
+) -> Option<Atom> {
+    match right {
+        FieldValue::Str(text) if is_instant_ago(rhs, text) => None,
+        _ => atom,
+    }
+}
+
 /// The boolean walk: `&&`, `||`, `!`, parentheses, `terminal`, and comparisons.
 fn eval_bool(
     node: &Node<DefaultNumericTypes>,
@@ -223,11 +236,13 @@ fn eval_bool(
                 .split_first()
                 .expect("a parsed comparison has two operands");
             let rhs = rest.first().expect("a parsed comparison has two operands");
+            let left = resolve(lhs, value)?;
+            let right = resolve(rhs, value)?;
             Ok(compare_values(
                 node.operator(),
-                &resolve(lhs, value)?,
-                &resolve(rhs, value)?,
-                atom,
+                &left,
+                &right,
+                comparison_atom(rhs, &right, atom),
             ))
         }
         Operator::Const {
