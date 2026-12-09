@@ -592,6 +592,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The docs budget runs as a gate.** `just docs::budget` carried the `gate`
+  tag, but no `just check` arm ran it: `docs::check` called the script in its
+  own body, and mmz records a pass only for the recipe it runs. The record
+  never refreshed, so every close needed a manual `just mmz docs::budget`. The
+  budget now depends on `docs::check` and `_check-build` runs it in place of
+  that recipe, so one arm builds the site and checks the budget under a name
+  mmz records.
+
+- **A gate-tagged rule that no `just check` arm reaches fails the gate.**
+  `just meta::gate-drift` reads the tag from `.mmz/config.yaml` and the arm set
+  from the recipe graph, with recipe dependencies as edges, and names any rule
+  the walk misses. The desync above cannot land again.
+
+- **The rustdoc gate starts from an empty `target/doc`.** cargo's doc
+  fingerprint outlived the directory, so the gate passed with no crate output,
+  and the source change that invalidated the fingerprint handed rustdoc a
+  directory it grew without bound on. `cargo clean --doc` drops the directory
+  and the fingerprints together, and the recipe refuses a pass with no crate
+  index.
+
+- **A changelog edit re-runs two gates, not the docs build.** `CHANGELOG.md`
+  left the `docs` scope for a `changelog` scope of its own, which
+  `outdatty::check` and `lint::size` name. Those two read the file; the docs
+  gates do not.
+
 - **A clock-unit `ago()` keeps its time of day.** `modified >= ago("3 hours")`
   compared as "modified today", because a `date` field truncated the span's
   timestamp to its date. A span with hours, minutes or seconds is an instant,

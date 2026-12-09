@@ -3,8 +3,8 @@
 # (truth/tasks/fail-the-gate-when-toml-fmt-paths-or-a-plain-mt-build-drifts.typ).
 # Runs from the repo root, like the recipe that invokes it.
 #
-# The gate depends on two facts kept by hand, and each failed silently
-# once. This arm reads both from their source and flags the offender.
+# The gate depends on three facts kept by hand, and each failed silently
+# once. This arm reads all three from their source and flags the offender.
 #
 #   1. TOML_FMT_PATHS (Justfile) is the list `just fmt-check` and `just fmt` hand to tombi. A
 #      TOML file missing from it never gets format-checked. A path in it that git does not know
@@ -19,6 +19,12 @@
 #      `cargo build -p mindtape-cli` or `cargo run -p mindtape-cli` anywhere a
 #      gate reaches swaps the link under the running tests. Every build there
 #      has to carry `--tests`.
+#   3. A gate-tagged mmz rule is a promise that `mt flip` can assert it fresh.
+#      A rule whose recipe no `just check` arm reaches keeps a record that
+#      never refreshes, and the close gate then refuses every task. The arm
+#      reads the tag from `.mmz/config.yaml` and the arm set from the same
+#      walk, with recipe dependencies as edges. A rule reached through another
+#      recipe counts.
 #
 # What arm two reads: only what a `just check` arm reaches, as _script-graph.sh walks it
 # (`_script-reach.sh ... check`). That is the recipe names `check` hands to `mmz`, recipe dependencies, a
@@ -59,4 +65,5 @@ bash .just/scripts/_gate-drift-control.sh
 status=0
 toml_drift . || status=1
 build_drift . || status=1
+gate_reach . || status=1
 exit $status

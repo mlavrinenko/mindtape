@@ -215,12 +215,14 @@ scopes:
   # The docs tree `just docs::check` builds and validates (tola + pagefind +
   # validate) plus the mirrored docs whose drift outdatty gates. `docs/**`
   # covers the frozen decisions and redesign subdirs too — harmless over-scope.
+  # The changelog stays out: no docs gate reads it, and a release note would
+  # otherwise re-run the site build. `changelog` below is the scope of the two
+  # rules that do read it.
   docs:
     - "www/**"
     - "README.md"
     - "CONTRIBUTING.md"
     - "AGENTS.md"
-    - "CHANGELOG.md"
     - "skills/**"
     - "contrib/**"
     - "docs/**"
@@ -239,6 +241,14 @@ scopes:
     # `examples` scope above: that one is `just check-examples`'s validated
     # set, and this fixture is never meant to pass it.
     - "examples/self-validating/**"
+
+  # The changelog, which no docs gate reads: it is not a page, a site source or
+  # a Markdown render. Two rules read it, and each names this scope:
+  # `outdatty::check` (the `release-notes` and `cli-name` groups list it as a
+  # dependent) and `lint::size` (linecop scans it). A changelog edit re-runs
+  # those two, not the docs build.
+  changelog:
+    - "CHANGELOG.md"
 
   # The reports over `mt config show --json --resolved` and the recorded
   # config the gate runs each one against. The gate names both, and no other
@@ -745,7 +755,8 @@ commands:
   # linecop scans every language `.config/linecop.yaml` gives a base limit
   # (Rust, Markdown, Shell and Typst, with target/archive/var excluded by config), so
   # the input list has to cover all four. `crates/**/*.rs` is `rust`; the
-  # tracked `.md` files and the `www/`+`contrib/` shell live under `docs`;
+  # tracked `.md` files and the `www/`+`contrib/` shell live under `docs`,
+  # except `CHANGELOG.md`, which `changelog` names;
   # `.just/scripts/*.sh` is `scripts-all`, the whole directory and not one body,
   # because linecop scans every file in it and an oversized script the input
   # list never named would go false-fresh here. `policy` and `examples` are the
@@ -755,7 +766,7 @@ commands:
   # scanned only because `.config/linecop.yaml` sets `include_hidden: true`.
   - name: just lint::size
     tags: [gate]
-    inputs: [rust, policy, examples, file-size-config, docs, gates-meta, scripts-all]
+    inputs: [rust, policy, examples, file-size-config, docs, changelog, gates-meta, scripts-all]
 
   # jscpd scans `crates/` Rust only; its flags live in .just/lint.just, so a
   # justfile edit re-runs this gate, and so does a re-minted baseline or an
@@ -799,8 +810,9 @@ commands:
     inputs: [host-tree, gates-meta, script-check-host-details, script-host-details-control]
 
   # outdatty.check re-reads every dependent's current content and compares it to
-  # the lock. Every dependent lives under `rust`/`policy`/`examples`/`docs`, so
-  # a dependent edit busts via those scopes, and `outdatty-config` covers the
+  # the lock. Every dependent lives under `rust`/`policy`/`examples`/`docs`,
+  # except `CHANGELOG.md` (`changelog`), so a dependent edit busts via those
+  # scopes, and `outdatty-config` covers the
   # lock and the group config directly. The rule takes `scripts-all` and not one
   # script's scope: every file in .just/scripts/ is a source of some group
   # (.config/outdatty.yaml lists them one by one), so this rule reads the whole
@@ -809,7 +821,7 @@ commands:
   # `just meta::script-scope` fails by name on one the inputs miss.
   - name: just outdatty::check
     tags: [gate]
-    inputs: [outdatty-config, outdatty-sources, rust, policy, examples, docs, gates-meta, scripts-all]
+    inputs: [outdatty-config, outdatty-sources, rust, policy, examples, docs, changelog, gates-meta, scripts-all]
 
   # `mt -w examples/<name> check` for each example — depends on the built
   # binary (rust) plus the fixtures' task trees + project config (policy +
@@ -889,14 +901,17 @@ commands:
     tags: [gate]
     inputs: [rust, docs, gates-meta, mmz-config, outdatty-config, file-size-config, policy, scripts-all, comment-sources, vale-plain-config]
 
-  # Reads the built site (`www/public`), which `just docs::check` writes, and
-  # the page manifest (`www/generated`) that names each route's group. The cap
-  # itself lives in the script, so an edit to it is an input too. It runs at the
-  # end of `docs::check` rather than as a parallel arm, because two arms
-  # building into `www/public` at once clobber each other.
+  # Reads the built site (`www/public`), which its `docs::check` dependency
+  # writes, and the page manifest (`www/generated`) that names each route's
+  # group. The cap itself lives in the script, so an edit to it is an input
+  # too. The dependency is what keeps the budget off a parallel arm: two arms
+  # building into `www/public` at once clobber each other. The recipe runs both
+  # bodies, so the inputs are the union of the two rules' inputs; a scope
+  # `docs::check` gains and this list misses would serve a stale pass over a
+  # site the build never wrote.
   - name: just docs::budget
     tags: [gate]
-    inputs: [docs, gates-meta, script-check-doc-prose-budget]
+    inputs: [rust, policy, examples, docs, gates-meta, script-check-schema-urls, script-check-doc-prose-budget, script-check-doc-anchors]
 
   # Reads the Typst doc sources (`docs`), including `www/templates` but not
   # tola's generated helper, through typst2vast, which the dev shell pins
@@ -969,9 +984,11 @@ commands:
   # (the generated CLI transcripts reference `mt`'s config-driven output).
   # `script-check-schema-urls` is the recipe body's second command, which reads
   # the generated captures and the committed schemas (`policy`).
+  # Not gate-tagged: `docs::budget` runs this body as its dependency, and mmz
+  # records one pass for the pair under the budget's name. A tag here would
+  # leave a record no arm refreshes.
   - name: just docs::check
-    tags: [gate]
-    inputs: [rust, policy, examples, docs, gates-meta, script-check-schema-urls, script-check-doc-prose-budget, script-check-doc-anchors]
+    inputs: [rust, policy, examples, docs, gates-meta, script-check-schema-urls, script-check-doc-anchors]
 
   # Regenerates every docs/src/*.typ source (after www/generate-facts.sh, same
   # as docs::facts) with typlite into a temp dir, then diffs each against
@@ -1115,18 +1132,20 @@ commands:
     tags: [gate]
     inputs: [rust, crap-baseline, gates-meta, script-crap-baseline-check]
 
-  # Two hand-kept facts read from their source, and the self-test that checks
+  # Three hand-kept facts read from their source, and the self-test that checks
   # the reader: TOML_FMT_PATHS against `git ls-files` (so `toml-all`,
-  # which includes a new untracked file as git does) and every gate-reachable
-  # `cargo build`/`cargo run` of mindtape-cli against `--tests`. The second
+  # which includes a new untracked file as git does), every gate-reachable
+  # `cargo build`/`cargo run` of mindtape-cli against `--tests`, and every
+  # gate-tagged rule here against the recipe set `check` reaches. The second
   # reads every script a `check` arm reaches: `scripts-all` for the directory
   # whose members it follows into, `gate-reach-scripts` for www/ and docs/,
   # `gates-meta` for the Justfile and .just/*.just it parses with the dev
-  # shell's just and jq. Its own body is `script-check-gate-drift`, with the
+  # shell's just and jq. The third reads this manifest as data, so `mmz-config`
+  # is an input. Its own body is `script-check-gate-drift`, with the
   # two scripts it reaches: the readers and the control.
   - name: just meta::gate-drift
     tags: [gate]
-    inputs: [toml-all, gates-meta, scripts-all, gate-reach-scripts, script-check-gate-drift, script-gate-drift-lib, script-gate-drift-control, script-script-reach, script-script-graph-lib]
+    inputs: [toml-all, gates-meta, mmz-config, scripts-all, gate-reach-scripts, script-check-gate-drift, script-gate-drift-lib, script-gate-drift-control, script-script-reach, script-script-graph-lib]
 
   # The arm that checks the enumeration above. It set-differences the
   # `.just/scripts/*.sh` files on disk against the literal paths the scopes

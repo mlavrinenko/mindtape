@@ -14,6 +14,7 @@ control() {
     trap 'rm -rf "$tmp"' EXIT
     control_toml "$tmp"
     control_build "$tmp"
+    control_reach "$tmp"
 }
 
 fail_control() {
@@ -159,6 +160,62 @@ EOF
     printf '#!/usr/bin/env bash\nbash "$SCRIPT_DIR/inner.sh"\n' >"$1/www/outer.sh"
     printf '#!/usr/bin/env bash\ncargo run -p mindtape-cli -q -- check\n' >"$1/www/inner.sh"
     printf '#!/usr/bin/env bash\ncargo build \\\n    -p mindtape-cli -q\n' >"$1/.just/scripts/bad-cont.sh"
+}
+
+
+control_reach() {
+    local d=$1/reach rc=0
+    mkdir -p "$d/clean/.just/scripts" "$d/clean/.mmz"
+    write_reach_clean "$d/clean"
+    gate_reach "$d/clean" 2>"$d/clean.out" || rc=$?
+    expect "reach positive control" 0 "$d/clean.out" "$rc"
+    cp -r "$d/clean" "$d/bad"
+    write_reach_bad "$d/bad"
+    rc=0
+    gate_reach "$d/bad" 2>"$d/bad.out" || rc=$?
+    expect "reach drift" 1 "$d/bad.out" "$rc" \
+        "just orphan-arm is gate-tagged" \
+        "NOT:just clean-arm" "NOT:just nested-arm" "NOT:just script-arm"
+}
+
+# Three gate-tagged rules, each reached a different way: a `mmz` dependency, a
+# nested `just`, and a script. `orphan-arm` is the one nothing reaches.
+write_reach_clean() {
+    cat >"$1/Justfile" <<'EOF'
+check: (mmz "clean-arm")
+
+mmz *ARGS:
+    true
+
+clean-arm:
+    just nested-arm
+
+nested-arm:
+    bash .just/scripts/reach-script.sh
+
+script-arm:
+    true
+
+orphan-arm:
+    true
+EOF
+    printf '#!/usr/bin/env bash\njust script-arm\n' >"$1/.just/scripts/reach-script.sh"
+    cat >"$1/.mmz/config.yaml" <<'EOF'
+commands:
+  - name: just clean-arm
+    tags: [gate]
+  - name: just nested-arm
+    tags: [gate]
+  - name: just script-arm
+    tags: [gate]
+EOF
+}
+
+write_reach_bad() {
+    cat >>"$1/.mmz/config.yaml" <<'EOF'
+  - name: just orphan-arm
+    tags: [gate]
+EOF
 }
 
 

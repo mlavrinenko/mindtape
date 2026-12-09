@@ -67,7 +67,7 @@ _check-fast: (mmz "fmt-check") (mmz "clippy") (mmz "lint::machete") (mmz "lint::
 
 [parallel]
 [private]
-_check-build: (mmz "test") (mmz "mt-check") (mmz "lint::rustdoc") (mmz "check-examples") (mmz "docs::coverage") (mmz "docs::facts") (mmz "docs::spans") (mmz "docs::prose") (mmz "docs::vale-prose") (mmz "docs::vale-tasks") (mmz "docs::check") (mmz "docs::md-check") (mmz "docs::pages-fixture") schema-compat
+_check-build: (mmz "test") (mmz "mt-check") (mmz "lint::rustdoc") (mmz "check-examples") (mmz "docs::coverage") (mmz "docs::facts") (mmz "docs::spans") (mmz "docs::prose") (mmz "docs::vale-prose") (mmz "docs::vale-tasks") (mmz "docs::budget") (mmz "docs::md-check") (mmz "docs::pages-fixture") schema-compat
 
 # The private body lives in the lint module, where the other gates sit. This
 # wrapper names it through a nested `just`, which is the form `just --dump`

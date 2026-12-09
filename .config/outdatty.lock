@@ -337,9 +337,9 @@ groups:
       .just/advisory.just: aba945d5469a9c6241742b71cc5dc883f3d746c62015347a7f3c501433220574
       .just/bench.just: 8bf02fd6de39d38f667c455904d5681dea4dc9d677ac9bdaa25589b0c3faabf6
       .just/crap.just: 76f4c1401a351afd26d0745916906ff602dc14dbb2d41ac7c107ae5a63889ec8
-      .just/docs.just: a1f0ef2d48000823e9286fb3f015f51a28054b1ce3920104cb952a4d94f426f1
+      .just/docs.just: 260b543d7af5bbd668bff78ff1b586a7f66693a12bad56163e865826bde6a6ed
       .just/install.just: d5b6fa1381014bf12de6551f5356a832667bd0d107998cbe86c03ce7eee16989
-      .just/lint.just: 636f210d2139c23dfc6bad352b15a376c97397316572fe2da1bfb9e6594fe473
+      .just/lint.just: b315dd52021a01a0708153b30fa1d34db134db2ceb4df1a5dfb90cca80d022a0
       .just/meta.just: 50f81441c79a969597f3538652bcd95391806d272137b9bb5ac16388ca8a45fe
       .just/mutants.just: 2fc963a8cf93ea6a7ddea17132d68ae6a349489af89a4a83455fdd99386dd6d0
       .just/outdatty.just: fb95f90850c8179bb3fba01a8ae90e2fe703c1c551cb8181892bd24b03f95866
@@ -348,7 +348,7 @@ groups:
       .just/scripts/dry-reasons.sh: 9d4fd7e54d91f97df09efd1e47f8f9ffe7309811fb6397d3da50392e2fd4e4e2
       .just/scripts/wt-carry-lcov.sh: 97a4ef31a342a808c516133529368b33c6f976f8fb0cf5c573902ff4d0229d28
       .just/session.just: 4ec3006fe2b7e0d475e4cde780ead2e19d61a90ca48847664a3ef03a80955a04
-      Justfile: f379a7840fdae43449ab922bcee662af912278991dec9bb911e6a5d4b3b314b8
+      Justfile: e7ecf35f2281bf54260ea2e150b5330a73dd14df7f552ae37d6f5bb9abb8034d
       flake.nix: 325112feb8cc629198bd6721f88d54efc933a1aebbf80d9a2e32f5f5ffc3cbc0
       nix/dev/flake.nix: 7dc39578b41326c6c8c2e129756bcdfea195de702f7ac254a7649bec47467734
       nix/dev/shell.nix: 02cf465d9ffc1463ea8d94472310443706d86595d49a8a1f2a15272ec9030bea
@@ -363,7 +363,7 @@ groups:
       docs/src/contributing/docs-site-build.typ: 1b066bc48b0a020dbb4dfc9f7b5e72b0ab26f13324ad2377e6a2633a47c576d0
       docs/src/contributing/documentation.typ: 400470992069a770bec0b378e4f45b4ee0ac5c34836cb9b5a4ab1129264c04b6
       docs/src/contributing/example-projects.typ: 952534459fb3f06fe43736e8949beffdc296319a3c8ad2a979587f2fcd887ca0
-      docs/src/contributing/gates.typ: 87937bab7eec43c32f55787b7fb73f90deb91b6152784d0f8f94b595c56b1e4a
+      docs/src/contributing/gates.typ: 5b174cd646030b5757d91b89e9565cce9c5cdcad9c3765b548e8832f49126594
       docs/src/contributing/mutation-testing.typ: f36778b2af5e2af51105d606e374e4ff25e93adc2931244ec788b4d70902ba50
       docs/src/contributing/signal-sweep.typ: 3c4373901bfa452c8df97e4ea4fcba14d52a64e2507030cfe406eb2a494ba7f2
       docs/src/contributing/windows.typ: d19d7853f501ffaaf49f885c87f657d517d4e475f6683e532983c51441a47022
@@ -425,14 +425,14 @@ groups:
       www/content/quickstart.typ: b76d49b8880baa90d19717c5ff230ba51838948a622cc5e06e8bec7ded6f4786
   gate-scripts-docs:
     source:
-      .just/scripts/_gate-drift-lib.sh: 4c5fec64bd82a393863aeef4400e836131e85021c01a24f766a2d8fb76fa2f13
+      .just/scripts/_gate-drift-lib.sh: 29846b36e369476ab06e7e69b2444f9cef5cb4d154b9e8f5e26c8f79b4f9b28c
       .just/scripts/_host-details-control.sh: 48ba035107a519e7ef9b9ed53487ed327b1da594b24d400de7839a272760e424
       .just/scripts/_script-graph-lib.sh: 2d5ef56d1c3380a858f29508405d54b4b0302347ab85f756cdfafa98a459002a
       .just/scripts/_script-graph.sh: a0a5854f68b78e176217a9b4dcefc0bc25a56320fd16440654e74f751df937d0
-      .just/scripts/_script-reach.sh: b2003b6e1fa7ca9812115868fd82c4887a387b83eca42c5fb4da7641afdb3ff1
+      .just/scripts/_script-reach.sh: 848ef5b173448d5cdc84e0fdef4b228e3c0d5eb7cb01b757f466b2666ee6f0ef
       .just/scripts/arg-pattern-check.sh: c71cc5f669cead97d5402f617899464bf5db2d79fffabf071852c896367bacd9
       .just/scripts/check-conflict-markers.sh: 6b4d4202e6ee43f5b66680df15598ca8b87f262d2cfadaa12f7007f892dc9f87
-      .just/scripts/check-gate-drift.sh: 5cfb23413c33749e9063cad261064f63a34c4c295c4598ce0a0b6c013bb3295b
+      .just/scripts/check-gate-drift.sh: c8ff6ae6dfe58411354434987ea9393e66d313e92f3f6d3058e85abb02daea42
       .just/scripts/check-host-details.sh: b25c1697050837f8469297893d0a901fbc788c893d360f113b457de81f778784
       .just/scripts/check-secrets.sh: 517cb3750fb909ef219f8c7f68541dc6a5031dd23dd04b85c98fa18f392a7bae
       .just/scripts/check.sh: 812f6c0cd901c49c16f1311b05067b7d8879f09069dec47fbb65ec079c5beec0
@@ -449,7 +449,7 @@ groups:
       .just/scripts/site-pages-fixture-check.sh: e887bfa7ec8fed62f883b1fcd4e9ca44b31989c62ef53c3d82e192cd17d7c589
       .just/scripts/size-fixture-check.sh: 7e010b0a52fc94597e624d88cbbcd84964864856cb9f812282c40933c5dc9416
     dependents:
-      docs/src/contributing/gates.typ: 1e4aa90714f09aa53b0ffd900db73d860ce9477527605f88f96a911f2f62ea6a
+      docs/src/contributing/gates.typ: 5b174cd646030b5757d91b89e9565cce9c5cdcad9c3765b548e8832f49126594
   githooks-docs:
     source:
       .githooks/commit-msg: 4f385b9ac1487f7230b11bb92cc269d055af19f3ea983ba2037ba99c8bc6516b
@@ -539,7 +539,7 @@ groups:
     source:
       .just/scripts/_conflict-markers-control.sh: b269d05430406d4a708b0de1e326c5803a60d0721a906a075c97f2fecbb8d172
       .just/scripts/_doc-blocks-control.sh: 754512c8665e075dbe82e241349b2fdaf1f292ddfcdf039b11380052aca20aaf
-      .just/scripts/_gate-drift-control.sh: cd996d140e6932faab9361e75ab53db47d031478142013b79e234b27f1478ff3
+      .just/scripts/_gate-drift-control.sh: 5475c1739630e483db1ef2da4637c337b8a41b03179d22d316b99ff2f19a6779
       .just/scripts/_nav-diff.sh: 7a211eaded1a0c43ef2a1bf0a7bf94251bbb44e455a215f2f43918737fda3679
       .just/scripts/_schema-compat-control.sh: a1b1a5620b78872a2405e6f78998155965184fdf5e9c5a082c02a3b678bb305a
       .just/scripts/_script-graph-control.sh: 295cb36c5d411a3d8dabf53e7e0a6d4a8920b0ea8b4215c2decf7522e5b7db4f

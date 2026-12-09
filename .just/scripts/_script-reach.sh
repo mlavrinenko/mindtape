@@ -6,20 +6,32 @@
 # it, recipe dependencies are edges here, so `check` lands on every arm it
 # hands to `mmz`, and on a module recipe's own `gen`.
 #
-# Usage: _script-reach.sh [`--also` glob]... <just-dump.json> <recipe>..., from a
-# tree root holding `.just/scripts/*.sh`. `--also` adds scripts outside that
-# directory as nodes (www/*.sh). Prints `where<TAB>line` for each recipe body
-# line and each non-comment, non-heredoc script line the recipes reach, a
-# recipe named `<recipe> body line N` and a script `path:N`.
+# Usage: _script-reach.sh [`--also` glob]... [`--recipes`] <just-dump.json>
+# <recipe>..., from a tree root holding `.just/scripts/*.sh`. `--also` adds
+# scripts outside that directory as nodes (www/*.sh). Prints `where<TAB>line`
+# for each recipe body line and each non-comment, non-heredoc script line the
+# recipes reach, a recipe named `<recipe> body line N` and a script `path:N`.
+# `--recipes` prints the names of the recipes the walk reaches instead, one
+# per line, for a caller that judges the arm set rather than the code.
 set -eo pipefail
 
 extra=()
-while [ "${1:-}" = --also ]; do
-    extra+=("${2:?--also needs a glob}")
-    shift 2
+recipes_only=0
+while :; do
+    case ${1:-} in
+    --also)
+        extra+=("${2:?--also needs a glob}")
+        shift 2
+        ;;
+    --recipes)
+        recipes_only=1
+        shift
+        ;;
+    *) break ;;
+    esac
 done
 if [ $# -lt 2 ]; then
-    echo "script-reach: usage: _script-reach.sh [--also GLOB]... <just-dump.json> <recipe>..." >&2
+    echo "script-reach: usage: _script-reach.sh [--also GLOB]... [--recipes] <just-dump.json> <recipe>..." >&2
     exit 1
 fi
 dump=$1
@@ -50,6 +62,11 @@ while [ ${#queue[@]} -gt 0 ]; do
         queue+=("$next")
     done <<<"${adjacent[$node]}"
 done
+
+if [ "$recipes_only" -eq 1 ]; then
+    printf '%s\n' "${!seen[@]}" | sed -n 's/^r://p' | sort
+    exit 0
+fi
 
 awk -F'\t' 'NR == FNR { keep[$0] = 1; next } $1 in keep { print $2 "\t" $3 }' \
     <(printf '%s\n' "${!seen[@]}") <(printf '%s\n' "$lines")

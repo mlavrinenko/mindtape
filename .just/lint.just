@@ -161,10 +161,25 @@ host-details:
 path-attr:
     bash .just/scripts/path-attr-check.sh
 
+# cargo's doc fingerprint outlives `target/doc`: a directory emptied by hand
+# reads fresh, so the gate passes with no output, and the source change that
+# invalidates the fingerprint then hands rustdoc a directory it grows without
+# bound on. `cargo clean --doc` drops the directory and the fingerprints
+# together, so every run starts from empty. The loop refuses a pass with no
+# crate output.
+
 [doc("Fail on a broken or ambiguous intra-doc link")]
 [group("gate")]
+[script]
 rustdoc:
+    cargo clean --doc
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --document-private-items --quiet
+    for crate in mindtape mt; do
+        [ -f "target/doc/$crate/index.html" ] || {
+            echo "rustdoc: no target/doc/$crate/index.html after the build" >&2
+            exit 1
+        }
+    done
 
 [doc("Refuse task(s) and the like in a string outside tests; use mindtape::count")]
 [group("gate")]

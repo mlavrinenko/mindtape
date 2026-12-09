@@ -43,6 +43,8 @@ so does `mt flip` into a terminal status, through an `[[on.flip]]` hook. Two
 arms, #just.docs-vale-tasks() and #just.mt-check(), carry no tag, and "Inputs a
 plain glob can't name" below says why. Every flip refreshes both, through the
 same hook's `after` phase, and the commit that follows finds their records fresh.
+#just.meta-gate-drift() fails when a tagged rule's recipe sits outside every
+#just.check() arm. The tag then promises a freshness check that never runs.
 
 A passing #just.check() prints one line, such as
 `check: <n> gates passed (<ran> run, <cached> cached)`. An agent reads

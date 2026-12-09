@@ -33,7 +33,6 @@ serve: gen
 # www/generated/ share one run per tree.
 
 [doc("Build, index, and validate the docs site and its Markdown copies")]
-[group("gate")]
 [working-directory("www")]
 check:
     cd .. && mkdir -p target && flock target/www-generated.lock env MINDTAPE_GENERATED_LOCK=1 mmz just docs::gen
@@ -44,7 +43,6 @@ check:
     bash generate-md.sh
     cd .. && typst query --root . --target html --features html www/utils/readtime-test.typ '<readtime-ok>' --field value --one >/dev/null
     out=$(tola validate 2>&1) || { printf '%s\n' "$out"; exit 1; }
-    cd .. && bash .just/scripts/check-doc-prose-budget.sh
     cd .. && bash .just/scripts/check-doc-anchors.sh
 
 [doc("Render docs/src Typst sources to repo-root Markdown")]
@@ -97,11 +95,15 @@ vale-tasks:
 blocks:
     bash .just/scripts/check-doc-blocks.sh
 
-# The budget reads the site `check` builds, so it runs at the end of that
-# recipe. Two arms building into www/public at once clobber each other, and a
+# The budget reads the site `check` builds, so it depends on that recipe rather
+# than running beside it: two arms building into www/public at once clobber
+# each other. The dependency is also what makes the budget an arm of
+# `just check` in its own right, so mmz records its pass.
 
 [doc("Fail on a page whose prose runs past its cap")]
+[group("gate")]
 budget: check
+    bash .just/scripts/check-doc-prose-budget.sh
 
 [doc("Fail if a doc code span names an unknown mt command, flag or config key")]
 [group("gate")]
