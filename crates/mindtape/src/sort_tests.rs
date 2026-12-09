@@ -383,7 +383,8 @@ fn a_derived_field_sorts_only_when_its_type_is_scalar() {
 }
 
 /// An `x-<ns>` path sorts only while `[tasks.fields]` declares its root and
-/// the declared type carries the path. An undeclared root sorts nothing.
+/// the declared type carries the path. An undeclared root sorts nothing, and a
+/// path the type lacks points at the type instead of a core field.
 #[test]
 fn a_sort_path_the_declared_type_lacks_is_refused() {
     let cfg = parse_config("[tasks.fields.x-machine]\ntype = \"string\"\n").unwrap();
@@ -392,6 +393,11 @@ fn a_sort_path_the_declared_type_lacks_is_refused() {
     assert!(!super::is_sort_field_with("x-undeclared.leaf", &cfg));
     assert!(super::validate_sort_spec_with("x-machine.leaf", &cfg).is_err());
     assert!(super::validate_sort_spec_with("x-undeclared.leaf", &cfg).is_err());
+    let problem = super::unknown_sort_field_with("x-machine.leaf", &cfg);
+    assert_eq!(
+        problem.hint.as_deref(),
+        Some("`x-machine` is declared `type = \"string\"`")
+    );
 }
 
 /// A record root has no order, so a sort on it would order by nothing and the

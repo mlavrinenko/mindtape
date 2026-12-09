@@ -203,6 +203,26 @@ fn a_removed_field_and_a_property_refusal_name_the_next_step() {
     );
 }
 
+/// A dotted path the declared type does not carry prints the message a stored
+/// filter prints, without the config location, and the type the root declares.
+#[test]
+fn a_path_the_declared_type_lacks_names_the_type() {
+    let diag = filter(
+        FilterError::UnknownPath {
+            name: "x-reviewed.when".to_owned(),
+            root: "x-reviewed".to_owned(),
+            declared: "{ type = \"object\", properties = { at = \"date\" } }".to_owned(),
+        },
+        Some("x-reviewed.when < now()"),
+    );
+    assert_eq!(diag.kind(), Kind::Usage);
+    assert_eq!(
+        plain(&diag),
+        "error: `x-reviewed.when` is not a field of `x-reviewed`\n\
+         hint: `x-reviewed` is declared `type = { type = \"object\", properties = { at = \"date\" } }`\n"
+    );
+}
+
 /// The quoting hint quotes the unknown name only where the user's own
 /// expression compares it with a field, and never inside a string.
 #[test]

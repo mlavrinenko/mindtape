@@ -193,14 +193,32 @@ pub fn undeclared_root_hint(field: &str, config: &Config) -> Option<String> {
         .then(|| format!("declare [tasks.fields.{root}] first"))
 }
 
+/// The next step for an `x-` sort name whose declared type does not carry the
+/// path: the type as the config spells it, in the words the filter refusal
+/// uses. `None` when the type carries the path, or when the config doesn't
+/// declare a type for the root.
+#[must_use]
+pub fn declared_type_hint(field: &str, config: &Config) -> Option<String> {
+    if fields::carries_path(config, field) {
+        return None;
+    }
+    let ty = fields::extra_type(config, field)?;
+    Some(crate::filter::declared_type_hint(
+        fields::root_of(field),
+        &ty.describe(),
+    ))
+}
+
 /// [`unknown_sort_field`] over a project's config. A record root gets a leaf
 /// that sorts. An `x-` root the config does not declare gets the table to add,
-/// since no core field can be a useful suggestion for either.
+/// and a path its declared type does not carry gets the type. No core field can
+/// be a useful suggestion for either.
 fn unknown_sort_field_with(field: &str, config: &Config) -> Problem {
     let hint = removed_sort_replacement(field, config)
         .map(|replacement| format!("use {replacement} instead"))
         .or_else(|| sort_leaf_hint(field, config))
-        .or_else(|| undeclared_root_hint(field, config));
+        .or_else(|| undeclared_root_hint(field, config))
+        .or_else(|| declared_type_hint(field, config));
     match hint {
         Some(hint) => unknown_field_problem(field).hint(hint),
         None => unknown_sort_field(field),

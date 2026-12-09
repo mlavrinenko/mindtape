@@ -430,7 +430,8 @@ fn check_sort_spec(spec: &str, config: &Config) -> std::result::Result<(), Diag>
     if !mindtape::sort::is_sort_field_with(field, config) {
         let hint = mindtape::sort::removed_sort_replacement(field, config)
             .map(|replacement| format!("use {replacement} instead"))
-            .or_else(|| mindtape::sort::sort_leaf_hint(field, config));
+            .or_else(|| mindtape::sort::sort_leaf_hint(field, config))
+            .or_else(|| mindtape::sort::declared_type_hint(field, config));
         if let Some(hint) = hint {
             return Err(Diag::usage("unknown sort field")
                 .value(field)

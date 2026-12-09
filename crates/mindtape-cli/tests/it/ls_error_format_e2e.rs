@@ -68,6 +68,52 @@ fn a_sort_on_a_record_leaf_still_lists() {
     assert_eq!(output.status.code(), Some(0), "{output:?}");
 }
 
+/// The hint a refusal on a path under `x-reviewed` prints: the type the root
+/// declares.
+const REVIEWED_TYPE_HINT: &str = "hint: `x-reviewed` is declared `type = { type = \"object\", properties = { at = \"date\", note = \"string\" } }`\n";
+
+/// The stderr a filter on `path` prints: the message a stored filter prints,
+/// without the config location, and the type `x-reviewed` declares.
+fn refused_path(path: &str) -> String {
+    format!("error: `{path}` is not a field of `x-reviewed`\n{REVIEWED_TYPE_HINT}")
+}
+
+/// A dotted path the declared type does not carry is a usage error, so a typo
+/// can't pass for a filter that worked.
+#[test]
+fn a_filter_on_a_missing_record_leaf_names_the_declared_type() {
+    support::assert_stderr(
+        project_with_reviewed().path(),
+        &["ls", "x-reviewed.when < now()"],
+        2,
+        &refused_path("x-reviewed.when"),
+    );
+}
+
+/// A path under a scalar leaf gets the same refusal, naming the type the root
+/// declares.
+#[test]
+fn a_filter_under_a_scalar_leaf_names_the_declared_type() {
+    support::assert_stderr(
+        project_with_reviewed().path(),
+        &["ls", "x-reviewed.at.when < now()"],
+        2,
+        &refused_path("x-reviewed.at.when"),
+    );
+}
+
+/// A sort on a path the declared type does not carry names the declared type,
+/// not a core field the typo resembles.
+#[test]
+fn a_sort_on_a_missing_record_leaf_names_the_declared_type() {
+    support::assert_stderr(
+        project_with_reviewed().path(),
+        &["ls", "--sort", "x-reviewed.when"],
+        2,
+        &format!("error: unknown sort field: 'x-reviewed.when'\n{REVIEWED_TYPE_HINT}"),
+    );
+}
+
 #[test]
 fn interactive_on_a_pipe_is_a_usage_error_with_a_hint() {
     support::assert_stderr(

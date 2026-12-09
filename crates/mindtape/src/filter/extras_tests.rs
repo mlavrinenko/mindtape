@@ -205,6 +205,41 @@ fn an_undeclared_extra_is_refused_over_an_empty_set() {
     );
 }
 
+/// The filter refuses a dotted path the declared type does not carry, naming
+/// the type the root declares, before it reads any task. A carried path still
+/// passes, and a path under a scalar leaf gets the same refusal.
+#[test]
+fn a_dotted_path_the_declared_type_lacks_is_refused() {
+    let cfg = goals_config();
+    let refused = |expr: &str| {
+        let filter = Filter::parse(expr).unwrap();
+        crate::select(Vec::new(), Some(&filter), &cfg, &Readiness::empty()).unwrap_err()
+    };
+    let err = refused(r#"x-goals.product.nope == "x""#);
+    assert_eq!(
+        err.to_string(),
+        "`x-goals.product.nope` is not a field of `x-goals`"
+    );
+    assert!(
+        matches!(
+            &err,
+            FilterError::UnknownPath { root, declared, .. }
+                if root == "x-goals" && declared.contains("effect")
+        ),
+        "{err:?}"
+    );
+    let err = refused(r#"x-goals.product.effect.nope == "x""#);
+    assert_eq!(
+        err.to_string(),
+        "`x-goals.product.effect.nope` is not a field of `x-goals`"
+    );
+    let filter = Filter::parse(r#"x-goals.product.effect == "x""#).unwrap();
+    assert!(
+        crate::select(Vec::new(), Some(&filter), &cfg, &Readiness::empty()).is_ok(),
+        "a carried path must pass"
+    );
+}
+
 #[test]
 fn has_with_a_value_reads_a_core_field_by_equality() {
     let cfg = strings(&["x-kind"]);

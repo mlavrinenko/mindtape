@@ -8,6 +8,14 @@ use crate::model::dict_field::Refusal;
 pub const ROLE_HINT: &str =
     "read the property through the field: has(x-assignee.roles, \"maintainer\")";
 
+/// The hint for a dotted path the declared type does not carry: the type as
+/// the config spells it. A stored filter and a command-line filter print one
+/// message, so both read this.
+#[must_use]
+pub fn declared_type_hint(root: &str, declared: &str) -> String {
+    format!("`{root}` is declared `type = {declared}`")
+}
+
 /// The hint a removed core field earns in a filter: the field that replaces
 /// it, and how a project gets one. `None` for a name that never was core.
 #[must_use]
@@ -73,6 +81,19 @@ pub enum FilterError {
         name: String,
         /// The `x-<ns>` slot the name starts with.
         root: String,
+    },
+    /// A dotted path under a declared `x-<ns>` field whose type does not carry
+    /// it. `root` is the slot the name starts with, `declared` the type the
+    /// config spells for that slot.
+    #[error("`{name}` is not a field of `{root}`")]
+    UnknownPath {
+        /// The name as written, which is a dotted path.
+        name: String,
+        /// The `x-<ns>` slot the name starts with.
+        root: String,
+        /// The type `[tasks.fields]` declares for `root`, as
+        /// [`crate::config::Shape::describe`] spells it.
+        declared: String,
     },
     /// A status compared with `status` that no `[[tasks.status]]` entry
     /// declares, so the comparison could never match.

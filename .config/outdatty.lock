@@ -208,7 +208,7 @@ groups:
       www/utils/cli-notes.typ: 48bb8cd575c63ee49666392cc35b555b5954ec6084823f289dc5f51906334a4b
   cli-ls-docs:
     source:
-      crates/mindtape-cli/src/cmd/ls/mod.rs: 6008e809d16bb1ab60f4442a3fad56e778711c7ba9d0d5994a5325fe2d867940
+      crates/mindtape-cli/src/cmd/ls/mod.rs: cd0df2295f0ae8dbbf42066929d61fd610c1ce7345992396cd9ed246e45bf503
       crates/mindtape-cli/src/cmd/ls/rules.rs: d02af53e368ef20ddfd96fd41b8591e544b4cc6caf5a232517171778f8ef79a7
       crates/mindtape-cli/src/cmd/ls/rules_applied.rs: a968a4f463d193e29fbe29b891efd2889f9f10faa9418940d8e8eb4065ddc077
     dependents:
@@ -403,13 +403,13 @@ groups:
       crates/mindtape/src/filter/compare.rs: 886b9b07c577faad04869f2f9b17403a613639d6029f5ec106d9ffae09ef2b5c
       crates/mindtape/src/filter/eval.rs: 04897df8138080508be0eb205e00bab84ca554894ed2a33854a92c3c22525774
       crates/mindtape/src/filter/links.rs: c038f3656e2df37f03ed14c9752bb68c5ffbfafb9ffc9395f5e65bbf20a37c39
-      crates/mindtape/src/filter/mod.rs: f53159ee1727a950709d205f77e7765c56af01f0c8ace0d01ae8d1799db98399
+      crates/mindtape/src/filter/mod.rs: bc8afb5d8588598506e4330fadad2e7c582e8c83e356e5b0ac81c505c5ca5766
       crates/mindtape/src/filter/predicates.rs: e84e78f40fb9d88b6fa7e893eb96be8fe9d656d5c5c66772a24294ea6a00b506
       crates/mindtape/src/filter/strings.rs: 1a98654b8a6738b38efa68c211608a483c624aef97007cf7c7b35ba0ec44036b
       crates/mindtape/src/filter/views.rs: 0ea8fb660b977206e584c56bd0ef810d4ad5068f12e3831a3b727d011e22aab6
     dependents:
-      skills/mindtape/references/filters.md: dd4a05ab66c4b86fb5b40da0f9416bc20e98b0cde7e55e26d9431fa7999d95f8
-      www/content/filters.typ: b6a720c6a4c07cd646555a800ac616b146d85ccdc1ab956baa513744c81c7048
+      skills/mindtape/references/filters.md: e561d099aceb509438a44fefc7c71b2a573fe9d7fb8e2e4b9d06c1da16224188
+      www/content/filters.typ: 2f25c6f792e0179b6a5d0426f1d76e39f1d4644dcc7a64d7320f53b452023ee9
   filter-fields-docs:
     source:
       crates/mindtape/src/model/fields.rs: 9b96b6028309499b442473311d0776d649525c172cb4dafb8f9470d981844dae

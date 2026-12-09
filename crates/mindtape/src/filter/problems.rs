@@ -1,9 +1,12 @@
-//! The load-time checks on a saved filter expression: what makes it unusable
-//! ([`expr_problem`], [`expr_problem_in_set`]) and which `x-` names it reads
-//! that no field declares ([`undeclared_extra`]). Split out of `filter/mod.rs`
-//! for the file-size gate.
+//! The load-time checks on a saved filter expression. [`expr_problem`] and
+//! [`expr_problem_in_set`] say what makes one unusable. [`undeclared_extra`]
+//! names an `x-` slot no field declares, and [`unknown_path`] a dotted path a
+//! declared type does not carry. Split out of `filter/mod.rs` for the
+//! file-size gate.
 
-use super::{Filter, Readiness};
+use std::collections::BTreeSet;
+
+use super::{Filter, FilterError, Readiness};
 use crate::config::Config;
 use crate::model::Task;
 use crate::model::fields;
@@ -77,6 +80,9 @@ pub(crate) fn problem_of(err: &super::FilterError) -> Problem {
             Some(hint) => problem.hint(hint),
             None => problem,
         },
+        super::FilterError::UnknownPath { root, declared, .. } => {
+            problem.hint(super::declared_type_hint(root, declared))
+        }
         _ => problem,
     }
 }
@@ -132,12 +138,46 @@ pub(crate) fn unknown_extra_path(source: &str, config: &Config) -> Option<Proble
     if let Some(refusal) = crate::model::dict_field::refusal(config, &name) {
         return Some(problem_of(&super::FilterError::from_refusal(refusal)));
     }
-    let root = fields::root_of(&name);
-    let ty = fields::extra_type(config, &name)?;
-    Some(
-        Problem::new(format!("`{name}` is not a field of `{root}`"))
-            .hint(format!("`{root}` is declared `type = {}`", ty.describe())),
-    )
+    Some(problem_of(&unknown_path(&name, config)?))
+}
+
+/// The refusal for a dotted `x-<ns>` path the type `[tasks.fields]` declares
+/// for its root does not carry, as the filter error a stored filter and a
+/// command-line filter both report. `None` when the type carries the path, when
+/// the name reads a dictionary property, or when the config doesn't declare a
+/// type for the root, which [`undeclared_extra`] reports instead.
+pub(crate) fn unknown_path(name: &str, config: &Config) -> Option<FilterError> {
+    if fields::carries_path(config, name) || crate::model::dict_field::is_property(config, name) {
+        return None;
+    }
+    let ty = fields::extra_type(config, name)?;
+    Some(FilterError::UnknownPath {
+        name: name.to_owned(),
+        root: fields::root_of(name).to_owned(),
+        declared: ty.describe(),
+    })
+}
+
+/// Refuse the first name `[tasks.fields]` does not declare, or whose declared
+/// type lacks its dotted path. [`Filter::check_declared`] calls it, so a
+/// command-line filter and a stored one refuse the same names.
+pub(crate) fn check_declared(names: &BTreeSet<String>, config: &Config) -> Result<(), FilterError> {
+    for name in names {
+        let root = fields::root_of(name).to_owned();
+        if fields::is_extra(&root) && !config.tasks.declares(&root) {
+            return Err(FilterError::UndeclaredXField {
+                name: name.clone(),
+                root,
+            });
+        }
+        if let Some(refusal) = crate::model::dict_field::refusal(config, name) {
+            return Err(FilterError::from_refusal(refusal));
+        }
+        if let Some(err) = unknown_path(name, config) {
+            return Err(err);
+        }
+    }
+    Ok(())
 }
 
 /// [`expr_problem`] for an expression evaluated over the loaded set (a

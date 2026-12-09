@@ -101,7 +101,7 @@ pub(crate) use context::{Ctx, declared_extra, field_value};
 pub mod condition;
 pub mod condition_env;
 mod error;
-pub use error::{FilterError, ROLE_HINT, removed_field_hint};
+pub use error::{FilterError, ROLE_HINT, declared_type_hint, removed_field_hint};
 pub(crate) mod expr;
 pub(crate) mod links;
 pub(crate) mod parse_error;
@@ -188,23 +188,15 @@ impl Filter {
                 .any(|entry| entry.value == word)
     }
 
-    /// Refuse an `x-` name `[tasks.fields]` does not declare, before the filter
-    /// evaluates any task. [`crate::select`] calls it. A filter over an empty
-    /// set then still refuses the name.
+    /// Refuse an `x-` name `[tasks.fields]` does not declare, and a dotted path
+    /// its type does not carry, before the filter evaluates any task.
+    /// [`crate::select`] calls it, so a filter over an empty set still refuses
+    /// the name.
     ///
     /// # Errors
-    /// [`FilterError::UndeclaredXField`] for the first such name.
+    /// [`FilterError::UndeclaredXField`] or [`FilterError::UnknownPath`].
     pub fn check_declared(&self, config: &Config) -> Result<(), FilterError> {
-        for name in self.names() {
-            let root = fields::root_of(&name).to_owned();
-            if fields::is_extra(&root) && !config.tasks.declares(&root) {
-                return Err(FilterError::UndeclaredXField { name, root });
-            }
-            if let Some(refusal) = crate::model::dict_field::refusal(config, &name) {
-                return Err(FilterError::from_refusal(refusal));
-            }
-        }
-        Ok(())
+        problems::check_declared(&self.names(), config)
     }
 
     /// Refuse a string compared with `status` that the legend does not

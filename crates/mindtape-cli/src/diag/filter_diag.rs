@@ -4,7 +4,7 @@
 
 use mindtape::{FilterError, Unknown};
 
-use super::{Diag, Hint};
+use super::{Diag, Hint, Kind};
 
 /// A filter that failed to parse or evaluate. `expr` is the user's filter,
 /// quoted in the message. Pass it whenever the call site has it.
@@ -40,6 +40,13 @@ pub(crate) fn filter(err: FilterError, expr: Option<&str>) -> Diag {
         FilterError::UndeclaredXField { name, root } => Diag::usage("undeclared x-field")
             .value(name)
             .reason(format!("declare it in [tasks.fields.{root}]")),
+        FilterError::UnknownPath {
+            name,
+            root,
+            declared,
+        } => Diag::verbatim(Kind::Usage, format!("`{name}` is not a field of `{root}`")).hint(
+            Hint::library(&mindtape::filter::declared_type_hint(&root, &declared)),
+        ),
         FilterError::UnknownStatus { value, unknown } => in_filter(
             Diag::usage("unknown status")
                 .value(value)

@@ -580,6 +580,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A dotted path in a command-line filter is checked against its declared
+  type.** `mt ls 'x-reviewed.when < now()'` on a declared record exited 0 and
+  printed an empty table, so a typo looked like a filter that worked. It now
+  exits 2 with the message a stored filter prints, without the config location:
+  `` error: `x-reviewed.when` is not a field of `x-reviewed` `` and the type the
+  root declares as the hint. A path under a scalar leaf is refused the same
+  way. `mt ls --sort x-reviewed.when` names the declared type instead of a core
+  field the typo resembles, and a view's `sort` and `[ls] default-sort` take
+  the same hint.
+
 - **A sort on a record root is refused.** `mt ls --sort x-reviewed` on a
   declared record exited 0 and sorted nothing, so the listing looked sorted and
   wasn't. It now exits 2 and names a leaf that sorts, in the words `--columns`
