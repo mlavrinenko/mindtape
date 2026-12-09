@@ -205,6 +205,18 @@ fn an_undeclared_extra_is_refused_over_an_empty_set() {
     );
 }
 
+/// `err` as the refusal of a path under `root`, whose hint names `leaf`.
+fn assert_unknown_path(err: &FilterError, root: &str, leaf: &str) {
+    assert!(
+        matches!(
+            err,
+            FilterError::UnknownPath { root: got, declared, .. }
+                if got.as_str() == root && declared.contains(leaf)
+        ),
+        "{err:?}"
+    );
+}
+
 /// The filter refuses a dotted path the declared type does not carry, naming
 /// the type the root declares, before it reads any task. A carried path still
 /// passes, and a path under a scalar leaf gets the same refusal.
@@ -220,14 +232,7 @@ fn a_dotted_path_the_declared_type_lacks_is_refused() {
         err.to_string(),
         "`x-goals.product.nope` is not a field of `x-goals`"
     );
-    assert!(
-        matches!(
-            &err,
-            FilterError::UnknownPath { root, declared, .. }
-                if root == "x-goals" && declared.contains("effect")
-        ),
-        "{err:?}"
-    );
+    assert_unknown_path(&err, "x-goals", "effect");
     let err = refused(r#"x-goals.product.effect.nope == "x""#);
     assert_eq!(
         err.to_string(),
@@ -238,6 +243,31 @@ fn a_dotted_path_the_declared_type_lacks_is_refused() {
         crate::select(Vec::new(), Some(&filter), &cfg, &Readiness::empty()).is_ok(),
         "a carried path must pass"
     );
+}
+
+/// An open record accepts any key, so a path into it is a legal filter name. A
+/// closed record still refuses one, with the type it declares.
+#[test]
+fn an_open_record_accepts_a_path_a_closed_one_refuses() {
+    let open = parse_config(
+        "[tasks.fields.x-reviewed]\ntype = { type = \"object\", additionalProperties = true }\n",
+    )
+    .unwrap();
+    let closed = parse_config(
+        "[tasks.fields.x-reviewed]\ntype = { type = \"object\", properties = { at = \"date\" } }\n",
+    )
+    .unwrap();
+    let filter = Filter::parse("x-reviewed.when < now()").unwrap();
+    assert!(
+        filter.check_declared(&open).is_ok(),
+        "an open record accepts the path"
+    );
+    let err = filter.check_declared(&closed).unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "`x-reviewed.when` is not a field of `x-reviewed`"
+    );
+    assert_unknown_path(&err, "x-reviewed", "at");
 }
 
 #[test]

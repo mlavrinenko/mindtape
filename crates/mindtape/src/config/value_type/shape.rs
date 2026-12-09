@@ -174,6 +174,19 @@ impl Shape {
         matches!(self.resolved(), Self::List(..))
     }
 
+    /// Whether this shape allows a name it doesn't declare: an open record, or
+    /// a record whose `additionalProperties` names a shape. False for a scalar,
+    /// a list and a union with no such record branch.
+    #[must_use]
+    pub fn allows_undeclared(&self) -> bool {
+        match self {
+            Self::Record(record, _) => record.allows_undeclared(),
+            Self::Ref(inner, _) => inner.allows_undeclared(),
+            Self::Union(branches, ..) => branches.iter().any(Self::allows_undeclared),
+            Self::Atom(..) | Self::List(..) => false,
+        }
+    }
+
     /// The shape a reference resolved to, or the shape itself. A caller that
     /// matches on the variant reads through this first. A reference then reads
     /// as the file it names.

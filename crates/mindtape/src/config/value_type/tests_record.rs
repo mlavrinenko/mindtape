@@ -63,6 +63,34 @@ fn a_record_reports_its_required_names_and_its_open_shape() {
     );
 }
 
+/// A `$ref` to an open record opens, and a union with one open branch opens.
+/// A union of closed branches stays closed.
+#[test]
+fn a_reference_and_a_union_are_open_when_their_record_is() {
+    let reference = Shape::Ref(
+        Box::new(read(&json!({
+            "type": "object",
+            "additionalProperties": true
+        }))),
+        "x.json".to_owned(),
+    );
+    assert!(reference.allows_undeclared());
+    let union = read(&json!({
+        "oneOf": [
+            {"type": "object", "additionalProperties": true},
+            {"type": "string"}
+        ]
+    }));
+    assert!(union.allows_undeclared());
+    let closed = read(&json!({
+        "oneOf": [
+            {"type": "object", "properties": {"a": "string"}},
+            {"type": "string"}
+        ]
+    }));
+    assert!(!closed.allows_undeclared());
+}
+
 /// A record whose schema doesn't write `additionalProperties` takes the project's
 /// `[tasks.schema] additional-properties`, and an open project accepts a key
 /// the record doesn't declare. `to_schema` still writes only what the schema

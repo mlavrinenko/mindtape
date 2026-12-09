@@ -362,10 +362,22 @@ pub fn atom_of(config: &Config, name: &str) -> Option<Atom> {
 }
 
 /// Whether `[tasks.fields]` carries `name`'s dotted path: true for a name it
-/// does not declare, and for a declared root whose type holds every key.
+/// does not declare, and for a declared root whose type holds every key or
+/// opens the record that holds one.
 #[must_use]
 pub fn carries_path(config: &Config, name: &str) -> bool {
-    extra_type(config, name).is_none_or(|ty| path_type(ty, name).is_some())
+    extra_type(config, name).is_none_or(|ty| accepts_path(ty, name))
+}
+
+/// Whether `ty` accepts `name`'s dotted path: every key is a declared field, or
+/// the record that holds it allows an undeclared one.
+fn accepts_path(ty: &Shape, name: &str) -> bool {
+    keys(name)
+        .try_fold(ty, |ty, key| {
+            ty.field(key)
+                .or_else(|| ty.allows_undeclared().then_some(ty))
+        })
+        .is_some()
 }
 
 /// The record keys `name` walks after its `x-<ns>` slot.
