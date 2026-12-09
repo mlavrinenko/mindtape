@@ -6,7 +6,8 @@ use super::DATE_TOKENS;
 
 use super::{
     ago_iso_at, date_part, days_ago_iso, days_from_civil, epoch_days_to_ymd, format_iso,
-    iso_datetime_of, local_epoch_days, local_iso_datetime, today_epoch_days, today_iso, today_ymd,
+    iso_datetime_of, local_epoch_days, local_iso_datetime, now_iso, parse_datetime,
+    today_epoch_days, today_iso, today_ymd,
 };
 
 /// 2026-07-28T22:00:00Z, the instant the deciding task records: still the 28th
@@ -181,6 +182,37 @@ fn today_iso_looks_like_a_date() {
     let parts: Vec<&str> = date.split('-').collect();
     assert_eq!(parts.len(), 3);
     assert_eq!(date.len(), 10);
+}
+
+/// `now()` is a timestamp on the same clock `today_iso` reads, so its date
+/// part is today and its time part is a real time of day.
+#[test]
+fn now_iso_is_today_as_a_timestamp() {
+    let now = now_iso();
+    assert_eq!(now.len(), 19, "{now}");
+    assert_eq!(parse_datetime(&now), Some(now.clone()));
+    assert_eq!(date_part(&now), Some(today_iso()));
+}
+
+/// A `date-time` is the one spelling, `YYYY-MM-DDTHH:MM:SS`. `jiff` reads a
+/// wider grammar, so a bare date, a missing second, a fraction and a space
+/// separator are all refused.
+#[test]
+fn parse_datetime_reads_only_the_one_spelling() {
+    assert_eq!(
+        parse_datetime("2026-12-09T08:00:00"),
+        Some("2026-12-09T08:00:00".to_owned())
+    );
+    for text in [
+        "2026-12-09",
+        "2026-12-09T08:00",
+        "2026-12-09T08:00:00.5",
+        "2026-12-09 08:00:00",
+        "2026-12-09T08:00:00Z",
+        "soon",
+    ] {
+        assert_eq!(parse_datetime(text), None, "{text}");
+    }
 }
 
 #[test]

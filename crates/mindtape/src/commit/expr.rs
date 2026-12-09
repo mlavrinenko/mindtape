@@ -217,10 +217,12 @@ fn comparison(node: &Node<DefaultNumericTypes>, env: Env<'_>) -> Result<bool, Fi
     let left = side(lhs, env)?
         .ok_or_else(|| FilterError::Invalid(extract_identifier(lhs).err().unwrap_or_default()))?;
     if let Some(right) = side(rhs, env)? {
-        return Ok(crate::filter::compare::compare_values(op, &left, &right));
+        return Ok(crate::filter::compare::compare_values(
+            op, &left, &right, None,
+        ));
     }
     let literal = extract_literal(rhs).map_err(FilterError::Invalid)?;
-    Ok(crate::filter::compare::compare(op, &left, &literal))
+    Ok(crate::filter::compare::compare(op, &left, &literal, None))
 }
 
 /// A comparison side that resolves at run time rather than as a literal:

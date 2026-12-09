@@ -17,7 +17,7 @@ use crate::model::writable::{
 use crate::template::RawValue;
 
 use super::writable_render::{
-    bool_literal, date_literal, extra_items, list_items, number, scalar_text,
+    bool_literal, date_literal, datetime_literal, extra_items, list_items, number, scalar_text,
 };
 
 /// Mutate `task`'s core field from `op`, coercing the value exactly as
@@ -153,6 +153,10 @@ fn extra_hval(field: &str, atom: Atom, text: &str) -> Result<HVal, WritableError
         Atom::Date => {
             date_literal(field, text)?;
             Ok(HVal::Date(text.to_owned()))
+        }
+        Atom::DateTime => {
+            datetime_literal(field, text)?;
+            Ok(HVal::Str(text.to_owned()))
         }
         Atom::Bool => {
             bool_literal(field, text)?;

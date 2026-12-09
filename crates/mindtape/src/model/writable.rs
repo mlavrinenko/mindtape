@@ -45,6 +45,8 @@ pub enum Shape {
     Num,
     /// A `YYYY-MM-DD` argument, rendered as the prelude's `on(y, m, d)`.
     Date,
+    /// A `YYYY-MM-DDTHH:MM:SS` timestamp, rendered as a quoted string.
+    DateTime,
     /// `true` or `false`, the only two Typst spells.
     Bool,
     /// An array literal. The source reads the field's current items, which
@@ -238,6 +240,7 @@ fn shape_of(ty: &ValueShape) -> Option<Shape> {
             Some(Atom::String) => Some(Shape::Text),
             Some(Atom::Int | Atom::Number) => Some(Shape::Num),
             Some(Atom::Date) => Some(Shape::Date),
+            Some(Atom::DateTime) => Some(Shape::DateTime),
             Some(Atom::Bool) => Some(Shape::Bool),
             Some(Atom::Path) | None => None,
         },
@@ -357,6 +360,14 @@ pub enum WritableError {
     /// A value for a date field that is not `YYYY-MM-DD`.
     #[error("a YYYY-MM-DD date is expected")]
     NotADate {
+        /// The field the value was for.
+        field: String,
+        /// The value as the caller gave it.
+        value: String,
+    },
+    /// A value for a date-time field that is not `YYYY-MM-DDTHH:MM:SS`.
+    #[error("a YYYY-MM-DDTHH:MM:SS timestamp is expected")]
+    NotADateTime {
         /// The field the value was for.
         field: String,
         /// The value as the caller gave it.

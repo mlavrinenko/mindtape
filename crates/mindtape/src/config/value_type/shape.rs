@@ -146,6 +146,14 @@ impl Shape {
         }
     }
 
+    /// The one atom this shape is, or `None` for a list, a record, a union and
+    /// a union of atoms. A comparison reads it to order a `date` or a
+    /// `date-time` as an instant rather than as text.
+    #[must_use]
+    pub fn single_atom(&self) -> Option<Atom> {
+        self.atoms().and_then(Atoms::single)
+    }
+
     /// Whether this is exactly `atom`, with no `null` and no second atom.
     #[must_use]
     pub fn is_atom(&self, atom: Atom) -> bool {

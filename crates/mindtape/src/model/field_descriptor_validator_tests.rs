@@ -87,6 +87,19 @@ fn a_record_missing_a_required_name_is_refused() {
     assert_eq!(problem.problem.text, "takes a record, got (\"impact\": 3)");
 }
 
+/// A `date-time` field holds a local timestamp, which the validator reads as
+/// RFC 3339 and would refuse for its missing offset. The atom reads the
+/// spelling, so the value passes and a bare date still fails.
+#[test]
+fn a_local_timestamp_passes_a_date_time_field() {
+    let schema = json!({"type": "string", "format": "date-time"});
+    let field = typed(&schema);
+    let checked = checked(config(field));
+    let machine = machine(&checked);
+    assert!(breaches(&machine, &text("2026-12-09T08:00:00")).is_empty());
+    assert!(!breaches(&machine, &text("2026-12-09")).is_empty());
+}
+
 /// A config built in memory carries no compiled validator, and the shape check
 /// then runs alone rather than refusing every value.
 #[test]

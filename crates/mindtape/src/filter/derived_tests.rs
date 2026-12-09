@@ -180,6 +180,7 @@ fn comparing_a_record_fails() {
     let err = matches("derived.summary == \"x\"", &subject, &config).unwrap_err();
     assert!(err.to_string().contains("use len()"), "{err}");
     assert!(matches("derived.summary.count == 2", &subject, &config).unwrap());
+    assert!(matches("has(derived.summary.count, \"2\")", &subject, &config).unwrap());
 }
 
 #[test]

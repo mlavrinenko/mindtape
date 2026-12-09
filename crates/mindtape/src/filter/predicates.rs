@@ -72,12 +72,17 @@ fn holds(task: &Task, name: &str, value: &str, config: &Config) -> Result<bool, 
         return Ok(match fields::derived_hval(task, name) {
             Some(HVal::Dict(entries)) => entries.contains_key(value),
             Some(HVal::Array(_)) => match field_value(task, name, config)? {
-                FieldValue::List(items) => {
-                    items.iter().any(|item| compare(&Operator::Eq, item, value))
-                }
+                FieldValue::List(items) => items
+                    .iter()
+                    .any(|item| compare(&Operator::Eq, item, value, None)),
                 _ => false,
             },
-            Some(_) => compare(&Operator::Eq, &field_value(task, name, config)?, value),
+            Some(_) => compare(
+                &Operator::Eq,
+                &field_value(task, name, config)?,
+                value,
+                fields::atom_of(config, name),
+            ),
             None => false,
         });
     }
@@ -86,14 +91,18 @@ fn holds(task: &Task, name: &str, value: &str, config: &Config) -> Result<bool, 
         Some(list @ HVal::Array(_)) => {
             let ty = fields::extra_type(config, name);
             if let Some(FieldValue::List(items)) = fields::from_extra(&list, ty) {
-                return Ok(items.iter().any(|item| compare(&Operator::Eq, item, value)));
+                return Ok(items
+                    .iter()
+                    .any(|item| compare(&Operator::Eq, item, value, None)));
             }
         }
         _ => {}
     }
     Ok(match field_value(task, name, config)? {
-        FieldValue::List(items) => items.iter().any(|item| compare(&Operator::Eq, item, value)),
-        scalar => compare(&Operator::Eq, &scalar, value),
+        FieldValue::List(items) => items
+            .iter()
+            .any(|item| compare(&Operator::Eq, item, value, None)),
+        scalar => compare(&Operator::Eq, &scalar, value, fields::atom_of(config, name)),
     })
 }
 

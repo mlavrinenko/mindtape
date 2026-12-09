@@ -60,8 +60,11 @@
 //! match `<expr>`, each read as the task in context (see
 //! [`crate::filter::aggregate`]). `count(status == "wip") <= 1`.
 //!
-//! `now()` evaluates to today's ISO date string (`YYYY-MM-DD`) and may appear
-//! on the right-hand side of a comparison: `start <= now()`, `due < now()`.
+//! `now()` evaluates to the current local instant (`YYYY-MM-DDTHH:MM:SS`) and
+//! may appear on the right-hand side of a comparison: `start <= now()`,
+//! `due < now()`. A `date` field truncates it to its date, so `due < now()`
+//! still means overdue, and a `date-time` field compares it as an instant, so
+//! `x-reviewed.at < now()` holds for a review earlier today.
 //!
 //! `date(<value>)` is the date part of a date or timestamp field or literal,
 //! `YYYY-MM-DD`. `date(modified) == status.date` then matches a task whose
@@ -485,6 +488,10 @@ mod modified_tests;
 #[cfg(test)]
 #[path = "date_tests.rs"]
 mod date_tests;
+
+#[cfg(test)]
+#[path = "datetime_tests.rs"]
+mod datetime_tests;
 
 #[cfg(test)]
 #[path = "dict_field_tests.rs"]

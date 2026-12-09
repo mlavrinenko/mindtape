@@ -96,8 +96,8 @@ name.
 A declared field takes `display` rules, the same ones a collector takes. The
 first rule whose `when` matches wins. A rule replaces the cell text, or colors
 the raw text when it has no `value`. `when` reads `value` and `terminal`, and a
-date field may compare against `now()` or `ago("7 days")`. A date that colors
-itself needs no second label:
+date or date-time field may compare against `now()` or `ago("7 days")`. A date
+that colors itself needs no second label:
 
 #raw(
   render-slices(

@@ -129,8 +129,10 @@ other breach. A key the formula never reads is not a variable, so a record may
 carry a sub-record or a list beside the numbers it scores.
 
 `returns` is a type expression. The atoms are `boolean`, `integer`, `number`,
-`string`, `path` and `date`, and `path` and `date` are bare-string shorthands.
-Inside a `type` array, write `"string"` and set `format`, as in
+`string`, `path`, `date` and `date-time`, and `path` and `date` are bare-string
+shorthands. A `date-time` is `{ type = "string", format = "date-time" }`, a
+local timestamp `YYYY-MM-DDTHH:MM:SS`, and it has no shorthand. Inside a `type`
+array, write `"string"` and set `format`, as in
 `{ type = ["string", "null"], format = "path" }`. A list spells
 `{ type = "array", items = "path" }`, and a record spells
 `{ type = "object", properties = … }`. A regex query returns a list of `string`
@@ -143,7 +145,8 @@ first whose `when` matches wins. `when` is an expression over `value`, the
 collector's own value, and over `terminal`, the task's terminal state. It
 compares the way a filter does, and a comparison side may be `now()` or
 `ago("7 days")`, the date calls a filter reads. Those two need a collector
-whose `returns` is a date, and config load refuses them anywhere else.
+whose `returns` is a date or a date-time, and config load refuses them anywhere
+else.
 
 `value` is optional. Leave it out and the cell keeps its raw text and takes the
 color alone, which is how a date shows its state without a second label. The

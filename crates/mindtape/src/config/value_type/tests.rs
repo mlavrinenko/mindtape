@@ -23,6 +23,11 @@ pub(super) fn read(schema: &serde_json::Value) -> Shape {
     Shape::from_schema(schema).unwrap()
 }
 
+/// Whether `ty` accepts `text` as a string value.
+fn accepts_text(ty: &Shape, text: &str) -> bool {
+    ty.accepts(&HVal::Str(text.to_owned()))
+}
+
 #[test]
 fn an_atom_is_its_own_entry_type() {
     let ty = scalar(Atom::Number);
@@ -69,6 +74,27 @@ fn text_reads_as_each_atom() {
 #[test]
 fn a_date_that_names_no_day_does_not_parse() {
     assert_eq!(scalar(Atom::Date).parse_text("soon"), None);
+}
+
+/// A `date-time` atom reads the one spelling a timestamp has,
+/// `YYYY-MM-DDTHH:MM:SS`, and refuses a bare date. The two formats stay
+/// distinct, so a date field never silently takes a timestamp and a date-time
+/// field never takes a date.
+#[test]
+fn a_date_time_atom_reads_a_timestamp_and_refuses_a_date() {
+    let ty = scalar(Atom::DateTime);
+    assert!(accepts_text(&ty, "2026-12-09T08:00:00"));
+    assert!(!accepts_text(&ty, "2026-12-09"));
+    assert!(!accepts_text(&ty, "2026-12-09T08:00"));
+    assert!(!accepts_text(&ty, "2026-12-09 08:00:00"));
+    assert!(!accepts_text(&ty, "2026-12-09T08:00:00.5"));
+    assert_eq!(
+        ty.parse_text("2026-12-09T08:00:00"),
+        Some(HVal::Str("2026-12-09T08:00:00".to_owned()))
+    );
+    assert_eq!(ty.parse_text("2026-12-09"), None);
+    assert_eq!(Atom::DateTime.as_str(), "date-time");
+    assert_eq!(ty.named(), "a date-time");
 }
 
 /// JSON Schema `integer` matches any number with a zero fractional part, and
@@ -253,6 +279,10 @@ fn describe_prints_the_writable_form() {
         (scalar(Atom::Number), "\"number\""),
         (scalar(Atom::Bool), "\"boolean\""),
         (scalar(Atom::Path), "\"path\""),
+        (
+            scalar(Atom::DateTime),
+            "{ type = \"string\", format = \"date-time\" }",
+        ),
         (of(Atom::Path), "{ type = \"array\", items = \"path\" }"),
         (
             Shape::record(BTreeMap::from([("x".to_owned(), scalar(Atom::Number))])),
@@ -342,6 +372,7 @@ fn a_schema_round_trips_through_to_schema() {
     let cases = [
         json!({"type": "number"}),
         json!({"type": "string", "format": "path"}),
+        json!({"type": "string", "format": "date-time"}),
         json!({"type": ["string", "null"]}),
         json!({"type": "array", "items": {"type": "string", "format": "path"}}),
         json!({
@@ -370,6 +401,10 @@ fn a_constrained_path_atom_prints_the_schema_it_reads() {
         (
             json!({"type": "string", "format": "date", "description": "when"}),
             "{ type = \"string\", format = \"date\", description = \"when\" }",
+        ),
+        (
+            json!({"type": "string", "format": "date-time"}),
+            "{ type = \"string\", format = \"date-time\" }",
         ),
     ];
     for (schema, spelled) in cases {

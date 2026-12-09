@@ -7,7 +7,7 @@
 //! `terminal`, the task's terminal state. It uses the same `evalexpr` parser
 //! and comparison rules as [`crate::filter`], with no task fields. A comparison
 //! side may be `now()` or `ago("...")`, the date calls a filter reads, on a
-//! field or a collector whose type is a date. An absent `when` matches every
+//! field or a collector whose type is a date or a date-time. An absent `when` matches every
 //! value. `value` replaces the cell text, and `color` colors it. A rule with no
 //! `value` keeps the raw cell text and applies the color alone. The raw value
 //! still backs a filter, a sort, `--json` and CSV. `display` changes the table
@@ -52,18 +52,18 @@ pub struct DisplayRule {
 
 impl DisplayRule {
     /// Whether this rule selects `value` on a task whose terminal state is
-    /// `terminal`. A missing or record value doesn't match any rule. The cell
-    /// stays blank. A malformed `when` doesn't match anything.
-    /// [`validate_display`] rejects it at config load.
+    /// `terminal`, read as the atom `ty` declares. A missing or record value
+    /// doesn't match any rule. The cell stays blank. A malformed `when` doesn't
+    /// match anything. [`validate_display`] rejects it at config load.
     #[must_use]
-    pub fn matches(&self, value: &FieldValue, terminal: bool) -> bool {
+    pub fn matches(&self, value: &FieldValue, terminal: bool, atom: Option<Atom>) -> bool {
         if matches!(value, FieldValue::Missing | FieldValue::Record) {
             return false;
         }
         match &self.when {
             None => true,
             Some(source) => DisplayWhen::parse(source)
-                .map(|when| when.matches(value, terminal))
+                .map(|when| when.matches(value, terminal, atom))
                 .unwrap_or(false),
         }
     }
@@ -76,7 +76,7 @@ impl DisplayRule {
             return Ok(());
         };
         let when = DisplayWhen::parse(source)?;
-        if ty.is_atom(Atom::Date) || !uses_date_call(&when.tree) {
+        if ty.is_atom(Atom::Date) || ty.is_atom(Atom::DateTime) || !uses_date_call(&when.tree) {
             return Ok(());
         }
         Err("`now()` and `ago()` compare a date, and this field is not one".to_owned())
@@ -89,7 +89,7 @@ impl crate::config::tasks::FieldConfig {
     /// matches.
     #[must_use]
     pub fn display_for(&self, value: &FieldValue, terminal: bool) -> Option<&DisplayRule> {
-        first_match(&self.display, value, terminal)
+        first_match(&self.display, value, terminal, self.ty.ty().single_atom())
     }
 }
 
@@ -99,7 +99,7 @@ impl crate::config::CollectorSpec {
     /// matches.
     #[must_use]
     pub fn display_for(&self, value: &FieldValue, terminal: bool) -> Option<&DisplayRule> {
-        first_match(&self.display, value, terminal)
+        first_match(&self.display, value, terminal, self.returns.single_atom())
     }
 }
 
@@ -108,8 +108,11 @@ fn first_match<'a>(
     rules: &'a [DisplayRule],
     value: &FieldValue,
     terminal: bool,
+    atom: Option<Atom>,
 ) -> Option<&'a DisplayRule> {
-    rules.iter().find(|rule| rule.matches(value, terminal))
+    rules
+        .iter()
+        .find(|rule| rule.matches(value, terminal, atom))
 }
 
 /// A parsed `when` expression over `value` and `terminal`.
@@ -127,9 +130,9 @@ impl DisplayWhen {
     }
 
     /// Whether `value` satisfies the expression on a task whose terminal state
-    /// is `terminal`.
-    fn matches(&self, value: &FieldValue, terminal: bool) -> bool {
-        eval_bool(&self.tree, value, terminal).unwrap_or(false)
+    /// is `terminal`, read as the atom `atom`.
+    fn matches(&self, value: &FieldValue, terminal: bool, atom: Option<Atom>) -> bool {
+        eval_bool(&self.tree, value, terminal, atom).unwrap_or(false)
     }
 }
 
@@ -202,8 +205,9 @@ fn eval_bool(
     node: &Node<DefaultNumericTypes>,
     value: &FieldValue,
     terminal: bool,
+    atom: Option<Atom>,
 ) -> Result<bool, String> {
-    let eval = |child: &Node<DefaultNumericTypes>| eval_bool(child, value, terminal);
+    let eval = |child: &Node<DefaultNumericTypes>| eval_bool(child, value, terminal, atom);
     if let Some(result) = connective(node, &eval, |text| text) {
         return result;
     }
@@ -223,6 +227,7 @@ fn eval_bool(
                 node.operator(),
                 &resolve(lhs, value)?,
                 &resolve(rhs, value)?,
+                atom,
             ))
         }
         Operator::Const {

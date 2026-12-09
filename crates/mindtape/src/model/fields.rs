@@ -75,7 +75,10 @@ pub use crate::model::derived::{
 };
 
 /// A resolved field value. String fields compare lexicographically
-/// (ISO-correct for dates), and numeric fields compare as numbers. `Missing`
+/// (ISO-correct for dates), and numeric fields compare as numbers. A `date` or
+/// `date-time` field's text is ISO, so its lexicographic order is the instant
+/// order. [`FieldDef::atom`] says which of the two it is, so a comparison can
+/// align a literal to it. `Missing`
 /// is unequal to every filter literal (see `filter::compare`) and, for sort,
 /// orders after every present value. `List` is an `x-<ns>` array: it equals
 /// nothing, `has(field, value)` reads its elements, and `--sort` orders it by
@@ -91,30 +94,41 @@ pub enum FieldValue {
     Missing,
 }
 
-/// One comparable field, holding its filter and `--sort` name and how to read
-/// it off a task.
+/// One comparable field, holding its filter and `--sort` name, how to read it
+/// off a task, and the scalar atom its text carries.
 pub struct FieldDef {
     pub name: &'static str,
     pub get: fn(&Task, &Config) -> FieldValue,
+    /// The atom a comparison reads the field's text as, for the two formats
+    /// that order as an instant: `date` and `date-time`. `None` for every
+    /// other field, whose text orders as text.
+    pub atom: Option<Atom>,
 }
 
+// jscpd:ignore-start
+// A table of `(name, getter, atom)` entries: any two such tables share a shape
+// and nothing else, so there is no logic to extract.
 /// Every generically comparable field. The order doesn't matter.
 pub const FIELDS: &[FieldDef] = &[
     FieldDef {
         name: "status",
         get: |task, _config| opt_str(task.status.as_ref().map(|status| status.name.clone())),
+        atom: None,
     },
     FieldDef {
         name: "status.name",
         get: |task, _config| opt_str(task.status.as_ref().map(|status| status.name.clone())),
+        atom: None,
     },
     FieldDef {
         name: "status.date",
         get: |task, _config| opt_str(task.status.as_ref().and_then(|status| status.date.clone())),
+        atom: Some(Atom::Date),
     },
     FieldDef {
         name: "status.note",
         get: |task, _config| opt_str(task.status.as_ref().and_then(|status| status.note.clone())),
+        atom: None,
     },
     FieldDef {
         name: "status.index",
@@ -131,56 +145,70 @@ pub const FIELDS: &[FieldDef] = &[
                 })
                 .map_or(FieldValue::Missing, |index| FieldValue::Num(index as f64))
         },
+        atom: None,
     },
     FieldDef {
         name: "title",
         get: |task, _config| FieldValue::Str(task.title.clone()),
+        atom: None,
     },
     FieldDef {
         name: "id",
         get: |task, _config| FieldValue::Str(task.id.clone()),
+        atom: None,
     },
     FieldDef {
         name: "start",
         get: |task, _config| opt_str(task.start.clone()),
+        atom: Some(Atom::Date),
     },
     FieldDef {
         name: "reviewed",
         get: |task, _config| opt_str(task.reviewed.clone()),
+        atom: Some(Atom::Date),
     },
     FieldDef {
         name: "modified",
         get: |task, _config| opt_str(task.modified.clone()),
+        atom: Some(Atom::Date),
     },
     FieldDef {
         name: "path",
         get: |task, _config| FieldValue::Str(task.file_key()),
+        atom: None,
     },
     FieldDef {
         name: "dir",
         get: dir_field,
+        atom: None,
     },
     FieldDef {
         name: "depth",
         get: |task, _config| FieldValue::Num(task.depth.into()),
+        atom: None,
     },
     FieldDef {
         name: "topo",
         get: |task, _config| FieldValue::Num(task.topo.into()),
+        atom: None,
     },
     FieldDef {
         name: "blocks",
         get: |task, _config| FieldValue::Num(task.blocks.into()),
+        atom: None,
     },
     FieldDef {
         name: "children",
         get: |task, _config| FieldValue::Num(task.children.into()),
+        atom: None,
     },
     FieldDef {
         name: "progress",
         get: |task, _config| task.progress().map_or(FieldValue::Missing, FieldValue::Num),
+        atom: None,
     },
 ];
+// jscpd:ignore-end
 
 /// Every [`FIELDS`] name, in registry order: the fields a filter compares
 /// and `--sort` orders, which `mt _cli --json` hands the docs.
@@ -280,7 +308,7 @@ fn atom_value(value: &HVal, atom: Option<Atom>) -> FieldValue {
         (Atom::String | Atom::Path, HVal::Str(text)) | (Atom::Date, HVal::Date(text)) => {
             FieldValue::Str(text.clone())
         }
-        (Atom::Date, HVal::Str(text)) => Shape::atom(atom)
+        (Atom::Date | Atom::DateTime, HVal::Str(text)) => Shape::atom(atom)
             .parse_text(text)
             .map_or(FieldValue::Missing, |value| from_hval(&value)),
         _ => FieldValue::Missing,
@@ -316,6 +344,21 @@ pub fn extra_type<'a>(config: &'a Config, name: &str) -> Option<&'a Shape> {
         .fields
         .get(root_of(name))
         .map(|field| field.ty.ty())
+}
+
+/// The scalar atom `name` carries, when a comparison must read its text as
+/// more than text: a `date` or a `date-time`. A core field reads it off its
+/// [`FieldDef`], and an `x-<ns>` name off the leaf of the type
+/// `[tasks.fields]` declares for it. `None` for every other name, and for a
+/// name that is not a field.
+#[must_use]
+pub fn atom_of(config: &Config, name: &str) -> Option<Atom> {
+    if is_extra(name) {
+        return extra_type(config, name)
+            .and_then(|ty| path_type(ty, name))
+            .and_then(Shape::single_atom);
+    }
+    get(name).and_then(|def| def.atom)
 }
 
 /// Whether `[tasks.fields]` carries `name`'s dotted path: true for a name it

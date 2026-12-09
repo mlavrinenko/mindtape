@@ -12,13 +12,14 @@ use mindtape::test_support::{bare_task, declared_fields_config, list_of, tempdir
 
 use super::{long_about, op_text, parse_assignment, writable, writable_fields};
 
-/// [`declared_fields_config`] with `x-ship` declared as a list of dates and
-/// `x-flags` as a list of booleans.
+/// [`declared_fields_config`] with `x-ship` declared as a list of dates,
+/// `x-flags` as a list of booleans and `x-review-log` as a list of timestamps.
 fn list_config() -> Config {
     let mut config = declared_fields_config();
     for (name, ty) in [
         ("x-ship", list_of(Atom::Date)),
         ("x-flags", list_of(Atom::Bool)),
+        ("x-review-log", list_of(Atom::DateTime)),
     ] {
         config.tasks.fields.insert(
             name.to_owned(),
@@ -35,9 +36,17 @@ fn list_config() -> Config {
 fn rendered(token: &str, tags: &[&str]) -> Result<Option<String>, crate::diag::Diag> {
     let mut task = bare_task("subject");
     task.tags = tags.iter().map(|tag| (*tag).to_owned()).collect();
-    let config = declared_fields_config();
+    rendered_in(&declared_fields_config(), token, &task)
+}
+
+/// Render one assignment against `config` and `task`, the way `run` does.
+fn rendered_in(
+    config: &Config,
+    token: &str,
+    task: &mindtape::model::Task,
+) -> Result<Option<String>, crate::diag::Diag> {
     let (name, assigned) = parse_assignment(token)?;
-    writer::render_op_in(&writable(&name, &config)?, &assigned, &task, &config)
+    writer::render_op_in(&writable(&name, config)?, &assigned, task, config)
         .map_err(crate::diag::Diag::from)
 }
 
@@ -123,6 +132,43 @@ fn a_non_finite_number_is_refused() {
 fn a_non_date_value_is_refused_naming_the_format() {
     let err = rendered("start=next tuesday", &[]).unwrap_err().to_string();
     assert!(err.contains("YYYY-MM-DD"), "{err}");
+}
+
+/// [`declared_fields_config`] with `x-reviewed` declared as a date-time.
+fn timestamped_config() -> Config {
+    let mut config = declared_fields_config();
+    config.tasks.fields.insert(
+        "x-reviewed".to_owned(),
+        FieldConfig {
+            ty: mindtape::config::Shape::atom(Atom::DateTime).into(),
+            ..FieldConfig::default()
+        },
+    );
+    config
+}
+
+/// A `date-time` field renders the quoted timestamp, and a value that is not
+/// one draws the refusal that states the format.
+#[test]
+fn a_date_time_field_renders_a_quoted_timestamp() {
+    let task = bare_task("subject");
+    assert_eq!(
+        rendered_in(
+            &timestamped_config(),
+            "x-reviewed=2026-12-09T08:00:00",
+            &task
+        )
+        .unwrap(),
+        Some("\"2026-12-09T08:00:00\"".to_owned())
+    );
+    assert_eq!(
+        rendered_in(&list_config(), "x-review-log+=2026-12-09T08:00:00", &task).unwrap(),
+        Some("(\"2026-12-09T08:00:00\",)".to_owned())
+    );
+    let err = rendered_in(&timestamped_config(), "x-reviewed=2026-12-09", &task)
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("YYYY-MM-DDTHH:MM:SS"), "{err}");
 }
 
 /// A declared `x-` field renders the literal its type spells, and `+=` reaches
@@ -345,6 +391,10 @@ fn the_long_help_says_what_each_shape_takes() {
         ],
     );
     assert!(!help.contains("`title` ("), "{help}");
+    assert_annotations(
+        &long_about(&timestamped_config()),
+        &[("x-reviewed", "(as YYYY-MM-DDTHH:MM:SS)")],
+    );
 }
 
 /// A list field's annotation says what one item is. A reader then passes one at
@@ -356,6 +406,10 @@ fn the_long_help_says_what_a_list_field_s_items_are() {
         &long_about(&list_config()),
         &[
             ("x-ship", "(as a YYYY-MM-DD date, one at a time)"),
+            (
+                "x-review-log",
+                "(as a YYYY-MM-DDTHH:MM:SS timestamp, one at a time)",
+            ),
             ("x-flags", "(as true or false, one at a time)"),
             ("x-scores", "(as a number, one at a time)"),
             ("x-owners", "(as a list)"),

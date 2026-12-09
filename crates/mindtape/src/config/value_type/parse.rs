@@ -93,7 +93,7 @@ impl Shape {
         match self {
             Self::Atom(atoms, constraints) => {
                 out.insert("type".to_owned(), atoms.type_schema());
-                if let Some(format) = atoms.format() {
+                if let Some(format) = format_keyword(atoms, config) {
                     out.insert("format".to_owned(), Value::String(format.to_owned()));
                 }
                 write_constraints(constraints, &mut out, config);
@@ -203,6 +203,17 @@ pub(super) fn walk(
     }
 }
 
+/// The `format` keyword the schema writes, or `None` when it writes none.
+///
+/// The validation view leaves `date-time` out. The validator asserts that
+/// format as RFC 3339, which requires an offset, and `mt`'s timestamp is local
+/// time with none. [`Atom::DateTime`] reads the one spelling itself, so the
+/// keyword would only refuse a value `mt` accepts.
+fn format_keyword(atoms: &Atoms, config: bool) -> Option<&'static str> {
+    let format = atoms.format()?;
+    (config || format != "date-time").then_some(format)
+}
+
 /// The names `ty` holds, each one a name a `type` may spell.
 fn type_names<'a>(ty: &'a Value, at: &str) -> Result<Vec<&'a str>, Problem> {
     let names: Vec<&str> = match ty {
@@ -246,6 +257,7 @@ fn atom_kind(name: &str, format: Option<&str>, at: &str) -> Result<Atom, Problem
         ("string", None) => Ok(Atom::String),
         ("string", Some("path")) | ("path", None) => Ok(Atom::Path),
         ("string", Some("date")) | ("date", None) => Ok(Atom::Date),
+        ("string", Some("date-time")) => Ok(Atom::DateTime),
         ("string", Some(other)) => Err(unknown_format(other, at)),
         ("array" | "object", _) => Err(union_of_shapes(at)),
         (_, Some(_)) => Err(Problem::new(format!(

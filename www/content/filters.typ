@@ -118,12 +118,19 @@ filter lets them through:
 
 #terminal("filters-missing")
 
-`now()` is today's date. `ago("1 day")` is the date one calendar day before
-today, so `modified >= ago("1 day") && modified < now()` is yesterday. A span
-with hours, minutes or seconds resolves to a timestamp instead, so
-`modified >= ago("3 hours")` is the last three hours. `stale()`, `now()`,
-`ago()`'s calendar part and a `display` rule's `now()` read the same date,
-which `MINDTAPE_NOW` pins (see #link(u("/config/"))[Environment variables]).
+`now()` is the current instant, `YYYY-MM-DDTHH:MM:SS`. `ago("1 day")` is the
+date one calendar day before today, so `modified >= ago("1 day") && modified <
+now()` is yesterday. A span with hours, minutes or seconds resolves to a
+timestamp instead, so `modified >= ago("3 hours")` is the last three hours.
+`stale()`, `now()`'s date part, `ago()`'s calendar part and a `display` rule's
+`now()` read the same date, which `MINDTAPE_NOW` pins (see
+#link(u("/config/"))[Environment variables]).
+
+A `date` field compares as a day, so a `date-time` literal, `now()` included,
+truncates to its date: `x-due == now()` holds on the due day, and `x-due <
+now()` still means overdue. A `date-time` field compares as an instant, so
+`x-reviewed.at < now()` holds for a review at 08:00 today, and a `date` literal
+reads as its start of day. A field with no date format compares as text.
 
 = Functions
 

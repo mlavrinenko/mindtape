@@ -99,9 +99,11 @@ fn render_shape(
         (Shape::Num, FieldOp::Set(value)) => {
             Ok(Some(format_num(number(name, &scalar_text(name, value)?)?)))
         }
-        (Shape::Date, FieldOp::Set(value)) => {
-            Ok(Some(date_literal(name, &scalar_text(name, value)?)?))
-        }
+        (Shape::Date | Shape::DateTime, FieldOp::Set(value)) => Ok(Some(temporal_literal(
+            shape,
+            name,
+            &scalar_text(name, value)?,
+        )?)),
         (Shape::Bool, FieldOp::Set(value)) => {
             Ok(Some(bool_literal(name, &scalar_text(name, value)?)?))
         }
@@ -342,6 +344,7 @@ fn atom_literal(field: &str, atom: Atom, item: &str) -> Result<String, WritableE
         Atom::String | Atom::Path => Ok(typ_str(item)),
         Atom::Int | Atom::Number => Ok(format_num(number(field, item)?)),
         Atom::Date => date_literal(field, item),
+        Atom::DateTime => datetime_literal(field, item),
         Atom::Bool => bool_literal(field, item),
     }
 }
@@ -375,6 +378,14 @@ pub(super) fn number(field: &str, text: &str) -> Result<f64, WritableError> {
     }
 }
 
+/// A date or a date-time argument as the literal its shape spells.
+fn temporal_literal(shape: Shape, name: &str, text: &str) -> Result<String, WritableError> {
+    match shape {
+        Shape::DateTime => datetime_literal(name, text),
+        _ => date_literal(name, text),
+    }
+}
+
 /// A date argument as the prelude's `on(y, m, d)` call.
 pub(super) fn date_literal(field: &str, text: &str) -> Result<String, WritableError> {
     let (year, month, day) = parse_ymd(text).ok_or_else(|| WritableError::NotADate {
@@ -382,6 +393,17 @@ pub(super) fn date_literal(field: &str, text: &str) -> Result<String, WritableEr
         value: text.to_owned(),
     })?;
     Ok(format!("on({year}, {month}, {day})"))
+}
+
+/// A date-time argument as the quoted timestamp a task file spells. A value
+/// that is not one draws the refusal for the shape it wants.
+pub(super) fn datetime_literal(field: &str, text: &str) -> Result<String, WritableError> {
+    crate::date::parse_datetime(text)
+        .map(|_| typ_str(text))
+        .ok_or_else(|| WritableError::NotADateTime {
+            field: field.to_owned(),
+            value: text.to_owned(),
+        })
 }
 
 /// A boolean literal: `true` or `false`, the only two Typst spells.

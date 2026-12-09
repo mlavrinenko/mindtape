@@ -158,6 +158,7 @@ fn annotation(shape: Shape) -> Option<&'static str> {
         Shape::Num => Some("(as a number)"),
         Shape::Bool => Some("(as true or false)"),
         Shape::Date => Some("(as YYYY-MM-DD)"),
+        Shape::DateTime => Some("(as YYYY-MM-DDTHH:MM:SS)"),
         Shape::List(source) => Some(list_annotation(source)),
     }
 }
@@ -172,6 +173,7 @@ fn list_annotation(source: ListSource) -> &'static str {
         Some(Atom::Int | Atom::Number) => "(as a number, one at a time)",
         Some(Atom::Bool) => "(as true or false, one at a time)",
         Some(Atom::Date) => "(as a YYYY-MM-DD date, one at a time)",
+        Some(Atom::DateTime) => "(as a YYYY-MM-DDTHH:MM:SS timestamp, one at a time)",
     }
 }
 

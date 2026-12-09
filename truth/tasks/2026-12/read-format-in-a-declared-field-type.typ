@@ -11,7 +11,7 @@
   x-difficulty: 2,
   tags: ("mt", "cli", "stateful"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 9),
+  status: done(2026, 12, 9),
 )
 
 == AS-IS

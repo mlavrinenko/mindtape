@@ -76,9 +76,11 @@ pub(super) fn union_of_shapes(at: &str) -> Problem {
     Problem::new(format!("{at}/type: a union of shapes is not supported yet"))
 }
 
-/// The refusal of a `format` `Mindtape` has no atom for.
+/// The refusal of a `format` `Mindtape` has no atom for, naming the formats it
+/// reads so a typo has somewhere to go.
 pub(super) fn unknown_format(format: &str, at: &str) -> Problem {
     Problem::new(format!("{at}/format: `{format}` is not supported yet"))
+        .hint("use one of `path`, `date` or `date-time`")
 }
 
 /// Refuse every keyword outside the subset, naming the pointer and the keyword,

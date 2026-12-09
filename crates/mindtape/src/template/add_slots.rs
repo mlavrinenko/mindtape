@@ -142,7 +142,7 @@ fn slot_kind(ty: &Shape) -> &'static str {
             Some(Atom::Number) => "float",
             Some(Atom::Bool) => "bool",
             Some(Atom::Date) => "date",
-            Some(Atom::String | Atom::Path) | None => "string",
+            Some(Atom::String | Atom::Path | Atom::DateTime) | None => "string",
         },
         _ => "string",
     }

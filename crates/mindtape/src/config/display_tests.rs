@@ -30,6 +30,18 @@ display = {display}
     .unwrap()
 }
 
+/// A config declaring `x-reviewed` as a date-time with `display` rules.
+fn timestamped_config(display: &str) -> Config {
+    parse_config(&format!(
+        r#"
+[tasks.fields.x-reviewed]
+type = {{ type = "string", format = "date-time" }}
+display = {display}
+"#
+    ))
+    .unwrap()
+}
+
 /// The rule `field` selects for `value` on a task whose terminal state is
 /// `terminal`.
 fn rule_on<'a>(
@@ -342,6 +354,27 @@ fn a_terminal_rule_needs_no_date() {
     let value = FieldValue::Num(2.0);
     assert!(rule_on(&config, "x-difficulty", &value, false).is_some());
     assert!(rule_on(&config, "x-difficulty", &value, true).is_none());
+}
+
+/// A `date-time` field is a date format too, so a clock call on it is not a
+/// config error. It compares as an instant, so a review at 08:00 today is
+/// before `now()`. A text compare against a bare date reads it as after.
+#[test]
+fn a_clock_call_on_a_date_time_field_compares_as_an_instant() {
+    let config = timestamped_config(r#"[{ when = "value < now()", color = "red" }]"#);
+    config.validate().unwrap();
+    let today = crate::date::today_iso();
+    let rule = |value: &str| {
+        config
+            .tasks
+            .fields
+            .get("x-reviewed")
+            .unwrap()
+            .display_for(&FieldValue::Str(value.to_owned()), false)
+            .and_then(|rule| rule.color.as_deref())
+    };
+    assert_eq!(rule("2000-01-01T08:00:00"), Some("red"));
+    assert_eq!(rule(&format!("{today}T08:00:00")), None);
 }
 
 #[test]

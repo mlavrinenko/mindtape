@@ -84,7 +84,7 @@ or a flip `run` does. Both wait for #link(u("/cli/allow/"))[`mt allow`], and
   [Moves the package directory Typst reads, for `mt` too, unless you set `MINDTAPE_DATA_HOME`. See #link(u("/quickstart/#local-typst-packages"))[Local Typst packages].],
 
   [`MINDTAPE_NOW`],
-  [Sets today's date, which `mt` uses for status dates, for `now()` and `stale()` in filters, and in `mt recur`. Takes `YYYY-MM-DD` or an RFC 3339 timestamp, whose date part `mt` uses as written.],
+  [Sets today's date, which `mt` uses for status dates, for `now()`'s date and `stale()` in filters, and in `mt recur`. Takes `YYYY-MM-DD` or an RFC 3339 timestamp, whose date part `mt` uses as written.],
 
   [`MINDTAPE_WORKTREE`],
   [Selects the project, like `-w`. See #link(u("/agents/"))[For AI agents].],

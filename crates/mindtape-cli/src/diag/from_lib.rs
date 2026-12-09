@@ -360,6 +360,11 @@ impl From<WritableError> for Diag {
                     .value(value)
                     .context("for field", field)
             }
+            WritableError::NotADateTime { field, value } => {
+                Diag::usage("a YYYY-MM-DDTHH:MM:SS timestamp is expected")
+                    .value(value)
+                    .context("for field", field)
+            }
             WritableError::NotABool { field, value } => Diag::usage("true or false is expected")
                 .value(value)
                 .context("for field", field),

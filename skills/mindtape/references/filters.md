@@ -23,11 +23,13 @@ first N rows after the sort, and `mt ls @view` uses one of the views that
 - A declared numeric field such as `x-difficulty` is a number. A collector's
   score such as `derived.priority` is a number too, and compares as the value
   the formula returns.
-- `start`, `reviewed` and `status.date` are ISO dates and compare as strings.
-  `now()` on the right side is today: `start < now()`. A declared date field
-  such as `x-due` compares the same way.
+- `start`, `reviewed` and `status.date` are ISO dates. `now()` on the right
+  side is the current instant, and a date field reads its date, so
+  `start < now()` is today. A declared date field such as `x-due` compares the
+  same way, and a declared `format = "date-time"` field compares as an
+  instant: `x-reviewed.at < now()` holds for a review at 08:00 today.
 - `modified` is the task file's mtime as a local timestamp,
-  `YYYY-MM-DDTHH:MM:SS`. `modified >= now()` is today, and
+  `YYYY-MM-DDTHH:MM:SS`, compared as a date. `modified >= now()` is today, and
   `modified >= ago("1 day") && modified < now()` is yesterday. `ago("...")`
   reads a calendar interval (`"1 month"`) as a date and a clock interval
   (`"3 hours"`) as a timestamp. `date(modified)` is its date part, so

@@ -64,6 +64,14 @@ fn list_of_list() -> Shape {
     Shape::list(list_of(Atom::String))
 }
 
+/// A `Writable::Extra` for `x-reviewed`, declared as a date-time.
+fn timestamped() -> Writable {
+    Writable::Extra(ExtraField {
+        path: "x-reviewed".to_owned(),
+        ty: Shape::atom(Atom::DateTime),
+    })
+}
+
 #[test]
 fn apply_sets_and_appends_the_task_fields() {
     let mut task = bare_task("subject");
@@ -189,6 +197,26 @@ fn a_declared_list_takes_an_array_and_appends_without_repeating() {
             HVal::Str("max".to_owned()),
         ]))
     );
+}
+
+/// A `date-time` field holds the quoted timestamp, and refuses a bare date.
+#[test]
+fn a_date_time_field_holds_a_timestamp_and_refuses_a_date() {
+    let mut task = bare_task("subject");
+    let config = Config::default();
+    apply_op_in(
+        &mut task,
+        &timestamped(),
+        &assign("2026-12-09T08:00:00"),
+        &config,
+    )
+    .unwrap();
+    assert_eq!(
+        task.extras.get("x-reviewed"),
+        Some(&HVal::Str("2026-12-09T08:00:00".to_owned()))
+    );
+    let err = apply_op_in(&mut task, &timestamped(), &assign("2026-12-09"), &config).unwrap_err();
+    assert!(matches!(err, WritableError::NotADateTime { .. }), "{err:?}");
 }
 
 /// A declared field refuses what its type cannot hold, and a record field and

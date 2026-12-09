@@ -6,10 +6,10 @@
 //! 01:00 on the 29th carries the 29th, whatever the offset. Only
 //! [`local_epoch_days`] knows about zones. Everything downstream is a plain
 //! `YYYY-MM-DD` civil date with no offset attached, and every comparison is
-//! date-to-date within that one calendar. A file's modification time is the
-//! one timestamp: `YYYY-MM-DDTHH:MM:SS` on the same local clock, so its date
-//! prefix still orders it against `now()`, and [`date_part`] reads that prefix
-//! as a date.
+//! date-to-date within that one calendar. A timestamp is `YYYY-MM-DDTHH:MM:SS`
+//! on the same local clock: a file's modification time, and [`now_iso`], which
+//! `now()` reads. Its date prefix still orders it against a date, and
+//! [`date_part`] reads that prefix as a date.
 //!
 //! "Today" is pinnable for reproducible output (see
 //! `truth/tasks/2026-07/pinnable-clock-for-reproducible-output.typ`).
@@ -38,6 +38,21 @@ pub fn today_iso() -> String {
 #[must_use]
 pub fn today_ymd() -> (i32, u8, u8) {
     epoch_days_to_ymd(today_epoch_days())
+}
+
+/// The current local instant as `YYYY-MM-DDTHH:MM:SS`, the form a `date-time`
+/// field holds and a filter compares against `now()`.
+///
+/// The date comes from the same clock [`today_iso`] reads, so a pinned
+/// `$MINDTAPE_NOW` still decides the day. A pin fixes the day alone, so the
+/// time of day is midnight: a pinned run stays reproducible, and a `date`
+/// field that truncates this instant still reads the pinned date.
+#[must_use]
+pub fn now_iso() -> String {
+    if crate::date::pin::pinned_epoch_days().is_some() {
+        return format!("{}T00:00:00", today_iso());
+    }
+    local_iso_datetime(&chrono::Local::now())
 }
 
 /// The date `count` days before today as `YYYY-MM-DD`.
@@ -78,6 +93,19 @@ pub fn date_part(value: &str) -> Option<String> {
         .parse::<jiff::civil::Date>()
         .ok()
         .map(|date| date.to_string())
+}
+
+/// `value` as the one spelling a `date-time` field holds,
+/// `YYYY-MM-DDTHH:MM:SS`. `None` for a bare date, a fractional second, a space
+/// separator, or a time that doesn't exist.
+///
+/// `jiff` reads a wider grammar than this one format, so the parse alone is
+/// not the check: the value must also be what the format writes back.
+#[must_use]
+pub fn parse_datetime(value: &str) -> Option<String> {
+    let at: jiff::civil::DateTime = value.parse().ok()?;
+    let text = at.strftime("%Y-%m-%dT%H:%M:%S").to_string();
+    (text == value).then_some(text)
 }
 
 /// The local date or timestamp `spec` before the current instant, as a filter

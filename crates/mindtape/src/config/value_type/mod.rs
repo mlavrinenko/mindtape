@@ -75,13 +75,12 @@ fn message(problem: &Problem) -> String {
 
 /// A bare atom writes back as the shorthand the config wrote, so
 /// `type = "number"` reads back unchanged. Every other shape writes the schema
-/// it stands for.
+/// it stands for, a `date-time` included: it has no shorthand.
 impl Serialize for Shape {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         if let Self::Atom(atoms, constraints) = self
             && constraints.is_empty()
-            && !atoms.is_nullable()
-            && let Some(atom) = atoms.single()
+            && let Some(atom) = atoms.bare()
         {
             return serializer.serialize_str(atom.as_str());
         }

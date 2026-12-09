@@ -578,6 +578,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   naming the file, the line and the marker. A doc that must quote one takes
   the scanner's `ignore` array.
 
+- **A declared field reads `format = "date-time"`.** A leaf declared
+  `{ type = "string", format = "date-time" }` is a timestamp,
+  `YYYY-MM-DDTHH:MM:SS`, validated at load and compared as an instant rather
+  than as text. `now()` returns the current instant, so `x-reviewed.at < now()`
+  holds for a review at 08:00 today, which a text compare against a bare date
+  could not tell. A `date` field truncates a `date-time` literal to its date,
+  so `x-due == now()` still holds on the due day and `x-due < now()` still
+  means overdue; a `date-time` field reads a `date` literal as its start of
+  day. A `format` `mt` doesn't read is refused with the three it does as the
+  hint. A pinned `$MINDTAPE_NOW` fixes the day alone, so `now()` reads midnight
+  there and a pinned run stays reproducible.
+
 ### Fixed
 
 - **A dotted path in a command-line filter is checked against its declared

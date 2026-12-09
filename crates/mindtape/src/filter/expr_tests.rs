@@ -71,7 +71,12 @@ fn extract_literal_rejects_identifier() {
 fn resolve_now_or_literal_resolves_now_call() {
     let node = tree("now()");
     let value = resolve_now_or_literal(&node).unwrap();
-    assert_eq!(value.len(), 10, "expected an ISO date, got {value:?}");
+    assert_eq!(
+        value.len(),
+        19,
+        "expected a YYYY-MM-DDTHH:MM:SS timestamp, got {value:?}"
+    );
+    assert!(crate::date::parse_datetime(&value).is_some(), "{value:?}");
 }
 
 #[test]

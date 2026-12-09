@@ -1,20 +1,21 @@
 //! The comparison arm of the filter walk, split out of `filter/mod.rs`
 //! (file-size gate). It resolves each side (a field, a `changed()` or `count()`
 //! count, a `date()` date, a literal or `now()`) and orders the two under the
-//! missing-field rule.
+//! missing-field rule. A field's declared atom reaches the comparison, so a
+//! `date` and a `date-time` order as instants rather than as text.
 
 use std::borrow::Cow;
 
 use evalexpr::{DefaultNumericTypes, Node, Operator};
 
-use crate::config::Legend;
+use crate::config::{Atom, Legend};
 use crate::filter::expr::{
     call_args, compare_ordering, extract_identifier, extract_literal, identifier_of,
     resolve_now_or_literal, restore_name, unwrap_root,
 };
 use crate::filter::predicates::changed_count;
 use crate::filter::{Ctx, FilterError, eval_bool, field_value};
-use crate::model::fields::FieldValue;
+use crate::model::fields::{self, FieldValue};
 use crate::num_text::format_num;
 
 /// A comparison. The left side is a field or a `changed()`/`count()` count, and
@@ -27,11 +28,19 @@ pub(crate) fn comparison(node: &Node<DefaultNumericTypes>, ctx: &Ctx) -> Result<
     crate::filter::predicates::refuse_derived_collection(lhs, ctx.config)?;
     crate::filter::predicates::refuse_derived_collection(rhs, ctx.config)?;
     if let Some(right) = operand(rhs, ctx)? {
-        return Ok(compare_values(op, &left_operand(lhs, ctx)?, &right));
+        return Ok(compare_values(op, &left_operand(lhs, ctx)?, &right, None));
     }
     let literal = resolve_now_or_literal(rhs).map_err(FilterError::Invalid)?;
     check_status(lhs, &literal, &ctx.config.tasks.status)?;
-    Ok(compare(op, &left_operand(lhs, ctx)?, &literal))
+    let atom = field_atom(lhs, ctx.config);
+    Ok(compare(op, &left_operand(lhs, ctx)?, &literal, atom))
+}
+
+/// The atom the left side of a comparison carries, which decides how a literal
+/// reads. A `date` field truncates a `date-time` literal, and a `date-time`
+/// field reads a `date` literal as its start of day.
+fn field_atom(node: &Node<DefaultNumericTypes>, config: &crate::config::Config) -> Option<Atom> {
+    comparison_field(node).and_then(|name| fields::atom_of(config, &name))
 }
 
 /// Refuse `literal` when `lhs` reads the status and the legend does not
@@ -219,11 +228,17 @@ pub(crate) fn left_operand(
 /// A list follows the same rule: `x-machine == "alpha"` selects the tasks
 /// whose value is exactly `"alpha"`, and `has(x-machine, "alpha")` every task
 /// whose list holds it ([`crate::filter::predicates::has_call`]).
+///
+/// `atom` is the format the field declares, which decides how the literal
+/// reads: see [`align_literal`]. `None` compares the two as text.
 pub(crate) fn compare(
     op: &Operator<DefaultNumericTypes>,
     value: &FieldValue,
     literal: &str,
+    atom: Option<Atom>,
 ) -> bool {
+    let aligned = align_literal(literal, atom);
+    let literal = aligned.as_deref().unwrap_or(literal);
     match value {
         FieldValue::Missing | FieldValue::List(_) | FieldValue::Record => {
             matches!(op, Operator::Neq)
@@ -243,6 +258,7 @@ pub(crate) fn compare_values(
     op: &Operator<DefaultNumericTypes>,
     left: &FieldValue,
     right: &FieldValue,
+    atom: Option<Atom>,
 ) -> bool {
     match (left, right) {
         (FieldValue::Num(lhs), FieldValue::Num(rhs)) => compare_ordering(op, lhs.partial_cmp(rhs)),
@@ -250,7 +266,27 @@ pub(crate) fn compare_values(
         | (FieldValue::Missing | FieldValue::List(_) | FieldValue::Record, _) => {
             matches!(op, Operator::Neq)
         }
-        (_, FieldValue::Str(text)) => compare(op, left, text),
-        (_, FieldValue::Num(num)) => compare(op, left, &format_num(*num)),
+        (_, FieldValue::Str(text)) => compare(op, left, text, atom),
+        (_, FieldValue::Num(num)) => compare(op, left, &format_num(*num), atom),
+    }
+}
+
+/// `literal` as `atom` reads it: a `date` field truncates a `date-time` literal
+/// to its date, and a `date-time` field reads a `date` literal as its start of
+/// day. `None` when the literal already spells the atom's shape, or the atom is
+/// not a date format.
+///
+/// Both sides then spell one shape, so the text ordering is the instant
+/// ordering. The two rules differ on purpose. A `date` field is a day, so
+/// `x-due == now()` holds on the due day and `x-due < now()` still means
+/// overdue. A `date-time` field is an instant, so `x-reviewed.at >
+/// "2026-12-09"` holds at 08:00 that day.
+fn align_literal(literal: &str, atom: Option<Atom>) -> Option<String> {
+    match atom {
+        Some(Atom::Date) => crate::date::date_part(literal).filter(|date| date != literal),
+        Some(Atom::DateTime) => crate::date::date_part(literal)
+            .filter(|date| date == literal)
+            .map(|date| format!("{date}T00:00:00")),
+        _ => None,
     }
 }

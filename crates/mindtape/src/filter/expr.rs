@@ -279,9 +279,9 @@ pub(crate) fn compare_ordering(
     }
 }
 
-/// Resolve a comparison-side node that may be a date call (`now()`, today's
-/// ISO date, or `ago("1 day")`, the local date or timestamp that span before
-/// the current instant) or a literal. The code rejects any other function name
+/// Resolve a comparison-side node that may be a date call (`now()`, the
+/// current local instant, or `ago("1 day")`, the local date or timestamp that
+/// span before it) or a literal. The code rejects any other function name
 /// at this position. This is the filter language's narrower "field ==
 /// `literal-or-date()`" grammar. The condition language resolves its comparison
 /// sides differently (either side may be a value-producing call), so it does
@@ -293,7 +293,7 @@ pub(crate) fn resolve_now_or_literal(node: &Node<DefaultNumericTypes>) -> Result
     let node = unwrap_root(node);
     if let Operator::FunctionIdentifier { identifier } = node.operator() {
         return match identifier.as_str() {
-            "now" => Ok(crate::date::today_iso()),
+            "now" => Ok(crate::date::now_iso()),
             "ago" => ago(node.children()),
             other => Err(format!(
                 "'{other}(...)' can't be a comparison value; only 'now()' and 'ago()' can"

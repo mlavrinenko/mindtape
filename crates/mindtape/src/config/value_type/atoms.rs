@@ -20,11 +20,17 @@ pub enum Atom {
     Path,
     /// A `YYYY-MM-DD` date, spelled `{ type = "string", format = "date" }`.
     Date,
+    /// A `YYYY-MM-DDTHH:MM:SS` local timestamp, spelled
+    /// `{ type = "string", format = "date-time" }`.
+    DateTime,
 }
 
 impl Atom {
-    /// The atom as a config spells it: the JSON Schema type name, or `path` and
-    /// `date` for the two string formats `Mindtape` reads.
+    // jscpd:ignore-start
+    // A table of `(variant, spelling)` pairs: any two such tables share a
+    // shape and nothing else, so there is no logic to extract.
+    /// The atom as a config spells it: the JSON Schema type name, or `path`,
+    /// `date` and `date-time` for the three string formats `Mindtape` reads.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -34,8 +40,10 @@ impl Atom {
             Self::String => "string",
             Self::Path => "path",
             Self::Date => "date",
+            Self::DateTime => "date-time",
         }
     }
+    // jscpd:ignore-end
 
     /// The JSON Schema `type` the atom sits on.
     pub(super) fn type_name(self) -> &'static str {
@@ -43,17 +51,26 @@ impl Atom {
             Self::Bool => "boolean",
             Self::Int => "integer",
             Self::Number => "number",
-            Self::String | Self::Path | Self::Date => "string",
+            Self::String | Self::Path | Self::Date | Self::DateTime => "string",
         }
     }
 
-    /// The JSON Schema `format` the atom sits on, for the two string formats.
+    /// The JSON Schema `format` the atom sits on, for the three string formats.
     pub(super) fn format(self) -> Option<&'static str> {
         match self {
             Self::Path => Some("path"),
             Self::Date => Some("date"),
+            Self::DateTime => Some("date-time"),
             Self::Bool | Self::Int | Self::Number | Self::String => None,
         }
+    }
+
+    /// Whether the atom has a bare-string shorthand, which every atom but
+    /// `date-time` does: `"number"`, `"path"`, `"date"`. A `date-time` is only
+    /// ever `{ type = "string", format = "date-time" }`, so a writer must not
+    /// print it as a `type` name.
+    pub(super) const fn has_shorthand(self) -> bool {
+        !matches!(self, Self::DateTime)
     }
 
     /// The atom as a TOML string, the shorthand `describe` prints.
@@ -74,6 +91,7 @@ impl Atom {
             // fractional part, and no JSON spelling either.
             (Self::Int, HVal::Float(num)) => num.is_finite() && num.fract() == 0.0,
             (Self::Date, HVal::Str(text)) => crate::date::parse_ymd(text).is_some(),
+            (Self::DateTime, HVal::Str(text)) => crate::date::parse_datetime(text).is_some(),
             _ => false,
         }
     }
@@ -138,11 +156,11 @@ impl Atoms {
         self.kinds.contains(&atom)
     }
 
-    /// The one atom the union allows when it allows no `null`, which `describe`
-    /// prints as the shorthand.
+    /// The one atom the union allows when it allows no `null` and the atom has
+    /// a bare-string shorthand, which `describe` prints as the shorthand.
     pub(super) fn bare(&self) -> Option<Atom> {
         match self.single() {
-            Some(atom) if !self.nullable => Some(atom),
+            Some(atom) if !self.nullable && atom.has_shorthand() => Some(atom),
             _ => None,
         }
     }
@@ -187,7 +205,7 @@ impl Atoms {
     }
 
     /// `text` read as one entry of the union: the first of string, date,
-    /// integer, number and boolean it allows, in that order.
+    /// date-time, integer, number and boolean it allows, in that order.
     pub(super) fn parse_text(&self, text: &str) -> Option<HVal> {
         if self.allows(Atom::String) || self.allows(Atom::Path) {
             return Some(HVal::Str(text.to_owned()));
@@ -196,6 +214,11 @@ impl Atoms {
             && let Some((year, month, day)) = crate::date::parse_ymd(text)
         {
             return Some(HVal::Date(format!("{year:04}-{month:02}-{day:02}")));
+        }
+        if self.allows(Atom::DateTime)
+            && let Some(text) = crate::date::parse_datetime(text)
+        {
+            return Some(HVal::Str(text));
         }
         if self.allows(Atom::Int)
             && let Ok(num) = text.parse::<i64>()

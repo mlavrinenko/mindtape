@@ -285,13 +285,16 @@ fn a_union_of_shapes_is_refused() {
     );
 }
 
-/// A `format` `Mindtape` has no atom for earns a refusal. So does `path`
-/// written as a `type` name in an array, which points at the format it means.
+/// A `format` `Mindtape` has no atom for earns a refusal that lists the ones
+/// it reads. So does `path` written as a `type` name in an array, which points
+/// at the format it means.
 #[test]
 fn a_format_is_refused_by_name() {
+    let problem = Shape::from_schema(&json!({"type": "string", "format": "email"})).unwrap_err();
+    assert_eq!(problem.text, "#/format: `email` is not supported yet");
     assert_eq!(
-        refused(&json!({"type": "string", "format": "email"})),
-        "#/format: `email` is not supported yet"
+        problem.hint.as_deref(),
+        Some("use one of `path`, `date` or `date-time`")
     );
     assert_eq!(
         refused(&json!({"type": ["path"]})),
