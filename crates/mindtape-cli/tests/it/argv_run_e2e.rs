@@ -49,7 +49,7 @@ fn project(extra: &str, waits_on: &str) -> tempfile::TempDir {
 /// A gate on the way into `done` that runs `mt` with `args`.
 fn gate(args: &[&str]) -> String {
     format!(
-        "[[on.flip]]\nwhen = 'into(\"done\")'\nactions = [{{ run = {}, gate = true }}]\n",
+        "[[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [{{ run = {}, gate = true }}]\n",
         mt_argv(args)
     )
 }

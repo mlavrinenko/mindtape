@@ -63,7 +63,7 @@ appends, as #link(u("/hooks/#hook-names"))[Hook names] says. `extends` and
 #link(u("/packs/"))[Packs].
 
 `[go] editor` and `[add] editor` name a program that `mt` runs, as a checker
-or a flip `run` does. Both wait for #link(u("/cli/allow/"))[`mt allow`], and
+or a hook `run` does. Both wait for #link(u("/cli/allow/"))[`mt allow`], and
 #link(u("/cli/go/"))[`mt go`] covers the fallback when neither key names one.
 
 = Environment variables

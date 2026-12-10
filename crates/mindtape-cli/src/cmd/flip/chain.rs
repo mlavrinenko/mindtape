@@ -11,7 +11,7 @@
 //! fresh task and flips it.
 
 use std::ffi::OsString;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use crate::cmd::hook_env::ENV_CHAIN;
 use crate::diag::{Diag, Hint, Note};
@@ -118,18 +118,6 @@ impl Chain {
     /// `path` is taking `status`.
     pub(crate) fn passed_down(&self, path: &Path, id: &str, status: &str) -> OsString {
         self.passed_down_all(std::iter::once((path, id)), status)
-    }
-
-    /// The [`ENV_CHAIN`] value for a command that runs once a batch of tasks
-    /// has taken `status`. Every landed flip joins the chain, so `mt` refuses a
-    /// nested flip of one of them into the same status.
-    pub(crate) fn passed_down_batch(&self, landed: &[(String, PathBuf)], status: &str) -> OsString {
-        self.passed_down_all(
-            landed
-                .iter()
-                .map(|(id, path)| (path.as_path(), id.as_str())),
-            status,
-        )
     }
 
     /// [`ENV_CHAIN`]'s value with `links` added above this chain, outermost

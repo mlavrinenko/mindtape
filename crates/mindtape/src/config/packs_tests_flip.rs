@@ -19,7 +19,7 @@ fn hook(name: &str, when: &str, message: &str) -> String {
     };
     format!(
         "[[on.flip]]\n{name}when = '{when}'\n\
-         actions = [{{ gate = true, message = \"{message}\" }}]\n"
+         before = [{{ gate = true, message = \"{message}\" }}]\n"
     )
 }
 
@@ -64,7 +64,7 @@ fn load_with(
 /// `(name, message)` of each merged flip hook's first action.
 fn summary(config: &Config) -> Vec<(Option<String>, Option<String>)> {
     (config.on.flip.iter())
-        .map(|hook| (hook.name.clone(), hook.actions[0].message.clone()))
+        .map(|hook| (hook.name.clone(), hook.before[0].message.clone()))
         .collect()
 }
 
@@ -219,7 +219,7 @@ fn an_on_rm_hook_merges_by_name_like_a_flip_hook() {
     let rm_hook = |name: &str, message: &str| {
         format!(
             "[[on.rm]]\nname = \"{name}\"\nwhen = 'terminal'\n\
-             actions = [{{ gate = true, message = \"{message}\" }}]\n"
+             before = [{{ gate = true, message = \"{message}\" }}]\n"
         )
     };
     let (config, _) = load_with(
@@ -235,7 +235,7 @@ fn an_on_rm_hook_merges_by_name_like_a_flip_hook() {
         .on
         .rm
         .iter()
-        .map(|hook| (hook.name.clone(), hook.actions[0].message.clone()))
+        .map(|hook| (hook.name.clone(), hook.before[0].message.clone()))
         .collect();
     assert_eq!(
         merged,

@@ -4,7 +4,8 @@
 //! [[on.add]]
 //! name = "fixes"
 //! when = 'template == "fix"'
-//! actions = [{ set = { due = "2026-12-01" }, dir = "tasks/fixes" }]
+//! before = [{ set = { due = "2026-12-01" }, dir = "tasks/fixes" }]
+//! after = [{ run = "just fmt" }]
 //! ```
 //!
 //! `when` is a [filter expression](crate::filter) over the task `mt add` creates.
@@ -50,6 +51,7 @@ pub use crate::config::add_hooks_dir::{
     DirTemplate, date_macro_value, is_date_macro, validate_component, validate_derived_dir,
 };
 pub use crate::config::add_hooks_when::{desugar_add_when, when_templates};
+use crate::config::hooks::{FlipAction, after_problems};
 use crate::model::Task;
 use crate::model::writable::{self, FieldOp, Shape};
 use crate::template::RawValue;
@@ -71,8 +73,14 @@ pub struct AddHook {
     /// fires on every add.
     #[schemars(extend("x-expression" = "filter"))]
     pub when: String,
-    /// Actions to apply, in declaration order.
-    pub actions: Vec<AddAction>,
+    /// Actions to apply before the write, in declaration order.
+    pub before: Vec<AddAction>,
+    /// Actions to run once the file lands, in declaration order. They run once
+    /// per task this hook's `when` matched. A non-zero exit warns and never
+    /// refuses the add: the file is already there. `gate` is a config error
+    /// here.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub after: Vec<FlipAction>,
 }
 
 /// One action of an `[[on.add]]` entry. Set at least one of `set`, `append`,
@@ -264,15 +272,18 @@ struct Checker<'a> {
 }
 
 impl Checker<'_> {
-    /// Validate one hook's `when` and actions.
+    /// Validate one hook's `when`, its `before` actions and its `after` ones.
     fn hook(&mut self, hook: &AddHook, at: &str) {
         self.when(hook, at);
-        if hook.actions.is_empty() {
+        if hook.before.is_empty() && hook.after.is_empty() {
             self.problems.push(format!("{at}: no actions declared"));
         }
-        for (slot, action) in hook.actions.iter().enumerate() {
-            self.action(action, &format!("{at}.actions[{slot}]"));
+        for (slot, action) in hook.before.iter().enumerate() {
+            self.action(action, &format!("{at}.before[{slot}]"));
         }
+        let at = format!("{at}.after");
+        let after = after_problems(&at, &hook.after, &self.probe, self.config);
+        self.problems.extend(after.iter().map(ToString::to_string));
     }
 
     /// Validate the `when`: its template names, then the filter itself.

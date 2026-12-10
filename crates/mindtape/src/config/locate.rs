@@ -255,7 +255,7 @@ fn is_key_char(ch: char) -> bool {
     ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.' | '[' | ']')
 }
 
-/// The 1-based line of `path` (`on.flip[0].actions[1]`) in `text`, or `None`
+/// The 1-based line of `path` (`on.flip[0].before[1]`) in `text`, or `None`
 /// when the text doesn't declare every step of it. A deepest ancestor would
 /// point at a key that doesn't hold the value.
 fn key_line(text: &str, path: &str) -> Option<usize> {

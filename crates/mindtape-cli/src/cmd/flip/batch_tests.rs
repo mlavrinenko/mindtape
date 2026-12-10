@@ -13,7 +13,7 @@
 use std::collections::HashSet;
 use std::path::PathBuf;
 
-use super::{Landed, revalidate};
+use super::{Landed, LandedTask, revalidate};
 use crate::test_util::make_project_with_lib;
 use crate::util::Project;
 
@@ -47,7 +47,11 @@ fn landed(ids: &[&str], files: &[&str]) -> Landed {
         tasks: ids
             .iter()
             .zip(files)
-            .map(|(id, file)| ((*id).to_owned(), PathBuf::from(file)))
+            .map(|(id, file)| LandedTask {
+                id: (*id).to_owned(),
+                file: PathBuf::from(file),
+                matched: Vec::new(),
+            })
             .collect(),
         ids: ids
             .iter()

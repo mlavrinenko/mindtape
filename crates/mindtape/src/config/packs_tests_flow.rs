@@ -66,8 +66,8 @@ fn flow_ships_the_stale_gate_at_thirty_days() {
         Some("review-stale-task-before-starting")
     );
     assert_eq!(hook.when, r#"into("wip") && stale(30)"#);
-    assert!(hook.actions[0].gate);
-    assert!(hook.actions[0].run.is_none());
+    assert!(hook.before[0].gate);
+    assert!(hook.before[0].run.is_none());
 }
 
 #[test]

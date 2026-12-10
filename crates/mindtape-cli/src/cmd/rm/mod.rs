@@ -21,9 +21,11 @@
 //! complete plan. `rm` does not commit: the user reviews the diff and commits.
 //!
 //! `[[on.rm]]` runs before any of that: [`Hooks`] walks the tasks this run
-//! removes and runs each matching hook's actions. A gate then refuses the
-//! removal while every file is still there. `[rm] default-filter` and
-//! `[rm] strategy` stay the command's own config, not a hook.
+//! removes and runs each matching hook's `before` actions. A gate then refuses
+//! the removal while every file is still there. Its `after` actions run once the
+//! files have left the tree, once per task the hook's `when` matched, and
+//! cannot refuse anything. `[rm] default-filter` and `[rm] strategy` stay the command's own
+//! config, not a hook.
 //!
 //! `rm` gates git on need, not presence. [`run`] scans the survivors for
 //! inbound references before touching the repository. It deletes an
@@ -262,10 +264,11 @@ fn ensure_confirmed(answered_yes: bool) -> Result<()> {
 }
 
 /// The tail shared by every removal path: strategy dry-run reporting, the
-/// `[[on.rm]]` actions, confirmation, and the atomic apply + summary. Skips
-/// every write on `--dry-run`, which doesn't run a hook either: a dry run doesn't
-/// change anything, and a gate command may. `root` gates the applied report's commit
-/// hint, which prints only inside a git repository.
+/// `[[on.rm]]` `before` actions, confirmation, the atomic apply, the `after`
+/// actions and the summary. Skips every write on `--dry-run`, which doesn't run
+/// a hook either: a dry run doesn't change anything, and a gate command may.
+/// `root` gates the applied report's commit hint, which prints only inside a git
+/// repository.
 ///
 /// # Errors
 /// A gate that refuses stops the removal before anything reaches disk. Without
@@ -290,7 +293,7 @@ fn finalize(
         return Ok(());
     }
 
-    hooks.run(&mut std::io::stdout())?;
+    let matched = hooks.run(&mut std::io::stdout())?;
     if !args.yes {
         ask_to_proceed(removal)?;
     }
@@ -299,6 +302,7 @@ fn finalize(
         Removal::Delete(plan) => apply(plan)?,
         Removal::Retire(plan) => retire_apply(plan)?,
     }
+    hooks.after(&matched, &mut std::io::stdout())?;
     match removal {
         Removal::Delete(plan) => report_applied(plan, root),
         Removal::Retire(plan) => report_retire_applied(plan, root),

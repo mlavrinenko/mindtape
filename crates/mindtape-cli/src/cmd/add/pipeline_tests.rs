@@ -165,7 +165,8 @@ fn no_verify_skips_the_candidate_check() {
         dir: None,
         explicit: BTreeSet::new(),
         env_keys: BTreeSet::new(),
-        touched: BTreeSet::new(),
+        outcome: super::hooks::Outcome::default(),
+        status: None,
         interactive: true,
         verify: false,
     };

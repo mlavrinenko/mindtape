@@ -91,9 +91,16 @@
       "additionalProperties": false,
       "description": "One `[[on.add]]` entry: when it fires, and what it does.",
       "properties": {
-        "actions": {
+        "after": {
+          "description": "Actions to run once the file lands, in declaration order. They run once\nper task this hook's `when` matched. A non-zero exit warns and never\nrefuses the add: the file is already there. `gate` is a config error\nhere.",
+          "items": {
+            "$ref": "#/$defs/FlipAction"
+          },
+          "type": "array"
+        },
+        "before": {
           "default": [],
-          "description": "Actions to apply, in declaration order.",
+          "description": "Actions to apply before the write, in declaration order.",
           "items": {
             "$ref": "#/$defs/AddAction"
           },
@@ -1060,16 +1067,16 @@
       "additionalProperties": false,
       "description": "One `[[on.flip]]` entry: which transitions it fires on, and what it does.",
       "properties": {
-        "actions": {
-          "default": [],
-          "description": "Actions to run, in declaration order.",
+        "after": {
+          "description": "Actions to run once the write has landed, in declaration order. They run\nonce per task this hook's `when` matched. A non-zero exit warns and\nnever refuses the flip: the write already happened, so `gate` is a\nconfig error here.",
           "items": {
             "$ref": "#/$defs/FlipAction"
           },
           "type": "array"
         },
-        "after": {
-          "description": "Actions to run once the batch's writes have landed, in declaration\norder. They run once per `mt flip` whose batch landed a target this\nhook's `when` matched, after the batch's revalidation. A non-zero exit\nwarns and never refuses the flip: the write already happened, so `gate`\nis a config error here.",
+        "before": {
+          "default": [],
+          "description": "Actions to run before the write, in declaration order.",
           "items": {
             "$ref": "#/$defs/FlipAction"
           },
@@ -1984,9 +1991,16 @@
       "additionalProperties": false,
       "description": "One `[[on.rm]]` entry: which removals it fires on, and what it does.",
       "properties": {
-        "actions": {
+        "after": {
+          "description": "Actions to run once the file has left the tree, in declaration order.\nThey run once per task this hook's `when` matched. A non-zero exit warns\nand never refuses the removal: the file is already gone. `gate` is a\nconfig error here.",
+          "items": {
+            "$ref": "#/$defs/FlipAction"
+          },
+          "type": "array"
+        },
+        "before": {
           "default": [],
-          "description": "Actions to run, in declaration order.",
+          "description": "Actions to run before the removal, in declaration order.",
           "items": {
             "$ref": "#/$defs/FlipAction"
           },

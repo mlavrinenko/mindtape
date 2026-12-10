@@ -38,11 +38,11 @@ const POSITIONS: [(&str, &str); 11] = [
     ("an ls rule", "[[ls.rules]]\nfilter = '{expr}'\n"),
     (
         "an on.flip hook",
-        "[[on.flip]]\nwhen = '{expr}'\nactions = [{ run = \"true\" }]\n",
+        "[[on.flip]]\nwhen = '{expr}'\nbefore = [{ run = \"true\" }]\n",
     ),
     (
         "an on.rm hook",
-        "[[on.rm]]\nwhen = '{expr}'\nactions = [{ show = \"x\" }]\n",
+        "[[on.rm]]\nwhen = '{expr}'\nbefore = [{ show = \"x\" }]\n",
     ),
     ("rm", "[rm]\ndefault-filter = '{expr}'\n"),
     (

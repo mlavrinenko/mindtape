@@ -9,7 +9,7 @@
   route: "/hooks/",
   label: "Hooks",
   title: "Hooks",
-  summary: "`[[on.flip]]` and `[[on.rm]]` hooks gate or report a write, and `[[on.add]]` hooks fill and file a new task.",
+  summary: "`[[on.flip]]` and `[[on.rm]]` hooks gate or report a write, and `[[on.add]]` hooks fill a task and run commands after.",
 )
 #metadata(meta) <page-meta>
 
@@ -59,7 +59,7 @@ two rm hooks or two add hooks.
 
 = Actions
 
-`actions` is a list, and each action sets one kind:
+`before` and `after` are lists, and each action sets one kind:
 
 #let actions = (
   json("../generated/config-schema.json")
@@ -84,6 +84,10 @@ gate that refuses stops the actions after it, and the task file stays
 untouched. When a command fails, `mt` adds a line saying what happened to the
 write. A gate that fails refuses the write, and the refusal prints the command
 it ran and the exit code.
+
+`before` runs before the write, so a gate can still refuse it. `after` runs
+once the write has landed, once per task the hook's `when` matched, and cannot
+refuse anything.
 
 `show`, `list` and the output of a passing command print only when stdout is a
 terminal and `--quiet` isn't set. A scripted flip then prints only the flip. A
@@ -132,16 +136,19 @@ as written. The program reads the variable itself.
 
 = After the write
 
-`actions` run before the write, so a gate can still refuse it. `after` holds
-actions that run once the batch's writes have landed, after `mt` revalidates
-what it wrote. They cannot refuse anything, so `gate` is a config error there.
-A command that exits non-zero prints its output and a warning, and the flip
-still exits zero. `message` replaces that warning's advice.
+`after` holds actions that run once the write has landed, once per task the
+hook's `when` matched. They cannot refuse anything, so `gate` is a config error
+there. A command that exits non-zero prints its output and a warning, and the
+write still exits zero. `message` replaces that warning's advice.
+
+`mt flip` revalidates the batch after every `after` action. The check then sees
+the file where `after` left it. `mt add` runs `after` once the file lands, and
+`mt rm` once the file has left the tree.
 
 That is the phase a project refreshes what its own write staled. This repo
 flips a task with `mt wip` or `mt done`, and either write stales the two
 untagged #just.check() arms that read `truth/tasks/**`. The hook below
-refreshes them. It has no `when`, and every flip runs it:
+refreshes them. It has no `when`, and every landed task runs it:
 
 #raw(
   render-slices(
@@ -153,8 +160,8 @@ refreshes them. It has no `when`, and every flip runs it:
   block: true,
 )
 
-An `after` action runs once for the batch, not once per task, so a two-target
-`mt flip` runs it once. A `run` waits for `mt allow` like every other one.
+A two-target `mt flip` runs that hook twice, once per task. A `run` waits for
+`mt allow` like every other one.
 
 = A hook that flips a task
 
@@ -169,9 +176,9 @@ flips, which catches a hook that keeps adding fresh tasks and flipping them.
 
 = Removal hooks
 
-`[[on.rm]]` runs actions when `mt rm` removes a task. It takes the same `when`
-and `actions` as `[[on.flip]]`, and its `when` reads the task as it stands
-before the file goes:
+`[[on.rm]]` runs actions when `mt rm` removes a task. It takes the same `when`,
+`before` and `after` as `[[on.flip]]`, and its `when` reads the task as it
+stands before the file goes:
 
 #raw(
   render-slices(own, (("on-rm", "a gate on the removal"),), comment: "#"),
@@ -179,8 +186,9 @@ before the file goes:
   block: true,
 )
 
-`mt rm` runs every matching hook before it writes anything. A refusal leaves
-every file where it was. `mt rm --dry-run` doesn't run a hook.
+`mt rm` runs every matching hook's `before` actions before it writes anything.
+A refusal leaves every file where it was. Its `after` actions run once the
+files have left the tree. `mt rm --dry-run` doesn't run a hook.
 `[rm] default-filter` and `[rm] strategy` stay the command's own config, not a
 hook.
 

@@ -5,10 +5,10 @@
 
 A config can name commands for `mt` to run. A
 #link(u("/wait-on-upstream/"))[`[[tasks.waits]]`] checker runs while `mt`
-reads, a #link(u("/hooks/"))[`[[on.flip]]` or `[[on.rm]]`] `run` action runs
-when `mt flip` changes a status or `mt rm` removes a task, and the `[go] editor`
-and `[add] editor` programs open when you ask for an editor. `mt` runs none of them in a repo until you run
-`mt allow` there. Read them first. They run with your rights. An editor declared in your
+reads, a #link(u("/hooks/"))[`[[on.flip]]`, `[[on.rm]]` or `[[on.add]]`] `run`
+action runs when `mt flip` changes a status, `mt rm` removes a task or `mt add`
+files one, and the `[go] editor` and `[add] editor` programs open when you ask
+for an editor. `mt` runs none of them in a repo until you run `mt allow` there. Read them first. They run with your rights. An editor declared in your
 own `mindtape/defaults.toml` doesn't need approval.
 
 `mt allow` prints every command under one line saying whether the repository

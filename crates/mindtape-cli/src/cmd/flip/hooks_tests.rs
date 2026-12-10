@@ -125,7 +125,7 @@ fn assert_forced_gate(config_text: &str, recorded: &str) {
 // show
 
 const SHOW_HOOK: &str = "[[on.flip]]\nwhen = 'into(\"wip\")'\n\
-                         actions = [{ show = \"pick one thing\" }]\n";
+                         before = [{ show = \"pick one thing\" }]\n";
 
 #[test]
 fn show_prints_its_text() {
@@ -152,7 +152,7 @@ fn a_non_matching_transition_runs_nothing() {
 // list
 
 const LIST_HOOK: &str = "[[on.flip]]\nwhen = 'into(\"wip\")'\n\
-     actions = [{ list = 'status == \"wip\"', title = \"Already in flight\" }]\n";
+     before = [{ list = 'status == \"wip\"', title = \"Already in flight\" }]\n";
 
 #[test]
 fn list_prints_the_matching_tasks_under_its_title() {
@@ -168,7 +168,7 @@ fn list_prints_the_matching_tasks_under_its_title() {
 #[test]
 fn list_says_so_when_nothing_matches() {
     let config = "[[on.flip]]\nwhen = 'into(\"wip\")'\n\
-                  actions = [{ list = 'status == \"cancelled\"' }]\n";
+                  before = [{ list = 'status == \"cancelled\"' }]\n";
     let (_, out) = visible(config, "wip");
     assert!(out.contains("no matching tasks"), "{out}");
 }
@@ -184,12 +184,12 @@ fn list_is_silent_when_suppressed() {
 /// A gate on the way into a terminal status, spelled with a command that fails.
 /// `&&` chains in both `sh` and `cmd`, where `;` does not.
 const FAILING_GATE: &str = "[[on.flip]]\nwhen = 'into(\"done\")'\n\
-     actions = [{ run = 'echo boom && exit 3', gate = true, message = \"prove it\" }]\n";
+     before = [{ run = 'echo boom && exit 3', gate = true, message = \"prove it\" }]\n";
 
 #[test]
 fn a_passing_gate_allows_the_flip_and_stays_quiet() {
     let config =
-        "[[on.flip]]\nwhen = 'into(\"done\")'\nactions = [{ run = \"true\", gate = true }]\n";
+        "[[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [{ run = \"true\", gate = true }]\n";
     let (outcome, out) = visible(config, "done");
     assert!(outcome.refusal.is_none());
     assert!(outcome.forced.is_empty());
@@ -228,7 +228,7 @@ fn force_waives_a_failing_gate_and_records_it() {
 /// Actions run in declaration order, and the first failing gate stops the walk.
 #[test]
 fn a_failed_gate_skips_the_actions_after_it() {
-    let config = "[[on.flip]]\nwhen = 'into(\"done\")'\nactions = [\
+    let config = "[[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [\
          { show = \"before\" }, \
          { run = \"false\", gate = true }, \
          { show = \"after\" }]\n";
@@ -247,7 +247,7 @@ fn a_failed_gate_skips_the_actions_after_it() {
 #[test]
 fn a_failing_run_without_gate_warns_but_allows() {
     let config = "[[on.flip]]\nwhen = 'into(\"done\")'\n\
-                  actions = [{ run = 'echo hmm && exit 1' }]\n";
+                  before = [{ run = 'echo hmm && exit 1' }]\n";
     let (outcome, out) = visible(config, "done");
     assert!(outcome.refusal.is_none());
     assert!(
@@ -264,7 +264,7 @@ fn a_failing_run_without_gate_warns_but_allows() {
 #[test]
 fn a_failing_run_without_gate_uses_its_message() {
     let config = "[[on.flip]]\nwhen = 'into(\"done\")'\n\
-                  actions = [{ run = \"exit 1\", message = \"notify the team\" }]\n";
+                  before = [{ run = \"exit 1\", message = \"notify the team\" }]\n";
     let (_, out) = visible(config, "done");
     assert_eq!(
         out.lines().next_back(),
@@ -275,7 +275,7 @@ fn a_failing_run_without_gate_uses_its_message() {
 /// A successful non-gate run's output is presentation, so it follows `show`.
 #[test]
 fn a_passing_run_without_gate_prints_only_when_visible() {
-    let config = "[[on.flip]]\nwhen = 'into(\"done\")'\nactions = [{ run = 'echo hello' }]\n";
+    let config = "[[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [{ run = 'echo hello' }]\n";
     let (_, shown) = visible(config, "done");
     assert!(shown.contains("hello"), "{shown}");
     let (_, quiet) = hidden(config, "done");
@@ -299,12 +299,12 @@ const ECHO_STEM_STATUS: &str = "echo %MINDTAPE_TASK_STEM%/%MINDTAPE_TASK_STATUS%
 #[test]
 fn a_command_receives_the_task_path_and_stem() {
     let config =
-        format!("[[on.flip]]\nwhen = ''\nactions = [{{ run = '{FILE_EXISTS}', gate = true }}]\n");
+        format!("[[on.flip]]\nwhen = ''\nbefore = [{{ run = '{FILE_EXISTS}', gate = true }}]\n");
     let (outcome, out) = visible(&config, "done");
     assert!(outcome.refusal.is_none(), "the task file must exist: {out}");
     assert!(out.is_empty(), "a passing gate prints nothing: {out}");
 
-    let echo = format!("[[on.flip]]\nwhen = ''\nactions = [{{ run = '{ECHO_STEM_STATUS}' }}]\n");
+    let echo = format!("[[on.flip]]\nwhen = ''\nbefore = [{{ run = '{ECHO_STEM_STATUS}' }}]\n");
     let (_, printed) = visible(&echo, "done");
     assert!(printed.contains("alpha/done"), "{printed}");
 }
@@ -313,7 +313,7 @@ fn a_command_receives_the_task_path_and_stem() {
 
 /// A gate with no `run`: `when` alone decides, unconditionally.
 const RUNLESS_GATE: &str = "[[on.flip]]\nwhen = 'into(\"done\")'\n\
-     actions = [{ gate = true, message = \"re-read the scope first\" }]\n";
+     before = [{ gate = true, message = \"re-read the scope first\" }]\n";
 
 #[test]
 fn a_runless_gate_refuses_a_matching_flip_and_prints_its_message() {
@@ -343,7 +343,7 @@ fn a_runless_gate_lets_a_non_matching_transition_through() {
 /// it.
 #[test]
 fn a_runless_gate_without_a_message_still_offers_force() {
-    let config = "[[on.flip]]\nwhen = 'into(\"done\")'\nactions = [{ gate = true }]\n";
+    let config = "[[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [{ gate = true }]\n";
     let (outcome, _) = visible(config, "done");
     assert_eq!(
         plain(&outcome.refusal.unwrap()),
@@ -364,7 +364,7 @@ fn force_waives_a_runless_gate_and_records_its_message() {
 /// the status note, as a failing `run` gate records its command.
 #[test]
 fn force_waives_a_runless_gate_and_records_the_gate_advice() {
-    let config = "[[on.flip]]\nwhen = 'into(\"done\")'\nactions = [{ gate = true }]\n";
+    let config = "[[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [{ gate = true }]\n";
     let (outcome, _) = forced(config, "done");
     assert!(outcome.refusal.is_none());
     assert_eq!(outcome.forced, vec![GATE_ADVICE.to_owned()]);
@@ -381,7 +381,7 @@ fn no_hooks_means_no_output_and_no_refusal() {
 /// skip. Config load rejects it too, and this pins the runner's own guard.
 #[test]
 fn an_unresolvable_action_errors() {
-    let config = parse_config("[[on.flip]]\nwhen = ''\nactions = [{ title = \"x\" }]\n").unwrap();
+    let config = parse_config("[[on.flip]]\nwhen = ''\nbefore = [{ title = \"x\" }]\n").unwrap();
     let alpha = crate::test_util::hook_task_src("Alpha", "wip");
     let (dir, project) = crate::test_util::make_project(&[("alpha.typ", &alpha)], config);
     let hooks = Hooks::new(&project, true);

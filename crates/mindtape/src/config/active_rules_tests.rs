@@ -115,12 +115,12 @@ fn body_rules_report_as_errors_with_their_own_message_or_none() {
 #[test]
 fn flip_actions_list_gates_and_message_carriers_by_their_path() {
     let listed = rules(
-        "[[on.flip]]\nwhen = ''\nactions = [{ show = \"hi\" }]\n\
-         [[on.flip]]\nwhen = 'into(\"done\")'\nactions = [\
+        "[[on.flip]]\nwhen = ''\nbefore = [{ show = \"hi\" }]\n\
+         [[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [\
          { run = \"true\" }, { run = \"make\", message = \"fix the build\" }, \
          { gate = true, message = \"not yet\" }, { gate = true }, \
          { run = \"check\", gate = true }]\n\
-         [[on.flip]]\nwhen = ''\nactions = [{ run = \"lint\", gate = true, message = \"lint\" }]\n",
+         [[on.flip]]\nwhen = ''\nbefore = [{ run = \"lint\", gate = true, message = \"lint\" }]\n",
     );
 
     let summary: Vec<_> = listed
@@ -138,30 +138,30 @@ fn flip_actions_list_gates_and_message_carriers_by_their_path() {
         summary,
         [
             (
-                "on.flip[1].actions[1]",
+                "on.flip[1].before[1]",
                 Severity::Warn,
                 Some("fix the build"),
                 Some("into(\"done\")"),
             ),
             (
-                "on.flip[1].actions[2]",
+                "on.flip[1].before[2]",
                 Severity::Error,
                 Some("not yet"),
                 Some("into(\"done\")"),
             ),
             (
-                "on.flip[1].actions[3]",
+                "on.flip[1].before[3]",
                 Severity::Error,
                 None,
                 Some("into(\"done\")"),
             ),
             (
-                "on.flip[1].actions[4]",
+                "on.flip[1].before[4]",
                 Severity::Error,
                 None,
                 Some("into(\"done\")"),
             ),
-            ("on.flip[2].actions[0]", Severity::Error, Some("lint"), None),
+            ("on.flip[2].before[0]", Severity::Error, Some("lint"), None),
         ]
     );
     assert!(
@@ -179,7 +179,7 @@ fn flip_actions_list_gates_and_message_carriers_by_their_path() {
 #[test]
 fn sections_list_in_config_show_origin_order() {
     let listed = rules(
-        "[[on.flip]]\nwhen = ''\nactions = [{ gate = true, message = \"no\" }]\n\
+        "[[on.flip]]\nwhen = ''\nbefore = [{ gate = true, message = \"no\" }]\n\
          [[commits.rules]]\nassert = 'has(refs)'\n\
          [[tasks.body.content.rules]]\npath = [\"A\"]\nassert = \"non-empty\"\n\
          [[tasks.body.headers.rules]]\naction = \"require\"\npath = [\"A\"]\n\
@@ -288,14 +288,14 @@ fn a_severity_labels_and_serializes_as_its_config_word() {
 #[test]
 fn a_named_flip_hook_lists_by_its_name() {
     let listed = rules(
-        "[[on.flip]]\nwhen = ''\nactions = [{ show = \"hi\" }]\n\
+        "[[on.flip]]\nwhen = ''\nbefore = [{ show = \"hi\" }]\n\
          [[on.flip]]\nname = \"review-stale-task-before-starting\"\nwhen = 'into(\"wip\")'\n\
-         actions = [{ gate = true, message = \"re-read the scope\" }]\n",
+         before = [{ gate = true, message = \"re-read the scope\" }]\n",
     );
 
     let names: Vec<_> = listed.iter().map(|rule| rule.name.as_str()).collect();
     assert_eq!(
         names,
-        ["on.flip.review-stale-task-before-starting.actions[0]"]
+        ["on.flip.review-stale-task-before-starting.before[0]"]
     );
 }

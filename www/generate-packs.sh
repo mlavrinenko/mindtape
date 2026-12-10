@@ -168,7 +168,7 @@ cat >>"$work/commits.toml" <<'TOML'
 [[on.flip]]
 name = "close-gate"
 when = 'into("done")'
-actions = [{ run = "just check", gate = true, message = "the checks must pass" }]
+before = [{ run = "just check", gate = true, message = "the checks must pass" }]
 TOML
 printf '[[tasks.rules]]\nname = "has-due"\nassert = "has(x-due)"\n' >"$work/ops.toml"
 git -C "$work" add -A

@@ -9,6 +9,7 @@ use serde::Serialize;
 
 use crate::cmd::add::yaml_values;
 use crate::cmd::add::yaml_values::LinkFields;
+use crate::cmd::hooks::{action_summary, flip_summary};
 use crate::cmd::schema::DESCRIBE;
 use crate::diag::{Diag, Hint};
 use crate::render::envelope::Envelope;
@@ -324,66 +325,21 @@ fn describe_text(specs: &[SlotSpec], hooks: &[&mindtape::config::add_hooks::AddH
         lines.push("hooks".to_owned());
     }
     for hook in hooks {
-        let name = hook.name.as_deref().unwrap_or("-");
-        let when = if hook.when.is_empty() {
+        let json = HookJson::new(hook);
+        let name = json.name.as_deref().unwrap_or("-");
+        let when = if json.when.is_empty() {
             "-"
         } else {
-            hook.when.as_str()
+            json.when.as_str()
         };
-        let actions: Vec<String> = hook.actions.iter().map(action_summary).collect();
-        lines.push(format!("{name}  {when}  {}", actions.join(", ")));
+        let after = if json.after.is_empty() {
+            String::new()
+        } else {
+            format!("  after: {}", json.after.join(", "))
+        };
+        lines.push(format!("{name}  {when}  {}{after}", json.before.join(", ")));
     }
     lines.join("\n")
-}
-
-/// One hook value as TOML spells it in the config.
-fn add_value(value: &mindtape::config::add_hooks::AddValue) -> String {
-    use mindtape::config::add_hooks::AddValue;
-    match value {
-        AddValue::Text(text) => format!("{text:?}"),
-        AddValue::Int(number) => number.to_string(),
-        AddValue::Float(number) => mindtape::format_num(*number),
-        AddValue::Bool(flag) => flag.to_string(),
-        AddValue::List(items) => format!("{items:?}"),
-    }
-}
-
-/// One hook action as the one-line description `mt add --describe` prints.
-pub(crate) fn action_summary(action: &mindtape::config::add_hooks::AddAction) -> String {
-    use mindtape::config::add_hooks::DirValue;
-    let mut parts = Vec::new();
-    if !action.set.is_empty() {
-        let fields: Vec<String> = action
-            .set
-            .iter()
-            .map(|(name, value)| format!("{name} = {}", add_value(value)))
-            .collect();
-        parts.push(format!("set {{ {} }}", fields.join(", ")));
-    }
-    if !action.append.is_empty() {
-        let fields: Vec<String> = action
-            .append
-            .iter()
-            .map(|(name, items)| format!("{name} = {items:?}"))
-            .collect();
-        parts.push(format!("append {{ {} }}", fields.join(", ")));
-    }
-    if let Some(derive) = &action.derive {
-        parts.push(derive_summary(derive));
-    }
-    if let Some(dir) = &action.dir {
-        parts.push(match dir {
-            DirValue::Path(text) => format!("dir = {text:?}"),
-            DirValue::Derived { derive } => format!("dir via {}:{}", derive.typst, derive.function),
-        });
-    }
-    parts.join(", ")
-}
-
-/// One `derive` action as `--describe` prints it, naming the function.
-fn derive_summary(derive: &mindtape::config::add_hooks::DeriveAction) -> String {
-    let field = derive.field.as_deref().unwrap_or("-");
-    format!("derive {field} via {}:{}", derive.typst, derive.function)
 }
 
 /// A slot's example as a caller would type it: a string's or raw block's
@@ -409,8 +365,10 @@ pub struct HookJson {
     pub name: Option<String>,
     /// Its `when`, or the empty string when it fires every add.
     pub when: String,
-    /// Each action, in the one-line form the text output uses.
-    pub actions: Vec<String>,
+    /// Each `before` action, in the one-line form the text output uses.
+    pub before: Vec<String>,
+    /// Each `after` command, in the one-line form the text output uses.
+    pub after: Vec<String>,
 }
 
 impl HookJson {
@@ -418,7 +376,8 @@ impl HookJson {
         Self {
             name: hook.name.clone(),
             when: hook.when.clone(),
-            actions: hook.actions.iter().map(action_summary).collect(),
+            before: hook.before.iter().map(action_summary).collect(),
+            after: hook.after.iter().map(flip_summary).collect(),
         }
     }
 }
@@ -440,8 +399,7 @@ pub struct SlotJson {
     pub prompt: Option<String>,
     /// The environment variable the slot reads, or `null`.
     pub env: Option<String>,
-    /// The values a `choice` slot accepts, each as the template wrote it, or
-    /// `null`.
+    /// The values a `choice` slot accepts, as the template wrote them, or `null`.
     pub choices: Option<Vec<String>>,
 }
 

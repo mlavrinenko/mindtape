@@ -200,7 +200,7 @@ fn a_declared_field_argument_aliases_its_slot() {
 fn a_hook_fills_a_declared_field_and_the_dir_expands_it() {
     let config = format!(
         "{X_CONFIG}\n[[on.add]]\nname = \"machine\"\nwhen = ''\n\
-         actions = [{{ set = {{ x-machine = \"alpha\" }}, dir = \"tasks/{{x-machine}}\" }}]\n"
+         before = [{{ set = {{ x-machine = \"alpha\" }}, dir = \"tasks/{{x-machine}}\" }}]\n"
     );
     let dir = support::project_with_template_and_config(&config, TEMPLATE);
 

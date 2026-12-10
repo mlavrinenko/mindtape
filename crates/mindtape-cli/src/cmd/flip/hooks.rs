@@ -19,7 +19,7 @@
 //! see afterwards is not an override, it is a hole.
 //!
 //! Once the batch's writes have landed, [`Hooks::after`] runs the `after`
-//! actions of every hook that matched a landed target, once for the batch, in
+//! actions of every hook that matched a landed task, once per task, in
 //! declaration order. That phase cannot refuse anything. The write already
 //! happened. A failing command prints its output and a warning, and the command
 //! exits zero. It is where a project refreshes what its own write staled.
@@ -41,10 +41,10 @@ use mindtape::{Readiness, Task};
 
 use crate::cmd::flip::batch::Landed;
 use crate::cmd::flip::chain::Chain;
-use crate::cmd::flip::hooks_cmd::{
-    BatchCtx, CommandReport, RunCtx, run_batch_command, run_command,
+use crate::cmd::flip::hooks_cmd::{RunCtx, run_command};
+use crate::cmd::hooks::{
+    AfterCtx, AfterRun, Presenter, RunAction, present, report_after, write_output,
 };
-use crate::cmd::hooks::{Presenter, RunAction, present};
 use crate::diag::{Diag, Hint};
 use crate::util::Project;
 
@@ -109,6 +109,8 @@ pub(crate) struct Hooks<'a> {
     /// The flips in progress above this `mt`, which every `run` command gets
     /// with its own flip added.
     chain: Chain,
+    /// What every after-the-write report shares.
+    ctx: AfterCtx<'a>,
 }
 
 impl<'a> Hooks<'a> {
@@ -130,6 +132,11 @@ impl<'a> Hooks<'a> {
             show,
             allowed: OnceCell::new(),
             chain: Chain::inherited(),
+            ctx: AfterCtx {
+                project,
+                show,
+                advice: AFTER_ADVICE,
+            },
         }
     }
 
@@ -169,7 +176,7 @@ impl<'a> Hooks<'a> {
         let hooks = matching_flip_hooks(&self.project.config, at.task, at.target, &self.readiness)?;
         for (index, hook) in hooks {
             outcome.matched.push(index);
-            for action in &hook.actions {
+            for action in &hook.before {
                 let Some(gate) = self.act(action, at, out)? else {
                     continue;
                 };
@@ -184,9 +191,9 @@ impl<'a> Hooks<'a> {
         Ok(outcome)
     }
 
-    /// Run the after-the-write actions of the hooks at `matched`, once for the
-    /// batch, in declaration order. `target` is the status the batch stamped,
-    /// and `landed` the tasks it wrote.
+    /// Run the after-the-write actions of every hook that matched a landed
+    /// task, once per task, in declaration order. `target` is the status the
+    /// batch stamped, and `landed` the tasks it wrote.
     ///
     /// Nothing here can refuse the flip: the write already happened. A command
     /// that fails prints its output and a warning, and the flip still exits
@@ -195,19 +202,21 @@ impl<'a> Hooks<'a> {
     /// # Errors
     /// Returns an error when a `list` expression fails to evaluate, an action
     /// doesn't declare a single kind, or writing to `out` fails.
-    pub(crate) fn after(
-        &self,
-        matched: &[usize],
-        landed: &Landed,
-        target: &str,
-        out: &mut dyn Write,
-    ) -> Result<()> {
-        let hooks = matched
-            .iter()
-            .filter_map(|index| self.project.config.on.flip.get(*index));
-        for hook in hooks {
-            for action in &hook.after {
-                self.act_after(action, landed, target, out)?;
+    pub(crate) fn after(&self, landed: &Landed, target: &str, out: &mut dyn Write) -> Result<()> {
+        for task in landed.tasks() {
+            let path = self.project.root.join(&task.file);
+            let ctx = RunCtx {
+                root: &self.project.root,
+                path: &path,
+                stem: &task.id,
+                target,
+                chain: &self.chain,
+            };
+            let hooks = &self.project.config.on.flip;
+            for hook in task.matched.iter().filter_map(|index| hooks.get(*index)) {
+                for action in &hook.after {
+                    self.act_after(action, &ctx, out)?;
+                }
             }
         }
         Ok(())
@@ -215,26 +224,14 @@ impl<'a> Hooks<'a> {
 
     /// Run one after-the-write action. A `show` or `list` presents as it does
     /// before the write. A `run` executes and warns on failure.
-    fn act_after(
-        &self,
-        action: &FlipAction,
-        landed: &Landed,
-        target: &str,
-        out: &mut dyn Write,
-    ) -> Result<()> {
+    fn act_after(&self, action: &FlipAction, ctx: &RunCtx<'_>, out: &mut dyn Write) -> Result<()> {
         let presenter = Presenter::new(self.project, &self.readiness, self.show);
-        let ctx = BatchCtx {
-            root: &self.project.root,
-            target,
-            chain: &self.chain,
-            landed,
-        };
         match present(action, "on.flip", &presenter, out)? {
             Some(RunAction {
                 command: Some(spec),
                 message,
                 ..
-            }) => self.exec_after(spec, message, &ctx, out),
+            }) => self.exec_after(spec, message, ctx, out),
             // A `show` or `list`, or a run-less action, which config load
             // already refuses in an `after` list.
             _ => Ok(()),
@@ -246,34 +243,13 @@ impl<'a> Hooks<'a> {
         &self,
         spec: &ConfigCommand,
         message: Option<&str>,
-        ctx: &BatchCtx<'_>,
+        ctx: &RunCtx<'_>,
         out: &mut dyn Write,
     ) -> Result<()> {
-        let command = spec.to_string();
-        if !self.allowed_or_hold() {
-            writeln!(out, "skipped: {command} (not allowed)")?;
-            return Ok(());
-        }
-        let report = match run_batch_command(spec, ctx) {
-            Ok(report) => report,
-            Err(err) => {
-                writeln!(out, "warning: {command} could not run — {err}")?;
-                return Ok(());
-            }
-        };
-        if report.success {
-            // A passing after command's output is informational, suppressed on
-            // the same terms as `show` and `list`.
-            if self.show {
-                write_output(out, &command, &report)?;
-            }
-            return Ok(());
-        }
-        // A failure always surfaces: the project asked to be told about it.
-        write_output(out, &command, &report)?;
-        let advice = message.unwrap_or(AFTER_ADVICE);
-        writeln!(out, "warning: {command} ({}) — {advice}", report.verdict())?;
-        Ok(())
+        let after = AfterRun::new(spec, message, &self.ctx, self.allowed());
+        report_after(&after, out, || {
+            run_command(spec, ctx).map(|report| (report.code, report.output))
+        })
     }
 
     /// Run one action, returning the gate it failed, if any.
@@ -320,13 +296,13 @@ impl<'a> Hooks<'a> {
             // A successful non-gate run's output is informational — presentation,
             // suppressed on the same terms as `show` and `list`.
             if !run.gate && self.show {
-                write_output(out, &command, &report)?;
+                write_output(out, &command, &report.output)?;
             }
             return Ok(None);
         }
         // A failure always surfaces, quiet or not: it is either the evidence a
         // refusal rests on, or a command the project asked to be told about.
-        write_output(out, &command, &report)?;
+        write_output(out, &command, &report.output)?;
         if !run.gate {
             let advice = run.message.unwrap_or(RUN_ADVICE);
             writeln!(out, "warning: {command} ({}) — {advice}", report.verdict())?;
@@ -385,15 +361,6 @@ fn with_override_hint(refusal: Diag, message: Option<&str>) -> Diag {
             "pass --force to skip the gate; the status note records it",
         )),
     }
-}
-
-/// Print a command's combined output under a header naming it.
-fn write_output(out: &mut dyn Write, command: &str, report: &CommandReport) -> Result<()> {
-    writeln!(out, "$ {command}")?;
-    for line in report.output.lines() {
-        writeln!(out, "  {line}")?;
-    }
-    Ok(())
 }
 
 /// Fold every `--force`-waived gate into the status note.

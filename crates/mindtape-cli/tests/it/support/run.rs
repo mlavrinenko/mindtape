@@ -14,6 +14,21 @@ pub fn run(dir: &Path, args: &[&str]) -> std::process::Output {
     mt(dir).args(args).output().unwrap()
 }
 
+/// `mt <args>` in `dir` with the `mt` binary's directory on `PATH`, so a hook
+/// command can name `mt` by name on every platform.
+pub fn mt_on_path(dir: &Path, args: &[&str]) -> assert_cmd::Command {
+    let bin = Path::new(env!("CARGO_BIN_EXE_mt"));
+    let mut paths: Vec<std::path::PathBuf> =
+        bin.parent().map(Path::to_path_buf).into_iter().collect();
+    paths.extend(std::env::split_paths(
+        &std::env::var_os("PATH").unwrap_or_default(),
+    ));
+    let mut command = mt(dir);
+    command.env("PATH", std::env::join_paths(paths).unwrap());
+    command.args(args);
+    command
+}
+
 /// `mt <args>` in `dir`: the exit code and stderr.
 pub fn run_stderr(dir: &Path, args: &[&str]) -> (Option<i32>, String) {
     let output = run(dir, args);

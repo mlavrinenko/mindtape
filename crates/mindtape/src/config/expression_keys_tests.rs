@@ -42,10 +42,13 @@ fn the_schema_tags_every_expression_key_with_its_language() {
         ("ls.columns.*.when", false),
         ("ls.rules.*.condition", false),
         ("ls.rules.*.filter", true),
+        ("on.add.*.after.*.list", true),
         ("on.add.*.when", true),
-        ("on.flip.*.actions.*.list", true),
+        ("on.flip.*.after.*.list", true),
+        ("on.flip.*.before.*.list", true),
         ("on.flip.*.when", true),
-        ("on.rm.*.actions.*.list", true),
+        ("on.rm.*.after.*.list", true),
+        ("on.rm.*.before.*.list", true),
         ("on.rm.*.when", true),
         ("rm.default-filter", true),
         ("tasks.body.content.rules.*.when", true),
@@ -68,9 +71,6 @@ fn the_schema_tags_every_expression_key_with_its_language() {
         .iter()
         .map(|(path, joins)| ((*path).to_owned(), *joins))
         .collect();
-    // An after-the-write action takes the same `list` filter as a pre-write
-    // one, so the schema tags it too.
-    expected.push(("on.flip.*.after.*.list".to_owned(), true));
     expected.sort();
     assert_eq!(listed, expected);
 }

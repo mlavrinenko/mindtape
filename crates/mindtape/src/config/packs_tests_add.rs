@@ -15,7 +15,7 @@ fn hook(name: &str, kind: &str) -> String {
         "" => String::new(),
         name => format!("name = \"{name}\"\n"),
     };
-    format!("[[on.add]]\n{name}actions = [{{ set = {{ x-kind = \"{kind}\" }} }}]\n")
+    format!("[[on.add]]\n{name}before = [{{ set = {{ x-kind = \"{kind}\" }} }}]\n")
 }
 
 /// `(name, kind)` for each merged add hook.
@@ -23,7 +23,7 @@ fn summary(config: &Config) -> Vec<(Option<&str>, Option<&str>)> {
     let mut rows = Vec::new();
     for entry in &config.on.add {
         let kind = match entry
-            .actions
+            .before
             .first()
             .and_then(|action| action.set.get("x-kind"))
         {

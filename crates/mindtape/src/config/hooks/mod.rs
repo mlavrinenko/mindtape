@@ -11,25 +11,25 @@
 //! ```toml
 //! [[on.flip]]
 //! when = 'into("wip")'
-//! actions = [{ list = "@wip", title = "Already in flight" }]
+//! before = [{ list = "@wip", title = "Already in flight" }]
 //!
 //! [[on.flip]]
 //! name = "tests-pass"
 //! when = 'into("done") && !has_tag("chore")'
-//! actions = [{ run = "just check", gate = true, message = "tests must pass" }]
+//! before = [{ run = "just check", gate = true, message = "tests must pass" }]
+//! after = [{ run = "just fmt" }]
 //! ```
 //!
 //! `[[on.flip]]` entries append across packs and layers, a later entry named
 //! like an earlier one replaces it in place, and `disable` drops one by name
 //! ([`crate::config::packs`]), as for `[[tasks.rules]]`.
 //!
-//! A hook's `actions` run before the write, so a gate can still refuse it. Its
-//! `after` actions run once the batch's writes have landed, once per `mt flip`
-//! whose batch landed a target the hook's `when` matched, after the batch's
-//! revalidation. They cannot refuse anything: the write already happened, so
-//! `gate` is a config error there and a failing command only warns. That is the
-//! phase a project uses to refresh what its own write staled, such as a
-//! memoized check over the task files.
+//! A hook's `before` actions run before the write, so a gate can still refuse
+//! it. Its `after` actions run once the write has landed, once per task the
+//! hook's `when` matched. They cannot refuse anything: the write already
+//! happened, so `gate` is a config error there and a failing command only
+//! warns. That is the phase a project uses to refresh what its own write
+//! staled, such as a memoized check over the task files.
 //!
 //! `when` is a [filter expression](crate::filter) over the task **as it stands
 //! before the write** (so `status == "wip"` names the status the task leaves),
@@ -94,13 +94,12 @@ pub struct FlipHook {
     /// status the flip stamps. Empty fires on every flip.
     #[schemars(extend("x-expression" = "filter"))]
     pub when: String,
-    /// Actions to run, in declaration order.
-    pub actions: Vec<FlipAction>,
-    /// Actions to run once the batch's writes have landed, in declaration
-    /// order. They run once per `mt flip` whose batch landed a target this
-    /// hook's `when` matched, after the batch's revalidation. A non-zero exit
-    /// warns and never refuses the flip: the write already happened, so `gate`
-    /// is a config error here.
+    /// Actions to run before the write, in declaration order.
+    pub before: Vec<FlipAction>,
+    /// Actions to run once the write has landed, in declaration order. They run
+    /// once per task this hook's `when` matched. A non-zero exit warns and
+    /// never refuses the flip: the write already happened, so `gate` is a
+    /// config error here.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub after: Vec<FlipAction>,
 }
@@ -108,22 +107,21 @@ pub struct FlipHook {
 /// The fields every `[[on.*]]` hook carries, so one selection, one listing and
 /// one load-time check read both hook arrays.
 pub(crate) trait HookFields {
-    /// The hook's `name`, `when` and `actions`, in that order.
+    /// The hook's `name`, `when` and `before`, in that order.
     fn parts(&self) -> (Option<&str>, &str, &[FlipAction]);
 
-    /// The hook's after-the-write actions, in declaration order. Empty for a
-    /// hook array with no after phase.
+    /// The hook's after-the-write actions, in declaration order.
     fn after(&self) -> &[FlipAction];
 }
 
 /// Implement [`HookFields`] for a hook struct whose fields are `name`, `when`,
-/// `actions` and the after-the-write list `$field`. Every `[[on.*]]` entry
+/// `before` and the after-the-write list `$field`. Every `[[on.*]]` entry
 /// shares that shape.
 macro_rules! impl_hook_fields {
     ($hook:ty, $field:ident) => {
         impl HookFields for $hook {
             fn parts(&self) -> (Option<&str>, &str, &[FlipAction]) {
-                (self.name.as_deref(), &self.when, &self.actions)
+                (self.name.as_deref(), &self.when, &self.before)
             }
 
             fn after(&self) -> &[FlipAction] {
@@ -278,7 +276,7 @@ pub struct HookError {
 
 /// The `[[on.flip]]` hooks that fire when the flip stamps `task` `target`, in
 /// declaration order, each with its position in `config.on.flip`. The position
-/// is what a caller remembers to run the hook's `after` actions once the batch
+/// is what a caller remembers to run the hook's `after` actions once the write
 /// lands.
 ///
 /// `task` is the artifact as it stands before the write, so `when` reads the
@@ -346,7 +344,7 @@ mod rm;
 pub use rm::{RmHook, matching_rm_hooks};
 
 mod validate;
-pub(crate) use validate::{validate_flip_hooks, validate_rm_hooks};
+pub(crate) use validate::{after_problems, validate_flip_hooks, validate_rm_hooks};
 
 #[cfg(test)]
 mod rm_tests;

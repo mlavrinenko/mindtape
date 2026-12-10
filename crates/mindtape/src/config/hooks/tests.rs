@@ -259,11 +259,11 @@ fn modifiers_belonging_to_another_kind_are_rejected() {
 const TWO_HOOKS: &str = r#"
 [[on.flip]]
 when = 'into("done")'
-actions = [{ run = "true", gate = true }]
+before = [{ run = "true", gate = true }]
 
 [[on.flip]]
 when = 'into("wip") && status == "accepted"'
-actions = [{ show = "starting" }]
+before = [{ show = "starting" }]
 "#;
 
 #[test]
@@ -297,16 +297,31 @@ fn when_reads_the_status_being_left() {
     );
 }
 
+/// `actions` has no alias: a config that keeps it fails to load and names the
+/// key it should use.
+#[test]
+fn the_old_actions_key_is_an_unknown_field() {
+    for section in ["on.flip", "on.rm", "on.add"] {
+        let err = parse_config(&format!(
+            "[[{section}]]\nwhen = ''\nactions = [{{ show = \"x\" }}]\n"
+        ))
+        .unwrap_err();
+        let text = err.to_string();
+        assert!(text.contains("unknown field `actions`"), "{text}");
+        assert!(text.contains("`before`"), "{text}");
+    }
+}
+
 #[test]
 fn empty_when_fires_on_every_flip() {
-    let config = config_with("[[on.flip]]\nwhen = ''\nactions = [{ show = \"x\" }]\n");
+    let config = config_with("[[on.flip]]\nwhen = ''\nbefore = [{ show = \"x\" }]\n");
     let fired = matching_flip_hooks(&config, &task_at("t", "wip"), "done", &Readiness::empty());
     assert_eq!(fired.unwrap().len(), 1);
 }
 
 #[test]
 fn an_unevaluable_when_names_its_index() {
-    let mut config = config_with("[[on.flip]]\nwhen = ''\nactions = [{ show = \"x\" }]\n");
+    let mut config = config_with("[[on.flip]]\nwhen = ''\nbefore = [{ show = \"x\" }]\n");
     config
         .on
         .flip
@@ -335,32 +350,32 @@ fn no_hooks_means_nothing_fires() {
 fn validation_reports_each_problem() {
     let cases = [
         (
-            "[[on.flip]]\nwhen = 'into(\"shipped\")'\nactions = [{ show = \"x\" }]\n",
+            "[[on.flip]]\nwhen = 'into(\"shipped\")'\nbefore = [{ show = \"x\" }]\n",
             "unknown status: 'shipped'",
         ),
         (
-            "[[on.flip]]\nwhen = 'no_such_field == 1'\nactions = [{ show = \"x\" }]\n",
+            "[[on.flip]]\nwhen = 'no_such_field == 1'\nbefore = [{ show = \"x\" }]\n",
             "on.flip[0].when",
         ),
-        ("[[on.flip]]\nwhen = ''\nactions = []\n", "no actions"),
+        ("[[on.flip]]\nwhen = ''\nbefore = []\n", "no actions"),
         (
-            "[[on.flip]]\nwhen = ''\nactions = [{ list = \"@ghost\" }]\n",
-            "on.flip[0].actions[0].list",
+            "[[on.flip]]\nwhen = ''\nbefore = [{ list = \"@ghost\" }]\n",
+            "on.flip[0].before[0].list",
         ),
         (
-            "[[on.flip]]\nwhen = ''\nactions = [{ title = \"x\" }]\n",
-            "on.flip[0].actions[0]",
+            "[[on.flip]]\nwhen = ''\nbefore = [{ title = \"x\" }]\n",
+            "on.flip[0].before[0]",
         ),
         (
-            "[[on.flip]]\nwhen = ''\nactions = [{ show = \"x\" }]\nafter = [{ gate = true }]\n",
+            "[[on.flip]]\nwhen = ''\nbefore = [{ show = \"x\" }]\nafter = [{ gate = true }]\n",
             "on.flip[0].after[0].gate",
         ),
         (
-            "[[on.flip]]\nwhen = ''\nactions = [{ show = \"x\" }]\nafter = [{ title = \"x\" }]\n",
+            "[[on.flip]]\nwhen = ''\nbefore = [{ show = \"x\" }]\nafter = [{ title = \"x\" }]\n",
             "on.flip[0].after[0]",
         ),
         (
-            "[[on.flip]]\nwhen = ''\nactions = [{ show = \"x\" }]\nafter = [{ list = \"@ghost\" }]\n",
+            "[[on.flip]]\nwhen = ''\nbefore = [{ show = \"x\" }]\nafter = [{ list = \"@ghost\" }]\n",
             "on.flip[0].after[0].list",
         ),
     ];
@@ -383,7 +398,7 @@ fn a_valid_hook_passes_validation() {
     let config = config_with(
         "[views.wip]\nfilter = 'status == \"wip\"'\n\
          [[on.flip]]\nwhen = 'into(\"done\") && !has_tag(\"chore\")'\n\
-         actions = [{ list = \"@wip\", title = \"T\" }, { run = \"true\", gate = true }]\n",
+         before = [{ list = \"@wip\", title = \"T\" }, { run = \"true\", gate = true }]\n",
     );
     assert!(validate_flip_hooks(&config).is_empty());
     assert!(config.validate().is_ok());
@@ -395,7 +410,7 @@ fn a_valid_hook_passes_validation() {
 fn a_runless_gate_passes_validation() {
     let config = config_with(
         "[[on.flip]]\nwhen = 'into(\"wip\") && stale(30)'\n\
-         actions = [{ gate = true, message = \"re-read the scope\" }]\n",
+         before = [{ gate = true, message = \"re-read the scope\" }]\n",
     );
     assert!(validate_flip_hooks(&config).is_empty());
     assert!(config.validate().is_ok());
@@ -406,7 +421,7 @@ fn a_runless_gate_passes_validation() {
 #[test]
 fn an_after_action_passes_validation() {
     let config = config_with(
-        "[[on.flip]]\nwhen = 'into(\"done\")'\nactions = [{ run = \"true\", gate = true }]\n\
+        "[[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [{ run = \"true\", gate = true }]\n\
          after = [{ run = \"refresh\", message = \"refresh it\" }, { show = \"done\" }]\n",
     );
     assert!(validate_flip_hooks(&config).is_empty());
@@ -418,8 +433,8 @@ fn an_after_action_passes_validation() {
 #[test]
 fn after_actions_are_selected_with_their_hook() {
     let config = config_with(
-        "[[on.flip]]\nwhen = 'into(\"wip\")'\nactions = [{ show = \"x\" }]\n\
-         [[on.flip]]\nwhen = 'into(\"done\")'\nactions = [{ show = \"y\" }]\n\
+        "[[on.flip]]\nwhen = 'into(\"wip\")'\nbefore = [{ show = \"x\" }]\n\
+         [[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [{ show = \"y\" }]\n\
          after = [{ run = \"refresh\" }]\n",
     );
     let fired =
@@ -438,7 +453,7 @@ fn after_actions_are_selected_with_their_hook() {
 fn an_empty_legend_accepts_any_into_name() {
     let config = config_with(
         "[tasks]\nstatus = []\n[[on.flip]]\nwhen = 'into(\"whatever\")'\n\
-         actions = [{ show = \"x\" }]\n",
+         before = [{ show = \"x\" }]\n",
     );
     assert!(validate_flip_hooks(&config).is_empty());
 }
@@ -446,7 +461,6 @@ fn an_empty_legend_accepts_any_into_name() {
 /// A malformed hook is a load error, so no command ever reaches the run path.
 #[test]
 fn a_malformed_hook_fails_config_validation() {
-    let config =
-        config_with("[[on.flip]]\nwhen = 'into(\"nope\")'\nactions = [{ show = \"x\" }]\n");
+    let config = config_with("[[on.flip]]\nwhen = 'into(\"nope\")'\nbefore = [{ show = \"x\" }]\n");
     assert!(config.validate().is_err());
 }

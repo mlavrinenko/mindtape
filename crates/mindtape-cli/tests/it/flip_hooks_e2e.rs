@@ -61,7 +61,7 @@ fn task_source(dir: &Path) -> String {
 
 /// A hook that leaves `fired` behind when its command runs.
 const SENTINEL_HOOK: &str = "[[on.flip]]\nwhen = ''\n\
-                             actions = [{ run = \"touch fired\", gate = true }]\n";
+                             before = [{ run = \"touch fired\", gate = true }]\n";
 
 /// The safety property of the whole feature: only `mt flip` runs actions.
 ///
@@ -100,7 +100,7 @@ fn read_commands_run_no_flip_action() {
 #[test]
 fn a_passing_gate_allows_the_flip() {
     let dir = project(
-        "[[on.flip]]\nwhen = 'into(\"done\")'\nactions = [{ run = \"true\", gate = true }]\n",
+        "[[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [{ run = \"true\", gate = true }]\n",
     );
     cmd(dir.path(), &["flip", "done", "alpha"])
         .assert()
@@ -112,7 +112,7 @@ fn a_passing_gate_allows_the_flip() {
 fn a_failing_gate_refuses_the_flip_and_writes_nothing() {
     let dir = project(
         "[[on.flip]]\nwhen = 'into(\"done\")'\n\
-         actions = [{ run = 'echo needs-review >&2 && exit 2', gate = true, \
+         before = [{ run = 'echo needs-review >&2 && exit 2', gate = true, \
          message = \"a human has to look first\" }]\n",
     );
     let before = task_source(dir.path());
@@ -142,7 +142,7 @@ fn a_failing_gate_refuses_the_flip_and_writes_nothing() {
 #[test]
 fn force_waives_the_gate_and_records_it_in_the_note() {
     let dir = project(
-        "[[on.flip]]\nwhen = 'into(\"done\")'\nactions = [{ run = \"false\", gate = true }]\n",
+        "[[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [{ run = \"false\", gate = true }]\n",
     );
     cmd(dir.path(), &["flip", "done", "alpha", "--force"])
         .assert()
@@ -163,7 +163,7 @@ fn force_waives_the_gate_and_records_it_in_the_note() {
 #[test]
 fn a_waiver_is_appended_to_an_authored_note() {
     let dir = project(
-        "[[on.flip]]\nwhen = 'into(\"done\")'\nactions = [{ run = \"false\", gate = true }]\n",
+        "[[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [{ run = \"false\", gate = true }]\n",
     );
     cmd(
         dir.path(),
@@ -182,7 +182,7 @@ fn into_scopes_the_hook_to_its_target_status() {
     let dir = project(
         "[[tasks.status]]\nvalue = \"blocked\"\n\
          [[on.flip]]\nwhen = 'into(\"done\")'\n\
-         actions = [{ run = \"touch fired\", gate = true }]\n",
+         before = [{ run = \"touch fired\", gate = true }]\n",
     );
     cmd(dir.path(), &["flip", "blocked", "alpha"])
         .assert()
@@ -199,7 +199,7 @@ fn into_scopes_the_hook_to_its_target_status() {
 #[test]
 fn actions_run_in_order_and_stop_at_a_failed_gate() {
     let dir = project(
-        "[[on.flip]]\nwhen = 'into(\"done\")'\nactions = [\
+        "[[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [\
          { run = \"touch first\" }, \
          { run = \"false\", gate = true }, \
          { run = \"touch third\" }]\n",
@@ -222,7 +222,7 @@ fn actions_run_in_order_and_stop_at_a_failed_gate() {
 #[test]
 fn show_and_list_are_silent_when_piped_but_gates_still_run() {
     let dir = project(
-        "[[on.flip]]\nwhen = 'into(\"done\")'\nactions = [\
+        "[[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [\
          { show = \"SENTINEL-TEXT\" }, \
          { list = '', title = \"SENTINEL-TITLE\" }, \
          { run = \"touch fired\", gate = true }]\n",
@@ -237,7 +237,7 @@ fn show_and_list_are_silent_when_piped_but_gates_still_run() {
 /// equally rather than surprising the first flip that reaches it.
 #[test]
 fn a_malformed_hook_fails_at_load() {
-    let dir = unallowed("[[on.flip]]\nwhen = 'into(\"shipped\")'\nactions = [{ show = \"x\" }]\n");
+    let dir = unallowed("[[on.flip]]\nwhen = 'into(\"shipped\")'\nbefore = [{ show = \"x\" }]\n");
     cmd(dir.path(), &["check"])
         .assert()
         .failure()
@@ -253,7 +253,7 @@ fn ran(dir: &Path) -> bool {
 
 fn gate_hook(gate: bool) -> String {
     format!(
-        "[[on.flip]]\nwhen = 'into(\"done\")'\nactions = [{{ run = {MARK:?}, gate = {gate} }}]\n"
+        "[[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [{{ run = {MARK:?}, gate = {gate} }}]\n"
     )
 }
 
@@ -318,47 +318,34 @@ fn mt_allow_lists_a_flip_command_and_it_runs_after() {
 
 // after the write
 
-/// `mt <args>` in `dir` with the `mt` binary's directory on `PATH`, so a hook
-/// command can name `mt` by name on every platform.
-fn cmd_with_mt_on_path(dir: &Path, args: &[&str]) -> assert_cmd::Command {
-    let bin = Path::new(env!("CARGO_BIN_EXE_mt"));
-    let mut paths: Vec<std::path::PathBuf> =
-        bin.parent().map(Path::to_path_buf).into_iter().collect();
-    paths.extend(std::env::split_paths(
-        &std::env::var_os("PATH").unwrap_or_default(),
-    ));
-    let mut command = support::mt(dir);
-    command.env("PATH", std::env::join_paths(paths).unwrap());
-    command.args(args);
-    command
-}
-
 /// [`cmd_with_mt_on_path`], asserting success.
 fn run_with_mt_on_path(dir: &Path, args: &[&str]) {
-    cmd_with_mt_on_path(dir, args).assert().success();
+    support::mt_on_path(dir, args).assert().success();
 }
 
-/// An after-the-write command runs once the batch's writes have landed: it
-/// reads the status the flip stamped, and it runs once for a two-target batch.
+/// An after-the-write command runs once the writes have landed: it reads the
+/// status the flip stamped, and it runs once per landed task.
 #[test]
-fn an_after_command_runs_once_after_the_write() {
+fn an_after_command_runs_once_per_landed_task() {
     let dir = project(
-        "[[on.flip]]\nwhen = 'into(\"done\")'\nactions = [{ show = \"x\" }]\n\
-         after = [{ run = \"mt eval tasks/alpha.typ --json > after.json && echo ran>> after.txt\" }]\n",
+        "[[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [{ show = \"x\" }]\n\
+         after = [{ run = \"mt eval $MINDTAPE_TASK_FILE --json > after-$MINDTAPE_TASK_STEM.json && echo ran>> after.txt\" }]\n",
     );
     write_file(dir.path(), "tasks/beta.typ", TASK.replace("Alpha", "Beta"));
 
     run_with_mt_on_path(dir.path(), &["done", "alpha", "beta"]);
 
-    let after = read(dir.path(), "after.json");
-    assert!(
-        after.contains("\"done\""),
-        "the write must land before the command reads it: {after}"
-    );
+    for stem in ["alpha", "beta"] {
+        let after = read(dir.path(), &format!("after-{stem}.json"));
+        assert!(
+            after.contains("\"done\""),
+            "the write must land before the command reads it: {after}"
+        );
+    }
     assert_eq!(
         read(dir.path(), "after.txt").trim(),
-        "ran",
-        "once per batch"
+        "ran\nran",
+        "once per landed task"
     );
 }
 
@@ -367,7 +354,7 @@ fn an_after_command_runs_once_after_the_write() {
 #[test]
 fn a_failing_after_command_warns_and_the_flip_succeeds() {
     let dir = project(
-        "[[on.flip]]\nwhen = 'into(\"done\")'\nactions = [{ show = \"x\" }]\n\
+        "[[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [{ show = \"x\" }]\n\
          after = [{ run = \"exit 3\", message = \"refresh the task arms\" }]\n",
     );
 
@@ -385,7 +372,7 @@ fn a_failing_after_command_warns_and_the_flip_succeeds() {
 #[test]
 fn an_unallowed_after_command_is_skipped_and_the_flip_lands() {
     let dir = unallowed(
-        "[[on.flip]]\nwhen = 'into(\"done\")'\nactions = [{ show = \"x\" }]\n\
+        "[[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [{ show = \"x\" }]\n\
          after = [{ run = \"echo after>> after.txt\" }]\n",
     );
 
@@ -405,11 +392,26 @@ fn an_unallowed_after_command_is_skipped_and_the_flip_lands() {
 #[test]
 fn a_gate_in_an_after_action_fails_at_load() {
     let dir = unallowed(
-        "[[on.flip]]\nwhen = ''\nactions = [{ show = \"x\" }]\n\
+        "[[on.flip]]\nwhen = ''\nbefore = [{ show = \"x\" }]\n\
          after = [{ run = \"true\", gate = true }]\n",
     );
     cmd(dir.path(), &["check"])
         .assert()
         .failure()
         .stderr(predicates::str::contains("on.flip[0].after[0].gate"));
+}
+
+/// The batch revalidates after `after`, so a command that leaves the file
+/// broken fails the flip. The check sees the file where `after` left it.
+#[test]
+fn the_revalidation_runs_after_the_after_actions() {
+    let dir = project(
+        "[[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [{ show = \"x\" }]\n\
+         after = [{ run = \"echo '#panic(\\\"broken\\\")' >> tasks/alpha.typ\" }]\n",
+    );
+
+    let (code, stderr) = support::run_stderr(dir.path(), &["flip", "done", "alpha"]);
+
+    assert_ne!(code, Some(0), "{stderr}");
+    assert!(stderr.contains("no longer loads"), "{stderr}");
 }

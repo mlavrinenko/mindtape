@@ -177,7 +177,7 @@ message = "drop the full stop"
 [[on.flip]]
 name = "review"
 when = 'into("done")'
-actions = [
+before = [
   { show = "done" },
   { run = "bash scripts/after.sh", gate = true, message = "fix it" },
 ]
@@ -185,14 +185,14 @@ actions = [
 [[on.add]]
 name = "stamp"
 when = "template == \"task\""
-actions = [
+before = [
   { set = { x-kind = "bug", x-due = "2026-12-01" }, append = { tags = ["mt"] } },
   { dir = "backlog" },
 ]
 
 [[on.rm]]
 when = "true"
-actions = [{ run = ["bash", "-c", "exit 0"] }]
+before = [{ run = ["bash", "-c", "exit 0"] }]
 
 [[typst.local-packages]]
 name = "extra"

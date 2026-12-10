@@ -29,7 +29,7 @@ fn project(hook: bool) -> tempfile::TempDir {
     let mut config = "[tasks]\nroots = [\"tasks\"]\n\n[add]\nverify-when = \"false\"\n".to_owned();
     if hook {
         config.push_str(
-            "\n[[on.add]]\nname = \"tag-it\"\nactions = [{ set = { tags = \"hooked\" } }]\n",
+            "\n[[on.add]]\nname = \"tag-it\"\nbefore = [{ set = { tags = \"hooked\" } }]\n",
         );
     }
     support::project_with_template_and_config(&config, REQUIRED_SLOT_TEMPLATE)

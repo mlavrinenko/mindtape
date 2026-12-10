@@ -30,6 +30,15 @@ fn lines(runs: &[&str]) -> Vec<ConfigCommand> {
         .collect()
 }
 
+/// Every site as `(kind, moment, label, command)`, the shape the assertions
+/// compare.
+fn site_rows(config: &Config) -> Vec<(SiteKind, &'static str, Option<String>, String)> {
+    sites(config)
+        .into_iter()
+        .map(|site| (site.kind, site.moment, site.label, site.command.to_string()))
+        .collect()
+}
+
 fn argv(args: &[&str]) -> ConfigCommand {
     ConfigCommand::Argv(args.iter().map(|arg| (*arg).to_owned()).collect())
 }
@@ -49,16 +58,13 @@ fn the_sites_take_each_flip_run_line_beside_the_checkers() {
     let config = crate::parse_config(
         "[[tasks.waits]]\nname = \"up\"\nrun = \"b\"\n\
          [[on.flip]]\nname = \"before-merge\"\nwhen = ''\n\
-         actions = [{ run = \"c\", gate = true }, { show = \"x\" }]\n\
-         [[on.flip]]\nwhen = ''\nactions = [{ run = \"b\" }, { gate = true }, { run = \"a\" }]\n",
+         before = [{ run = \"c\", gate = true }, { show = \"x\" }]\n\
+         [[on.flip]]\nwhen = ''\nbefore = [{ run = \"b\" }, { gate = true }, { run = \"a\" }]\n",
     )
     .unwrap();
 
     assert_eq!(commands(&config), lines(&["a", "b", "c"]));
-    let sites: Vec<(SiteKind, &str, Option<String>, String)> = sites(&config)
-        .into_iter()
-        .map(|site| (site.kind, site.moment, site.label, site.command.to_string()))
-        .collect();
+    let sites = site_rows(&config);
     assert_eq!(
         sites,
         [
@@ -81,7 +87,7 @@ fn the_sites_take_each_flip_run_line_beside_the_checkers() {
 fn an_after_command_joins_the_sites_after_its_hooks_actions() {
     let config = crate::parse_config(
         "[[on.flip]]\nname = \"refresh\"\nwhen = ''\n\
-         actions = [{ run = \"before\" }]\n\
+         before = [{ run = \"before\" }]\n\
          after = [{ run = \"after\" }]\n",
     )
     .unwrap();
@@ -97,6 +103,30 @@ fn an_after_command_joins_the_sites_after_its_hooks_actions() {
             (Some("refresh".to_owned()), "before".to_owned()),
             (Some("refresh".to_owned()), "after".to_owned()),
         ]
+    );
+}
+
+/// An `[[on.add]]` hook's `before` writes fields and runs nothing, so only its
+/// `after` commands join the list. They wait for the same approval as a flip's.
+#[test]
+fn an_add_hooks_after_command_joins_the_sites() {
+    let config = crate::parse_config(
+        "[[on.add]]\nname = \"refresh\"\nwhen = ''\n\
+         before = [{ set = { x-kind = \"bug\" } }]\n\
+         after = [{ run = \"after\" }]\n",
+    )
+    .unwrap();
+
+    assert_eq!(commands(&config), lines(&["after"]));
+    let sites = site_rows(&config);
+    assert_eq!(
+        sites,
+        [(
+            SiteKind::Gate,
+            "on.add",
+            Some("refresh".to_owned()),
+            "after".to_owned()
+        )]
     );
 }
 
@@ -173,7 +203,7 @@ fn the_digest_changes_with_any_line_and_cannot_be_forged_by_joining_two() {
 #[test]
 fn an_array_lists_as_an_array_and_digests_apart_from_a_line() {
     let config = crate::parse_config(
-        "[[on.flip]]\nwhen = ''\nactions = [{ run = [\"cargo\", \"test\"], gate = true }]\n",
+        "[[on.flip]]\nwhen = ''\nbefore = [{ run = [\"cargo\", \"test\"], gate = true }]\n",
     )
     .unwrap();
     let listed = commands(&config);

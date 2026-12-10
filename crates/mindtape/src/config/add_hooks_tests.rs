@@ -52,21 +52,21 @@ fn refuses(on_add: &str, template: Option<&str>, needle: &str) {
 
 /// One unnamed hook with `when` and one action.
 fn hook(when: &str, action: &str) -> String {
-    format!("[[on.add]]\nwhen = '{when}'\nactions = [{action}]\n")
+    format!("[[on.add]]\nwhen = '{when}'\nbefore = [{action}]\n")
 }
 
 #[test]
 fn a_valid_hook_keeps_its_shape_and_passes() {
     let text = "[tasks]\nroots = [\"tasks\"]\n\
                 [[on.add]]\nname = \"fixes\"\nwhen = 'template == \"fix\"'\n\
-                actions = [{ set = { start = \"2026-12-05\" }, \
+                before = [{ set = { start = \"2026-12-05\" }, \
                 append = { tags = [\"backend\"] }, dir = \"tasks/{template}\" }]\n";
     let (_dir, root) = project(Some("fix"));
     let config = parse_config(text).unwrap();
     assert_eq!(config.on.add.len(), 1);
     let entry = &config.on.add[0];
     assert_eq!(entry.name.as_deref(), Some("fixes"));
-    let start = &entry.actions[0].set["start"];
+    let start = &entry.before[0].set["start"];
     assert!(matches!(start, AddValue::Text(t) if t == "2026-12-05"));
     assert!(validate_add_hooks(&config, &root).is_ok());
 }
@@ -76,23 +76,23 @@ fn action_fields_are_checked_by_the_shared_writer() {
     for (action, needle) in [
         (
             "{ set = { nope = \"x\" } }",
-            "on.add[0].actions[0].set.nope: unknown writable field",
+            "on.add[0].before[0].set.nope: unknown writable field",
         ),
         (
             "{ append = { start = [\"2026-12-01\"] } }",
-            "on.add[0].actions[0].append.start: += appends to a list field",
+            "on.add[0].before[0].append.start: += appends to a list field",
         ),
         (
             "{ append = { tags = [] } }",
-            "on.add[0].actions[0].append.tags: append needs at least one item",
+            "on.add[0].before[0].append.tags: append needs at least one item",
         ),
         (
             "{ set = { dir = \"tasks\" } }",
-            "on.add[0].actions[0].set.dir: dir is a destination, not a field",
+            "on.add[0].before[0].set.dir: dir is a destination, not a field",
         ),
         (
             "{ set = { tags = [\"a\"] }, append = { tags = [\"b\"] } }",
-            "on.add[0].actions[0]: tags is in both set and append",
+            "on.add[0].before[0]: tags is in both set and append",
         ),
         ("{}", "set, append, derive or dir is required"),
     ] {
@@ -173,7 +173,7 @@ fn add_unsafe_fields_are_refused_in_a_when() {
 fn a_when_view_that_reads_an_unsafe_field_is_refused() {
     let text = "[views.fixes]\nfilter = 'dir == \"tasks/fixes\"'\n\n\
                 [[on.add]]\nwhen = '@fixes'\n\
-                actions = [{ set = { x-kind = \"fix\" } }]\n";
+                before = [{ set = { x-kind = \"fix\" } }]\n";
     let (_dir, root) = project(None);
     let config = parse_config(text).unwrap();
     let err = validate_add_hooks(&config, &root).unwrap_err();
@@ -200,7 +200,7 @@ fn a_when_may_read_authored_fields_and_the_old_draft() {
 fn a_view_named_template_is_no_template_test() {
     let text = "[views.template]\nfilter = 'x-kind == \"fix\"'\n\n\
                 [[on.add]]\nwhen = '@template'\n\
-                actions = [{ set = { x-kind = \"fix\" } }]\n";
+                before = [{ set = { x-kind = \"fix\" } }]\n";
     let (_dir, root) = project(None);
     let config = parse_config(&format!("{X_KIND_FIELD}{text}")).unwrap();
     if let Err(err) = validate_add_hooks(&config, &root) {
@@ -213,7 +213,7 @@ fn dir_templates_are_checked() {
     refuses(
         &hook("", "{ dir = \"tasks/{nope}\" }"),
         None,
-        "on.add[0].actions[0].dir: unknown dir macro: {nope}",
+        "on.add[0].before[0].dir: unknown dir macro: {nope}",
     );
     for absolute in ["/tasks", "C:\\tasks"] {
         refuses(
@@ -299,7 +299,7 @@ fn a_derive_needs_a_writable_field_and_a_loadable_function() {
     for (bad, needle) in [
         (
             "{ derive = { typst = \"add.typ\", function = \"classify\" } }",
-            "on.add[0].actions[0].derive.field: a derive action needs a field",
+            "on.add[0].before[0].derive.field: a derive action needs a field",
         ),
         (
             "{ derive = { typst = \"add.typ\", function = \"classify\", field = \"nope\" } }",
@@ -316,11 +316,11 @@ fn a_derive_needs_a_writable_field_and_a_loadable_function() {
         (
             "{ derive = { typst = \"add.typ\", function = \"classify\", field = \"x-kind\" }, \
              set = { x-kind = \"bug\" } }",
-            "on.add[0].actions[0]: x-kind is in both derive and set",
+            "on.add[0].before[0]: x-kind is in both derive and set",
         ),
         (
             "{ dir = { derive = { typst = \"ghost.typ\", function = \"classify\" } } }",
-            "on.add[0].actions[0].dir.derive: `ghost.typ` does not exist",
+            "on.add[0].before[0].dir.derive: `ghost.typ` does not exist",
         ),
     ] {
         match derive(bad) {
@@ -332,14 +332,15 @@ fn a_derive_needs_a_writable_field_and_a_loadable_function() {
 
 #[test]
 fn a_dir_derive_parses_and_takes_no_field() {
-    let table = "[[on.add]]\nactions = [{ dir = { derive = { typst = \"add.typ\", function = \"f\" } } }]\n";
-    let config = parse_config(table).unwrap();
+    let action = "{ dir = { derive = { typst = \"a.typ\", function = \"f\" } } }";
+    let config = parse_config(&hook("", action)).unwrap();
     assert!(matches!(
-        config.on.add[0].actions[0].dir,
+        config.on.add[0].before[0].dir,
         Some(DirValue::Derived { .. })
     ));
-    let with_field = "[[on.add]]\nactions = [{ dir = { derive = { typst = \"a.typ\", function = \"f\", field = \"x-kind\" } } }]\n";
-    assert!(parse_config(with_field).is_err());
+    let with_field =
+        "{ dir = { derive = { typst = \"a.typ\", function = \"f\", field = \"x-kind\" } } }";
+    assert!(parse_config(&hook("", with_field)).is_err());
 }
 
 #[test]
@@ -403,9 +404,9 @@ fn a_field_name_ending_in_template_is_not_a_template_test() {
 #[test]
 fn add_values_keep_their_toml_shape() {
     let config =
-        parse_config("[[on.add]]\nactions = [{ set = { priority = 1.5, title = true } }]\n")
+        parse_config("[[on.add]]\nbefore = [{ set = { priority = 1.5, title = true } }]\n")
             .unwrap();
-    let set = &config.on.add[0].actions[0].set;
+    let set = &config.on.add[0].before[0].set;
     assert!(matches!(
         set["priority"].raw(),
         crate::template::RawValue::Float(_)
@@ -492,7 +493,7 @@ fn template_comparison_scanner_stops_at_a_longer_name() {
 #[test]
 fn a_when_through_a_view_cycle_is_refused_not_looped() {
     let text = "[views.a]\nfilter = '@b'\n\n[views.b]\nfilter = '@a'\n\n\
-                [[on.add]]\nwhen = '@a'\nactions = [{ set = { x-kind = \"fix\" } }]\n";
+                [[on.add]]\nwhen = '@a'\nbefore = [{ set = { x-kind = \"fix\" } }]\n";
     let (_dir, root) = project(None);
     let config = parse_config(text).unwrap();
     let err = validate_add_hooks(&config, &root).unwrap_err();

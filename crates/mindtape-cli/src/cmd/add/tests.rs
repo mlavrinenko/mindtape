@@ -327,7 +327,8 @@ fn outside_root_failure_names_the_file_kept_on_disk() {
         dir: None,
         explicit: BTreeSet::new(),
         env_keys: BTreeSet::new(),
-        touched: BTreeSet::new(),
+        outcome: super::hooks::Outcome::default(),
+        status: None,
         interactive: false,
         verify: true,
     };

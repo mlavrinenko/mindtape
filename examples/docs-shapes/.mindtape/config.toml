@@ -111,21 +111,21 @@ values = ["**"]
 # docs:slice hooks/on-rm
 [[on.rm]]
 when = 'has_tag("chore")'
-actions = [{ run = "just check", gate = true }]
+before = [{ run = "just check", gate = true }]
 # docs:end
 
 # docs:slice add-hooks/on-add
 [[on.add]]
 name = "fixes"
 when = 'template == "fix"'
-actions = [{ set = { x-due = "2026-12-01" }, dir = "tasks/fixes" }]
+before = [{ set = { x-due = "2026-12-01" }, dir = "tasks/fixes" }]
 # docs:end
 
 # docs:slice add-hooks/on-add-derive
 [[on.add]]
 name = "fixes-derived"
 when = 'template == "fix"'
-actions = [
+before = [
   { derive = { typst = "add.typ", function = "fix-tags", field = "tags" } },
   { dir = { derive = { typst = "add.typ", function = "fix-dir" } } },
 ]

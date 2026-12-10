@@ -43,11 +43,11 @@ fn stdin_title_takes_first_nonblank_line() {
 fn add_values_render_each_toml_shape() {
     use mindtape::config::add_hooks::AddValue;
 
-    assert_eq!(super::add_value(&AddValue::Int(3)), "3");
-    assert_eq!(super::add_value(&AddValue::Float(2.5)), "2.5");
-    assert_eq!(super::add_value(&AddValue::Bool(true)), "true");
+    assert_eq!(crate::cmd::hooks::add_value(&AddValue::Int(3)), "3");
+    assert_eq!(crate::cmd::hooks::add_value(&AddValue::Float(2.5)), "2.5");
+    assert_eq!(crate::cmd::hooks::add_value(&AddValue::Bool(true)), "true");
     assert_eq!(
-        super::add_value(&AddValue::List(vec!["a".to_owned()])),
+        crate::cmd::hooks::add_value(&AddValue::List(vec!["a".to_owned()])),
         "[\"a\"]"
     );
 }
@@ -219,7 +219,7 @@ fn describe_hooks(hooks: &str) -> String {
 #[test]
 fn describe_text_separates_slots_from_hooks() {
     let text = describe_hooks(
-        "[[on.add]]\nname = \"ready-hook\"\nactions = [{ set = { assignee = \"x\" } }]\n",
+        "[[on.add]]\nname = \"ready-hook\"\nbefore = [{ set = { assignee = \"x\" } }]\n",
     );
     assert!(text.starts_with("slots\n"), "{text}");
     assert!(text.contains("\n\nhooks\n"), "{text}");

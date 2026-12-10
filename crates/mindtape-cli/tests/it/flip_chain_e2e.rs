@@ -23,7 +23,7 @@ const LEGEND: &str = "[tasks]\nroots = [\"tasks\"]\n\
 fn closes(stem: &str, target: &str) -> String {
     format!(
         "[[on.flip]]\nwhen = 'id == \"{stem}\" && into(\"done\")'\n\
-         actions = [{{ run = ['{}', 'flip', 'done', '{target}'], gate = true }}]\n",
+         before = [{{ run = ['{}', 'flip', 'done', '{target}'], gate = true }}]\n",
         env!("CARGO_BIN_EXE_mt")
     )
 }

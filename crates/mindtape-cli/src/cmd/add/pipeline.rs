@@ -42,7 +42,11 @@ pub(super) struct Ready {
     pub(super) dir: Option<String>,
     pub(super) explicit: BTreeSet<String>,
     pub(super) env_keys: BTreeSet<String>,
-    pub(super) touched: BTreeSet<String>,
+    /// The `[[on.add]]` hooks' effect: the fields they wrote, and the hooks
+    /// whose `when` matched, whose `after` actions run once the file lands.
+    pub(super) outcome: hooks::Outcome,
+    /// The status the file carries.
+    pub(super) status: Option<String>,
     pub(super) interactive: bool,
     /// Whether this run verifies the task it files. A run that skips it leaves
     /// an unfilled required slot as its `slot(...)` call, runs no `[[on.add]]`
@@ -209,7 +213,8 @@ fn render_ready(input: &Input<'_>, env_keys: BTreeSet<String>, interactive: bool
         dir: rendered.dir,
         explicit: input.explicit.clone(),
         env_keys,
-        touched: rendered.touched,
+        outcome: rendered.outcome,
+        status: input.status.map(str::to_owned),
         interactive,
         verify: input.verify,
     })
@@ -323,9 +328,9 @@ pub(super) struct Rendered {
     pub(super) values: BTreeMap<String, RawValue>,
     /// The last hook's `dir`, project-root-relative.
     pub(super) dir: Option<String>,
-    /// Every field a hook filled, so a note can tell a hook's value from
-    /// config's. Empty on the fast path.
-    pub(super) touched: BTreeSet<String>,
+    /// The fields the hooks filled, which lets a note tell a hook's value from
+    /// config's, and the hooks whose `when` matched.
+    pub(super) outcome: hooks::Outcome,
 }
 
 /// Everything one render reads, grouped to keep the call under the argument
@@ -380,7 +385,7 @@ pub(super) fn render(input: &Input<'_>) -> Result<Rendered> {
             source: filled,
             values: values.clone(),
             dir: None,
-            touched: BTreeSet::new(),
+            outcome: hooks::Outcome::default(),
         });
     }
 
@@ -403,7 +408,7 @@ pub(super) fn render(input: &Input<'_>) -> Result<Rendered> {
     };
 
     let touched = field_names(&fields, &leaves, &outcome.touched, &project.config);
-    finish(&task, input, &touched, &leaves, outcome.dir)
+    finish(&task, input, &touched, &leaves, outcome)
 }
 
 /// The explicit field names that a hook may not override. They are the
@@ -435,7 +440,7 @@ fn finish(
     input: &Input<'_>,
     touched: &BTreeSet<String>,
     leaves: &[(Writable, Vec<writable::FieldOp>)],
-    dir: Option<String>,
+    outcome: hooks::Outcome,
 ) -> Result<Rendered> {
     let specs = input.specs;
     let config = &input.project.config;
@@ -464,8 +469,8 @@ fn finish(
     Ok(Rendered {
         source: filled,
         values: final_values,
-        dir,
-        touched: touched.clone(),
+        dir: outcome.dir.clone(),
+        outcome,
     })
 }
 

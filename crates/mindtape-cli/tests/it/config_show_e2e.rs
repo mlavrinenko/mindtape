@@ -55,7 +55,7 @@ fn config_show_json_wraps_the_merged_table() {
         value["$schema"]
             .as_str()
             .unwrap_or_default()
-            .ends_with("/config-show/11.schema.json"),
+            .ends_with("/config-show/12.schema.json"),
         "{value}"
     );
     assert_eq!(value["config"]["project"]["code"], "demo");
@@ -158,7 +158,7 @@ fn config_show_resolved_json_mirrors_the_toml() {
     let text = support::stdout(dir.path(), &["config", "show", "--resolved", "--json"]);
     let value: serde_json::Value = serde_json::from_str(&text).unwrap();
 
-    support::assert_schema_at(&value, "config-show", 11);
+    support::assert_schema_at(&value, "config-show", 12);
     assert_eq!(value["config"]["project"]["code"], "demo");
     assert_eq!(value["config"]["format"]["enabled"], true);
     assert_eq!(

@@ -102,8 +102,8 @@ values, so an agent can learn the CLI without parsing `--help`.
 
 `mt add --describe=json` lists the template's slots under `slots`: each one's
 name, kind, whether it's required, its default and its prompt. The same object
-carries the project's `[[on.add]]` hooks under `hooks`, with the action each
-one applies. The agent writes the values as YAML or JSON and passes them with
+carries the project's `[[on.add]]` hooks under `hooks`, with the `before`
+actions each one applies and the `after` commands it runs once the file lands. The agent writes the values as YAML or JSON and passes them with
 `-f -` on stdin, or passes a scalar field with its own flag, such as `--start`.
 #link(u("/templates/"))[Templates & slots] covers the slots and the other ways
 to fill them.

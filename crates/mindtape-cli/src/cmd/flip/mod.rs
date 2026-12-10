@@ -24,10 +24,11 @@
 //! refuses a nested flip of a task into a status it is already taking
 //! ([`crate::cmd::flip::chain`]), so hooks can't loop.
 //!
-//! A hook's `after` actions run once per landed batch, after the revalidation,
-//! for every hook whose `when` matched a target that landed. They cannot refuse
-//! the flip. The write already happened. A failing command warns. That is the
-//! phase a project refreshes what its own write staled in.
+//! A hook's `after` actions run once per landed task, for every hook whose
+//! `when` matched it. They cannot refuse the flip. The write already happened.
+//! A failing command warns. That is the phase a project refreshes what its own
+//! write staled in. The batch revalidates after them. The check then sees the
+//! files where `after` left them.
 //!
 //! # Files
 //!
@@ -232,13 +233,11 @@ fn run_as(project: &Project, args: &FlipArgs, via: Via) -> Result<()> {
     // cured.
     let mut world = project.outcome.tasks.clone();
     let mut landed = Landed::default();
-    let mut matched: Vec<usize> = Vec::new();
     let mut flipped = 0;
     for (task, abs) in &resolved {
         match flip_target(&batch, &mut world, task, abs) {
-            Ok(hooks) => {
-                landed.record(task);
-                matched.extend(hooks);
+            Ok(matched) => {
+                landed.record(task, matched);
                 flipped += 1;
             }
             Err(problem) => problems.push(name_target(problem, &task.id, args.tasks.len())),
@@ -246,13 +245,10 @@ fn run_as(project: &Project, args: &FlipArgs, via: Via) -> Result<()> {
     }
 
     if !landed.is_empty() {
+        // `after` runs once per landed task, so the revalidation below reads
+        // the files where `after` left them.
+        batch.hooks.after(&landed, status, &mut std::io::stdout())?;
         after_batch_diags(&project.root, &landed, &mut problems)?;
-        // Declaration order, once per hook, however many targets it matched.
-        matched.sort_unstable();
-        matched.dedup();
-        batch
-            .hooks
-            .after(&matched, &landed, status, &mut std::io::stdout())?;
     }
     finish(problems, flipped, args.tasks.len())
 }
@@ -284,9 +280,9 @@ struct Batch<'a> {
     ymd: (i32, u8, u8),
 }
 
-/// Guard, hook and write one target. `Ok(hooks)` when the flip landed, naming
+/// Guard, hook and write one target. `Ok(matched)` when the flip landed, naming
 /// the positions of the hooks whose `when` matched so their `after` actions run
-/// once for the batch. `Err(diag)` says why it did not. The batch reports it and
+/// once for this task. `Err(diag)` says why it did not. The batch reports it and
 /// moves on, and a refused target leaves its own file untouched without rolling
 /// back the rest.
 ///

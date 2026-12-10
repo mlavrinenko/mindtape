@@ -1,9 +1,10 @@
 //! Which config commands the user has allowed to run in a repository.
 //!
 //! A clone's `.mindtape/config.toml` can name commands that `mt` runs: a
-//! `[[tasks.waits]]` checker, which read commands run, an `[[on.flip]]` or
-//! `[[on.rm]]` `run` action, which `mt flip` and `mt rm` run, and the
-//! `[go] editor` and `[add] editor` programs, which `mt go` and `mt add` spawn.
+//! `[[tasks.waits]]` checker, which read commands run, an `[[on.flip]]`,
+//! `[[on.rm]]` or `[[on.add]]` `run` action, which `mt flip`, `mt rm` and
+//! `mt add` run, and the `[go] editor` and `[add] editor` programs, which
+//! `mt go` and `mt add` spawn.
 //! `mt` runs none of them until the user reads them and runs `mt allow`, which
 //! records a digest of every such command ([`commands`]) for the repository. An editor that the user's own
 //! `<config home>/mindtape/defaults.toml` sets belongs to the user, and skips
@@ -29,7 +30,8 @@ use serde::Serialize;
 use sha1::{Digest, Sha1};
 
 use crate::config::Config;
-use crate::config::hooks::HookFields;
+use crate::config::add_hooks::AddHook;
+use crate::config::hooks::{FlipAction, HookFields};
 use crate::config::layers::{Layer, LayerSource};
 use crate::fs_atomic::write_atomic;
 use crate::shell::ConfigCommand;
@@ -72,9 +74,9 @@ pub struct Site {
 }
 
 /// Every command a config site declares, in declaration order: each
-/// `[[tasks.waits]]` checker, then each `[[on.flip]]` and `[[on.rm]]` action's
-/// `run`, then the `[go]` and `[add]` editors unless the user's own layer set
-/// them. `mt allow` lists this list and records [`commands`], its sorted,
+/// `[[tasks.waits]]` checker, then each `[[on.flip]]`, `[[on.rm]]` and
+/// `[[on.add]]` action's `run`, then the `[go]` and `[add]` editors unless the
+/// user's own layer set them. `mt allow` lists this list and records [`commands`], its sorted,
 /// deduplicated commands. A new config section that runs a command joins here,
 /// and every approval then asks again.
 #[must_use]
@@ -87,6 +89,7 @@ pub fn sites(config: &Config) -> Vec<Site> {
     });
     let flips = hook_sites("on.flip", &config.on.flip);
     let removals = hook_sites("on.rm", &config.on.rm);
+    let adds = add_sites("on.add", &config.on.add);
     let editors = [
         ("go", config.go.editor.as_deref()),
         ("add", config.add.editor.as_deref()),
@@ -103,6 +106,7 @@ pub fn sites(config: &Config) -> Vec<Site> {
     checkers
         .chain(flips)
         .chain(removals)
+        .chain(adds)
         .chain(editors)
         .collect()
 }
@@ -114,19 +118,36 @@ fn hook_sites(moment: &'static str, hooks: &[impl HookFields]) -> Vec<Site> {
     hooks
         .iter()
         .flat_map(|hook| {
-            let (label, _, actions) = hook.parts();
-            actions
-                .iter()
-                .chain(hook.after())
-                .filter_map(move |action| {
-                    let command = action.run.clone()?;
-                    Some(Site {
-                        kind: SiteKind::Gate,
-                        moment,
-                        label: label.map(str::to_owned),
-                        command,
-                    })
-                })
+            let (label, _, before) = hook.parts();
+            sites_of(moment, label, before.iter().chain(hook.after()))
+        })
+        .collect()
+}
+
+/// The `run` commands of one `[[on.add]]` hook array. An add hook's `before`
+/// writes fields and runs nothing, so only its `after` list has commands.
+fn add_sites(moment: &'static str, hooks: &[AddHook]) -> Vec<Site> {
+    hooks
+        .iter()
+        .flat_map(|hook| sites_of(moment, hook.name.as_deref(), hook.after.iter()))
+        .collect()
+}
+
+/// One hook's `run` commands, labelled with the hook's `name` when it has one.
+fn sites_of<'a>(
+    moment: &'static str,
+    label: Option<&str>,
+    actions: impl Iterator<Item = &'a FlipAction>,
+) -> Vec<Site> {
+    actions
+        .filter_map(|action| {
+            let command = action.run.clone()?;
+            Some(Site {
+                kind: SiteKind::Gate,
+                moment,
+                label: label.map(str::to_owned),
+                command,
+            })
         })
         .collect()
 }

@@ -158,7 +158,7 @@ fn update_prints_what_the_moved_commit_changes_pack_by_pack() {
     let ops = "[[tasks.waits]]\nname = \"pr\"\nrun = \"gh pr view\"\n";
     write_file(upstream.work(), "ops.toml", ops);
     let fixed = "[[tasks.rules]]\nname = \"acme-rule\"\nassert = 'x-kind != \"\"'\n\n\
-        [[on.flip]]\nname = \"gate\"\nwhen = \"true\"\nactions = [{ run = \"just check\" }]\n";
+        [[on.flip]]\nname = \"gate\"\nwhen = \"true\"\nbefore = [{ run = \"just check\" }]\n";
     let new = upstream.publish(fixed, "v1");
 
     let stdout = update(dir.path(), &[]);

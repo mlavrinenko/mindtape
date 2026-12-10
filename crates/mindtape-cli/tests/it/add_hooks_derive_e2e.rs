@@ -13,12 +13,12 @@ fn a_derived_list_replaces_the_field_and_a_later_hook_sees_it() {
         r#"
 [[on.add]]
 name = "classify"
-actions = [{ derive = { typst = "add.typ", function = "classify-tags", field = "tags" } }]
+before = [{ derive = { typst = "add.typ", function = "classify-tags", field = "tags" } }]
 
 [[on.add]]
 name = "regression"
 when = 'has_tag("derived")'
-actions = [{ append = { tags = ["regression"] } }]
+before = [{ append = { tags = ["regression"] } }]
 "#,
     );
     let (_, stderr, ok) = add(dir.path(), &["add", "--name", "derived", "Derive the tags"]);
@@ -54,7 +54,7 @@ fn a_derived_value_the_field_cannot_hold_is_refused() {
         r#"
 [[on.add]]
 name = "bad"
-actions = [{ derive = { typst = "add.typ", function = "bad-tags", field = "tags" } }]
+before = [{ derive = { typst = "add.typ", function = "bad-tags", field = "tags" } }]
 "#,
     );
     let (_, stderr, ok) = add(dir.path(), &["add", "--name", "bad", "Bad value"]);
@@ -73,13 +73,13 @@ fn a_derive_naming_a_missing_function_is_a_config_error() {
         r#"
 [[on.add]]
 name = "ghost"
-actions = [{ derive = { typst = "add.typ", function = "ghost", field = "x-kind" } }]
+before = [{ derive = { typst = "add.typ", function = "ghost", field = "x-kind" } }]
 "#,
     );
     let (_, stderr, ok) = add(dir.path(), &["add", "--name", "ghost", "Ghost"]);
     assert!(!ok, "{stderr}");
     assert!(stderr.contains("does not export `ghost`"), "{stderr}");
-    assert!(stderr.contains("on.add[0].actions[0].derive"), "{stderr}");
+    assert!(stderr.contains("on.add[0].before[0].derive"), "{stderr}");
 }
 
 #[test]
@@ -88,12 +88,12 @@ fn a_derived_x_kind_fires_a_later_hook() {
         r#"
 [[on.add]]
 name = "classify"
-actions = [{ derive = { typst = "add.typ", function = "classify-kind", field = "x-kind" } }]
+before = [{ derive = { typst = "add.typ", function = "classify-kind", field = "x-kind" } }]
 
 [[on.add]]
 name = "regression"
 when = 'x-kind == "bug"'
-actions = [{ append = { tags = ["regression"] } }]
+before = [{ append = { tags = ["regression"] } }]
 "#,
     );
     let (_, stderr, ok) = add(dir.path(), &["add", "--name", "fired", "Fired"]);

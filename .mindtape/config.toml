@@ -434,15 +434,15 @@ description = "Terminal tasks whose file changed yesterday"
 [[on.flip]]
 name = "close-only-on-fresh-gate"
 when = 'into("done") || into("cancelled") || into("failed")'
-actions = [
+before = [
   { run = "mmz --is-fresh --tag gate", gate = true, message = "run `just check`, then flip again" },
 ]
 
 # Every flip writes the task file, which stales the two untagged arms that read
 # `truth/tasks/**`: `just mt-check` and `just docs::vale-tasks`. The pre-commit
 # hook re-runs both, and a flip that left them stale overruns its 10 s budget.
-# So the flip that staled them refreshes them, whatever the status, once the
-# batch has landed. The after phase cannot refuse the write, so a failing arm
+# So the flip that staled them refreshes them, whatever the status, once each
+# task has landed. The after phase cannot refuse the write, so a failing arm
 # warns and the flip still lands.
 #
 # No `when`: an empty one fires on every flip, and `mt wip` stales the arms as
@@ -466,12 +466,12 @@ after = [
 [[on.add]]
 name = "file-by-month"
 when = '!has_tag("swept")'
-actions = [{ dir = "truth/tasks/{date:YYYY}-{date:MM}" }]
+before = [{ dir = "truth/tasks/{date:YYYY}-{date:MM}" }]
 
 [[on.add]]
 name = "sweeps"
 when = 'has_tag("swept")'
-actions = [{ dir = "truth/tasks/swept" }]
+before = [{ dir = "truth/tasks/swept" }]
 
 # The generic external message check. `mt check --commit-msg` and
 # `mt check --commits` run the command once per message, on stdin, and fail

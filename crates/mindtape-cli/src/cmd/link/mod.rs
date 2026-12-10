@@ -179,7 +179,8 @@ pub(crate) fn run_with(project: &Project, args: &LinkArgs) -> Result<()> {
         match util::write_task(&project.config, &staged.abs, staged.updated.clone()) {
             Ok(()) => {
                 report_written(staged);
-                landed.record(&staged.task);
+                // `mt link` runs no `[[on.flip]]` hook, so no hook matched.
+                landed.record(&staged.task, Vec::new());
             }
             Err(err) => {
                 problems.push(err);

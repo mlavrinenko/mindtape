@@ -8,7 +8,8 @@
 //! ```toml
 //! [[on.rm]]
 //! when = 'has_tag("chore")'
-//! actions = [{ run = "just check", gate = true }]
+//! before = [{ run = "just check", gate = true }]
+//! after = [{ run = "just fmt" }]
 //! ```
 //!
 //! `[[on.rm]]` entries append across packs and layers, a later entry named
@@ -44,20 +45,17 @@ pub struct RmHook {
     /// Filter over the task the removal acts on. Empty fires on every removal.
     #[schemars(extend("x-expression" = "filter"))]
     pub when: String,
-    /// Actions to run, in declaration order.
-    pub actions: Vec<FlipAction>,
+    /// Actions to run before the removal, in declaration order.
+    pub before: Vec<FlipAction>,
+    /// Actions to run once the file has left the tree, in declaration order.
+    /// They run once per task this hook's `when` matched. A non-zero exit warns
+    /// and never refuses the removal: the file is already gone. `gate` is a
+    /// config error here.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub after: Vec<FlipAction>,
 }
 
-impl HookFields for RmHook {
-    fn parts(&self) -> (Option<&str>, &str, &[FlipAction]) {
-        (self.name.as_deref(), &self.when, &self.actions)
-    }
-
-    /// A removal has no after-the-write phase. `mt rm` deletes the file.
-    fn after(&self) -> &[FlipAction] {
-        &[]
-    }
-}
+impl_hook_fields!(RmHook, after);
 
 /// The `[[on.rm]]` hooks that fire when `mt rm` removes `task`, in declaration
 /// order.

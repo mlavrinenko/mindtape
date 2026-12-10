@@ -10,7 +10,7 @@ use crate::test_support::{tempdir, write_file};
 
 /// One unnamed hook with `when` and one action.
 fn hook(when: &str, action: &str) -> String {
-    format!("[[on.add]]\nwhen = '{when}'\nactions = [{action}]\n")
+    format!("[[on.add]]\nwhen = '{when}'\nbefore = [{action}]\n")
 }
 
 /// A declared `x-` field is a field an action may `set`, `append` or `derive`.
@@ -38,23 +38,23 @@ fn an_action_reaches_a_declared_x_field() {
         ("{ dir = \"tasks/{x-machine}\" }", None),
         (
             "{ set = { x-goals = \"3\" } }",
-            Some("on.add[0].actions[0].set.x-goals: a record field is a hand edit"),
+            Some("on.add[0].before[0].set.x-goals: a record field is a hand edit"),
         ),
         (
             "{ append = { x-goals = [\"3\"] } }",
-            Some("on.add[0].actions[0].append.x-goals: a record field is a hand edit"),
+            Some("on.add[0].before[0].append.x-goals: a record field is a hand edit"),
         ),
         (
             "{ derive = { typst = \"add.typ\", function = \"classify\", field = \"x-goals\" } }",
-            Some("on.add[0].actions[0].derive.field: a record field is a hand edit"),
+            Some("on.add[0].before[0].derive.field: a record field is a hand edit"),
         ),
         (
             "{ append = { x-machine = [\"alpha\"] } }",
-            Some("on.add[0].actions[0].append.x-machine: += appends to a list field"),
+            Some("on.add[0].before[0].append.x-machine: += appends to a list field"),
         ),
         (
             "{ dir = \"tasks/{x-goals}\" }",
-            Some("on.add[0].actions[0].dir: unknown dir macro: {x-goals}"),
+            Some("on.add[0].before[0].dir: unknown dir macro: {x-goals}"),
         ),
     ] {
         match (check(action), want) {
@@ -73,7 +73,7 @@ fn a_removed_hook_field_points_at_its_declared_replacement() {
     let root = dir.path().to_path_buf();
     let config = parse_config(
         "[tasks.fields.x-assignee]\ntype = \"string\"\n\
-         [[on.add]]\nactions = [{ set = { assignee = \"agent\" } }]\n",
+         [[on.add]]\nbefore = [{ set = { assignee = \"agent\" } }]\n",
     )
     .unwrap();
     let err = validate_add_hooks(&config, &root).unwrap_err();

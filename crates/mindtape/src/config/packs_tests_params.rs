@@ -116,16 +116,18 @@ when = 'f == param("p")'
 
 [[on.flip]]
 when = 'g == param("p")'
-actions = [{ list = 'h == param("p")' }]
+before = [{ list = 'h == param("p")' }]
 after = [{ list = 'h2 == param("p")' }]
 
 [[on.add]]
 when = 'z == param("p")'
-actions = [{ set = { kind = "x" } }]
+before = [{ set = { kind = "x" } }]
+after = [{ list = 'z2 == param("p")' }]
 
 [[on.rm]]
 when = 'x == param("p")'
-actions = [{ list = 'y == param("p")' }]
+before = [{ list = 'y == param("p")' }]
+after = [{ list = 'y2 == param("p")' }]
 
 [views.mine]
 filter = 'i == param("p")'

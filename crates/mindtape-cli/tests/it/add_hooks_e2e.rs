@@ -8,7 +8,7 @@
 )]
 
 use super::add_hooks_support::{
-    BASE, FILL_AND_DIR, TEMPLATE, add, add_pinned, assert_refused, project, read,
+    BASE, FILL_AND_DIR, TEMPLATE, add, add_pinned, assert_refused, describe_json, project, read,
 };
 use crate::support;
 #[test]
@@ -82,7 +82,7 @@ fn a_missing_required_title_is_refused_with_hooks_on() {
 #[test]
 fn a_positional_title_keeps_a_hook_from_setting_it() {
     let dir = project(
-        "[[on.add]]\nname = \"retitle\"\nactions = [{ set = { title = \"From the hook\" } }]\n",
+        "[[on.add]]\nname = \"retitle\"\nbefore = [{ set = { title = \"From the hook\" } }]\n",
     );
     let (_, stderr, ok) = add(dir.path(), &["add", "--name", "titled", "From argv"]);
     assert!(ok, "{stderr}");
@@ -108,7 +108,7 @@ fn an_explicit_dir_wins_over_a_hook_dir() {
 
 #[test]
 fn an_explicit_dir_does_not_expand_a_hook_dir() {
-    let dir = project("[[on.add]]\nname = \"by-kind\"\nactions = [{ dir = \"tasks/{x-kind}\" }]\n");
+    let dir = project("[[on.add]]\nname = \"by-kind\"\nbefore = [{ dir = \"tasks/{x-kind}\" }]\n");
     let (_, stderr, ok) = add(
         dir.path(),
         &[
@@ -129,7 +129,7 @@ fn an_explicit_dir_does_not_expand_a_hook_dir() {
 #[test]
 fn a_hook_dir_inside_a_root_that_does_not_exist_yet_is_accepted() {
     let config = BASE.replace("roots = [\"tasks\"]", "roots = [\"backlog\"]");
-    let extra = "[[on.add]]\nname = \"nested\"\nactions = [{ dir = \"backlog/fixes\" }]\n";
+    let extra = "[[on.add]]\nname = \"nested\"\nbefore = [{ dir = \"backlog/fixes\" }]\n";
     let dir = support::scaffold_project(&format!("{config}{extra}"));
     std::fs::create_dir_all(dir.path().join(".mindtape/templates")).unwrap();
     std::fs::write(dir.path().join(".mindtape/templates/task.typ"), TEMPLATE).unwrap();
@@ -215,7 +215,7 @@ assert = 'dir == \"tasks/fixes\"'
 
 #[test]
 fn a_path_like_expansion_is_refused() {
-    let dir = project("[[on.add]]\nname = \"by-kind\"\nactions = [{ dir = \"tasks/{x-kind}\" }]\n");
+    let dir = project("[[on.add]]\nname = \"by-kind\"\nbefore = [{ dir = \"tasks/{x-kind}\" }]\n");
     assert_refused(
         add(
             dir.path(),
@@ -235,7 +235,7 @@ fn a_malformed_static_dir_is_a_config_error() {
         ("../outside", "dir must not hold `.` or `..`"),
     ] {
         let dir = project(&format!(
-            "[[on.add]]\nname = \"bad\"\nactions = [{{ dir = \"{template}\" }}]\n"
+            "[[on.add]]\nname = \"bad\"\nbefore = [{{ dir = \"{template}\" }}]\n"
         ));
         assert_refused(add(dir.path(), &["add", "--name", "bad", "Bad"]), needle);
     }
@@ -246,7 +246,7 @@ fn a_malformed_static_dir_is_a_config_error() {
 #[test]
 fn date_macros_in_a_hook_dir_land_in_the_pinned_month() {
     let dir = project(
-        "[[on.add]]\nname = \"by-month\"\nactions = [{ dir = \"tasks/{date:YYYY}-{date:MM}\" }]\n",
+        "[[on.add]]\nname = \"by-month\"\nbefore = [{ dir = \"tasks/{date:YYYY}-{date:MM}\" }]\n",
     );
     let (_, stderr, ok) = add_pinned(
         dir.path(),
@@ -263,7 +263,7 @@ fn date_macros_in_a_hook_dir_land_in_the_pinned_month() {
 #[test]
 fn a_date_format_with_a_separator_is_refused_before_the_write() {
     let dir =
-        project("[[on.add]]\nname = \"bad\"\nactions = [{ dir = \"tasks/{date:YYYY/MM}\" }]\n");
+        project("[[on.add]]\nname = \"bad\"\nbefore = [{ dir = \"tasks/{date:YYYY/MM}\" }]\n");
     let stderr = assert_refused(
         add_pinned(dir.path(), "2026-11-13", &["add", "--name", "bad", "Bad"]),
         "path separator",
@@ -274,7 +274,7 @@ fn a_date_format_with_a_separator_is_refused_before_the_write() {
 
 #[test]
 fn a_hook_dir_outside_every_root_is_refused() {
-    let dir = project("[[on.add]]\nname = \"outside\"\nactions = [{ dir = \"outside\" }]\n");
+    let dir = project("[[on.add]]\nname = \"outside\"\nbefore = [{ dir = \"outside\" }]\n");
     assert_refused(
         add(dir.path(), &["add", "--name", "outside", "Outside"]),
         "outside the configured roots",
@@ -318,7 +318,7 @@ type = "string"
 [[on.add]]
 name = \"root-tag\"
 when = 'has_tag(\"sandbox\")'
-actions = [{{ set = {{ x-kind = \"bug\" }} }}]
+before = [{{ set = {{ x-kind = \"bug\" }} }}]
 "
     );
     let dir = support::scaffold_project(&extra);
@@ -333,28 +333,26 @@ actions = [{{ set = {{ x-kind = \"bug\" }} }}]
 #[test]
 fn describe_names_the_hooks_and_uses_the_new_schema() {
     let dir = project(FILL_AND_DIR);
-    let (stdout, stderr, ok) = add(dir.path(), &["add", "--describe=json"]);
-    assert!(ok, "{stderr}");
-    let json: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+    let json = describe_json(dir.path());
     assert!(
         json["$schema"]
             .as_str()
-            .is_some_and(|url| url.ends_with("/describe/2.schema.json")),
-        "{stdout}"
+            .is_some_and(|url| url.ends_with("/describe/3.schema.json")),
+        "{json}"
     );
     assert_eq!(json["hooks"][0]["name"], "fixes");
     assert!(
-        json["hooks"][0]["actions"][0]
+        json["hooks"][0]["before"][0]
             .as_str()
             .is_some_and(|line| line.contains("dir = \"tasks/{x-kind}\"")),
-        "{stdout}"
+        "{json}"
     );
 }
 #[test]
 fn a_hook_set_of_a_number_reaches_an_int_slot() {
     let dir = project(
         "[tasks.fields.x-weight]\ntype = \"integer\"\n\n\
-         [[on.add]]\nname = \"weigh\"\nactions = [{ set = { x-weight = 3 } }]\n",
+         [[on.add]]\nname = \"weigh\"\nbefore = [{ set = { x-weight = 3 } }]\n",
     );
     std::fs::write(
         dir.path().join(".mindtape/templates/task.typ"),
@@ -377,7 +375,7 @@ fn a_hook_set_of_a_number_reaches_an_int_slot() {
 #[test]
 fn a_hook_append_reaches_a_composite_tags_expression_once() {
     let dir = project(
-        "[[on.add]]\nname = \"regression\"\nactions = [{ append = { tags = [\"regression\"] } }]\n",
+        "[[on.add]]\nname = \"regression\"\nbefore = [{ append = { tags = [\"regression\"] } }]\n",
     );
     std::fs::write(
         dir.path().join(".mindtape/templates/task.typ"),
@@ -407,7 +405,7 @@ fn a_hook_append_reaches_a_composite_tags_expression_once() {
 #[test]
 fn a_hook_set_title_mints_the_stem_without_a_title_slot() {
     let dir =
-        project("[[on.add]]\nname = \"retitle\"\nactions = [{ set = { title = \"Budget\" } }]\n");
+        project("[[on.add]]\nname = \"retitle\"\nbefore = [{ set = { title = \"Budget\" } }]\n");
     std::fs::write(
         dir.path().join(".mindtape/templates/task.typ"),
         mindtape::typst_task!("(title: \"Placeholder\")\n"),
@@ -427,7 +425,7 @@ fn a_hook_set_title_mints_the_stem_without_a_title_slot() {
 fn a_hook_set_field_is_not_reported_as_filled_from_config() {
     let dir = project(
         "[tasks.fields.x-weight]\ntype = \"integer\"\nrequired = true\nexamples = [3]\n\n\
-         [[on.add]]\nname = \"weigh\"\nactions = [{ set = { x-weight = 3 } }]\n",
+         [[on.add]]\nname = \"weigh\"\nbefore = [{ set = { x-weight = 3 } }]\n",
     );
 
     let (_, stderr, ok) = add(dir.path(), &["add", "--name", "hooked", "Hooked"]);
@@ -442,12 +440,12 @@ fn old_reads_the_value_before_any_hook_ran() {
     let extra = r#"
 [[on.add]]
 name = "change-kind"
-actions = [{ set = { x-kind = "bug" } }]
+before = [{ set = { x-kind = "bug" } }]
 
 [[on.add]]
 name = "regression"
 when = 'old("x-kind") == "feat" && x-kind == "bug"'
-actions = [{ append = { tags = ["regression"] } }]
+before = [{ append = { tags = ["regression"] } }]
 "#;
     let dir = support::scaffold_project(&format!("{BASE}{extra}"));
     std::fs::create_dir_all(dir.path().join(".mindtape/templates")).unwrap();

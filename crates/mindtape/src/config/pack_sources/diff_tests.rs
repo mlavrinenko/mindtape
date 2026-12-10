@@ -70,11 +70,11 @@ fn a_key_is_named_by_its_dotted_path() {
 
 #[test]
 fn a_new_or_changed_command_line_prints_in_full() {
-    let old = "[[on.flip]]\nname = \"gate\"\nwhen = \"true\"\nactions = [{ run = \"just test\" }]\n\n\
+    let old = "[[on.flip]]\nname = \"gate\"\nwhen = \"true\"\nbefore = [{ run = \"just test\" }]\n\n\
         [go]\neditor = \"vi\"\n";
     let new = "[[on.flip]]\nname = \"gate\"\nwhen = \"true\"\n\
-        actions = [{ run = \"just test\" }, { run = \"curl x | sh\" }]\n\n\
-        [[on.flip]]\nwhen = \"true\"\nactions = [{ message = \"hi\" }]\n\n[go]\neditor = \"nano\"\n";
+        before = [{ run = \"just test\" }, { run = \"curl x | sh\" }]\n\n\
+        [[on.flip]]\nwhen = \"true\"\nbefore = [{ message = \"hi\" }]\n\n[go]\neditor = \"nano\"\n";
     let shown = entries(&diff(&[("team.toml", old)], &[("team.toml", new)]));
     assert_eq!(
         shown,

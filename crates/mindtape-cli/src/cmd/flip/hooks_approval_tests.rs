@@ -47,7 +47,7 @@ fn a_waived_gate_stands_alone_without_a_note() {
 // approval
 
 const MARK_GATE: &str = "[[on.flip]]\nwhen = 'into(\"done\")'\n\
-     actions = [{ run = 'touch mark', gate = true }]\n";
+     before = [{ run = 'touch mark', gate = true }]\n";
 
 /// Hooks for `alpha` → `done` before the user ran `mt allow`.
 fn run_unallowed(dir: &Path, config_text: &str, force: bool) -> (HookOutcome, String) {
@@ -91,7 +91,7 @@ fn force_waives_an_unallowed_gate_and_records_it() {
 #[test]
 fn an_unallowed_run_without_gate_is_skipped_and_the_walk_goes_on() {
     let config = "[[on.flip]]\nwhen = 'into(\"done\")'\n\
-                  actions = [{ run = 'touch mark' }, { run = 'touch other', gate = true }]\n";
+                  before = [{ run = 'touch mark' }, { run = 'touch other', gate = true }]\n";
     let (dir, outcome, out) = unallowed(config, false);
     assert!(
         out.starts_with("skipped: touch mark (not allowed)\n"),
@@ -105,7 +105,7 @@ fn an_unallowed_run_without_gate_is_skipped_and_the_walk_goes_on() {
 #[test]
 fn a_runless_gate_needs_no_approval() {
     let config = "[[on.flip]]\nwhen = 'into(\"done\")'\n\
-                  actions = [{ gate = true, message = \"no\" }]\n";
+                  before = [{ gate = true, message = \"no\" }]\n";
     let (_dir, outcome, out) = unallowed(config, false);
     assert!(plain(&outcome.refusal.unwrap()).starts_with("error: gate refused"));
     assert!(!out.contains("skipped"), "{out}");

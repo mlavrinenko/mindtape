@@ -18,7 +18,7 @@ const ALIASED: &str = mindtape::typst_task!(
 );
 
 const CLASSIFY: &str =
-    "[[on.add]]\nname = \"classify\"\nactions = [{ set = { x-assignee = \"hook\" } }]\n";
+    "[[on.add]]\nname = \"classify\"\nbefore = [{ set = { x-assignee = \"hook\" } }]\n";
 
 /// A project whose default template names the title and x-assignee slots differently.
 fn aliased_project(extra: &str) -> tempfile::TempDir {

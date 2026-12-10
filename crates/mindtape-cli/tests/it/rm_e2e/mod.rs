@@ -311,14 +311,23 @@ fn rm_batch_removing_every_referrer_needs_no_strategy_without_git() {
     assert!(!dir.path().join("tasks/live.typ").exists());
 }
 
-/// A project holding one terminal task and the `[[on.rm]]` hook `actions`,
+/// A project holding one terminal task and the `[[on.rm]]` hook `before` list,
 /// firing on `when`.
 fn scaffold_hook(when: &str, actions: &str) -> tempfile::TempDir {
     scaffold_config(
         &format!(
-            "[tasks]\nroots = [\"tasks\"]\n\n[[on.rm]]\nwhen = '{when}'\nactions = [{actions}]\n"
+            "[tasks]\nroots = [\"tasks\"]\n\n[[on.rm]]\nwhen = '{when}'\nbefore = [{actions}]\n"
         ),
         &[("gone.typ", GONE)],
+    )
+}
+
+/// A project holding one terminal task, a bystander, and the `[[on.rm]]` hook
+/// `after` list, firing on `when`.
+fn scaffold_after(when: &str, after: &str) -> tempfile::TempDir {
+    scaffold_config(
+        &format!("[tasks]\nroots = [\"tasks\"]\n\n[[on.rm]]\nwhen = '{when}'\nafter = [{after}]\n"),
+        &[("gone.typ", GONE), ("unrelated.typ", UNRELATED)],
     )
 }
 
@@ -394,6 +403,50 @@ fn a_failing_on_rm_run_without_gate_only_warns() {
         .success()
         .stdout(predicates::str::contains(
             "warning: exit 1 (exit 1) — fix it, then run the command yourself; the removal is not blocked\n",
+        ));
+
+    assert!(!dir.path().join("tasks/gone.typ").exists());
+}
+
+/// An `after` command runs once the file has left the tree. The listing it
+/// reads then omits the removed task.
+#[test]
+fn an_after_command_runs_once_the_file_is_gone() {
+    let dir = scaffold_after("terminal", r#"{ run = "mt ls --json > after.json" }"#);
+    support::allow(dir.path());
+
+    support::mt_on_path(dir.path(), &["rm", "-y", "gone"])
+        .assert()
+        .success();
+
+    assert!(!dir.path().join("tasks/gone.typ").exists());
+    let after = std::fs::read_to_string(dir.path().join("after.json")).unwrap();
+    assert!(
+        after.contains("unrelated"),
+        "the command must read the project after the delete: {after}"
+    );
+    assert!(
+        !after.contains("gone"),
+        "the removed task must be gone before the command reads it: {after}"
+    );
+}
+
+/// A failing `after` command warns and the removal still succeeds: the file is
+/// already gone, so nothing can refuse it.
+#[test]
+fn a_failing_after_command_warns_and_the_removal_succeeds() {
+    let dir = scaffold_after(
+        "terminal",
+        r#"{ run = "exit 3", message = "refresh the arms" }"#,
+    );
+    support::allow(dir.path());
+
+    mt(dir.path())
+        .args(["rm", "-y", "gone"])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains(
+            "warning: exit 3 (exit 3) — refresh the arms\n",
         ));
 
     assert!(!dir.path().join("tasks/gone.typ").exists());

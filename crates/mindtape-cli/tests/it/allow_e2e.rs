@@ -271,7 +271,7 @@ fn a_sibling_worktree_shares_the_approval() {
 fn a_config_whose_only_command_is_a_flip_run_has_something_to_allow() {
     let dir = support::scaffold_project(
         "[tasks]\nroots = [\"tasks\"]\n\n[[on.flip]]\nwhen = ''\n\
-         actions = [{ run = \"exit 0\", gate = true }]\n",
+         before = [{ run = \"exit 0\", gate = true }]\n",
     );
 
     let allowed = support::stdout(dir.path(), &["allow"]);

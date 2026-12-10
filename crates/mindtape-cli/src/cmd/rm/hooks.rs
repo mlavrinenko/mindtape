@@ -15,6 +15,12 @@
 //! refuses unconditionally with no command to run and nothing to print but its
 //! `message`. `mt rm` has no `--force`, so a gate is final.
 //!
+//! Once the files have left the tree, [`Hooks::after`] runs the `after` actions
+//! of every hook that matched a removed task, once per task, in declaration
+//! order. That
+//! phase cannot refuse anything: the file has already left the tree. A failing
+//! command prints its output and a warning, and `mt rm` still exits zero.
+//!
 //! No `run` command runs until the user allows the config's commands with
 //! `mt allow` ([`mindtape::allow`]). Until then a gate refuses the removal as if
 //! it had failed. A non-gating `run` skips with a line saying so. Either way the
@@ -24,12 +30,15 @@ use std::cell::OnceCell;
 use std::collections::HashSet;
 use std::io::Write;
 
-use mindtape::config::hooks::{FlipAction, matching_rm_hooks};
+use mindtape::config::hooks::{FlipAction, RmHook, matching_rm_hooks};
 use mindtape::shell::ConfigCommand;
 use mindtape::{Readiness, Task};
 
 use crate::cmd::hook_env::{ENV_FILE, ENV_STEM};
-use crate::cmd::hooks::{Presenter, RunAction, present};
+use crate::cmd::hooks::{
+    AfterCtx, AfterRun, Presenter, RunAction, present, report_after, shell_run,
+};
+use crate::cmd::hooks::{verdict, write_output};
 use crate::diag::{Diag, Hint, Result};
 use crate::util::Project;
 
@@ -49,11 +58,22 @@ pub(super) struct Hooks<'a> {
     /// Whether the user allowed the config's commands, asked on the first
     /// `run` only, since the answer costs a `git` call.
     allowed: OnceCell<bool>,
+    /// What every after-the-removal report shares.
+    ctx: AfterCtx<'a>,
 }
 
 /// What a `run` action that fails without gating says when it doesn't declare
 /// a `message`: the removal goes ahead, so the command is the user's to rerun.
 const DEFAULT_ADVICE: &str = "fix it, then run the command yourself; the removal is not blocked";
+
+/// What an after-the-removal `run` that fails says when it doesn't declare a
+/// `message`: the file is already gone, so the command is the user's to rerun.
+const AFTER_ADVICE: &str = "fix it, then run the command yourself; the file is already gone";
+
+/// The hooks that matched, per removed task, in load order. The caller keeps it
+/// from before the removal to after it, so each hook's `after` actions run once
+/// per task its `when` matched.
+pub(super) type Matched<'a> = Vec<(&'a Task, Vec<&'a RmHook>)>;
 
 impl<'a> Hooks<'a> {
     /// Build the runner for one removal: the project, the ids of the tasks it
@@ -71,6 +91,11 @@ impl<'a> Hooks<'a> {
             readiness,
             show,
             allowed: OnceCell::new(),
+            ctx: AfterCtx {
+                project,
+                show,
+                advice: AFTER_ADVICE,
+            },
         }
     }
 
@@ -82,27 +107,99 @@ impl<'a> Hooks<'a> {
         })
     }
 
-    /// Run every action of every hook matching a removed task.
+    /// Run every `before` action of every hook matching a removed task, and
+    /// return the hooks that matched. Their `after` actions then run once the
+    /// files have left the tree.
     ///
     /// # Errors
     /// Returns an error when a `when` or `list` expression fails to evaluate,
     /// an action doesn't declare a single kind, a command fails to spawn, or a
     /// gate refuses the removal.
-    pub(super) fn run(&self, out: &mut dyn Write) -> Result<()> {
+    pub(super) fn run(&self, out: &mut dyn Write) -> Result<Matched<'a>> {
         if self.project.config.on.rm.is_empty() {
-            return Ok(());
+            return Ok(Vec::new());
         }
+        let mut matched = Vec::new();
         for task in &self.project.outcome.tasks {
             if !self.eligible.contains(&task.id) {
                 continue;
             }
-            for hook in matching_rm_hooks(&self.project.config, task, self.readiness)? {
-                for action in &hook.actions {
+            let hooks = matching_rm_hooks(&self.project.config, task, self.readiness)?;
+            for hook in &hooks {
+                for action in &hook.before {
                     self.act(task, action, out)?;
+                }
+            }
+            matched.push((task, hooks));
+        }
+        Ok(matched)
+    }
+
+    /// Run the `after` actions of every hook that matched a removed task, once
+    /// per task, in declaration order.
+    ///
+    /// Nothing here can refuse the removal: the file is already gone. A command
+    /// that fails prints its output and a warning, and `mt rm` still exits
+    /// zero.
+    ///
+    /// # Errors
+    /// Returns an error when a `list` expression fails to evaluate, an action
+    /// doesn't declare a single kind, or writing to `out` fails.
+    pub(super) fn after(&self, matched: &Matched<'_>, out: &mut dyn Write) -> Result<()> {
+        for (task, hooks) in matched {
+            for hook in hooks {
+                for action in &hook.after {
+                    self.act_after(task, action, out)?;
                 }
             }
         }
         Ok(())
+    }
+
+    /// Run one after-the-removal action. A `show` or `list` presents as it does
+    /// before the removal. A `run` executes and warns on failure.
+    fn act_after(&self, task: &Task, action: &FlipAction, out: &mut dyn Write) -> Result<()> {
+        let presenter = Presenter::new(self.project, self.readiness, self.show);
+        if let Some(RunAction {
+            command: Some(spec),
+            message,
+            ..
+        }) = present(action, "on.rm", &presenter, out)?
+        {
+            self.exec_after(task, spec, message, out)?;
+        }
+        Ok(())
+    }
+
+    /// Whether a command may run, printing the skip note and recording the
+    /// config's commands as held back when it may not. The record is what
+    /// `main`'s one warning lists.
+    ///
+    /// # Errors
+    /// Returns an error only when writing to `out` fails.
+    fn allowed_or_hold(&self, command: &str, out: &mut dyn Write) -> Result<bool> {
+        if self.allowed() {
+            return Ok(true);
+        }
+        let project = self.project;
+        mindtape::allow::hold(&project.root, &mindtape::allow::commands(&project.config));
+        writeln!(out, "skipped: {command} (not allowed)")?;
+        Ok(false)
+    }
+
+    /// Execute an after-the-removal `run` and report what it did.
+    fn exec_after(
+        &self,
+        task: &Task,
+        spec: &ConfigCommand,
+        message: Option<&str>,
+        out: &mut dyn Write,
+    ) -> Result<()> {
+        let after = AfterRun::new(spec, message, &self.ctx, self.allowed());
+        report_after(&after, out, || {
+            run_command(spec, self.project, task)
+                .map(|output| (output.code, output.stdout + &output.stderr))
+        })
     }
 
     /// Run one action. A gate that fails returns the refusal, which stops the
@@ -123,10 +220,7 @@ impl<'a> Hooks<'a> {
             return Err(refused(run.message));
         };
         let command = spec.to_string();
-        if !self.allowed() {
-            let project = self.project;
-            mindtape::allow::hold(&project.root, &mindtape::allow::commands(&project.config));
-            writeln!(out, "skipped: {command} (not allowed)")?;
+        if !self.allowed_or_hold(&command, out)? {
             return if run.gate {
                 Err(Diag::refused("gate not allowed")
                     .value(&command)
@@ -164,14 +258,6 @@ impl<'a> Hooks<'a> {
     }
 }
 
-/// The run's outcome for a message: an exit code, or a signal.
-fn verdict(code: Option<i32>) -> String {
-    code.map_or_else(
-        || "terminated by signal".to_owned(),
-        |code| format!("exit {code}"),
-    )
-}
-
 /// A run-less gate refuses unconditionally. `when` already matched, so there is
 /// no command to run and nothing else to check. The `message`, when there is
 /// one, is the refusal's explanation.
@@ -197,20 +283,7 @@ fn run_command(
 ) -> Result<mindtape::shell::ShellOutput> {
     let path = project.root.join(&task.file);
     let env = [(ENV_FILE, path.as_os_str()), (ENV_STEM, task.id.as_ref())];
-    mindtape::shell::run(command, &project.root, &env).map_err(|err| {
-        Diag::failed("can't run on.rm command")
-            .value(command.to_string())
-            .io(&err)
-    })
-}
-
-/// Print a command's combined output under a header naming it.
-fn write_output(out: &mut dyn Write, command: &str, output: &str) -> Result<()> {
-    writeln!(out, "$ {command}")?;
-    for line in output.lines() {
-        writeln!(out, "  {line}")?;
-    }
-    Ok(())
+    shell_run(command, &project.root, &env, "can't run on.rm command")
 }
 
 #[cfg(test)]

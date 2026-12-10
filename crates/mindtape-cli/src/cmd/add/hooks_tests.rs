@@ -232,7 +232,8 @@ fn a_malformed_when_is_refused_by_the_hook_label() {
         let hook = mindtape::config::add_hooks::AddHook {
             name: Some(label.to_owned()),
             when: when.to_owned(),
-            actions: Vec::new(),
+            before: Vec::new(),
+            after: Vec::new(),
         };
         let err = fires(&hook, &task, &task, &run).unwrap_err();
         let text = crate::diag::plain(&err);

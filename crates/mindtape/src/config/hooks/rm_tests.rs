@@ -43,9 +43,9 @@ fn problems(toml: &str) -> String {
 #[test]
 fn a_hook_fires_on_the_tasks_its_when_matches() {
     let config = config(
-        "[[on.rm]]\nwhen = 'has_tag(\"chore\")'\nactions = [{ show = \"a\" }]\n\
-         [[on.rm]]\nwhen = 'status == \"done\"'\nactions = [{ show = \"b\" }]\n\
-         [[on.rm]]\nwhen = ''\nactions = [{ show = \"c\" }]\n",
+        "[[on.rm]]\nwhen = 'has_tag(\"chore\")'\nbefore = [{ show = \"a\" }]\n\
+         [[on.rm]]\nwhen = 'status == \"done\"'\nbefore = [{ show = \"b\" }]\n\
+         [[on.rm]]\nwhen = ''\nbefore = [{ show = \"c\" }]\n",
     );
     assert_eq!(
         fired(&config, &task("done", &["chore"])),
@@ -57,7 +57,7 @@ fn a_hook_fires_on_the_tasks_its_when_matches() {
 
 #[test]
 fn an_unevaluable_when_names_its_section_and_index() {
-    let config = config("[[on.rm]]\nwhen = 'no_such_field == 1'\nactions = [{ show = \"x\" }]\n");
+    let config = config("[[on.rm]]\nwhen = 'no_such_field == 1'\nbefore = [{ show = \"x\" }]\n");
     let err = matching_rm_hooks(&config, &task("wip", &[]), &Readiness::empty()).unwrap_err();
     assert_eq!((err.section, err.index), ("on.rm", 0));
     assert!(err.to_string().contains("on.rm[0].when"), "{err}");
@@ -67,22 +67,22 @@ fn an_unevaluable_when_names_its_section_and_index() {
 /// otherwise well-formed.
 #[test]
 fn validation_reports_each_problem() {
-    let bad_when = "[[on.rm]]\nwhen = 'no_such_field == 1'\nactions = [{ show = \"x\" }]\n";
+    let bad_when = "[[on.rm]]\nwhen = 'no_such_field == 1'\nbefore = [{ show = \"x\" }]\n";
     assert!(problems(bad_when).contains("on.rm[0].when"));
-    assert!(problems("[[on.rm]]\nwhen = ''\nactions = []\n").contains("no actions"));
-    let ghost = "[[on.rm]]\nwhen = ''\nactions = [{ list = \"@ghost\" }]\n";
-    assert!(problems(ghost).contains("on.rm[0].actions[0].list"));
-    let no_kind = "[[on.rm]]\nwhen = ''\nactions = [{ title = \"x\" }]\n";
-    assert!(problems(no_kind).contains("on.rm[0].actions[0]"));
-    let blank = "[[on.rm]]\nwhen = ''\nactions = [{ run = \"\" }]\n";
-    assert!(problems(blank).contains("on.rm[0].actions[0].run: empty command"));
+    assert!(problems("[[on.rm]]\nwhen = ''\nbefore = []\n").contains("no actions"));
+    let ghost = "[[on.rm]]\nwhen = ''\nbefore = [{ list = \"@ghost\" }]\n";
+    assert!(problems(ghost).contains("on.rm[0].before[0].list"));
+    let no_kind = "[[on.rm]]\nwhen = ''\nbefore = [{ title = \"x\" }]\n";
+    assert!(problems(no_kind).contains("on.rm[0].before[0]"));
+    let blank = "[[on.rm]]\nwhen = ''\nbefore = [{ run = \"\" }]\n";
+    assert!(problems(blank).contains("on.rm[0].before[0].run: empty command"));
 }
 
 /// A removal stamps no status, so `into(...)` is not a filter function here:
 /// the load refuses it rather than letting the hook quietly never fire.
 #[test]
 fn into_is_not_a_removal_predicate() {
-    let toml = "[[on.rm]]\nwhen = 'into(\"done\")'\nactions = [{ show = \"x\" }]\n";
+    let toml = "[[on.rm]]\nwhen = 'into(\"done\")'\nbefore = [{ show = \"x\" }]\n";
     assert!(problems(toml).contains("on.rm[0].when"));
     assert!(config(toml).validate().is_err());
 }
@@ -99,7 +99,7 @@ fn a_valid_hook_passes_validation() {
         let toml = format!(
             "[views.wip]\nfilter = 'status == \"wip\"'\n\
              [[on.rm]]\nname = \"clean\"\nwhen = 'has_tag(\"chore\") && !terminal'\n\
-             actions = [{actions}]\n"
+             before = [{actions}]\n"
         );
         assert!(validate_rm_hooks(&config(&toml)).is_empty(), "{toml}");
         assert!(config(&toml).validate().is_ok(), "{toml}");
@@ -111,8 +111,8 @@ fn a_valid_hook_passes_validation() {
 #[test]
 fn two_hooks_in_one_file_cannot_share_a_name() {
     let config = config(
-        "[[on.rm]]\nname = \"clean\"\nwhen = ''\nactions = [{ show = \"a\" }]\n\
-         [[on.rm]]\nname = \"clean\"\nwhen = ''\nactions = [{ show = \"b\" }]\n",
+        "[[on.rm]]\nname = \"clean\"\nwhen = ''\nbefore = [{ show = \"a\" }]\n\
+         [[on.rm]]\nname = \"clean\"\nwhen = ''\nbefore = [{ show = \"b\" }]\n",
     );
     let err = config.validate().unwrap_err();
     assert!(err.text.contains("on.rm"), "{err}");
@@ -121,6 +121,6 @@ fn two_hooks_in_one_file_cannot_share_a_name() {
 /// A malformed hook is a load error, so no command ever reaches the run path.
 #[test]
 fn a_malformed_hook_fails_config_validation() {
-    let toml = "[[on.rm]]\nwhen = 'no_such_field == 1'\nactions = [{ show = \"x\" }]\n";
+    let toml = "[[on.rm]]\nwhen = 'no_such_field == 1'\nbefore = [{ show = \"x\" }]\n";
     assert!(config(toml).validate().is_err());
 }

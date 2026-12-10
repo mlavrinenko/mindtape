@@ -66,8 +66,8 @@ pub struct ActiveRule {
     /// The dotted name `mt config show --origin` prints, such as
     /// `tasks.rules.start-title-with-verb` or `tasks.rules[3]` for an unnamed
     /// rule. A hook action takes its hook's, followed by its slot, so it
-    /// reads `on.flip.review-stale-task-before-starting.actions[1]`, or
-    /// `on.flip[0].actions[1]` for an unnamed hook.
+    /// reads `on.flip.review-stale-task-before-starting.before[1]`, or
+    /// `on.flip[0].before[1]` for an unnamed hook.
     pub name: String,
     /// The severity a breach reports at: the rule's own, else the level the
     /// engine applies to its section.
@@ -309,10 +309,7 @@ fn hook_actions<'a>(
         {
             out.push(ActiveRule {
                 section,
-                name: format!(
-                    "{}.actions[{slot}]",
-                    rule_label(name, section.path(), index)
-                ),
+                name: format!("{}.before[{slot}]", rule_label(name, section.path(), index)),
                 severity: hook_severity(action),
                 message: action.message.clone(),
                 when: when.clone(),

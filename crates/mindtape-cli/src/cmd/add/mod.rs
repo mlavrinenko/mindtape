@@ -294,7 +294,7 @@ pub fn run(args: &AddArgs) -> Result<()> {
         &injected,
         &ready.explicit,
         &ready.env_keys,
-        &ready.touched,
+        &ready.outcome.touched,
     );
 
     // Resolve the path the write would land at before the `--print` return:
@@ -391,6 +391,7 @@ fn commit(
         &output::handle(project, outcome),
         effective_format(args),
     );
+    hooks::after_write(project, ready, file)?;
     if !ready.verify {
         notes::report_unverified();
     }

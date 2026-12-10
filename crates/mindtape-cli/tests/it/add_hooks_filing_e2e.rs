@@ -10,12 +10,12 @@ const POLICY: &str = r#"
 [[on.add]]
 name = "file-by-month"
 when = '!has_tag("swept")'
-actions = [{ dir = "tasks/{date:YYYY}-{date:MM}" }]
+before = [{ dir = "tasks/{date:YYYY}-{date:MM}" }]
 
 [[on.add]]
 name = "sweeps"
 when = 'has_tag("swept")'
-actions = [{ dir = "tasks/swept" }]
+before = [{ dir = "tasks/swept" }]
 "#;
 
 /// A pinned add that must land, with the stderr as the assertion message.

@@ -8,11 +8,11 @@ fn a_config_without_origins_keeps_every_hook_by_position() {
     let config = crate::config::parse_config(
         r#"
 [[on.add]]
-actions = [{ dir = "tasks/a" }]
+before = [{ dir = "tasks/a" }]
 
 [[on.add]]
 name = "second"
-actions = [{ set = { kind = "feat" } }]
+before = [{ set = { kind = "feat" } }]
 "#,
     )
     .unwrap();

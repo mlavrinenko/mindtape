@@ -88,6 +88,13 @@ fn run_add(dir: &Path, now: Option<&str>, args: &[&str]) -> (String, String, boo
     )
 }
 
+/// Run `mt add --describe=json` in `dir` and parse the payload.
+pub(super) fn describe_json(dir: &Path) -> serde_json::Value {
+    let (stdout, stderr, ok) = add(dir, &["add", "--describe=json"]);
+    assert!(ok, "{stderr}");
+    serde_json::from_str(&stdout).unwrap()
+}
+
 /// Assert a finished add failed and its stderr names `needle`, returning the
 /// stderr for any further check.
 pub(super) fn assert_refused(run: (String, String, bool), needle: &str) -> String {
@@ -106,12 +113,12 @@ pub(super) const FILL_AND_DIR: &str = r#"
 [[on.add]]
 name = "fixes"
 when = 'template == "task"'
-actions = [{ set = { x-kind = "bug", x-due = "2026-12-01" }, dir = "tasks/{x-kind}" }]
+before = [{ set = { x-kind = "bug", x-due = "2026-12-01" }, dir = "tasks/{x-kind}" }]
 
 [[on.add]]
 name = "regression"
 when = 'x-kind == "bug"'
-actions = [{ append = { tags = ["regression"] } }]
+before = [{ append = { tags = ["regression"] } }]
 "#;
 
 /// A hook whose only action derives both a field and the destination, with the
@@ -120,7 +127,7 @@ pub(super) const DERIVE_DIR: &str = r#"
 [[on.add]]
 name = "classify"
 when = 'template == "task"'
-actions = [
+before = [
   { set = { x-kind = "bug" } },
   { derive = { typst = "add.typ", function = "classify-tags", field = "tags" } },
   { dir = { derive = { typst = "add.typ", function = "classify-dir" } } },
@@ -129,5 +136,5 @@ actions = [
 [[on.add]]
 name = "regression"
 when = 'x-kind == "bug"'
-actions = [{ append = { tags = ["regression"] } }]
+before = [{ append = { tags = ["regression"] } }]
 "#;

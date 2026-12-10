@@ -26,7 +26,7 @@ fn run(
     let mut out: Vec<u8> = Vec::new();
     hooks
         .run(&mut out)
-        .map(|()| String::from_utf8(out).unwrap())
+        .map(|_matched| String::from_utf8(out).unwrap())
 }
 
 /// [`run`] with the config's commands allowed and presentation on.
@@ -40,7 +40,7 @@ fn refusal(dir: &Path, config_text: &str) -> String {
 }
 
 const SHOW_HOOK: &str = "[[on.rm]]\nwhen = 'status == \"wip\"'\n\
-                         actions = [{ show = \"pick one thing\" }]\n";
+                         before = [{ show = \"pick one thing\" }]\n";
 
 #[test]
 fn show_prints_its_text() {
@@ -53,12 +53,12 @@ fn show_prints_its_text() {
 fn a_missed_when_runs_nothing() {
     let dir = tempdir();
     let config = "[[on.rm]]\nwhen = 'status == \"done\"'\n\
-                  actions = [{ show = \"pick one thing\" }]\n";
+                  before = [{ show = \"pick one thing\" }]\n";
     assert_eq!(shown(dir.path(), config), "");
 }
 
 const LIST_HOOK: &str = "[[on.rm]]\nwhen = ''\n\
-                         actions = [{ list = 'status == \"wip\"', title = \"Still open\" }]\n";
+                         before = [{ list = 'status == \"wip\"', title = \"Still open\" }]\n";
 
 #[test]
 fn list_prints_the_matching_tasks_under_its_title() {
@@ -78,7 +78,7 @@ fn list_prints_the_matching_tasks_under_its_title() {
 fn list_says_so_when_nothing_matches() {
     let dir = tempdir();
     let config = "[[on.rm]]\nwhen = ''\n\
-                  actions = [{ list = \"status == \\\"done\\\"\" }]\n";
+                  before = [{ list = \"status == \\\"done\\\"\" }]\n";
     assert_eq!(shown(dir.path(), config), "  (no matching tasks)\n");
 }
 
@@ -86,7 +86,7 @@ fn list_says_so_when_nothing_matches() {
 #[test]
 fn a_bad_list_filter_is_an_error() {
     let dir = tempdir();
-    let config = "[[on.rm]]\nwhen = ''\nactions = [{ list = \"no_such_field == 1\" }]\n";
+    let config = "[[on.rm]]\nwhen = ''\nbefore = [{ list = \"no_such_field == 1\" }]\n";
     let text = plain(&run(dir.path(), config, true, true).unwrap_err());
     assert!(text.contains("unknown field"), "{text}");
 }
@@ -95,11 +95,11 @@ fn a_bad_list_filter_is_an_error() {
 #[test]
 fn an_action_without_a_kind_is_an_error() {
     let dir = tempdir();
-    let config = "[[on.rm]]\nwhen = ''\nactions = [{ title = \"x\" }]\n";
+    let config = "[[on.rm]]\nwhen = ''\nbefore = [{ title = \"x\" }]\n";
     assert!(refusal(dir.path(), config).contains("on.rm action"));
 }
 
-const PASSING_RUN: &str = "[[on.rm]]\nwhen = ''\nactions = [{ run = \"echo cleaned\" }]\n";
+const PASSING_RUN: &str = "[[on.rm]]\nwhen = ''\nbefore = [{ run = \"echo cleaned\" }]\n";
 
 /// A piped stdout suppresses every kind's presentation, and a gate still runs.
 #[test]
@@ -129,7 +129,7 @@ fn a_passing_run_prints_its_output() {
 #[test]
 fn a_failing_run_without_gate_only_warns() {
     let dir = tempdir();
-    let config = "[[on.rm]]\nwhen = ''\nactions = [{ run = \"exit 1\" }]\n";
+    let config = "[[on.rm]]\nwhen = ''\nbefore = [{ run = \"exit 1\" }]\n";
     let out = run(dir.path(), config, false, true).unwrap();
     assert!(
         out.contains(
@@ -141,7 +141,7 @@ fn a_failing_run_without_gate_only_warns() {
     assert!(!out.contains("--force"), "{out}");
 
     let messaged = "[[on.rm]]\nwhen = ''\n\
-                    actions = [{ run = \"exit 1\", message = \"archive by hand\" }]\n";
+                    before = [{ run = \"exit 1\", message = \"archive by hand\" }]\n";
     assert_eq!(
         run(dir.path(), messaged, false, true).unwrap(),
         "$ exit 1\nwarning: exit 1 (exit 1) — archive by hand\n"
@@ -154,7 +154,7 @@ fn a_failing_run_without_gate_only_warns() {
 fn a_failing_run_gate_refuses() {
     let dir = tempdir();
     let config = "[[on.rm]]\nwhen = ''\n\
-                  actions = [{ run = \"exit 1\", gate = true, message = \"clean first\" }]\n";
+                  before = [{ run = \"exit 1\", gate = true, message = \"clean first\" }]\n";
     let text = refusal(dir.path(), config);
     assert!(text.contains("gate failed: 'exit 1': exit 1"), "{text}");
     assert!(text.contains("hint: clean first"), "{text}");
@@ -166,7 +166,7 @@ fn a_failing_run_gate_refuses() {
 fn a_runless_gate_refuses_with_its_message() {
     let dir = tempdir();
     let config = "[[on.rm]]\nwhen = ''\n\
-                  actions = [{ gate = true, message = \"clean first\" }]\n";
+                  before = [{ gate = true, message = \"clean first\" }]\n";
     let text = refusal(dir.path(), config);
     assert!(text.contains("gate refused"), "{text}");
     assert!(text.contains("hint: clean first"), "{text}");
@@ -176,12 +176,12 @@ fn a_runless_gate_refuses_with_its_message() {
 #[test]
 fn a_gate_without_a_message_refuses_with_no_hint() {
     let dir = tempdir();
-    let run_gate = "[[on.rm]]\nwhen = ''\nactions = [{ run = \"exit 1\", gate = true }]\n";
+    let run_gate = "[[on.rm]]\nwhen = ''\nbefore = [{ run = \"exit 1\", gate = true }]\n";
     let text = refusal(dir.path(), run_gate);
     assert!(text.contains("gate failed: 'exit 1': exit 1"), "{text}");
     assert!(!text.contains("hint:"), "{text}");
 
-    let runless = "[[on.rm]]\nwhen = ''\nactions = [{ gate = true }]\n";
+    let runless = "[[on.rm]]\nwhen = ''\nbefore = [{ gate = true }]\n";
     let text = refusal(dir.path(), runless);
     assert!(text.contains("gate refused"), "{text}");
     assert!(!text.contains("hint:"), "{text}");
@@ -192,12 +192,12 @@ fn a_gate_without_a_message_refuses_with_no_hint() {
 #[test]
 fn an_unallowed_gate_refuses_and_a_plain_run_skips() {
     let dir = tempdir();
-    let gate = "[[on.rm]]\nwhen = ''\nactions = [{ run = \"exit 0\", gate = true }]\n";
+    let gate = "[[on.rm]]\nwhen = ''\nbefore = [{ run = \"exit 0\", gate = true }]\n";
     let text = plain(&run(dir.path(), gate, false, false).unwrap_err());
     assert!(text.contains("gate not allowed"), "{text}");
     assert!(text.contains("hint: read the config's commands"), "{text}");
 
-    let plain_run = "[[on.rm]]\nwhen = ''\nactions = [{ run = \"exit 0\" }]\n";
+    let plain_run = "[[on.rm]]\nwhen = ''\nbefore = [{ run = \"exit 0\" }]\n";
     let out = run(dir.path(), plain_run, false, false).unwrap();
     assert_eq!(out, "skipped: exit 0 (not allowed)\n");
 }
@@ -208,7 +208,7 @@ fn an_unallowed_gate_refuses_and_a_plain_run_skips() {
 fn a_command_that_cannot_spawn_is_an_error() {
     let dir = tempdir();
     let config = "[[on.rm]]\nwhen = ''\n\
-                  actions = [{ run = [\"no-such-program-for-mt-tests\"] }]\n";
+                  before = [{ run = [\"no-such-program-for-mt-tests\"] }]\n";
     let text = refusal(dir.path(), config);
     assert!(text.contains("can't run on.rm command"), "{text}");
     assert!(text.contains("no-such-program-for-mt-tests"), "{text}");
@@ -225,8 +225,5 @@ fn the_verdict_words_an_exit_code_or_a_signal() {
 #[test]
 fn a_hook_with_no_actions_runs_nothing() {
     let dir = tempdir();
-    assert_eq!(
-        shown(dir.path(), "[[on.rm]]\nwhen = ''\nactions = []\n"),
-        ""
-    );
+    assert_eq!(shown(dir.path(), "[[on.rm]]\nwhen = ''\nbefore = []\n"), "");
 }

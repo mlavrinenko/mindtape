@@ -14,9 +14,15 @@
 //! not block a later `set`. Hook appends always accumulate, and a later hook's
 //! `set` replaces the draft value (and so drops earlier appends). The draft is
 //! the one source of truth both the next `when` and the final fill read.
+//!
+//! A hook's `after` list runs once the file lands
+//! ([`crate::cmd::hooks::run_after`]), once per hook whose `when` matched. It cannot
+//! refuse the add: the file is already there. `gate` is a config error there,
+//! and a failing command only warns.
 
 use std::collections::BTreeSet;
 use std::fmt;
+use std::io::IsTerminal as _;
 use std::path::Path;
 
 use mindtape::config::add_hooks::{
@@ -28,15 +34,22 @@ use mindtape::rules::typst::{self, TypstCall};
 use mindtape::{Config, Filter, FilterError, RawValue, Readiness, Task, today_ymd};
 use typst_harvest::HVal;
 
+use super::pipeline::Ready;
+use crate::cmd::hooks::{Written, run_after};
 use crate::diag::{Diag, Hint, Kind, Note, Result, emit_text};
+use crate::util::Project;
 
-/// The last `dir` the hook list chose, and every field an action wrote.
+/// The last `dir` the hook list chose, every field an action wrote, and the
+/// hooks whose `when` matched.
 #[derive(Debug, Default)]
 pub(super) struct Outcome {
     /// The last hook's expanded `dir`, project-root-relative.
     pub(super) dir: Option<String>,
     /// Every field a hook set, appended or derived.
     pub(super) touched: BTreeSet<String>,
+    /// Positions in `config.on.add` of the hooks whose `when` matched, in
+    /// declaration order. Each one's `after` actions run once the file lands.
+    pub(super) matched: Vec<usize>,
 }
 
 /// The caller's own input, which a hook may not override: the fields an
@@ -75,7 +88,8 @@ pub(super) fn run(config: &Config, input: &Input<'_>, draft: &mut Task) -> Resul
         if !fires(hook, draft, &pre_hook, &run)? {
             continue;
         }
-        for action in &hook.actions {
+        outcome.matched.push(index);
+        for action in &hook.before {
             apply(action, &run, draft, &mut outcome)?;
         }
     }
@@ -357,3 +371,27 @@ impl fmt::Display for Derivation<'_> {
 #[cfg(test)]
 #[path = "hooks_tests.rs"]
 mod tests;
+
+/// [`run_after`] for the run that just wrote `file`, rendering `show` / `list`
+/// only to a terminal, as `mt rm` does.
+///
+/// # Errors
+/// As [`run_after`].
+pub(super) fn after_write(project: &Project, ready: &Ready, file: &Path) -> Result<()> {
+    let written = Written {
+        path: file,
+        stem: file
+            .file_stem()
+            .and_then(|stem| stem.to_str())
+            .unwrap_or_default(),
+        status: ready.status.as_deref(),
+    };
+    let show = std::io::stdout().is_terminal();
+    run_after(
+        project,
+        &ready.outcome.matched,
+        &written,
+        show,
+        &mut std::io::stdout(),
+    )
+}

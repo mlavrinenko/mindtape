@@ -667,6 +667,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A hook's `actions` is now `before`, and every hook has an `after`.** The
+  key said what runs but not when, so `[[on.flip]]`, `[[on.rm]]` and
+  `[[on.add]]` all spell their pre-write list `before`, and all three carry an
+  `after` list too. There is no alias: a config that keeps `actions` fails to
+  load with an unknown key. Both lists run once per task, so `mt flip`'s
+  `after` runs once per landed task instead of once per command, and `mt add`
+  and `mt rm` run theirs once the file is written or gone. `mt flip`
+  revalidates after `after`, so the check sees the file where `after` left it.
+  `gate` stays a config error in every `after`, and a failing command only
+  warns. `MINDTAPE_FLIP_TASKS` is gone: an `after` command runs for one task,
+  so it reads `MINDTAPE_TASK_FILE` and `MINDTAPE_TASK_STEM` like a `before`
+  one. `mt rules` lists a flip or rm action under `before[<slot>]`. The
+  `config-show` schema moves to version 12, and `mt add --describe=json` names
+  a hook's two lists `before` and `after` under the `describe` schema's version
+  3.
+
 - **The examples write `x-due`.** Every example task writes `x-due:` and every
   example config declares `[tasks.fields.x-due]` with a noun, an example and
   the overdue `display` rule. The api-service views sort, filter and column on

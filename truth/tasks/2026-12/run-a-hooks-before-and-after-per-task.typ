@@ -11,7 +11,7 @@
   x-difficulty: 2,
   tags: ("mt", "stateful"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 9),
+  status: done(2026, 12, 10),
 )
 
 == AS-IS
@@ -41,13 +41,22 @@ after = [{ run = "just fmt" }]
 - `crates/mindtape/src/config/add_hooks.rs`: rename `AddHook.actions` to `before`, and add `after`.
 - `crates/mindtape/src/config/hooks/rm.rs`: rename `RmHook.actions` to `before`, and add `after`.
 - `crates/mindtape/src/config/hooks/validate.rs`: check both lists, and keep `gate` out of `after`.
+- `crates/mindtape/src/allow.rs`: the `[[on.add]]` `after` commands join the allow list, like every other `run`.
 - `crates/mindtape-cli/src/cmd/flip/hooks.rs`: run `after` per landed task, not once per batch.
 - `crates/mindtape-cli/src/cmd/flip/mod.rs`: revalidate after `after`.
+- `crates/mindtape-cli/src/cmd/flip/batch.rs`: record each landed task with the hooks its `when` matched, so `after` runs per task.
+- `crates/mindtape-cli/src/cmd/flip/hooks_cmd.rs`, `crates/mindtape-cli/src/cmd/flip/chain.rs`: drop the batch-wide `MINDTAPE_FLIP_TASKS` variable, since `after` runs per task with the same environment as `before`.
+- `crates/mindtape-cli/src/cmd/hook_env.rs`: the hook environment is the four per-task variables.
+- `crates/mindtape-cli/src/cmd/hooks.rs`: the after-the-write report the three runners share, and `[[on.add]]`'s `after` driver.
+- `crates/mindtape-cli/src/cmd/add/hooks.rs`: `after_write`, the add pipeline's entry into that driver.
 - `crates/mindtape-cli/src/cmd/add/`: run `after` after the write.
 - `crates/mindtape-cli/src/cmd/rm/`: run `after` after the delete.
+- `crates/mindtape-cli/src/cmd/schema/registry.rs`: `config-show` schema version 12, since the schema drops the `actions` property, and `describe` version 3, since `mt add --describe=json` renames a hook's `actions` to `before` and adds `after`.
+- `crates/mindtape-cli/src/cli/mod.rs`, `www/content/cli/allow.typ`: `mt allow` names `[[on.add]]` among the sections whose commands it approves.
+- `www/generate-packs.sh`: the fixture pack writes `before`. The packs captures then parse.
 - `schema/`: regenerate.
 - `.mindtape/config.toml`: rename `actions` to `before`.
-- `www/content/`, `examples/`, `skills/`: migrate.
+- `www/content/`, `examples/`, `skills/`, `docs/src/`: migrate.
 
 == Rollback
 

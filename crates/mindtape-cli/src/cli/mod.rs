@@ -186,8 +186,8 @@ enum Command {
     Templates(templates::TemplatesArgs),
     /// Trust the commands your config runs in this repo.
     ///
-    /// Those are its `[[tasks.waits]]` checkers, its `[[on.flip]]` and
-    /// `[[on.rm]]` `run` actions, and its `[go]` and `[add]` editors. It prints
+    /// Those are its `[[tasks.waits]]` checkers, its `[[on.flip]]`, `[[on.rm]]`
+    /// and `[[on.add]]` `run` actions, and its `[go]` and `[add]` editors. It prints
     /// each command and records them for this repository and every worktree of
     /// it. Until you do, mt runs none of them, and a changed command asks
     /// again. Read them first: they run with your rights. `--status` prints the

@@ -156,7 +156,7 @@
   "on": {
     "add": [
       {
-        "actions": [
+        "before": [
           {
             "append": {},
             "dir": "truth/tasks/{date:YYYY}-{date:MM}",
@@ -172,7 +172,7 @@
         ]
       },
       {
-        "actions": [
+        "before": [
           {
             "append": {},
             "dir": "truth/tasks/swept",
@@ -190,7 +190,7 @@
     ],
     "flip": [
       {
-        "actions": [
+        "before": [
           {
             "gate": true,
             "message": "re-read the scope against today's code, fix what went stale, run `mt review`, then start again"
@@ -205,7 +205,7 @@
         ]
       },
       {
-        "actions": [
+        "before": [
           {
             "gate": true,
             "message": "run `just check`, then flip again",
@@ -221,7 +221,7 @@
         ]
       },
       {
-        "actions": [],
+        "before": [],
         "after": [
           {
             "gate": false,

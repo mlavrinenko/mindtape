@@ -1,7 +1,7 @@
 //! `mt flip`'s post-write pass: whether anything one landed batch wrote fails to
-//! load or violates a rule ([`revalidate`]), asked of the project as it stands
-//! after the writes. It also covers how the batch reports its problems
-//! ([`finish`]).
+//! load or violates a rule ([`revalidate`]). It asks that of the project as it
+//! stands after the writes and after every `after` action. It also covers how
+//! the batch reports its problems ([`finish`]).
 //!
 //! Split out of `cmd/flip/mod.rs`: everything left there is about deciding and
 //! performing one write, everything here is about reporting on them all at
@@ -20,30 +20,41 @@ use crate::util::Project;
 
 /// The record of what a batch actually wrote. The two sets answer "did this
 /// problem touch something we flipped" for the revalidation, and the ordered
-/// list is what an after-the-write command reads.
+/// list is what the after-the-write phase walks.
 #[derive(Default)]
 pub(crate) struct Landed {
-    /// The landed tasks' ids and files, in the order they landed.
-    tasks: Vec<(String, PathBuf)>,
+    /// The landed tasks, in the order they landed.
+    tasks: Vec<LandedTask>,
     ids: HashSet<String>,
     files: HashSet<PathBuf>,
 }
 
+/// One task a batch wrote, and the `[[on.flip]]` hooks its `when` matched.
+pub(crate) struct LandedTask {
+    /// The task's identity.
+    pub(crate) id: String,
+    /// Its file, project-relative.
+    pub(crate) file: PathBuf,
+    /// Positions in `config.on.flip` of the hooks that matched, in declaration
+    /// order. Each one's `after` actions run once for this task.
+    pub(crate) matched: Vec<usize>,
+}
+
 impl Landed {
-    pub(crate) fn record(&mut self, task: &mindtape::Task) {
-        self.tasks.push((task.id.clone(), task.file.clone()));
+    /// Record one landed task and the hooks its `when` matched.
+    pub(crate) fn record(&mut self, task: &mindtape::Task, matched: Vec<usize>) {
+        self.tasks.push(LandedTask {
+            id: task.id.clone(),
+            file: task.file.clone(),
+            matched,
+        });
         self.ids.insert(task.id.clone());
         self.files.insert(task.file.clone());
     }
 
-    /// The landed tasks' ids and files, in the order they landed.
-    pub(crate) fn tasks(&self) -> &[(String, PathBuf)] {
+    /// The landed tasks, in the order they landed.
+    pub(crate) fn tasks(&self) -> &[LandedTask] {
         &self.tasks
-    }
-
-    /// The landed tasks' ids, in the order they landed.
-    pub(crate) fn ids(&self) -> Vec<&str> {
-        self.tasks.iter().map(|(id, _)| id.as_str()).collect()
     }
 }
 

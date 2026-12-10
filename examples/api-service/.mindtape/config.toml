@@ -134,7 +134,7 @@ values = ["backport", "dockerize"]
 # fails.
 [[on.flip]]
 when = 'into("done")'
-actions = [{ run = "scripts/test", gate = true }]
+before = [{ run = "scripts/test", gate = true }]
 
 # Trace commits to tasks: each commit names its task in a `Refs:` trailer.
 # docs:slice api-service/trace-commits-to-tasks

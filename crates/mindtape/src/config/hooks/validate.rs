@@ -69,18 +69,18 @@ fn validate_hooks<H: HookFields>(
     let probe = Task::default();
     let mut problems = Vec::new();
     for (index, hook) in hooks.iter().enumerate() {
-        let (_, when, actions) = hook.parts();
+        let (_, when, before) = hook.parts();
         if let Some(problem) = crate::filter::expr_problem_in_set(&prepare(when), &probe, config) {
             problems.push(problem.under(&format!("{section}[{index}].when")));
         }
-        if actions.is_empty() && hook.after().is_empty() {
+        if before.is_empty() && hook.after().is_empty() {
             problems.push(Problem::new(format!(
                 "{section}[{index}]: no actions declared"
             )));
         }
         problems.extend(action_problems(
-            &format!("{section}[{index}].actions"),
-            actions,
+            &format!("{section}[{index}].before"),
+            before,
             &probe,
             config,
         ));
@@ -94,10 +94,15 @@ fn validate_hooks<H: HookFields>(
     problems
 }
 
-/// Load-time problems in one hook's after-the-write actions: everything an
-/// `actions` entry answers for, plus a `gate`, which cannot refuse a write that
+/// Load-time problems in one hook's after-the-write actions: everything a
+/// `before` entry answers for, plus a `gate`, which cannot refuse a write that
 /// already landed. `at` is the dotted path the actions sit under.
-fn after_problems(at: &str, actions: &[FlipAction], probe: &Task, config: &Config) -> Vec<Problem> {
+pub(crate) fn after_problems(
+    at: &str,
+    actions: &[FlipAction],
+    probe: &Task,
+    config: &Config,
+) -> Vec<Problem> {
     let mut problems = action_problems(at, actions, probe, config);
     for (slot, action) in actions.iter().enumerate() {
         if action.gate {
@@ -110,9 +115,9 @@ fn after_problems(at: &str, actions: &[FlipAction], probe: &Task, config: &Confi
     problems
 }
 
-/// Load-time problems in one hook's actions: an unresolvable kind, or a `list`
-/// filter that does not parse or evaluate. `at` is the dotted path the actions
-/// sit under, such as `on.flip[0].actions`.
+/// Load-time problems in one hook's before-the-write actions: an unresolvable
+/// kind, or a `list` filter that does not parse or evaluate. `at` is the dotted
+/// path the actions sit under, such as `on.flip[0].before`.
 fn action_problems(
     at: &str,
     actions: &[FlipAction],

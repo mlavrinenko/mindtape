@@ -23,8 +23,8 @@
   ("on-add", "on-add-derive"),
 )
 
-`[[on.add]]` declares defaults for a new task. An action sets fields, appends
-to list fields, or chooses where the task's file goes:
+`[[on.add]]` declares defaults for a new task. A `before` action sets fields,
+appends to list fields, or chooses where the task's file goes:
 
 #raw(
   render-slices(own, (("on-add", "a field and a destination"),), comment: "#"),
@@ -32,9 +32,14 @@ to list fields, or chooses where the task's file goes:
   block: true,
 )
 
-#config-keys-table(schema, "on.add.actions")
+#config-keys-table(schema, "on.add.before")
 
-One action cannot use the same field in more than one of the three. `mt`
+`after` holds the commands a hook runs once the file lands, once per hook whose
+`when` matched. It takes the same actions as an `[[on.flip]]` `after` list.
+`gate` is a config error there, and a failing command only warns. `mt add` runs
+it after the write. A command then reads the task it just filed.
+
+One `before` action cannot use the same field in more than one of the three. `mt`
 refuses `set.dir`: `dir` is a destination, not a field. `when` is a
 #link(u("/filters/"))[filter expression] over the new task.
 `template == "name"`, `template != "name"` and `from_template("name")` test

@@ -211,7 +211,7 @@ description = "Waiting on human review before it can close"
 # reconstructs this list exactly.
 [[on.flip]]
 when = 'into("wip")'
-actions = [{ list = "@wip", title = "Already in flight — finish these first:" }]
+before = [{ list = "@wip", title = "Already in flight — finish these first:" }]
 
 # On the way into `done`, a gate. The shipped one is the floor, not the
 # ceiling: it refuses a task whose body still carries one of this preset's
@@ -224,7 +224,7 @@ actions = [{ list = "@wip", title = "Already in flight — finish these first:" 
 [[on.flip]]
 name = "unfilled-placeholders"
 when = 'into("done") && matches(body, "(?m)^\\s*- TODO:")'
-actions = [
+before = [
   { gate = true, message = "fill in the template's TODO placeholders before closing the task" },
 ]
 
@@ -248,7 +248,7 @@ actions = [
 #
 #   [[on.flip]]
 #   when = 'into("done")'
-#   actions = [{ run = "mmz --is-fresh -- just check", gate = true }]
+#   before = [{ run = "mmz --is-fresh -- just check", gate = true }]
 #
 # `mmz` (a memoized command runner, github:mlavrinenko/mmz) exits 0 only when
 # `just check` last passed with its declared inputs unchanged, and never runs

@@ -121,7 +121,7 @@ pub const PACKS: SchemaId = SchemaId {
 /// `mt add --describe=json`.
 pub const DESCRIBE: SchemaId = SchemaId {
     name: "describe",
-    version: 2,
+    version: 3,
 };
 
 /// `mt dicts --json`.
@@ -139,7 +139,7 @@ pub const DICT: SchemaId = SchemaId {
 /// `mt config show --json`.
 pub const CONFIG_SHOW: SchemaId = SchemaId {
     name: "config-show",
-    version: 11,
+    version: 12,
 };
 
 // jscpd:ignore-end

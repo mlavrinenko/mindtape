@@ -7,7 +7,7 @@ use crate::config::ConfigError;
 use crate::config::layers::{Layer, LayerSource};
 use crate::config::pack_registry::{PackOrigin, RuleOrigin};
 
-const TEXT: &str = "extends = [\"x\"]\n\n[views.broken]\nsort = [\"a\"]\n\n[[on.flip]]\nwhen = \"w\"\n\n[[on.flip]]\nactions = [{ run = \"true\" }]\n";
+const TEXT: &str = "extends = [\"x\"]\n\n[views.broken]\nsort = [\"a\"]\n\n[[on.flip]]\nwhen = \"w\"\n\n[[on.flip]]\nbefore = [{ run = \"true\" }]\n";
 
 #[test]
 fn a_key_resolves_to_its_own_line() {
@@ -19,8 +19,8 @@ fn a_key_resolves_to_its_own_line() {
 #[test]
 fn an_array_index_resolves_to_its_entry() {
     assert_eq!(key_line(TEXT, "on.flip[1]"), Some(9));
-    assert_eq!(key_line(TEXT, "on.flip[1].actions"), Some(10));
-    assert_eq!(key_line(TEXT, "on.flip[1].actions[0]"), Some(10));
+    assert_eq!(key_line(TEXT, "on.flip[1].before"), Some(10));
+    assert_eq!(key_line(TEXT, "on.flip[1].before[0]"), Some(10));
 }
 
 #[test]

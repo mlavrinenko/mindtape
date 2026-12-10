@@ -14,7 +14,7 @@ use crate::cmd::flip::batch::Landed;
 /// A hook whose `after` list holds `action`, on a flip into `done`.
 fn after_action(action: &str) -> String {
     format!(
-        "[[on.flip]]\nwhen = 'into(\"done\")'\nactions = [{{ show = \"x\" }}]\n\
+        "[[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [{{ show = \"x\" }}]\n\
          after = [{action}]\n"
     )
 }
@@ -42,11 +42,9 @@ fn run_after(
     for id in landed {
         let mut task = project.outcome.tasks.first().unwrap().clone();
         task.id = (*id).to_owned();
-        batch.record(&task);
+        batch.record(&task, outcome.matched.clone());
     }
-    hooks
-        .after(&outcome.matched, &batch, target, &mut out)
-        .unwrap();
+    hooks.after(&batch, target, &mut out).unwrap();
     (outcome, String::from_utf8(out).unwrap())
 }
 
@@ -62,15 +60,31 @@ fn after(
     (dir, outcome, out)
 }
 
-/// A hook's `after` actions run once for the batch, however many targets it
-/// landed.
+/// A hook's `after` actions run once per landed task. A two-target flip runs
+/// them twice.
 #[test]
-fn after_runs_once_for_the_batch() {
+fn after_runs_once_per_landed_task() {
     let config = after_hook("echo after>> marks.txt");
     let (dir, _, out) = after(&config, &["alpha", "beta"], true);
     assert!(out.contains("$ echo after>> marks.txt"), "{out}");
     let marks = std::fs::read_to_string(dir.path().join("marks.txt")).unwrap();
-    assert_eq!(marks.trim(), "after", "one run for two targets: {marks}");
+    assert_eq!(marks.trim(), "after\nafter", "one run per target: {marks}");
+}
+
+/// An `after` command runs for its own task, so it sees that task's file and
+/// stem, as a `before` command does.
+#[test]
+fn an_after_command_sees_the_task_it_runs_for() {
+    let config = after_hook("echo \"$MINDTAPE_TASK_STEM $MINDTAPE_TASK_FILE\" >> marks.txt");
+    let (dir, _, out) = after(&config, &["alpha", "beta"], true);
+    assert!(out.contains("$ echo"), "{out}");
+    let marks = std::fs::read_to_string(dir.path().join("marks.txt")).unwrap();
+    let lines: Vec<&str> = marks.lines().collect();
+    assert_eq!(lines.len(), 2, "{marks}");
+    let (first, second) = (lines.first().unwrap_or(&""), lines.get(1).unwrap_or(&""));
+    assert!(first.starts_with("alpha "), "{marks}");
+    assert!(first.ends_with("alpha.typ"), "{marks}");
+    assert!(second.starts_with("beta "), "{marks}");
 }
 
 /// A hook whose `when` matched no landed target skips its after actions.
@@ -95,7 +109,7 @@ fn a_failing_after_command_warns_and_does_not_refuse() {
 /// command, as it does on a failing pre-write one.
 #[test]
 fn an_after_message_replaces_the_advice() {
-    let config = "[[on.flip]]\nwhen = 'into(\"done\")'\nactions = [{ show = \"x\" }]\n\
+    let config = "[[on.flip]]\nwhen = 'into(\"done\")'\nbefore = [{ show = \"x\" }]\n\
                   after = [{ run = \"exit 3\", message = \"refresh the arms\" }]\n";
     let (_dir, _, out) = after(config, &["alpha"], true);
     assert!(out.contains("refresh the arms"), "{out}");
