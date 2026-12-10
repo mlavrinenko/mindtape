@@ -63,7 +63,8 @@ first N rows after the sort, and `mt ls @view` uses one of the views that
   reads one record field.
 - An `x-<ns>` slot reads only while `[tasks.fields]` declares it. Text, a
   number or a boolean compares like any field: `x-machine == "alpha"`, and the
-  declared `type` decides which of the three it reads as. A list never equals a
+  declared `type` decides which of the three it reads as. A boolean is `true` or
+  `false` and orders false before true. A list never equals a
   literal, so `has(x-machine, "alpha")` tests membership, and it sorts by its
   joined text. A dict such as `x-goals` or `x-priority` takes `has()` and
   `miss()` only. A dotted name reads a leaf of a declared record, as in

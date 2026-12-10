@@ -285,8 +285,8 @@ fn resolve(node: &Node<DefaultNumericTypes>, value: &FieldValue) -> Result<Field
     }
 }
 
-/// A literal as a comparable value. A bool reads as its text, the way a bool
-/// field does.
+/// A literal as a comparable value. A bool is a boolean value, the same one a
+/// boolean field and a boolean collector carry.
 fn literal(value: &Value<DefaultNumericTypes>) -> Result<FieldValue, String> {
     match value {
         Value::String(text) => Ok(FieldValue::Str(text.clone())),
@@ -294,7 +294,7 @@ fn literal(value: &Value<DefaultNumericTypes>) -> Result<FieldValue, String> {
         #[allow(clippy::cast_precision_loss)]
         Value::Int(num) => Ok(FieldValue::Num(*num as f64)),
         Value::Float(num) => Ok(FieldValue::Num(*num)),
-        Value::Boolean(flag) => Ok(FieldValue::Str(flag.to_string())),
+        Value::Boolean(flag) => Ok(FieldValue::Bool(*flag)),
         other => Err(format!("'{other}' isn't a literal a display rule reads")),
     }
 }

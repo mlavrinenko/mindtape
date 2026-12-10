@@ -243,6 +243,9 @@ pub(crate) fn compare(
         FieldValue::Missing | FieldValue::List(_) | FieldValue::Record => {
             matches!(op, Operator::Neq)
         }
+        FieldValue::Bool(flag) => {
+            compare_ordering(op, parse_bool(literal).map(|rhs| flag.cmp(&rhs)))
+        }
         FieldValue::Str(text) => compare_ordering(op, Some(text.as_str().cmp(literal))),
         FieldValue::Num(num) => match literal.parse::<f64>() {
             Ok(rhs) => compare_ordering(op, num.partial_cmp(&rhs)),
@@ -251,9 +254,23 @@ pub(crate) fn compare(
     }
 }
 
+/// `text` as a boolean, or `None` when it spells neither `true` nor `false`.
+/// A boolean value compares with those two words only: any other literal is
+/// incomparable to it, so `!=` holds and the rest read false.
+fn parse_bool(text: &str) -> Option<bool> {
+    match text {
+        "true" => Some(true),
+        "false" => Some(false),
+        _ => None,
+    }
+}
+
 /// Compare two resolved values. A missing or list side follows the
-/// missing-field rule of [`compare`]. Two numbers compare numerically, and
-/// otherwise the right side's text stands in as the literal.
+/// missing-field rule of [`compare`]. Two numbers compare numerically, two
+/// booleans false before true, and otherwise the right side's text stands in as
+/// the literal. A boolean against a value that is not one follows the same
+/// rule whichever side it sits on: only `!=` holds, and text that spells
+/// `true` or `false` is the boolean it spells.
 pub(crate) fn compare_values(
     op: &Operator<DefaultNumericTypes>,
     left: &FieldValue,
@@ -262,12 +279,17 @@ pub(crate) fn compare_values(
 ) -> bool {
     match (left, right) {
         (FieldValue::Num(lhs), FieldValue::Num(rhs)) => compare_ordering(op, lhs.partial_cmp(rhs)),
+        (FieldValue::Bool(lhs), FieldValue::Bool(rhs)) => compare_ordering(op, Some(lhs.cmp(rhs))),
         (_, FieldValue::Missing | FieldValue::List(_) | FieldValue::Record)
         | (FieldValue::Missing | FieldValue::List(_) | FieldValue::Record, _) => {
             matches!(op, Operator::Neq)
         }
         (_, FieldValue::Str(text)) => compare(op, left, text, atom),
+        (FieldValue::Str(text), FieldValue::Bool(flag)) => {
+            compare(op, &FieldValue::Bool(*flag), text, atom)
+        }
         (_, FieldValue::Num(num)) => compare(op, left, &format_num(*num), atom),
+        (_, FieldValue::Bool(_)) => matches!(op, Operator::Neq),
     }
 }
 

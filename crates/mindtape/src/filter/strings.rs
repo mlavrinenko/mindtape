@@ -90,6 +90,9 @@ fn string_field(task: &Task, name: &str, config: &Config) -> Result<Option<Strin
         FieldValue::Num(_) => Err(FilterError::Invalid(format!(
             "'{name}' is a number; word(), matches() and in_dict() read text fields"
         ))),
+        FieldValue::Bool(_) => Err(FilterError::Invalid(format!(
+            "'{name}' is a boolean; word(), matches() and in_dict() read text fields"
+        ))),
     }
 }
 
@@ -127,6 +130,10 @@ fn old_string(
         FieldValue::Str(text) => Ok(Some(text)),
         FieldValue::Num(_) => Err(FilterError::Invalid(
             "old() reads a number here; word(), matches() and in_dict() read text fields"
+                .to_owned(),
+        )),
+        FieldValue::Bool(_) => Err(FilterError::Invalid(
+            "old() reads a boolean here; word(), matches() and in_dict() read text fields"
                 .to_owned(),
         )),
         FieldValue::Missing | FieldValue::List(_) | FieldValue::Record => Ok(None),
@@ -174,6 +181,7 @@ pub(crate) fn old_value(
     match field_value(task, &name, config)? {
         FieldValue::Str(text) => Ok(FieldValue::Str(text)),
         FieldValue::Num(number) => Ok(FieldValue::Num(number)),
+        FieldValue::Bool(flag) => Ok(FieldValue::Bool(flag)),
         FieldValue::Missing | FieldValue::List(_) | FieldValue::Record => Ok(FieldValue::Missing),
     }
 }

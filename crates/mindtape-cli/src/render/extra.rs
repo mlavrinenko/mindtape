@@ -150,6 +150,7 @@ fn text(task: &Task, name: &str, config: &Config, date_format: Option<&str>) -> 
 fn render(value: &FieldValue, leaf: Option<&Shape>, date_format: Option<&str>) -> Option<String> {
     match value {
         FieldValue::Num(num) => Some(format_num(*num)),
+        FieldValue::Bool(flag) => Some(flag.to_string()),
         FieldValue::Str(text) => Some(match (leaf, date_format) {
             (Some(ty), Some(fmt)) if ty.is_atom(Atom::Date) => format_iso(text, fmt),
             _ => text.clone(),

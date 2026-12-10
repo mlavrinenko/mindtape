@@ -191,13 +191,13 @@ fn item_property<'a>(item: &HVal, property: &str, dicts: &[&'a Dict]) -> Option<
         .find_map(|dict| dict.properties(value).and_then(|props| props.get(property)))
 }
 
-/// One property value as a comparable field value. A boolean reads as text, as
-/// an authored boolean field does.
+/// One property value as a comparable field value. A boolean keeps its own
+/// value, as an authored boolean field does.
 fn property_value(value: &DictValue) -> FieldValue {
     match value {
         DictValue::String(text) => FieldValue::Str(text.clone()),
         DictValue::Number(number) => number.as_f64().map_or(FieldValue::Missing, FieldValue::Num),
-        DictValue::Bool(flag) => FieldValue::Str(flag.to_string()),
+        DictValue::Bool(flag) => FieldValue::Bool(*flag),
         DictValue::List(items) => FieldValue::List(
             items
                 .iter()

@@ -241,7 +241,7 @@ fn contains_ci(value: &FieldValue, needle: &str) -> bool {
     let haystack = match value {
         FieldValue::Str(text) => text.clone(),
         FieldValue::Num(num) => format_num(*num),
-        FieldValue::Missing | FieldValue::List(_) | FieldValue::Record => return false,
+        _ => return false,
     };
     fold_case(&haystack).contains(&fold_case(needle))
 }

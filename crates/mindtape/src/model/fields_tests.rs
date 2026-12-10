@@ -329,3 +329,18 @@ fn from_extra_reads_nothing_without_an_atom() {
         Some(FieldValue::Missing)
     );
 }
+
+/// A boolean keeps its own value rather than the text `true` or `false`. A
+/// comparison then reads it as a boolean, and `--sort` orders false before true.
+#[test]
+fn from_hval_keeps_a_boolean_as_a_boolean() {
+    assert_eq!(
+        from_extra(&HVal::Bool(true), None),
+        Some(FieldValue::Bool(true))
+    );
+    let boolean = Shape::atom(Atom::Bool);
+    assert_eq!(
+        from_extra(&HVal::Bool(false), Some(&boolean)),
+        Some(FieldValue::Bool(false))
+    );
+}

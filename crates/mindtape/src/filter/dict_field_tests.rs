@@ -30,17 +30,23 @@ const CONFIG: &str = "[dicts.actors]\npath = \"actors.toml\"\n\n\
     [tasks.fields.x-reviewers]\n\
     type = { type = \"array\", items = { type = \"string\", enum = [\"@dicts.actors\"] } }\n";
 
-/// A config whose dictionary reads `actors.toml`, with the field enums
-/// expanded against it, the way config load does.
-fn config() -> Config {
-    let dir = crate::test_support::tempdir_with_files(&[("actors.toml", ACTORS)]);
-    let mut config = parse_config(CONFIG).unwrap();
+/// `source`, with the dictionary `file` of `items` compiled and the field
+/// enums expanded against it, the way config load does.
+fn expanded(source: &str, file: &str, items: &str) -> Config {
+    let dir = crate::test_support::tempdir_with_files(&[(file, items)]);
+    let mut config = parse_config(source).unwrap();
     config.dict_cache = crate::config::compile_dicts(&config.dicts, dir.path())
         .unwrap()
         .into();
     let dicts = config.compiled_dicts().clone();
     crate::config::tasks::expand_dict_refs(&mut config.tasks, &dicts).unwrap();
     config
+}
+
+/// A config whose dictionary reads `actors.toml`, with the field enums
+/// expanded against it.
+fn config() -> Config {
+    expanded(CONFIG, "actors.toml", ACTORS)
 }
 
 /// [`sample`] carrying `assignee` and `reviewers` in its extras.
@@ -244,4 +250,52 @@ fn a_removed_core_field_earns_its_replacement_hint() {
         assert!(hint.contains(needle), "{field}: {hint}");
     }
     assert_eq!(crate::filter::removed_field_hint("title"), None);
+}
+
+/// A dictionary whose item carries a boolean property, with the field that
+/// reads it. Kept apart from [`ACTORS`] so the property list the refusal names
+/// stays the one the other tests pin.
+const SHIPPED: &str = "[[items]]\n\
+    value = \"max\"\n\
+    shipped = true\n\
+    \n\
+    [[items]]\n\
+    value = \"agent\"\n\
+    shipped = false\n";
+
+/// A config whose dictionary reads [`SHIPPED`].
+fn shipped_config() -> Config {
+    expanded(
+        "[dicts.shipped]\npath = \"shipped.toml\"\n\n\
+         [tasks.fields.x-assignee]\n\
+         type = { type = \"string\", enum = [\"@dicts.shipped\"] }\n",
+        "shipped.toml",
+        SHIPPED,
+    )
+}
+
+/// A boolean property reads as a boolean, so `==` compares values rather than
+/// the words `true` and `false`.
+#[test]
+fn a_boolean_property_reads_as_a_boolean() {
+    let config = shipped_config();
+    let shipped = task("max", &[]);
+    let draft = task("agent", &[]);
+    cases(
+        &config,
+        &shipped,
+        &[
+            ("x-assignee.shipped == true", true),
+            ("x-assignee.shipped == false", false),
+            ("x-assignee.shipped == \"yes\"", false),
+        ],
+    );
+    cases(
+        &config,
+        &draft,
+        &[
+            ("x-assignee.shipped == false", true),
+            ("x-assignee.shipped > false", false),
+        ],
+    );
 }

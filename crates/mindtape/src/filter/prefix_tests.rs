@@ -70,8 +70,10 @@ fn starts_with_refuses_a_field_outside_the_contains_vocabulary() {
 
 #[test]
 fn starts_with_refuses_a_numeric_field() {
-    let got = assert_names_the_call("starts_with(\"8\", priority)");
-    assert!(got.to_string().contains("priority"), "{got}");
+    // `depth` is numeric and always present, so the call reaches the reader
+    // rather than the field vocabulary or a missing value.
+    let got = assert_names_the_call("starts_with(\"8\", depth)");
+    assert!(got.to_string().contains("depth"), "{got}");
 }
 
 #[test]

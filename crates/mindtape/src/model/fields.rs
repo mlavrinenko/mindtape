@@ -82,11 +82,15 @@ pub use crate::model::derived::{
 /// is unequal to every filter literal (see `filter::compare`) and, for sort,
 /// orders after every present value. `List` is an `x-<ns>` array: it equals
 /// nothing, `has(field, value)` reads its elements, and `--sort` orders it by
-/// its joined text.
+/// its joined text. `Bool` is a boolean field's own value: it compares with
+/// `true` and `false` and orders false before true. A text literal that spells
+/// neither is incomparable to it, so only `!=` holds, the same rule a missing
+/// value follows.
 #[derive(Debug, Clone, PartialEq)]
 pub enum FieldValue {
     Str(String),
     Num(f64),
+    Bool(bool),
     List(Vec<FieldValue>),
     /// A record value. Presence and membership read it, but it neither
     /// compares nor sorts.
@@ -299,7 +303,7 @@ fn atom_value(value: &HVal, atom: Option<Atom>) -> FieldValue {
         return FieldValue::Missing;
     };
     match (atom, value) {
-        (Atom::Bool, HVal::Bool(flag)) => FieldValue::Str(flag.to_string()),
+        (Atom::Bool, HVal::Bool(flag)) => FieldValue::Bool(*flag),
         // An authored integer is far below 2^52, so the conversion is exact.
         #[allow(clippy::cast_precision_loss)]
         (Atom::Int | Atom::Number, HVal::Int(num)) => FieldValue::Num(*num as f64),
@@ -421,7 +425,7 @@ pub(crate) fn split_path(name: &str) -> (&str, Option<&str>) {
 pub(crate) fn from_hval(value: &HVal) -> FieldValue {
     match value {
         HVal::Null => FieldValue::Missing,
-        HVal::Bool(flag) => FieldValue::Str(flag.to_string()),
+        HVal::Bool(flag) => FieldValue::Bool(*flag),
         // An authored integer is far below 2^52, so the conversion is exact.
         #[allow(clippy::cast_precision_loss)]
         HVal::Int(num) => FieldValue::Num(*num as f64),

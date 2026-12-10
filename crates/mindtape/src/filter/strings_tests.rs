@@ -1,5 +1,7 @@
 #![allow(clippy::unwrap_used)]
 
+use typst_harvest::HVal;
+
 use crate::config::Config;
 use crate::filter::{DictMiss, Filter, FilterError};
 use crate::model::Task;
@@ -465,4 +467,17 @@ fn the_first_miss_in_reading_order_wins() {
         "Ad auth",
     );
     assert_eq!(found.unwrap().dict, "strict");
+}
+
+#[test]
+fn a_boolean_field_in_string_position_errors() {
+    let cfg = parse_config("[tasks.fields.x-approved]\ntype = \"boolean\"\n").unwrap();
+    let mut task = titled("Add auth");
+    task.extras
+        .insert("x-approved".to_owned(), HVal::Bool(true));
+    let got = err("matches(x-approved, \"t\")", &task, &cfg);
+    assert!(
+        matches!(&got, FilterError::Invalid(msg) if msg.contains("is a boolean")),
+        "{got:?}"
+    );
 }

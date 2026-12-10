@@ -322,6 +322,7 @@ fn cmp_field_value(left: &FieldValue, right: &FieldValue) -> Ordering {
             low.partial_cmp(high).unwrap_or(Ordering::Equal)
         }
         (FieldValue::Str(left), FieldValue::Str(right)) => left.cmp(right),
+        (FieldValue::Bool(left), FieldValue::Bool(right)) => left.cmp(right),
         (FieldValue::List(_), _) | (_, FieldValue::List(_)) => {
             joined_text(left).cmp(&joined_text(right))
         }
@@ -335,6 +336,7 @@ fn joined_text(value: &FieldValue) -> String {
     match value {
         FieldValue::Str(text) => text.clone(),
         FieldValue::Num(num) => format_num(*num),
+        FieldValue::Bool(flag) => flag.to_string(),
         FieldValue::List(items) => items.iter().map(joined_text).collect::<Vec<_>>().join(" "),
         FieldValue::Record | FieldValue::Missing => String::new(),
     }

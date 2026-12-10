@@ -690,6 +690,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A boolean is a value, not the text `"true"`.** A field declared
+  `type = "boolean"`, a dictionary property and a collector that
+  `returns = "boolean"` carry a boolean, so `x-shipped == true`,
+  `--sort x-shipped` and a display rule's `when = "value == true"` read one
+  value. False orders before true, and a table cell still reads `true` or
+  `false`. A comparison literal reads as the field's type, so `== "true"`
+  matches, the way `x-count == "3"` reads a number; a word that spells neither
+  is incomparable to it, so only `!=` holds.
+
 - **`links()` is `has_link()`.** The predicate held the word the expression
   language gives a task's edge list, and one registry cannot hold both. Every
   filter, rule, view and `mt ls` argument writes `has_link("kind")`; there is

@@ -111,3 +111,34 @@ fn cmp_field_value_orders_a_list_by_its_joined_text() {
         Ordering::Greater
     );
 }
+
+/// A boolean field orders false before true, so `--sort x-shipped` puts the
+/// false ones first and `:desc` puts the true ones first.
+#[test]
+fn cmp_field_value_orders_false_before_true() {
+    use std::cmp::Ordering;
+    assert_eq!(
+        cmp_field_value(&FieldValue::Bool(false), &FieldValue::Bool(true)),
+        Ordering::Less
+    );
+    assert_eq!(
+        cmp_field_value(&FieldValue::Bool(true), &FieldValue::Bool(false)),
+        Ordering::Greater
+    );
+    assert_eq!(
+        cmp_field_value(&FieldValue::Bool(true), &FieldValue::Bool(true)),
+        Ordering::Equal
+    );
+}
+
+/// A list of booleans sorts by its joined text, the word each entry spells.
+#[test]
+fn cmp_field_value_joins_a_list_of_booleans_by_its_words() {
+    use std::cmp::Ordering;
+    let (on, off) = (
+        FieldValue::List(vec![FieldValue::Bool(true)]),
+        FieldValue::List(vec![FieldValue::Bool(false)]),
+    );
+    assert_eq!(cmp_field_value(&off, &on), Ordering::Less);
+    assert_eq!(cmp_field_value(&on, &on), Ordering::Equal);
+}

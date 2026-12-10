@@ -1,6 +1,8 @@
 //! `old("field")`, the pre-hook draft an `[[on.add]]` `when` reads.
 #![allow(clippy::unwrap_used)]
 
+use typst_harvest::HVal;
+
 use crate::filter::Filter;
 use crate::model::Task;
 use crate::parse_config;
@@ -209,4 +211,29 @@ fn old_reads_a_text_only_field_and_a_missing_field_in_string_position() {
             .matches_add(&task, &task, &config, &crate::Readiness::empty())
             .unwrap()
     );
+}
+
+/// A boolean field of the draft reads as a boolean in a comparison, and a
+/// text-only call refuses it by name.
+#[test]
+fn old_reads_a_boolean_where_a_boolean_belongs() {
+    let config = parse_config("[tasks.fields.x-approved]\ntype = \"boolean\"\n").unwrap();
+    let current = titled("Fix the login");
+    let mut before = current.clone();
+    before
+        .extras
+        .insert("x-approved".to_owned(), HVal::Bool(true));
+
+    let filter = Filter::parse(r#"old("x-approved") == true"#).unwrap();
+    assert!(
+        filter
+            .matches_add(&current, &before, &config, &crate::Readiness::empty())
+            .unwrap()
+    );
+
+    let err = Filter::parse(r#"matches(old("x-approved"), "true")"#)
+        .unwrap()
+        .matches_add(&current, &before, &config, &crate::Readiness::empty())
+        .unwrap_err();
+    assert!(err.to_string().contains("reads a boolean"), "{err}");
 }

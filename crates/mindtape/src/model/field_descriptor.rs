@@ -183,6 +183,7 @@ pub(super) fn rendered(ty: &Shape, value: &HVal) -> Option<String> {
     match from_extra(value, ty.entry_type()) {
         Some(FieldValue::Str(text)) => Some(text),
         Some(FieldValue::Num(num)) => Some(format_num(num)),
+        Some(FieldValue::Bool(flag)) => Some(flag.to_string()),
         Some(FieldValue::List(_) | FieldValue::Record | FieldValue::Missing) | None => None,
     }
 }

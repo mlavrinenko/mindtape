@@ -400,21 +400,21 @@ groups:
   filter-docs:
     source:
       crates/mindtape/src/filter/aggregate.rs: 0ea9e56f5018a073064effec60d77dee11680bb697be79cdf793f1ace9cdbab5
-      crates/mindtape/src/filter/compare.rs: 52284c98f652f7f174c2e38c95b539916b85009c6246b9380cb25d323156f3a7
+      crates/mindtape/src/filter/compare.rs: f57eb7e84889d9073c8fd0ea89bc833802cadaa55c98219a7342e14fc62e69e5
       crates/mindtape/src/filter/eval.rs: 3378196e80c721a9ecf81fa3d1ccc773c25e0a29afd75101d4da8437bad6a1cd
       crates/mindtape/src/filter/links.rs: 4e2cf35e9075e4581f1b38f7be1432200d9b2652df2d983286c1b970ff11e096
       crates/mindtape/src/filter/mod.rs: 06f4918ffbd8e52f1a32fba2f4dae3427424f02f58c555d6dfee73df114453f8
-      crates/mindtape/src/filter/predicates.rs: 0fa0bd011d3967dc0aa3b88bf3b81919bea6593d579cbd6ebefa128b9d72b51e
-      crates/mindtape/src/filter/strings.rs: 1a98654b8a6738b38efa68c211608a483c624aef97007cf7c7b35ba0ec44036b
+      crates/mindtape/src/filter/predicates.rs: 2f1634a50c78775e4d9e5235815c1a9621aa8138a987bafc6704442926eb8016
+      crates/mindtape/src/filter/strings.rs: 9e110c0ca843af03168cf03937ca51399b73eba632a7306dc28608b9207753fd
       crates/mindtape/src/filter/views.rs: 0ea8fb660b977206e584c56bd0ef810d4ad5068f12e3831a3b727d011e22aab6
     dependents:
-      skills/mindtape/references/filters.md: 850ddb752d34944ae9261b50366b85afca7d7dbde5d9c795b5493f2246b667be
-      www/content/filters.typ: fafb2659313ee5e2e10ac339c07316dbe7a39fe5150f8f38437e764c43769d01
+      skills/mindtape/references/filters.md: 3688c0996f9e1f649b0b14d8edbe64e464e68083b9dd0042a9c239d0593586e8
+      www/content/filters.typ: 4e8d56f1c5ce4a7282a4f2e603eb70497692b70a91d6d5714a6d01f2cb26f996
   filter-fields-docs:
     source:
-      crates/mindtape/src/model/fields.rs: bf46e632a75974b9d43f4cf7e693519504d75ca3a2aa7ba32db31f9074b4e0e3
+      crates/mindtape/src/model/fields.rs: 43f5eedd7fe3fe1103d8984192a6722a1be3c9fa0bb545fb67ef4debe118f4c6
     dependents:
-      skills/mindtape/references/filters.md: fba9791f393197181a71489284439a79d66bad4cf6db2e5bf28f2b907c0e6bf6
+      skills/mindtape/references/filters.md: 3688c0996f9e1f649b0b14d8edbe64e464e68083b9dd0042a9c239d0593586e8
       www/content/cli/ls.typ: ed1842c5642a8d8fc45a3b164983cf774f62da4bcfd8366b8b1f91a27633a633
       www/utils/filter-field-notes.typ: 1616da609abfa1b33512c0834ab5860e7e5a689a6cda0d48e2135ccb2fd68622
   flow-preset-docs:

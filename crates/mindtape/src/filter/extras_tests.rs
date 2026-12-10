@@ -432,3 +432,60 @@ fn a_declared_record_carries_its_leaf_paths() {
         &config
     ));
 }
+
+/// Whether `filter` matches a task carrying `x-approved` as `value`.
+fn hits(value: bool, filter: &str) -> bool {
+    let cfg = parse_config("[tasks.fields.x-approved]\ntype = \"boolean\"\n").unwrap();
+    hit_with(filter, &with_extra("x-approved", HVal::Bool(value)), &cfg)
+}
+
+/// A boolean compares with `true` and `false`, and orders false before true.
+/// `>` then reads "approved and not a draft".
+#[test]
+fn a_boolean_extra_compares_with_true_and_false() {
+    assert!(hits(true, "x-approved == true"));
+    assert!(!hits(true, "x-approved == false"));
+    assert!(hits(false, "x-approved == false"));
+    assert!(!hits(false, "x-approved == true"));
+    assert!(hits(true, "x-approved > false"));
+    assert!(!hits(false, "x-approved > false"));
+}
+
+/// A literal reads as the field's type, the rule a `number` field follows for
+/// `"3"`. `"true"` is the boolean true, and a word that spells neither is
+/// incomparable, so only `!=` holds.
+#[test]
+fn a_boolean_reads_a_literal_that_spells_it() {
+    assert!(hits(true, "x-approved == \"true\""));
+    assert!(!hits(true, "x-approved == \"yes\""));
+    assert!(hits(true, "x-approved != \"yes\""));
+    assert!(!hits(true, "x-approved == 1"));
+}
+
+/// `has()` reads a boolean by the same rule as `==`.
+#[test]
+fn has_reads_a_boolean_against_true() {
+    assert!(hits(true, "has(x-approved, true)"));
+    assert!(!hits(true, "has(x-approved, false)"));
+}
+
+/// A boolean against a value that is not one follows one rule whichever side
+/// it sits on, so `a < b` and `b > a` never disagree.
+#[test]
+fn a_boolean_against_another_value_follows_one_rule() {
+    let cfg = parse_config(
+        "[tasks.fields.x-approved]\ntype = \"boolean\"\n[tasks.fields.x-count]\ntype = \"integer\"\n",
+    )
+    .unwrap();
+    let mut task = with_extra("x-approved", HVal::Bool(true));
+    task.extras.insert("x-count".to_owned(), HVal::Int(3));
+    task.title = "true".to_owned();
+    let reads = |filter: &str| hit_with(filter, &task, &cfg);
+    // A number is not a boolean, so the pair reads incomparable both ways.
+    assert!(!reads("x-approved > x-count"));
+    assert!(!reads("x-count < x-approved"));
+    assert!(reads("x-approved != x-count"));
+    // Text that spells the boolean is the boolean, both ways.
+    assert!(reads("x-approved == title"));
+    assert!(reads("title == x-approved"));
+}

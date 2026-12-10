@@ -74,7 +74,7 @@ sample backend project's backlog:
     `derived.<name>.<field>`.],
 
   [`x-<ns>`],
-  [An extension field `[tasks.fields]` declares. Text, a number or a boolean compares like any field, and the declared `type` decides which of the three it reads as. A list equals nothing, so use `has(field, value)` to read it, and it sorts by its joined text. A dict takes only `has()` and `miss()`. A dotted name reads a leaf of a declared record, as in `x-goals.product.effect`. An undeclared `x-` name fails: the task file, a filter, a sort, a column and `mt set` all refuse it, and the message names `[tasks.fields]`.],
+  [An extension field `[tasks.fields]` declares. Text, a number or a boolean compares like any field, and the declared `type` decides which of the three it reads as. A boolean is `true` or `false`, orders false before true, and reads a literal that spells one of the two. A list equals nothing, so use `has(field, value)` to read it, and it sorts by its joined text. A dict takes only `has()` and `miss()`. A dotted name reads a leaf of a declared record, as in `x-goals.product.effect`. An undeclared `x-` name fails: the task file, a filter, a sort, a column and `mt set` all refuse it, and the message names `[tasks.fields]`.],
 )
 
 When a field's `enum` references a dictionary, a dotted name reads one of the

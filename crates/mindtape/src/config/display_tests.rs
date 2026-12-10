@@ -448,3 +448,52 @@ fn a_missing_value_matches_no_collector_rule() {
     let config = collector_config(r#"[{ value = "any" }]"#);
     assert!(collector_rule(&config, &FieldValue::Missing).is_none());
 }
+
+/// A config declaring `x-approved` as a boolean with `display` rules.
+fn boolean_config(display: &str) -> Config {
+    parse_config(&format!(
+        r#"
+[tasks.fields.x-approved]
+type = "boolean"
+display = {display}
+"#
+    ))
+    .unwrap()
+}
+
+/// The text `x-approved`'s first matching rule shows for `value`.
+fn approved_shown<'a>(config: &'a Config, value: &FieldValue) -> Option<&'a str> {
+    rule_on(config, "x-approved", value, false).and_then(|rule| rule.value.as_deref())
+}
+
+/// A boolean rule reads `value` as a boolean, so one rule pair tells a ready
+/// task from a blocked one without a label.
+#[test]
+fn a_boolean_value_selects_a_rule_on_true_and_false() {
+    let config = boolean_config(
+        r#"[
+            { when = "value == true", value = "ready", color = "green" },
+            { when = "value == false", value = "blocked", color = "red" },
+        ]"#,
+    );
+    assert_eq!(
+        approved_shown(&config, &FieldValue::Bool(true)),
+        Some("ready")
+    );
+    assert_eq!(
+        approved_shown(&config, &FieldValue::Bool(false)),
+        Some("blocked")
+    );
+}
+
+/// A quoted spelling reads as the boolean it spells, the way `"3"` reads on a
+/// number field.
+#[test]
+fn a_boolean_rule_reads_a_quoted_boolean() {
+    let config = boolean_config(r#"[{ when = "value == \"true\"", value = "ready" }]"#);
+    assert_eq!(
+        approved_shown(&config, &FieldValue::Bool(true)),
+        Some("ready")
+    );
+    assert_eq!(approved_shown(&config, &FieldValue::Bool(false)), None);
+}

@@ -441,3 +441,25 @@ fn a_dotted_derived_path_ignores_the_collector_display() {
         "big"
     );
 }
+
+/// A boolean cell reads the word it spells, not its typst or JSON form.
+#[test]
+fn a_boolean_cell_reads_true_and_false() {
+    let config = declaring("x-shipped", Shape::atom(Atom::Bool), "%Y-%m-%d");
+    assert_eq!(
+        text(
+            &holding("x-shipped", HVal::Bool(true)),
+            "x-shipped",
+            &config
+        ),
+        "true"
+    );
+    assert_eq!(
+        text(
+            &holding("x-shipped", HVal::Bool(false)),
+            "x-shipped",
+            &config
+        ),
+        "false"
+    );
+}
