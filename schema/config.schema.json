@@ -1925,27 +1925,6 @@
         }
       ]
     },
-    "RetireConfig": {
-      "additionalProperties": false,
-      "description": "The gitless `rm` tombstone. It keeps the file and flips its status to a\nterminal one.",
-      "properties": {
-        "rename": {
-          "description": "Move the retired task file into a sibling folder of this name, such as\n`.archive`. Omitted keeps the file where it is.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "status": {
-          "description": "The terminal status the retired task flips to. Defaults to the legend's\nfirst terminal status (an error if the legend declares none).",
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "type": "object"
-    },
     "RetiredConfig": {
       "additionalProperties": false,
       "description": "Field names a project retired: an allow-list for terminal tasks.",
@@ -1972,17 +1951,6 @@
             "null"
           ],
           "x-expression": "filter"
-        },
-        "strategy": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/RmStrategy"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "How the code handles inbound references to a removed task. Defaults to\n`\"git-tombstone\"` in a git repository, `\"reject\"` without one."
         }
       },
       "type": "object"
@@ -2021,31 +1989,6 @@
         }
       },
       "type": "object"
-    },
-    "RmStrategy": {
-      "description": "How `mt rm` handles links from other tasks to a removed task.",
-      "oneOf": [
-        {
-          "const": "git-tombstone",
-          "description": "Mint a git-pinned SWHID tombstone and rewrite inbound edges onto it (the\ndefault in a git repo).",
-          "type": "string"
-        },
-        {
-          "const": "retire",
-          "description": "Keep the task file and flip it to a terminal status. This is a tombstone\nwithout git.",
-          "type": "string"
-        },
-        {
-          "const": "unlink",
-          "description": "Strip each inbound edge from the surviving tasks, then delete.",
-          "type": "string"
-        },
-        {
-          "const": "reject",
-          "description": "Refuse, listing every surviving task that references a removed task.",
-          "type": "string"
-        }
-      ]
     },
     "RootConfig": {
       "additionalProperties": false,
@@ -2738,11 +2681,6 @@
       "$ref": "#/$defs/ProjectConfig",
       "default": {},
       "description": "Project-level settings (code, etc.)."
-    },
-    "retire": {
-      "$ref": "#/$defs/RetireConfig",
-      "default": {},
-      "description": "Settings for the gitless `rm` strategy's tombstone."
     },
     "rm": {
       "$ref": "#/$defs/RmConfig",

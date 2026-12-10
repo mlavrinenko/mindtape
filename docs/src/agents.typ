@@ -105,8 +105,8 @@ The workspace has a virtual root manifest and
     export.],
   "typst-cst": [reads a file's heading tree by parsing, without evaluating.],
   "typst-edit": [rewrites a file in place at known spans.],
-  "typst-cleanup": [retires a tracked file with a dirty-tree guard, a
-    tombstone and link rewriting.],
+  "typst-cleanup": [the shared removal skeleton: referrers, the delete plan
+    and the apply.],
   "swhid-mint": [mints the SWHID a tombstone records.],
   "artifact-gate": [the rule engine behind `mt check`'s body header rules.],
 )

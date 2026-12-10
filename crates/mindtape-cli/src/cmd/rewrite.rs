@@ -3,37 +3,39 @@
 //! edges so none of them dangles.
 //!
 //! One walk serves both commands that need it, because they differ only in
-//! where the edge ends up ([`Retarget`]). `mt rm`'s `unlink` strategy strips
-//! the edge, since removal is the null target, and `mt mv` points it at the
-//! file stem the task moves to. Locating an inbound edge, splicing it and
-//! counting it are the same work either way.
+//! where the edge ends up ([`Retarget`]). `mt mv` points the edge at the file
+//! stem the task moves to. `mt rm` points it at the SWHID minted for the task,
+//! or strips it when git cannot recover the file. Locating an inbound edge,
+//! splicing it and counting it are the same work either way.
 //!
-//! Split out of `cmd/rm/gitless/mod.rs` to stay under the file-size gate. `mt
-//! mv` reaches it through `rm`'s re-exports rather than owning a second copy.
+//! `mt rm` decides per file, so one survivor can hold both kinds of edge at
+//! once. [`Retarget::Tombstones`] reads a map from task id to `Option<Swhid>`
+//! and splices every edge in one pass. A survivor that references a recoverable
+//! task and an unrecoverable one gets one rewritten source, not two writes of
+//! the same file.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::path::Path;
 
 use crate::diag::Result;
-use mindtape::{Task, normalize_link};
-use typst_cleanup::{Plan, Rewrite};
+use mindtape::{Task, is_history_pointer, normalize_link};
+use typst_cleanup::{Rewrite, Swhid};
 
 use crate::diag::Diag;
 use crate::task_edit::task_with;
 
-use super::super::artifacts;
-
 /// Where an inbound edge to a matched task points once the run is over.
 #[derive(Debug, Clone, Copy)]
 pub enum Retarget<'a> {
-    /// Nowhere: strip the edge whole, operator and all. This is `mt rm`'s
-    /// `unlink` strategy, and the null target the retarget generalises.
-    Drop,
     /// At this file stem. Each raw target keeps its own directory prefix and
     /// extension. `mt mv` renames in place, so only the last path component
     /// changes and `"../sub/old.typ"` becomes `"../sub/new.typ"`.
     Stem(&'a str),
+    /// At the SWHID minted for the task, or nowhere when the map holds `None`.
+    /// This is `mt rm`'s target: a task git can recover keeps its inbound edge
+    /// as a history pointer, and one it cannot loses the edge whole.
+    Tombstones(&'a HashMap<String, Option<Swhid>>),
 }
 
 /// Rewrite every inbound edge that references a task in `matched`, across the
@@ -91,19 +93,12 @@ fn inbound_edits(
     to: Retarget<'_>,
 ) -> (Vec<typst_edit::Edit>, usize) {
     match to {
-        Retarget::Drop => {
-            let (ranges, stripped) = unlink_edits(source, matched);
-            let edits = ranges
-                .into_iter()
-                .map(|range| typst_edit::Edit::new(range, String::new()))
-                .collect();
-            (edits, stripped)
-        }
         Retarget::Stem(stem) => {
             let edits = stem_edits(source, matched, stem);
             let count = edits.len();
             (edits, count)
         }
+        Retarget::Tombstones(map) => tombstone_edits(source, map),
     }
 }
 
@@ -120,6 +115,39 @@ fn stem_edits(source: &str, matched: &HashSet<String>, stem: &str) -> Vec<typst_
             typst_edit::Edit::new(span.range, format!("\"{raw}\""))
         })
         .collect()
+}
+
+/// The edits one survivor needs for `mt rm`: strip every edge to a task the map
+/// maps to `None`, and repoint every edge to a task it maps to a SWHID. Both
+/// kinds land in one edit list, so a survivor that references both gets one
+/// spliced source.
+///
+/// A stripped edge covers its whole helper call, so the literal it named is
+/// already inside a strip range and never gets a second edit.
+fn tombstone_edits(
+    source: &str,
+    map: &HashMap<String, Option<Swhid>>,
+) -> (Vec<typst_edit::Edit>, usize) {
+    let (ranges, stripped) = strip_edits(source, |id| map.get(id).is_some_and(Option::is_none));
+    let mut edits: Vec<typst_edit::Edit> = ranges
+        .into_iter()
+        .map(|range| typst_edit::Edit::new(range, String::new()))
+        .collect();
+    let mut repointed = 0;
+    for span in mindtape::link_target_spans(source) {
+        if is_history_pointer(&span.raw) {
+            continue;
+        }
+        let Some(Some(swhid)) = map.get(&normalize_link(&span.raw)) else {
+            continue;
+        };
+        edits.push(typst_edit::Edit::new(
+            span.range,
+            format!("\"{}\"", swhid.render()),
+        ));
+        repointed += 1;
+    }
+    (edits, stripped + repointed)
 }
 
 /// `raw` with its file stem replaced by `stem`, keeping the directory prefix
@@ -143,34 +171,20 @@ pub fn retarget_raw(raw: &str, stem: &str) -> String {
     format!("{dir}{stem}{ext}")
 }
 
-/// The `unlink` strategy's plan: delete the eligible task files, and strip
-/// every inbound edge that references one from the surviving files. No git,
-/// no tombstones.
-///
-/// # Errors
-/// A survivor file that fails to read, or a stripped source that fails to
-/// splice back together, fails the run.
-pub fn unlink_plan(tasks: &[Task], eligible: &HashSet<String>, root: &Path) -> Result<Plan> {
-    Ok(Plan {
-        deletions: typst_cleanup::delete_plan(&artifacts(tasks, eligible, root).0).deletions,
-        rewrites: inbound_rewrites(tasks, eligible, root, Retarget::Drop)?,
-    })
-}
-
-/// Which byte ranges of `source` to strip to unlink every removed task. That
-/// covers whole edge-helper calls (`depends-on("gone.typ") + related(...)[note]`)
+/// Which byte ranges of `source` to strip to unlink every task `strip` names.
+/// That covers whole edge-helper calls (`depends-on("gone.typ") + related(...)[note]`)
 /// and whole `link("gone.typ")` calls, each extended across a `+` operator (and
 /// its whitespace) so no dangling operator survives. Returns the merged ranges
 /// and how many edges the strip removed.
-fn unlink_edits(source: &str, eligible: &HashSet<String>) -> (Vec<Range<usize>>, usize) {
+fn strip_edits(source: &str, strip: impl Fn(&str) -> bool) -> (Vec<Range<usize>>, usize) {
     let mut ranges: Vec<Range<usize>> = Vec::new();
     for call in mindtape::link_edges(source) {
         if call
             .targets
             .iter()
-            .any(|target| eligible.contains(&normalize_link(&target.raw)))
+            .any(|target| strip(&normalize_link(&target.raw)))
         {
-            ranges.push(call.range.clone());
+            ranges.push(markup_range(call.range.clone(), source));
         }
     }
     for call in typst_edit::find_calls(source, "link") {
@@ -180,10 +194,10 @@ fn unlink_edits(source: &str, eligible: &HashSet<String>) -> (Vec<Range<usize>>,
             .filter(|arg| arg.name.is_none())
             .any(|arg| {
                 source.as_bytes().get(arg.value_range.start) == Some(&b'"')
-                    && eligible.contains(&normalize_link(&arg.value))
+                    && strip(&normalize_link(&arg.value))
             });
         if targeted {
-            ranges.push(call.range.clone());
+            ranges.push(markup_range(call.range.clone(), source));
         }
     }
     let stripped = ranges.len();
@@ -207,6 +221,16 @@ fn unlink_edits(source: &str, eligible: &HashSet<String>) -> (Vec<Range<usize>>,
         return (std::iter::once(range).collect(), stripped);
     }
     (merged, stripped)
+}
+
+/// `range` widened to the `#` that opens a markup call. A stripped call takes
+/// its hash with it. A call inside a `links:` value carries no hash, and the
+/// byte before it is not one.
+fn markup_range(range: Range<usize>, source: &str) -> Range<usize> {
+    match range.start.checked_sub(1) {
+        Some(hash) if source.as_bytes().get(hash) == Some(&b'#') => hash..range.end,
+        _ => range,
+    }
 }
 
 /// When the stripped edges cover the whole `links:` value, the range of the
@@ -287,125 +311,5 @@ fn whitespace_from(bytes: &[u8], from: usize) -> usize {
 }
 
 #[cfg(test)]
-mod tests {
-    #![allow(clippy::unwrap_used)]
-
-    use std::collections::HashSet;
-
-    use super::{retarget_raw, sweep_operator, task_with, unlink_edits, whole_links_edit};
-
-    fn eligible(ids: &[&str]) -> HashSet<String> {
-        ids.iter().map(|id| (*id).to_owned()).collect()
-    }
-
-    #[test]
-    fn retargeting_keeps_the_relative_prefix_and_the_extension() {
-        assert_eq!(retarget_raw("old.typ", "new"), "new.typ");
-        assert_eq!(retarget_raw("../sub/old.typ", "new"), "../sub/new.typ");
-    }
-
-    #[test]
-    fn retargeting_a_bare_stem_invents_no_extension() {
-        assert_eq!(retarget_raw("old", "new"), "new");
-        assert_eq!(retarget_raw("sub/old", "new"), "sub/new");
-    }
-
-    #[test]
-    fn retargeting_replaces_the_whole_stem_dots_included() {
-        assert_eq!(retarget_raw("old.task-260101.typ", "new"), "new.typ");
-    }
-
-    #[test]
-    fn retargeting_a_hidden_target_reads_the_leading_dot_as_a_name() {
-        assert_eq!(retarget_raw(".hidden", "new"), "new");
-        assert_eq!(retarget_raw("../.hidden", "new"), "../new");
-    }
-
-    /// The wrapping whitespace on either side of an edge belongs to the
-    /// operator sweep. Removing `edge` from `a + edge` must take the ` + `
-    /// too, whatever whitespace the author used, or a dangling operator
-    /// remains.
-    #[test]
-    fn sweep_attaches_a_leading_operator_and_its_whitespace() {
-        assert_eq!(sweep_operator(4..8, "a + edge"), 1..8);
-    }
-
-    #[test]
-    fn sweep_attaches_a_trailing_operator_and_its_whitespace() {
-        assert_eq!(sweep_operator(0..4, "edge + b"), 0..7);
-    }
-
-    /// The sweep counts the whitespace after a trailing `+` from the byte after
-    /// the operator, so each side can carry a different run length.
-    #[test]
-    fn sweep_counts_whitespace_on_only_one_side_of_a_trailing_operator() {
-        assert_eq!(sweep_operator(0..4, "edge+  b"), 0..7);
-        assert_eq!(sweep_operator(0..4, "edge +b"), 0..6);
-    }
-
-    #[test]
-    fn sweep_reads_a_leading_operator_without_whitespace_before_it() {
-        assert_eq!(sweep_operator(3..7, "a+ edge"), 1..7);
-    }
-
-    /// The scan stops at the start of the source rather than reading past it.
-    /// An all-whitespace prefix (or one that reaches index 0 before a `+`) is
-    /// where an inclusive bound would underflow.
-    #[test]
-    fn sweep_stops_at_the_start_of_the_source_without_underflow() {
-        assert_eq!(sweep_operator(2..2, "  "), 2..2);
-        assert_eq!(sweep_operator(4..4, "  + "), 0..4);
-    }
-
-    /// Two removed edges in one sum either side of a `+` overlap after the
-    /// operator sweep, so they splice as one range rather than two adjacent
-    /// edits.
-    #[test]
-    fn overlapping_removals_merge_into_one_range() {
-        let eligible = eligible(&["a", "b"]);
-        let (ranges, stripped) = unlink_edits(
-            "#let x = depends-on(\"a.typ\") + depends-on(\"b.typ\")",
-            &eligible,
-        );
-        assert_eq!(ranges.len(), 1, "{ranges:?}");
-        assert_eq!(stripped, 2);
-    }
-
-    /// Removals with a kept edge between them stay separate, or the merge
-    /// would delete the kept edge with them.
-    #[test]
-    fn separated_removals_stay_separate() {
-        let eligible = eligible(&["a", "b"]);
-        let (ranges, stripped) = unlink_edits(
-            "#let x = depends-on(\"a.typ\") + depends-on(\"keep.typ\") + depends-on(\"b.typ\")",
-            &eligible,
-        );
-        assert_eq!(ranges.len(), 2, "{ranges:?}");
-        assert_eq!(stripped, 2);
-    }
-
-    /// The whole-`links:` end is the end of the merged edits that start inside
-    /// the value. An edit beginning exactly at the value's end is outside it
-    /// and must not stretch the removal any further.
-    #[test]
-    #[allow(clippy::single_range_in_vec_init)]
-    fn whole_links_edit_extends_the_end_from_ranges_inside_the_value_only() {
-        let source = "#show: task.with(title: \"T\", links: \"abc\")\n";
-        let value = task_with(source)
-            .unwrap()
-            .named("links")
-            .unwrap()
-            .value_range
-            .clone();
-        let runs_past_the_value = vec![value.start..value.end + 1];
-        let starts_at_the_value_end = vec![value.start..value.end, value.end..value.end + 2];
-        assert_eq!(
-            whole_links_edit(source, &runs_past_the_value).map(|range| range.end),
-            Some(value.end + 1)
-        );
-        assert_eq!(
-            whole_links_edit(source, &starts_at_the_value_end).map(|range| range.end),
-            Some(value.end)
-        );
-    }
-}
+#[path = "rewrite_tests.rs"]
+mod tests;

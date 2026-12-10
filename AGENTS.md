@@ -49,7 +49,7 @@ The Typst plumbing comes from seven crates.io dependencies pinned in `Cargo.lock
 
 - `artifact-gate`: the rule engine behind `mt check`’s body header rules.
 - `swhid-mint`: mints the SWHID a tombstone records.
-- `typst-cleanup`: retires a tracked file with a dirty-tree guard, a tombstone and link rewriting.
+- `typst-cleanup`: the shared removal skeleton: referrers, the delete plan and the apply.
 - `typst-cst`: reads a file’s heading tree by parsing, without evaluating.
 - `typst-edit`: rewrites a file in place at known spans.
 - `typst-harvest`: evaluates a file and collects the data it marks for export.

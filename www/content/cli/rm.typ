@@ -3,10 +3,12 @@
 
 #show: cli-page.with("rm")
 
-`mt rm` retires tasks. In a git repository it records a `swh:1:rev` id for
-each task, rewrites every `links:` edge to that id, and deletes the file. It
-doesn't commit. Outside git, #link(u("/config/"))[`[rm] strategy`] decides
-what happens to those edges.
+`mt rm` deletes tasks. For each one it mints a `swh:1:rev` id when git can
+recover the file, then repoints every inbound reference to that id and deletes
+the file. An inbound reference is a `links:` edge or a `#link(...)` call in
+body text. A file git cannot recover (untracked, carrying uncommitted changes,
+or outside the repository) has no id to point at, and `mt rm` strips its
+inbound references instead. It doesn't commit.
 
 Refer to a task by stem, hash or path. Give a folder under a task root instead,
 and `mt rm` retires every task inside it too, as if you had listed each file.

@@ -367,8 +367,7 @@ fn flip_one(
 }
 
 /// Rewrite the `status:` argument of the first `task.with(…)` in `source` to
-/// `status` dated `ymd` with an optional note. Pure: no I/O. Shared with the
-/// gitless `retire` rm strategy.
+/// `status` dated `ymd` with an optional note. Pure: no I/O.
 pub(crate) fn status_edit(
     source: &str,
     status: &str,

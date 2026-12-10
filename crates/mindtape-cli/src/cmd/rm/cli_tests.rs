@@ -186,10 +186,10 @@ fn report_applied_without_rewrites_omits_rewrite_section() {
 // --- run ---
 
 #[test]
-fn run_dry_run_refuses_a_dirty_task_like_a_real_run() {
-    // A dry run says what the real run would refuse, in the same words. The
-    // eligible task must be referenced: an unreferenced task is deleted
-    // directly with no git, so nothing is minted.
+fn run_dry_run_strips_a_dirty_task_instead_of_refusing() {
+    // A dirty file is in history, but a SWHID minted for it would name the
+    // `HEAD` bytes rather than the bytes being deleted. The one behavior strips
+    // the edge, so the dry run reports a rewrite and writes nothing.
     let (_dir, root) = scaffold_with_lib(
         mindtape::typst_task!("(\n  title: \"Gone\",\n  status: done(2026, 6, 1),\n)\n\nBody.\n"),
         Some(mindtape::typst_task!(
@@ -209,13 +209,11 @@ fn run_dry_run_refuses_a_dirty_task_like_a_real_run() {
     mt(&root)
         .args(["rm", "--dry-run", "-y", "gone"])
         .assert()
-        .failure()
-        .stderr(
-            predicate::str::starts_with("error: cannot remove: 'gone'\n")
-                .and(predicate::str::contains(crate::test_util::native_in(
-                    "note: file: tasks/gone.typ has uncommitted changes\n",
-                    &["tasks/gone.typ"],
-                )))
-                .from_utf8(),
+        .success()
+        .stdout(
+            predicate::str::contains("would delete 1 task:")
+                .from_utf8()
+                .and(predicate::str::contains("would rewrite 1 link in 1 file:").from_utf8()),
         );
+    assert!(root.join("tasks/gone.typ").exists());
 }

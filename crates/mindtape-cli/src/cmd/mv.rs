@@ -7,10 +7,9 @@
 //! one missed target loses one edge from the graph.
 //!
 //! This command owns both halves as one move. The file changes name, and every
-//! inbound edge moves onto the new stem through the walk `mt rm` already owns
-//! ([`crate::cmd::rm::inbound_rewrites`]). `rm` points those edges at nothing, a
-//! rename points them at the new stem, and removal is the null target of the
-//! same walk.
+//! inbound edge moves onto the new stem through the walk `mt rm` shares
+//! ([`crate::cmd::rewrite::inbound_rewrites`]). A rename points those edges at
+//! the new stem, and a removal points them at a SWHID or strips them.
 //!
 //! It deliberately leaves two things alone. The `title:` is independent of the
 //! stem by design and belongs to its own edit. The file's folder stays put,
@@ -26,7 +25,8 @@ use crate::diag::Result;
 use clap::Args;
 use typst_cleanup::Rewrite;
 
-use crate::cmd::rm::{Retarget, inbound_rewrites, print_commit_hint, retarget_raw};
+use crate::cmd::rewrite::{Retarget, inbound_rewrites, retarget_raw};
+use crate::cmd::rm::print_commit_hint;
 use crate::diag::{Diag, Hint, Note};
 use crate::pre_write::{self, Pending};
 use crate::util::Project;
@@ -182,8 +182,7 @@ fn verify(project: &Project, to: &Path, source: &str, rewrites: &[Rewrite]) -> R
 
 /// Move the task file. Inside a repository it runs `git mv`, which lands the
 /// rename staged and lets git carry the file's history across it. Outside one
-/// it runs a plain rename, the same split `mt rm` makes between its git and
-/// gitless paths.
+/// it runs a plain rename.
 ///
 /// A failed `git mv` falls through to the plain rename rather than failing the
 /// run. Git refuses a path it does not track, which is every task filed since

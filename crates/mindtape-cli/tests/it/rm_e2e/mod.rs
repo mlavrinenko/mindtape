@@ -5,8 +5,7 @@
 //! the compiled `mt` binary end-to-end. The repo matters because the tombstone
 //! pins the retired file's last-touch commit. The suite then proves `mt check`
 //! stays green once the survivor's inbound edges point at the tombstone. Mirrors
-//! `recur_e2e.rs`. The retire strategy's half lives in `retire.rs`, pulled in
-//! below.
+//! `recur_e2e.rs`.
 #![allow(clippy::unwrap_used)]
 
 use std::path::Path;
@@ -14,7 +13,6 @@ use std::path::Path;
 use predicates::prelude::PredicateBooleanExt;
 
 mod folder;
-mod retire;
 use crate::support;
 
 use support::{git_commit_all, scaffold_config};
@@ -22,8 +20,6 @@ use support::{git_commit_all, scaffold_config};
 /// A tasks root plus a custom `blocks` edge kind, so the survivor's
 /// `edge("blocks", …)` resolves and `mt check` accepts it.
 const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n[[tasks.links.kinds]]\nname = \"blocks\"\n";
-
-const UNLINK_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n[[tasks.links.kinds]]\nname = \"blocks\"\n\n[rm]\nstrategy = \"unlink\"\n";
 
 const BATCH_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n[[tasks.links.kinds]]\nname = \"blocks\"\n\n[rm]\ndefault-filter = \"status == \\\"wip\\\"\"\n";
 
@@ -35,8 +31,8 @@ status: done(2026, 6, 1),\n\
 )\n\n== Summary\n\nBody.\n"
 );
 
-/// A non-terminal removed task: `retire` must flip it, and the strategy must
-/// kick in on its inbound edge even though the file itself is not terminal.
+/// A non-terminal removed task: `mt rm` still rewrites its inbound edge, even
+/// though the file itself is not terminal.
 const REMOVED: &str = mindtape::typst_task!(
     "(\n  \
 title: \"Gone\",\n  \
@@ -243,46 +239,15 @@ fn rm_deletes_unreferenced_task_inside_git_repo() {
 }
 
 #[test]
-fn rm_defaults_to_reject_without_git_and_lists_surviving_referrers() {
-    // No repository, no configured strategy: the default is `reject`, which
-    // refuses and names every surviving task that points at `gone` — dry-run
-    // included, since reject has no plan to preview.
+fn rm_strips_inbound_edges_and_deletes_without_git() {
+    // No repository anywhere: no SWHID can be minted, so every inbound edge to
+    // `gone` goes whole and the file is deleted.
     let dir = gone_and_live();
 
     mt(dir.path())
         .args(["rm", "--dry-run", "-y", "gone"])
         .assert()
-        .failure()
-        .stderr(predicates::str::contains(
-            "error: cannot remove tasks that other tasks link to\n",
-        ))
-        .stderr(predicates::str::contains(support::shown(
-            "note: link from: tasks/live.typ to gone\n",
-            &["tasks/live.typ"],
-        )));
-
-    mt(dir.path())
-        .args(["rm", "-y", "gone"])
-        .assert()
-        .failure()
-        .stderr(predicates::str::contains(
-            "error: cannot remove tasks that other tasks link to\n",
-        ));
-
-    support::assert_exists(dir.path(), "tasks/gone.typ");
-    support::assert_exists(dir.path(), "tasks/live.typ");
-}
-
-#[test]
-fn rm_unlink_strips_inbound_edges_and_deletes_without_git() {
-    let dir = scaffold_config(UNLINK_CONFIG, &[("gone.typ", GONE), ("live.typ", LIVE)]);
-
-    // --dry-run reports the strategy and its planned edits without any git.
-    mt(dir.path())
-        .args(["rm", "--dry-run", "-y", "gone"])
-        .assert()
         .success()
-        .stdout(predicates::str::contains("strategy: unlink"))
         .stdout(predicates::str::contains("would delete 1 task:"))
         .stdout(predicates::str::contains(
             "would rewrite 3 links in 1 file:",
@@ -300,9 +265,9 @@ fn rm_unlink_strips_inbound_edges_and_deletes_without_git() {
 }
 
 #[test]
-fn rm_batch_removing_every_referrer_needs_no_strategy_without_git() {
+fn rm_batch_removing_every_referrer_needs_no_rewrite() {
     // The only referrer of `gone` is `live`, and both are being removed — the
-    // batch must not reject or trim its own edges, so deletion is plain.
+    // batch must not trim its own edges, so deletion is plain.
     let dir = scaffold_config(BATCH_CONFIG, &[("gone.typ", REMOVED), ("live.typ", LIVE)]);
 
     support::run_ok(dir.path(), &["rm", "-y"]);

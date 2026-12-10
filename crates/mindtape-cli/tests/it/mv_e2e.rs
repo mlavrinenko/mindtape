@@ -152,8 +152,8 @@ fn mv_stages_the_rename_through_git_when_the_tree_is_a_repository() {
 #[test]
 fn mv_falls_back_to_a_plain_rename_without_a_repository() {
     // No `git init`: the move is an ordinary filesystem rename and the inbound
-    // rewrite is unchanged — the same split `mt rm` makes between its git and
-    // gitless paths.
+    // rewrite is unchanged — the same no-repository fallback `mt rm` makes when
+    // it strips an edge.
     let dir = scaffold();
 
     support::run_ok(dir.path(), &["mv", "old", "new"]);

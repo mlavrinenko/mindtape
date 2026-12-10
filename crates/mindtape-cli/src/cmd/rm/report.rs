@@ -1,12 +1,13 @@
-//! The delete-style plan's report and confirm helpers (deletions, and the
-//! git-tombstone/unlink rewrites). They live here, split out of `cmd/rm/mod.rs`
-//! to stay under the file-size gate, mirroring `cmd/rm/gitless/report.rs` for
-//! the retire plan.
+//! The plan's report and confirm helpers: the deletions, the rewrites, and the
+//! commit hint every applied report ends with. They live here, split out of
+//! `cmd/rm/mod.rs` to stay under the file-size gate.
 
 use std::path::Path;
 
 use mindtape::count;
 use typst_cleanup::Plan;
+
+use crate::git;
 
 /// The lines of the delete prompt: how many tasks go and how many files'
 /// links change, then each deleted file.
@@ -72,5 +73,16 @@ pub(super) fn report_applied(plan: &Plan, root: &Path) {
             count(plan.rewrites.len(), "file")
         );
     }
-    super::gitless::print_commit_hint(root);
+    print_commit_hint(root);
+}
+
+/// Print the post-apply commit hint, but only when `root` sits inside a git
+/// work tree. `mt rm` and `mt mv` both end their success report here, so a run
+/// outside a repository never points the user at a tool they deliberately do
+/// not have. Reuses [`git::toplevel`], the same discovery the mint already
+/// runs, instead of a second probe.
+pub(crate) fn print_commit_hint(root: &Path) {
+    if git::toplevel(root).is_ok() {
+        println!("review the changes and commit when satisfied");
+    }
 }

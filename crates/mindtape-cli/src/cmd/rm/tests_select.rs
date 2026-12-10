@@ -1,6 +1,6 @@
 //! Tests for `rm` target selection: how a `TARGET` argument list of task
 //! references and filter expressions resolves to the eligible id set. The
-//! plan/apply, preflight and gitless clusters live in `cmd/rm/tests.rs`.
+//! plan/apply and preflight clusters live in `cmd/rm/tests.rs`.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
 use std::collections::HashSet;

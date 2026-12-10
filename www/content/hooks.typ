@@ -193,8 +193,7 @@ stands before the file goes:
 `mt rm` runs every matching hook's `before` actions before it writes anything.
 A refusal leaves every file where it was. Its `after` actions run once the
 files have left the tree. `mt rm --dry-run` doesn't run a hook.
-`[rm] default-filter` and `[rm] strategy` stay the command's own config, not a
-hook.
+`[rm] default-filter` stays the command's own config, not a hook.
 
 = Trust and portability
 

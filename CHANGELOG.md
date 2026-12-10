@@ -547,7 +547,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   or runs a command, and a command with `gate = true` refuses the removal before
   any file is deleted. The hook merges across packs and layers by `name` like
   `[[on.flip]]`, and `mt config show --resolved` prints it.
-  `[rm] default-filter` and `[rm] strategy` stay the command's own config.
+  `[rm] default-filter` stays the command's own config.
 - **`mt check` can run a project's own message check.** `[commits] run` names
   a command that `mt check --commit-msg` and `mt check --commits` run once per
   message, from the project root, with the message on stdin. A non-zero exit
@@ -951,6 +951,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   will be deprecated in a later release.
 
 ### Removed
+
+- **`mt rm`'s four strategies and the `[retire]` table.** `mt rm` has one
+  behavior now. It mints a `swh:1:rev` SWHID for a task git can recover,
+  repoints every inbound edge onto it, and deletes the file. A task git cannot
+  recover (untracked, carrying uncommitted changes, or outside the repository)
+  loses its inbound edges instead, and the file still goes. `[rm] strategy` and
+  `[retire]` leave the config, and a config that keeps either fails to load
+  with an unknown key. `[rm] default-filter` stays. The `RmStrategy` and
+  `RetireConfig` types leave the library, and
+  `schema/output/config-show/13.schema.json` drops both keys while
+  `config-show/12` stays for the shape it printed before.
 
 - **The core `due` field.** A project declares `x-due` in
   `[tasks.fields.x-due]` with `type = "date"` instead. `mt ls`, `mt set`,

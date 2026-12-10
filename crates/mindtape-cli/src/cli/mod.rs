@@ -128,8 +128,9 @@ enum Command {
     Mv(mv::MvArgs),
     /// Delete tasks, keeping links to them findable in git history.
     ///
-    /// Links to a deleted task become a SWHID, an ID that still finds its file
-    /// in git history.
+    /// A link to a deleted task becomes a SWHID, an ID that still finds its
+    /// file in git history. When git cannot recover the file, the link goes
+    /// with it.
     Rm(rm::RmArgs),
     /// Evaluate one task file and print it, even outside a project.
     Eval(eval::EvalArgs),

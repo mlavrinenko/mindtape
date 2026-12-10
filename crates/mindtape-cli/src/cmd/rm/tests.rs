@@ -1,7 +1,7 @@
 #![allow(clippy::unwrap_used, clippy::indexing_slicing, unsafe_code)]
 
+use mindtape::test_support::tempdir_with_files;
 use mindtape::test_support::write_file;
-use mindtape::test_support::{tempdir, tempdir_with_files};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -10,22 +10,9 @@ use mindtape::{Status, Task};
 use swhid_mint::test_support::repo_with;
 
 use super::report::rewrite_link_count;
-use super::{Plan, TaskLinks, apply, artifacts};
+use super::{Plan, apply, removal};
 use crate::git;
 use typst_cleanup::{Rewrite, is_clean};
-
-/// [`typst_cleanup::plan`] over `tasks`, split the way `run` splits them.
-fn plan(
-    tasks: &[Task],
-    eligible: &HashSet<String>,
-    root: &Path,
-    git_root: &Path,
-) -> crate::diag::Result<Plan> {
-    let (retire, survivors) = artifacts(tasks, eligible, root);
-    Ok(typst_cleanup::plan(
-        &retire, &survivors, git_root, &TaskLinks,
-    )?)
-}
 
 /// [`typst_cleanup::referrers`] over `tasks` with `rm`'s policy.
 pub(super) fn referrers(
@@ -33,8 +20,12 @@ pub(super) fn referrers(
     eligible: &HashSet<String>,
     root: &Path,
 ) -> crate::diag::Result<BTreeMap<PathBuf, BTreeSet<String>>> {
-    let (retire, survivors) = artifacts(tasks, eligible, root);
-    Ok(typst_cleanup::referrers(&retire, &survivors, &TaskLinks)?)
+    let (retire, survivors) = super::artifacts(tasks, eligible, root);
+    Ok(typst_cleanup::referrers(
+        &retire,
+        &survivors,
+        &super::TaskLinks,
+    )?)
 }
 
 /// Every id some survivor references: the union of [`referrers`].
@@ -47,11 +38,6 @@ fn inbound_references(
         .into_values()
         .flatten()
         .collect())
-}
-
-/// [`typst_cleanup::delete_plan`] for the `eligible` tasks under `root`.
-pub(super) fn delete_plan(tasks: &[Task], eligible: &HashSet<String>, root: &Path) -> Plan {
-    typst_cleanup::delete_plan(&artifacts(tasks, eligible, root).0)
 }
 
 /// Build an eligible id set from string slices.
@@ -79,6 +65,14 @@ fn gone_and_live(gone_status: &str) -> Vec<Task> {
     ]
 }
 
+/// The plan `mt rm` builds for the `gone`/`live` pair over `files`, committed
+/// clean in a fresh repository.
+fn plan_over(files: &[(&str, &str)], gone_status: &str) -> (tempfile::TempDir, Plan) {
+    let (dir, root) = repo_with(files);
+    let plan = removal(&gone_and_live(gone_status), &ids(&["gone"]), &root).unwrap();
+    (dir, plan)
+}
+
 /// A survivor whose `links:` field carries `edges` (a raw helper-call
 /// expression), wrapped in the task marker shape `mt rm` scans.
 fn survivor(edges: &str) -> String {
@@ -96,6 +90,12 @@ fn depends_survivor() -> String {
     survivor("depends-on(\"gone.typ\")")
 }
 
+/// `plan` deletes `gone.typ` and nothing else.
+fn assert_deletes_gone(plan: &Plan) {
+    assert_eq!(plan.deletions.len(), 1);
+    assert_eq!(plan.deletions[0].rel, PathBuf::from("gone.typ"));
+}
+
 /// Assert `rewrite` retargeted exactly `links` inbound edge(s) onto `gone`'s
 /// SWHID tombstone, and that no un-rewritten reference to `gone.typ` remains.
 fn assert_tombstoned(rewrite: &typst_cleanup::Rewrite, links: usize) {
@@ -106,19 +106,95 @@ fn assert_tombstoned(rewrite: &typst_cleanup::Rewrite, links: usize) {
 }
 
 #[test]
-fn plan_tombstones_removed_and_rewrites_survivor() {
-    let (_dir, root) = repo_with(&[
-        ("gone.typ", "gone body\n"),
-        ("live.typ", &depends_survivor()),
-    ]);
-    let tasks = gone_and_live("done");
+fn a_tracked_task_mints_a_swhid_and_repoints_its_inbound_edge() {
+    let (_dir, plan) = plan_over(
+        &[
+            ("gone.typ", "gone body\n"),
+            ("live.typ", &depends_survivor()),
+        ],
+        "done",
+    );
 
-    let plan = plan(&tasks, &ids(&["gone"]), &root, &root).unwrap();
-
-    assert_eq!(plan.deletions.len(), 1);
-    assert_eq!(plan.deletions[0].rel, PathBuf::from("gone.typ"));
+    assert_deletes_gone(&plan);
     assert_eq!(plan.rewrites.len(), 1);
     assert_tombstoned(&plan.rewrites[0], 1);
+}
+
+#[test]
+fn an_untracked_task_strips_its_inbound_edge() {
+    // `gone.typ` is on disk but no commit touches it, so no SWHID would recover
+    // it: the edge goes whole instead.
+    let (_dir, root) = repo_with(&[("seed.txt", "seed\n")]);
+    write_file(&root, "gone.typ", "gone body\n");
+    write_file(&root, "live.typ", depends_survivor());
+    let tasks = gone_and_live("done");
+
+    let plan = removal(&tasks, &ids(&["gone"]), &root).unwrap();
+
+    assert_eq!(plan.deletions.len(), 1);
+    assert_eq!(plan.rewrites.len(), 1);
+    let rewrite = &plan.rewrites[0];
+    assert_eq!(rewrite.links, 1);
+    assert!(!rewrite.contents.contains("swh:1:rev:"), "minted anyway");
+    assert!(!rewrite.contents.contains("gone.typ"), "edge survived");
+    assert!(!rewrite.contents.contains("links:"), "dangling key");
+}
+
+#[test]
+fn a_dirty_task_strips_because_its_swhid_would_name_the_head_bytes() {
+    // The file is in history, but its working bytes differ from `HEAD`'s. A
+    // SWHID minted here would recover the committed file, not the one being
+    // deleted, so the edge strips.
+    let (_dir, root) = repo_with(&[("gone.typ", "gone\n"), ("live.typ", &depends_survivor())]);
+    write_file(&root, "gone.typ", "changed\n");
+    let tasks = gone_and_live("done");
+
+    let plan = removal(&tasks, &ids(&["gone"]), &root).unwrap();
+
+    assert_eq!(plan.rewrites.len(), 1);
+    assert!(!plan.rewrites[0].contents.contains("swh:1:rev:"));
+    assert!(!plan.rewrites[0].contents.contains("gone.typ"));
+}
+
+#[test]
+fn a_batch_mixing_a_tracked_and_an_untracked_task_does_both_in_one_pass() {
+    // One survivor names both: the tracked task keeps its edge as a SWHID and
+    // the untracked one loses it, in one rewritten source.
+    let (_dir, root) = repo_with(&[("kept.typ", "kept\n"), ("seed.txt", "seed\n")]);
+    write_file(&root, "gone.typ", "gone\n");
+    write_file(
+        &root,
+        "live.typ",
+        survivor("depends-on(\"kept.typ\") + depends-on(\"gone.typ\")"),
+    );
+    let tasks = vec![
+        task("kept", "kept.typ", Some("done")),
+        task("gone", "gone.typ", Some("done")),
+        task("live", "live.typ", None),
+    ];
+
+    let plan = removal(&tasks, &ids(&["kept", "gone"]), &root).unwrap();
+
+    assert_eq!(plan.deletions.len(), 2);
+    assert_eq!(plan.rewrites.len(), 1, "one write per survivor");
+    let rewrite = &plan.rewrites[0];
+    assert_eq!(rewrite.links, 2);
+    assert!(rewrite.contents.contains("path=kept.typ"), "no tombstone");
+    assert!(!rewrite.contents.contains("gone.typ"), "edge survived");
+    assert!(!rewrite.contents.contains('+'), "dangling operator");
+}
+
+#[test]
+fn a_task_nothing_references_deletes_with_no_git_at_all() {
+    // No repository anywhere: the plain delete applies, with no mint and no
+    // rewrite.
+    let dir = tempdir_with_files(&[("gone.typ", "gone\n"), ("live.typ", "no links here\n")]);
+    let tasks = gone_and_live("done");
+
+    let plan = removal(&tasks, &ids(&["gone"]), dir.path()).unwrap();
+
+    assert_eq!(plan.deletions.len(), 1);
+    assert!(plan.rewrites.is_empty());
 }
 
 #[test]
@@ -126,18 +202,18 @@ fn plan_rewrites_related_and_custom_kind_edges() {
     // A survivor with three inbound edges to `gone` — `depends-on`, the
     // note-bearing `related` escape hatch, and a custom kind via `edge(...)` —
     // has every one retargeted, and the `edge` kind string is left untouched.
-    let (_dir, root) = repo_with(&[
-        ("gone.typ", "gone\n"),
-        (
-            "live.typ",
-            &survivor(
-                "depends-on(\"gone.typ\") + related(\"gone.typ\")[why] + edge(\"blocks\", \"gone.typ\")",
+    let (_dir, plan) = plan_over(
+        &[
+            ("gone.typ", "gone\n"),
+            (
+                "live.typ",
+                &survivor(
+                    "depends-on(\"gone.typ\") + related(\"gone.typ\")[why] + edge(\"blocks\", \"gone.typ\")",
+                ),
             ),
-        ),
-    ]);
-    let tasks = gone_and_live("done");
-
-    let plan = plan(&tasks, &ids(&["gone"]), &root, &root).unwrap();
+        ],
+        "done",
+    );
 
     assert_eq!(plan.rewrites.len(), 1);
     let rewrite = &plan.rewrites[0];
@@ -151,7 +227,7 @@ fn plan_rewrites_related_and_custom_kind_edges() {
 fn apply_writes_and_deletes_without_committing() {
     let (_dir, root) = repo_with(&[("gone.typ", "gone\n"), ("live.typ", &depends_survivor())]);
     let tasks = gone_and_live("done");
-    let plan = plan(&tasks, &ids(&["gone"]), &root, &root).unwrap();
+    let plan = removal(&tasks, &ids(&["gone"]), &root).unwrap();
     apply(&plan).unwrap();
 
     assert!(!root.join("gone.typ").exists());
@@ -165,7 +241,7 @@ fn apply_writes_and_deletes_without_committing() {
 fn empty_plan_when_nothing_eligible() {
     let (_dir, root) = repo_with(&[("live.typ", &depends_survivor())]);
     let tasks = vec![task("live", "live.typ", Some("wip"))];
-    let plan = plan(&tasks, &HashSet::new(), &root, &root).unwrap();
+    let plan = removal(&tasks, &HashSet::new(), &root).unwrap();
     assert_eq!(plan, Plan::default());
 }
 
@@ -173,11 +249,11 @@ fn empty_plan_when_nothing_eligible() {
 fn explicit_id_retires_non_terminal_task() {
     // A non-terminal task named in the eligible set is still retired — `rm`
     // bypasses the terminal gate when a target is given.
-    let (_dir, root) = repo_with(&[("gone.typ", "gone\n"), ("live.typ", &depends_survivor())]);
-    let tasks = gone_and_live("wip");
-    let plan = plan(&tasks, &ids(&["gone"]), &root, &root).unwrap();
-    assert_eq!(plan.deletions.len(), 1);
-    assert_eq!(plan.deletions[0].rel, PathBuf::from("gone.typ"));
+    let (_dir, plan) = plan_over(
+        &[("gone.typ", "gone\n"), ("live.typ", &depends_survivor())],
+        "wip",
+    );
+    assert_deletes_gone(&plan);
 }
 
 // --- unreferenced removal: no git at all ---
@@ -223,56 +299,20 @@ fn toplevel_finds_work_tree_from_subdir() {
 }
 
 #[test]
-fn plan_passes_with_unrelated_dirty_file() {
-    // An unrelated file is modified; the eligible task is clean.
-    // The plan must not refuse: only the task files themselves matter.
-    let (_dir, root) = repo_with(&[("gone.typ", "gone\n"), ("notes.txt", "draft\n")]);
-    // Dirty an unrelated file.
+fn an_unrelated_dirty_file_does_not_stop_the_mint() {
+    // Only the removed task's own bytes decide mint-or-strip. A dirty file
+    // elsewhere in the tree is not the task's business, so the edge still
+    // repoints onto a SWHID.
+    let (_dir, root) = repo_with(&[
+        ("gone.typ", "gone\n"),
+        ("live.typ", &depends_survivor()),
+        ("notes.txt", "draft\n"),
+    ]);
     write_file(&root, "notes.txt", "changed draft\n");
-    let tasks = vec![task("gone", "gone.typ", Some("done"))];
-    let result = plan(&tasks, &ids(&["gone"]), &root, &root);
-    assert!(result.is_ok());
-}
 
-#[test]
-fn plan_refuses_a_dirty_task() {
-    let (_dir, root) = repo_with(&[("gone.typ", "gone\n")]);
-    write_file(&root, "gone.typ", "changed\n");
-    let tasks = vec![task("gone", "gone.typ", Some("done"))];
-    let err = plan(&tasks, &ids(&["gone"]), &root, &root).unwrap_err();
-    crate::diag::assert_plain(
-        &err,
-        "error: cannot remove: 'gone'\n\
-         hint: commit them first: a tombstone pins the last-touch commit\n\
-         note: file: gone.typ has uncommitted changes\n",
-    );
-}
+    let plan = removal(&gone_and_live("done"), &ids(&["gone"]), &root).unwrap();
 
-#[test]
-fn plan_names_every_offender_at_once() {
-    // Two tasks with problems: both must appear in the single error, not just the first.
-    let (_dir, root) = repo_with(&[("a.typ", "a\n")]);
-    write_file(&root, "a.typ", "changed\n");
-    write_file(&root, "b.typ", "b\n"); // untracked
-    let tasks = vec![
-        task("a", "a.typ", Some("done")),
-        task("b", "b.typ", Some("done")),
-    ];
-    let err = plan(&tasks, &ids(&["a", "b"]), &root, &root).unwrap_err();
-    let text = crate::diag::plain(&err);
-    assert!(
-        text.starts_with("error: cannot remove several tasks\n"),
-        "{text}"
-    );
-    assert!(
-        text.contains("note: file: a.typ has uncommitted changes\n"),
-        "{text}"
-    );
-    assert!(
-        text.contains("note: file: b.typ is not tracked by git\n"),
-        "{text}"
-    );
-    assert!(root.join("a.typ").exists() && root.join("b.typ").exists());
+    assert_tombstoned(&plan.rewrites[0], 1);
 }
 
 #[test]
@@ -281,17 +321,6 @@ fn a_no_answer_aborts_and_a_yes_goes_on() {
     assert_eq!(
         crate::diag::plain(&super::ensure_confirmed(false).unwrap_err()),
         "error: aborted by user\n"
-    );
-}
-
-#[test]
-fn a_task_file_outside_the_repository_is_refused_as_one() {
-    let (_dir, root) = repo_with(&[("seed.txt", "seed\n")]);
-    let elsewhere = tempdir();
-    let tasks = vec![task("gone", "gone.typ", Some("done"))];
-    let err = plan(&tasks, &ids(&["gone"]), &root, elsewhere.path()).unwrap_err();
-    assert!(
-        crate::diag::plain(&err).contains("note: file: gone.typ is outside the git repository\n")
     );
 }
 
@@ -357,27 +386,5 @@ mod ask_tests;
 #[path = "cli_tests.rs"]
 mod cli_tests;
 
-#[path = "gitless_tests.rs"]
-mod gitless_tests;
-
-#[path = "gitless_retire_tests.rs"]
-mod gitless_retire_tests;
-
-#[test]
-fn no_repository_names_the_way_out_and_redacts_the_root() {
-    let dir = tempdir();
-    let root = dir.path();
-    let git_error = git::toplevel(root).unwrap_err();
-
-    let with_git_said = crate::diag::plain(&super::no_repository(Some(&git_error), root));
-    assert!(with_git_said.starts_with(
-        "error: cannot rewrite inbound links without a git repository\nhint: set [rm] strategy to \"retire\" or \"unlink\" for gitless repositories\nnote: git said: "
-    ), "{with_git_said}");
-    assert!(
-        !with_git_said.contains(&root.display().to_string()),
-        "{with_git_said}"
-    );
-
-    let bare = crate::diag::plain(&super::no_repository(None, root));
-    assert!(!bare.contains("note:"), "{bare}");
-}
+#[path = "referrers_tests.rs"]
+mod referrers_tests;

@@ -83,11 +83,10 @@ pub use config::{
     CollectorSpec, ColumnConfig, Config, ConfigError, DeclaredType, DeriveConfig, DeriveTags, Dict,
     DictCase, DictItem, DictSource, DictSpec, DictValue, Dicts, EstimateConfig, Facet,
     FallbackSeverity, FormatConfig, GoConfig, HyperlinkChoice, ImportView, InteractiveMode,
-    LS_COLUMNS, LocalPackage, LsRule, ReadyConfig, RegexQuery, RetireConfig, RmConfig, RmStrategy,
-    RootConfig, RootSpec, SectionSpec, TemplatesConfig, TypstConfig, TypstQuery, ViewSpec,
-    builtin_dict_names, column_names, compile_dicts, config_path, embedded_defaults, is_column,
-    load_config, parse_config, parse_import_view, returns_of, unknown_column, validate_dicts,
-    validate_views,
+    LS_COLUMNS, LocalPackage, LsRule, ReadyConfig, RegexQuery, RmConfig, RootConfig, RootSpec,
+    SectionSpec, TemplatesConfig, TypstConfig, TypstQuery, ViewSpec, builtin_dict_names,
+    column_names, compile_dicts, config_path, embedded_defaults, is_column, load_config,
+    parse_config, parse_import_view, returns_of, unknown_column, validate_dicts, validate_views,
 };
 pub use config::{KeyOrigin, ParamOrigin};
 pub use date::pin::{DateOverrideError, init_pinned_today};

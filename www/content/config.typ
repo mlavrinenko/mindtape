@@ -206,7 +206,6 @@ leaves out.
   ("tasks.links", "[[tasks.links.kinds]]", p("/links/", "Task links")),
   ("ls", "[ls]", p("/cli/ls/", "`mt ls`")),
   ("rm", "[rm]", p("/cli/rm/", "`mt rm`")),
-  ("retire", "[retire]", p("/cli/rm/", "`mt rm`")),
   ("views", "[views.<name>]", p("/named-sets/", "Views & dictionaries")),
   ("dicts", "[dicts.<name>]", p("/named-sets/", "Views & dictionaries")),
   ("on", "[[on.flip]], [[on.rm]], [[on.add]]", p("/hooks/", "Hooks")),

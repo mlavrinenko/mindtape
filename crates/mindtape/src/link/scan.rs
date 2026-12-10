@@ -107,9 +107,8 @@ pub struct EdgeCall {
     pub targets: Vec<TargetSpan>,
 }
 
-/// Every edge helper call in `source`, in document order. The `unlink` rm
-/// strategy's view: whole calls (not just target spans), so one edit can strip
-/// an inbound edge.
+/// Every edge helper call in `source`, in document order. Whole calls, not
+/// just target spans, so one edit can strip an inbound edge.
 #[must_use]
 pub fn link_edges(source: &str) -> Vec<EdgeCall> {
     let mut calls: Vec<EdgeCall> = EDGE_HELPERS

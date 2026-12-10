@@ -42,9 +42,9 @@ A task file is Typst. Edit the fields inside `task.with(...)`:
 Rules:
 
 - Keep one task per file. The stem is the identity, so a rename breaks inbound
-  links. To retire a task, run `mt rm`, which rewrites them to tombstones.
-  Without git, `[rm] strategy` decides: `reject` (the default, lists the
-  referrers), `unlink`, or `retire` (keeps the file, flips the status).
+  links. To retire a task, run `mt rm`, which rewrites them to tombstones. A
+  file git cannot recover has no tombstone to point at, and `mt rm` strips its
+  inbound edges instead.
 - Take statuses, kinds, the priority record and tags from
   `.mindtape/config.toml`.
 - Name a custom field `x-<ns>`, such as `x-speconaut: ...`, and declare that

@@ -42,7 +42,7 @@
 //! - `packs_toml.rs`: nested-path reads and writes over a raw `toml::Table`.
 //! - `params.rs`: `[params]` and `param()`, a pack's parameters and their rewrite.
 //! - `required.rs`, `retired.rs`: whether a core field must carry a value, and the names a project retired.
-//! - `rm.rs`: `[rm]` and `[retire]`, removal and retirement policy.
+//! - `rm.rs`: `[rm]`, which tasks a bare `mt rm` removes.
 //! - `roots.rs`: task root specs and the folder-derived-tag policy.
 //! - `schema.rs`, `semantic.rs`: the JSON Schema derived from the config structs, and `Config::validate`, the checks beyond TOML shape.
 //! - `status.rs`, `tags.rs`, `tasks.rs`, `tasks_dict_refs.rs`: the status legend, the tag allow-list, the `[tasks]` section struct, and expanding `@dicts.<name>` in its lists.
@@ -149,7 +149,7 @@ pub use crate::config::ls_columns::{
 pub use crate::config::origins::{KeyOrigin, ParamOrigin};
 pub use crate::config::params::{PackEntry, PackWith, ParamValue};
 pub use crate::config::required::{RequiredRules, Requirement, RequirementRule};
-pub use crate::config::rm::{RetireConfig, RmConfig, RmStrategy};
+pub use crate::config::rm::RmConfig;
 pub use crate::config::roots::{Collector, DeriveConfig, DeriveTags, RootConfig, RootSpec};
 pub use crate::config::status::{Legend, LegendEntry};
 pub use crate::config::tasks::{FieldConfig, IdConfig, IdFormat, TaskBodyConfig, TasksConfig};
@@ -186,8 +186,6 @@ pub struct Config {
     pub ls: LsConfig,
     /// `rm` (task removal) defaults.
     pub rm: RmConfig,
-    /// Settings for the gitless `rm` strategy's tombstone.
-    pub retire: RetireConfig,
     /// `add` (task creation) template discovery.
     pub templates: TemplatesConfig,
     /// `add` settings for `mt add`: the editor fill and whether it verifies.

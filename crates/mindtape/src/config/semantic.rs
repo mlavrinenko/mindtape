@@ -67,11 +67,6 @@ impl Config {
         problems.extend(plain(crate::waits::validate_checkers(self)));
         problems.extend(crate::estimate_queries::validate_config(self));
         problems.extend(validate_ls_rules_with(&self.ls.rules, self, &self.views));
-        if let Some(status) = &self.retire.status
-            && !self.tasks.status.contains(status)
-        {
-            problems.push(format!("retire.status: unknown status `{status}`").into());
-        }
         if let Some(name) = &self.ls.default_view
             && !self.views.contains_key(name)
         {

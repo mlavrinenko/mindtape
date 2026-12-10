@@ -15,6 +15,8 @@
 //! - `allow.rs`, `config.rs`, `dicts.rs`, `eval.rs`, `find.rs`, `go.rs`,
 //!   `mv.rs`, `preset.rs`, `review.rs`, `schema.rs`, `set.rs`, `templates.rs`, `at.rs`,
 //!   `board.rs`: one file each.
+//! - `rewrite.rs`: the inbound-edge walk `mt rm` and `mt mv` share, which
+//!   splices every edge pointing at a task the run takes away.
 //! - `hooks.rs`: the `show` / `list` presentation `mt flip` and `mt rm` share
 //!   before they run a hook's `run` action.
 //! - `hook_env.rs`: the `MINDTAPE_*` variables a hook's `run` command sees, in
@@ -47,6 +49,7 @@ pub(crate) mod packs;
 pub(crate) mod preset;
 pub(crate) mod recur;
 pub(crate) mod review;
+pub(crate) mod rewrite;
 pub(crate) mod rm;
 pub(crate) mod schema;
 pub(crate) mod set;

@@ -11,7 +11,7 @@
   x-difficulty: 2,
   tags: ("mt", "stateful"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 9),
+  status: done(2026, 12, 10),
 )
 
 == AS-IS
@@ -36,14 +36,15 @@ default-filter = "terminal"
 
 == Changes
 
-- `crates/mindtape/src/config/rm.rs`: delete `RmStrategy` and `RetireConfig`, keep `RmConfig.default_filter`, and drop the `retire` field from `Config`.
-- `crates/mindtape-cli/src/cmd/rm/mod.rs`: doesn't read a strategy, and runs the one plan.
-- `crates/mindtape-cli/src/cmd/rm/gitless/`: delete `retire_plan`, `unlink_plan`, `reject_diag` and `resolve_strategy`, and move `inbound_rewrites` and `Retarget` to `crates/mindtape-cli/src/cmd/rewrite.rs`.
+- `crates/mindtape/src/config/rm.rs`: delete `RmStrategy` and `RetireConfig`, keep `RmConfig.default_filter`, and drop the `retire` field from `Config`. `crates/mindtape/src/config/mod.rs`, `crates/mindtape/src/lib.rs` and `crates/mindtape/src/config/semantic.rs` drop the re-exports and the `retire.status` check with them.
+- `crates/mindtape-cli/src/cmd/rm/mod.rs`: doesn't read a strategy, and runs the one plan. `tombstones` mints per referenced file and maps an unrecoverable one to `None`.
+- `crates/mindtape-cli/src/cmd/rewrite.rs`: the moved walk, with `Retarget::Tombstones` reading a map from task id to `Option<Swhid>` so one survivor gets one spliced source. A stripped markup call takes its `#` with it, and the survivor keeps a clean source. `crates/mindtape-cli/src/cmd/rm/gitless/` goes whole: `retire_plan`, `unlink_plan`, `reject_diag`, `resolve_strategy`, `redact_git_error` and `no_repository` with it. `print_commit_hint` moves to `crates/mindtape-cli/src/cmd/rm/report.rs`.
 - `crates/mindtape-cli/src/cmd/mv.rs`: read the moved walk.
-- `crates/mindtape-cli/tests/it/rm_e2e/`: drop the retire, unlink and reject fixtures.
-- `schema/**`: regenerate.
-- `.mindtape/config.toml`: drop `[rm] strategy` and `[retire]`.
-- `www/content/**`, `examples/**`, `skills/**`: migrate.
+- `crates/mindtape-cli/tests/it/rm_e2e/`: drop the retire, unlink and reject fixtures, and add the tracked-mints, untracked-strips and mixed-batch cases.
+- `crates/mindtape-cli/src/cmd/rm/`: `gitless_retire_tests.rs` goes, `gitless_tests.rs` becomes `referrers_tests.rs`, and `tests.rs`, `cli_tests.rs` and `ask_tests.rs` drop their strategy and retire cases.
+- `schema/**`: regenerate, with `config-show` at version 13.
+- `.mindtape/config.toml`: drop `[rm] strategy` and `[retire]`. This repo writes neither, so nothing changes.
+- `www/content/**`, `skills/**`: migrate. `examples/**` writes neither key.
 
 == Rollback
 
