@@ -30,6 +30,11 @@
 //! write staled in. The batch revalidates after them. The check then sees the
 //! files where `after` left them.
 //!
+//! One `after` action moves a file rather than running something: `dir` moves
+//! the task into a project-root-relative folder and repoints every edge that
+//! names it (`r#move`). It runs in declaration order with the rest, so a `run`
+//! after it sees the new path.
+//!
 //! # Files
 //!
 //! - `batch.rs`: the post-write revalidation of a landed batch, and the
@@ -39,6 +44,7 @@
 //! - `guards.rs`: the transition and note guards cleared before a write.
 //! - `hooks.rs`: the `[[on.flip]]` action runner.
 //! - `hooks_cmd.rs`: executing a `run` action's command.
+//! - `move.rs`: the `dir` action's move plan.
 //! - `verbs.rs`: the shortcut-verb errors, shadow warning and `--list`.
 //! - `tests*.rs`, `*_tests.rs`: unit tests.
 
@@ -46,6 +52,7 @@ pub(crate) mod batch;
 pub(crate) mod chain;
 pub(crate) mod hooks;
 pub(crate) mod hooks_cmd;
+mod r#move;
 mod verbs;
 use verbs::{list_verbs, unknown_command, unknown_status, warn_shadowed_verbs};
 
@@ -247,7 +254,9 @@ fn run_as(project: &Project, args: &FlipArgs, via: Via) -> Result<()> {
     if !landed.is_empty() {
         // `after` runs once per landed task, so the revalidation below reads
         // the files where `after` left them.
-        batch.hooks.after(&landed, status, &mut std::io::stdout())?;
+        batch
+            .hooks
+            .after(&mut landed, status, &mut std::io::stdout())?;
         after_batch_diags(&project.root, &landed, &mut problems)?;
     }
     finish(problems, flipped, args.tasks.len())

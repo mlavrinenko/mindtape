@@ -114,6 +114,12 @@ when = 'has_tag("chore")'
 before = [{ run = "just check", gate = true }]
 # docs:end
 
+# docs:slice hooks/dir
+[[on.flip]]
+when = "into_terminal()"
+after = [{ dir = ".archive" }]
+# docs:end
+
 # docs:slice add-hooks/on-add
 [[on.add]]
 name = "fixes"

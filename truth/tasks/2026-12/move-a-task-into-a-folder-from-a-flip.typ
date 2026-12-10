@@ -11,7 +11,7 @@
   x-difficulty: 3,
   tags: ("mt", "stateless"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 9),
+  status: done(2026, 12, 10),
   links: depends-on(
     "run-a-hooks-before-and-after-per-task.typ",
     "give-mt-rm-one-behavior.typ",

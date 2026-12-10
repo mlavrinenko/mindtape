@@ -49,7 +49,9 @@
     prose: [`NEW_STEM` is a bare stem. `mt` drops a trailing `.typ` and
       refuses a path separator. `mt mv` renames a task in place, because
       moving it to another folder would change its
-      #link(u("/derived-tags/"))[derived tags]. Before it renames anything, it
+      #link(u("/derived-tags/"))[derived tags]. A flip's
+      #link(u("/hooks/#moving-a-task"))[`dir` action] moves a task between
+      folders instead. Before it renames anything, `mt mv`
       refuses a stem another task already has, or a file that already exists.
       Inside a git repository it renames with `git mv`. That stages the rename
       and git keeps the file's history. Outside git, or for an

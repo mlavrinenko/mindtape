@@ -1217,8 +1217,15 @@
     },
     "FlipAction": {
       "additionalProperties": false,
-      "description": "One action of an `[[on.flip]]` or `[[on.rm]]` entry. Set exactly one of\n`show`, `list` and `run`, or set `gate = true` with no `run`.",
+      "description": "One action of an `[[on.flip]]` or `[[on.rm]]` entry. Set exactly one of\n`show`, `list`, `run` and `dir`, or set `gate = true` with no `run`.",
       "properties": {
+        "dir": {
+          "description": "Move the task's file into this project-root-relative folder, keeping its\nname, with `{ dir = \".archive\" }`. Every edge follows the file. Takes the\ndate macros `{date}`, `{date:FMT}`, `{yy}`, `{mm}` and `{dd}`. `after`\nonly, and the first matching hook's `dir` wins.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "gate": {
           "default": false,
           "description": "Whether a non-zero exit from `run` refuses the write. With no `run`, the\ngate refuses every write the entry's `when` matches. Applies to a `run`\naction or a gate with no `run`.",

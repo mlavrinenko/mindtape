@@ -7,6 +7,10 @@
 //! `[tasks.naming] stem` grammar. A value a derive function returns is a plain
 //! path and skips macro expansion, but must still stay relative and free of
 //! `.`/`..`.
+//!
+//! A flip's `dir` ([`validate_date_dir`]) takes the date macros only. It moves
+//! a file that already exists, so it has no template name and no draft to read
+//! a field from.
 
 use std::path::Path;
 
@@ -152,9 +156,39 @@ pub(super) fn validate_dir(text: &str, config: &Config) -> Result<(), String> {
     if text.is_empty() {
         return Ok(());
     }
+    check_macros(text, |name| {
+        name == TEMPLATE_MACRO || is_add_safe(name, config) || is_date_macro(name)
+    })
+}
+
+/// Check a flip's `dir` template: relative, with the date macros only.
+///
+/// A flip moves a file that already exists, so `{template}` and the add-safe
+/// fields have nothing to expand to. The empty string is the project root, as
+/// it is for an add hook's `dir`.
+///
+/// # Errors
+/// Returns a message for an absolute path, a `.` or `..` component, or a macro
+/// that is not one of the date macros.
+pub(crate) fn validate_date_dir(text: &str) -> Result<(), String> {
+    validate_relative_dir(text, "dir")?;
+    if text.is_empty() {
+        return Ok(());
+    }
+    check_macros(text, is_date_macro).map_err(|message| {
+        format!("{message}; a flip's dir takes {{date}}, {{date:FMT}}, {{yy}}, {{mm}} and {{dd}}")
+    })
+}
+
+/// Check every macro `text` uses against `known`, which says whether this `dir`
+/// form takes the name.
+///
+/// # Errors
+/// Returns a message for an unclosed `{` or a macro `known` refuses.
+fn check_macros(text: &str, known: impl Fn(&str) -> bool) -> Result<(), String> {
     let template = DirTemplate::parse(text)?;
     for name in template.macros() {
-        if name != TEMPLATE_MACRO && !is_add_safe(name, config) && !is_date_macro(name) {
+        if !known(name) {
             return Err(format!("unknown dir macro: {{{name}}}"));
         }
     }

@@ -8,6 +8,11 @@
 //! `into(...)` names with the status legend, and refuses `into_terminal()` in a
 //! legend with no terminal status or in a removal hook.
 //!
+//! Each kind is also checked against the list it sits in. `gate` cannot refuse
+//! a write that already landed, so it is an `after` error. `dir` moves a file
+//! the write has not landed yet, so it is a `before` error, and only a flip's
+//! `after` list can hold one at all.
+//!
 //! Both hook arrays share [`validate_hooks`], so a rule added here covers
 //! `[[on.rm]]` as well.
 
@@ -38,6 +43,12 @@ pub(crate) fn validate_rm_hooks(config: &Config) -> Vec<Problem> {
     problems.extend(validate_hooks(&config.on.rm, "on.rm", config, |when| {
         desugar_into_terminal(when, false)
     }));
+    for (index, hook) in config.on.rm.iter().enumerate() {
+        problems.extend(no_dir_problems(
+            &format!("on.rm[{index}].after"),
+            hook.after(),
+        ));
+    }
     problems
 }
 
@@ -112,11 +123,12 @@ fn validate_hooks<H: HookFields>(
                 "{section}[{index}]: no actions declared"
             )));
         }
-        problems.extend(action_problems(
+        problems.extend(phase_problems(
             &format!("{section}[{index}].before"),
             before,
             &probe,
             config,
+            Phase::Before(section),
         ));
         problems.extend(after_problems(
             &format!("{section}[{index}].after"),
@@ -128,6 +140,79 @@ fn validate_hooks<H: HookFields>(
     problems
 }
 
+/// Which list an action sits in, and so what it may not do there.
+#[derive(Clone, Copy)]
+enum Phase<'a> {
+    /// Before the write: there is no landed file for `dir` to move. The
+    /// section says whether any list of that hook can move one.
+    Before(&'a str),
+    /// After the write: there is no pending write for `gate` to refuse.
+    After,
+}
+
+/// Load-time problems in one hook's action list: everything
+/// [`action_problems`] answers for, plus the one kind `phase` rules out. `at`
+/// is the dotted path the actions sit under.
+///
+/// An action that already failed [`FlipAction::kind`] earns one problem, not
+/// two. One mistake earns one message, and the kind check owns it.
+fn phase_problems(
+    at: &str,
+    actions: &[FlipAction],
+    probe: &Task,
+    config: &Config,
+    phase: Phase<'_>,
+) -> Vec<Problem> {
+    let mut problems = action_problems(at, actions, probe, config);
+    for (slot, action) in actions.iter().enumerate() {
+        if action.kind().is_err() {
+            continue;
+        }
+        let refusal = match phase {
+            Phase::Before(section) if action.dir.is_some() => {
+                Some(dir_in_before(section, at, slot))
+            }
+            Phase::After if action.gate => Some(format!(
+                "{at}[{slot}].gate: an after action runs once the write has landed, so it \
+                 cannot refuse it; drop `gate` and let a failing command warn"
+            )),
+            _ => None,
+        };
+        problems.extend(refusal.map(Problem::new));
+    }
+    problems
+}
+
+/// The refusal for a `dir` in a `before` list. A flip's `after` list is where
+/// it belongs. An `[[on.rm]]` has no list that can move a file, so pointing
+/// there sends the reader to a list that refuses it too.
+fn dir_in_before(section: &str, at: &str, slot: usize) -> String {
+    if section == "on.rm" {
+        return format!("{at}[{slot}].dir: dir applies only to a flip's after list");
+    }
+    format!(
+        "{at}[{slot}].dir: dir moves the task's file, so it runs once the write has landed; \
+         move it to `after`"
+    )
+}
+
+/// Refuse a `dir` action in a list that cannot move a file: `[[on.rm]]`'s
+/// `after`, where the file is already gone, and `[[on.add]]`'s, where the
+/// destination is a `before` action's job. `at` is the dotted path the actions
+/// sit under.
+pub(crate) fn no_dir_problems(at: &str, actions: &[FlipAction]) -> Vec<Problem> {
+    actions
+        .iter()
+        .enumerate()
+        .filter(|(_, action)| action.dir.is_some())
+        .map(|(slot, _)| {
+            Problem::new(format!(
+                "{at}[{slot}].dir: dir applies only to a flip's after list"
+            ))
+        })
+        .collect()
+}
+
 /// Load-time problems in one hook's after-the-write actions: everything a
 /// `before` entry answers for, plus a `gate`, which cannot refuse a write that
 /// already landed. `at` is the dotted path the actions sit under.
@@ -137,16 +222,7 @@ pub(crate) fn after_problems(
     probe: &Task,
     config: &Config,
 ) -> Vec<Problem> {
-    let mut problems = action_problems(at, actions, probe, config);
-    for (slot, action) in actions.iter().enumerate() {
-        if action.gate {
-            problems.push(Problem::new(format!(
-                "{at}[{slot}].gate: an after action runs once the write has landed, so it cannot \
-                 refuse it; drop `gate` and let a failing command warn"
-            )));
-        }
-    }
-    problems
+    phase_problems(at, actions, probe, config, Phase::After)
 }
 
 /// Load-time problems in one hook's before-the-write actions: an unresolvable
@@ -173,6 +249,11 @@ fn action_problems(
                 ..
             }) if command.is_blank() => {
                 problems.push(Problem::new(format!("{at}.run: empty command")));
+            }
+            Ok(ActionKind::Dir(text)) => {
+                if let Err(message) = crate::config::add_hooks_dir::validate_date_dir(text) {
+                    problems.push(Problem::new(format!("{at}.dir: {message}")));
+                }
             }
             Ok(_) => {}
         }

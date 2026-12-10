@@ -33,6 +33,13 @@ impl Diag {
             .io(err)
     }
 
+    /// The refusal for a directory the run could not create.
+    pub(crate) fn cannot_create(path: &Path, err: &io::Error) -> Self {
+        Self::failed("can't create")
+            .value(mindtape::display_path(path))
+            .io(err)
+    }
+
     /// Why it failed, when the OS said so: `err` as a reason. Use it for an
     /// I/O failure with a message of its own, such as `can't resolve path`.
     pub(crate) fn io(self, err: &io::Error) -> Self {

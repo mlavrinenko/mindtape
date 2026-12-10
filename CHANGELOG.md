@@ -600,6 +600,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   removal stamps no status. A `scope = "task"` commit rule has no target
   status, so the call stays an unknown function there.
 
+- **A flip moves a task into a folder: `after = [{ dir = ".archive" }]`.** A
+  project archives a closed task with a hook instead of a strategy in the core.
+  The folder is project-root-relative, the file keeps its name, and `mt`
+  creates the folder when it is missing. Every inbound edge follows the file to
+  its new relative path, and the moved task's own outbound edges follow it too.
+  A folder outside every task root takes the task off the board: its inbound
+  edges become a SWHID when git can recover the file, and `mt` strips them
+  otherwise. `dir` takes the date macros `{date}`, `{date:FMT}`, `{yy}`, `{mm}`
+  and `{dd}`, and nothing else. It is `after`-only, the first matching hook's
+  `dir` wins, a destination file that already exists refuses the move, and a
+  task already in the destination stays where it is. The `dir` property is
+  optional, so `config show --json` keeps schema 13.
+
 ### Fixed
 
 - **The docs budget runs as a gate.** `just docs::budget` carried the `gate`

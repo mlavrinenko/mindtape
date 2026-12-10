@@ -42,6 +42,7 @@ use mindtape::{Readiness, Task};
 use crate::cmd::flip::batch::Landed;
 use crate::cmd::flip::chain::Chain;
 use crate::cmd::flip::hooks_cmd::{RunCtx, run_command};
+use crate::cmd::flip::r#move;
 use crate::cmd::hooks::{
     AfterCtx, AfterRun, Presenter, RunAction, present, report_after, write_output,
 };
@@ -199,27 +200,79 @@ impl<'a> Hooks<'a> {
     /// that fails prints its output and a warning, and the flip still exits
     /// zero.
     ///
+    /// A `dir` action moves the task's file. `landed` records where the file
+    /// ended up, and the revalidation reads it there. The first `dir` a task
+    /// reaches wins, and `mt` skips a later one: the file it would move already
+    /// sits where the first one put it. Actions run in the order written. A
+    /// `run` after a `dir` sees the new path in `$MINDTAPE_TASK_FILE`.
+    ///
     /// # Errors
     /// Returns an error when a `list` expression fails to evaluate, an action
-    /// doesn't declare a single kind, or writing to `out` fails.
-    pub(crate) fn after(&self, landed: &Landed, target: &str, out: &mut dyn Write) -> Result<()> {
-        for task in landed.tasks() {
-            let path = self.project.root.join(&task.file);
-            let ctx = RunCtx {
-                root: &self.project.root,
-                path: &path,
-                stem: &task.id,
-                target,
-                chain: &self.chain,
-            };
+    /// doesn't declare a single kind, a `dir` cannot move the file, or writing
+    /// to `out` fails.
+    pub(crate) fn after(
+        &self,
+        landed: &mut Landed,
+        target: &str,
+        out: &mut dyn Write,
+    ) -> Result<()> {
+        let tasks = landed.tasks().to_vec();
+        for task in tasks {
+            let mut file = task.file.clone();
+            let mut moved = false;
             let hooks = &self.project.config.on.flip;
-            for hook in task.matched.iter().filter_map(|index| hooks.get(*index)) {
-                for action in &hook.after {
+            for index in &task.matched {
+                let Some(hook) = hooks.get(*index) else {
+                    continue;
+                };
+                for (slot, action) in hook.after.iter().enumerate() {
+                    if let Some(dir) = &action.dir {
+                        if !moved {
+                            moved = true;
+                            let label = format!("on.flip[{index}].after[{slot}].dir");
+                            let world = self.world(landed);
+                            let plan = r#move::Move {
+                                project: self.project,
+                                task: &task,
+                                world: &world,
+                                template: dir,
+                                label: &label,
+                            };
+                            if let Some(to) = r#move::run(&plan)? {
+                                landed.relocate(&file, &to);
+                                file = to;
+                            }
+                        }
+                        continue;
+                    }
+                    let path = self.project.root.join(&file);
+                    let ctx = RunCtx {
+                        root: &self.project.root,
+                        path: &path,
+                        stem: &task.id,
+                        target,
+                        chain: &self.chain,
+                    };
                     self.act_after(action, &ctx, out)?;
                 }
             }
         }
         Ok(())
+    }
+
+    /// Every task as it stands, with the moves this batch already made. The
+    /// pre-flip load is stale the moment the first `dir` lands, and the inbound
+    /// walk reads each referrer at the path this holds.
+    fn world(&self, landed: &Landed) -> Vec<Task> {
+        let mut world = self.project.outcome.tasks.clone();
+        for moved in landed.tasks() {
+            for task in &mut world {
+                if task.id == moved.id {
+                    task.file = moved.file.clone();
+                }
+            }
+        }
+        world
     }
 
     /// Run one after-the-write action. A `show` or `list` presents as it does

@@ -51,7 +51,7 @@ pub use crate::config::add_hooks_dir::{
     DirTemplate, date_macro_value, is_date_macro, validate_component, validate_derived_dir,
 };
 pub use crate::config::add_hooks_when::{desugar_add_when, when_templates};
-use crate::config::hooks::{FlipAction, after_problems};
+use crate::config::hooks::{FlipAction, after_problems, no_dir_problems};
 use crate::model::Task;
 use crate::model::writable::{self, FieldOp, Shape};
 use crate::template::RawValue;
@@ -284,6 +284,8 @@ impl Checker<'_> {
         let at = format!("{at}.after");
         let after = after_problems(&at, &hook.after, &self.probe, self.config);
         self.problems.extend(after.iter().map(ToString::to_string));
+        let dir = no_dir_problems(&at, &hook.after);
+        self.problems.extend(dir.iter().map(ToString::to_string));
     }
 
     /// Validate the `when`: its template names, then the filter itself.

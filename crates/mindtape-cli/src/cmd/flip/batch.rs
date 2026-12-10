@@ -30,6 +30,7 @@ pub(crate) struct Landed {
 }
 
 /// One task a batch wrote, and the `[[on.flip]]` hooks its `when` matched.
+#[derive(Clone)]
 pub(crate) struct LandedTask {
     /// The task's identity.
     pub(crate) id: String,
@@ -55,6 +56,19 @@ impl Landed {
     /// The landed tasks, in the order they landed.
     pub(crate) fn tasks(&self) -> &[LandedTask] {
         &self.tasks
+    }
+
+    /// Record that the task at `from` sits at `to`. The revalidation then
+    /// reads the file where a `dir` action left it. The identity is the stem,
+    /// which a move keeps, and only the path changes.
+    pub(crate) fn relocate(&mut self, from: &Path, to: &Path) {
+        self.files.remove(from);
+        self.files.insert(to.to_path_buf());
+        for task in &mut self.tasks {
+            if task.file == from {
+                task.file = to.to_path_buf();
+            }
+        }
     }
 }
 

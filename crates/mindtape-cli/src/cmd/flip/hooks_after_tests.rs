@@ -44,7 +44,7 @@ fn run_after(
         task.id = (*id).to_owned();
         batch.record(&task, outcome.matched.clone());
     }
-    hooks.after(&batch, target, &mut out).unwrap();
+    hooks.after(&mut batch, target, &mut out).unwrap();
     (outcome, String::from_utf8(out).unwrap())
 }
 
@@ -151,4 +151,23 @@ fn an_after_command_that_cannot_spawn_warns() {
     let (_dir, outcome, out) = after(&config, &["alpha"], true);
     assert!(outcome.refusal.is_none(), "{out}");
     assert!(out.contains("could not run"), "{out}");
+}
+
+/// A landed task whose recorded hook position points past the hooks skips it
+/// rather than panicking. The batch records positions from the config it read,
+/// and a later reload may hold fewer.
+#[test]
+fn an_after_position_past_the_hooks_is_skipped() {
+    let dir = tempdir();
+    let project = crate::test_util::hook_project(dir.path(), &after_hook("echo after>> marks.txt"));
+    let hooks = Hooks::new(&project, true);
+    hooks.allowed.set(true).unwrap();
+    let mut batch = Landed::default();
+    let mut task = project.outcome.tasks.first().unwrap().clone();
+    task.id = "alpha".to_owned();
+    batch.record(&task, vec![99]);
+    let mut out: Vec<u8> = Vec::new();
+    hooks.after(&mut batch, "done", &mut out).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), "");
+    assert!(!dir.path().join("marks.txt").exists());
 }

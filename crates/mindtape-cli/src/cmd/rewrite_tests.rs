@@ -9,8 +9,19 @@ use std::collections::{HashMap, HashSet};
 use swhid_mint::{Kind, Swhid};
 
 use super::{
-    retarget_raw, strip_edits, sweep_operator, task_with, tombstone_edits, whole_links_edit,
+    retarget_raw, splice, strip_edits, sweep_operator, task_with, tombstone_edits, whole_links_edit,
 };
+
+/// An edit the source cannot hold is a refusal that reports the file, not a
+/// panic and not a half-spliced source.
+#[test]
+fn a_splice_the_source_cannot_hold_is_refused() {
+    let edit = typst_edit::Edit::new(200..201, "\"x\"");
+    let err = splice("short", vec![edit], std::path::Path::new("tasks/beta.typ")).unwrap_err();
+    let text = crate::diag::plain(&err);
+    assert!(text.contains("can't rewrite links"), "{text}");
+    assert!(text.contains("tasks/beta.typ"), "{text}");
+}
 
 fn ids(values: &[&str]) -> HashSet<String> {
     values.iter().map(|value| (*value).to_owned()).collect()

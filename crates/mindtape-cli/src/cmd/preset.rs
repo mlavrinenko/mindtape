@@ -149,11 +149,7 @@ pub(crate) fn save(root: &Path, user_dir: &Path, name: &str, force: bool) -> Res
 /// Create `dir` and its parents, or say which directory the call could not
 /// create.
 fn create_dir(dir: &Path) -> Result<()> {
-    std::fs::create_dir_all(dir).map_err(|err| {
-        Diag::failed("can't create")
-            .value(mindtape::display_path(dir))
-            .io(&err)
-    })
+    std::fs::create_dir_all(dir).map_err(|err| Diag::cannot_create(dir, &err))
 }
 
 /// Render `mt preset ls`: every built-in, then every user preset (if the

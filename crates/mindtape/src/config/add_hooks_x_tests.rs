@@ -70,12 +70,27 @@ fn an_action_reaches_a_declared_x_field() {
 #[test]
 fn a_removed_hook_field_points_at_its_declared_replacement() {
     let dir = tempdir();
-    let root = dir.path().to_path_buf();
     let config = parse_config(
         "[tasks.fields.x-assignee]\ntype = \"string\"\n\
          [[on.add]]\nbefore = [{ set = { assignee = \"agent\" } }]\n",
     )
     .unwrap();
-    let err = validate_add_hooks(&config, &root).unwrap_err();
+    let err = validate_add_hooks(&config, dir.path()).unwrap_err();
     assert!(err.contains("use x-assignee instead"), "{err}");
+}
+
+/// An add hook's `dir` is a `before` action: it chooses where the new file
+/// lands. An `after` list runs once the file is there, and a `dir` there has
+/// nothing to choose. Config load refuses it.
+#[test]
+fn a_dir_in_an_after_list_is_refused() {
+    let dir = tempdir();
+    let text = "[[on.add]]\nwhen = ''\nbefore = [{ set = { title = \"x\" } }]\n\
+                after = [{ dir = \"tasks/.archive\" }]\n";
+    let config = parse_config(text).unwrap();
+    let err = validate_add_hooks(&config, dir.path()).unwrap_err();
+    assert!(
+        err.contains("on.add[0].after[0].dir: dir applies only to a flip's after list"),
+        "{err}"
+    );
 }

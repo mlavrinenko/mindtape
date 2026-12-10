@@ -76,6 +76,13 @@ fn validation_reports_each_problem() {
     assert!(problems(no_kind).contains("on.rm[0].before[0]"));
     let blank = "[[on.rm]]\nwhen = ''\nbefore = [{ run = \"\" }]\n";
     assert!(problems(blank).contains("on.rm[0].before[0].run: empty command"));
+    // A removal leaves no file to move, so `dir` has nothing to act on in
+    // either list.
+    let before = "[[on.rm]]\nwhen = ''\nbefore = [{ dir = \".archive\" }]\n";
+    assert!(problems(before).contains("on.rm[0].before[0].dir"));
+    let after =
+        "[[on.rm]]\nwhen = ''\nbefore = [{ show = \"x\" }]\nafter = [{ dir = \".archive\" }]\n";
+    assert!(problems(after).contains("on.rm[0].after[0].dir"));
 }
 
 /// A removal stamps no status, so `into(...)` is not a filter function here:

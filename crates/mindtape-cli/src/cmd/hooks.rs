@@ -107,6 +107,10 @@ pub(crate) fn present<'a>(
             gate,
             message,
         })),
+        // A `dir` moves a file rather than presenting or running anything, so
+        // the flip runner handles it before it reaches here. Config load
+        // refuses one in every other list.
+        ActionKind::Dir(_) => Ok(None),
     }
 }
 
@@ -254,6 +258,9 @@ pub(crate) fn flip_summary(action: &FlipAction) -> String {
     }
     if let Some(filter) = &action.list {
         return format!("list {filter:?}");
+    }
+    if let Some(dir) = &action.dir {
+        return format!("dir {dir:?}");
     }
     action
         .run

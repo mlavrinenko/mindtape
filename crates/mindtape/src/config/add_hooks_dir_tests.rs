@@ -5,7 +5,7 @@
 use crate::config::Config;
 use crate::config::parse_config;
 
-use super::{DirTemplate, date_macro_value, is_date_macro, validate_dir};
+use super::{DirTemplate, date_macro_value, is_date_macro, validate_date_dir, validate_dir};
 
 /// Assert that `dir` loads as a hook's destination under `config`.
 fn accepts_with(config: &Config, dir: &str) {
@@ -102,4 +102,28 @@ fn date_macros_expand_from_the_given_date() {
         assert!(!is_date_macro(unknown), "{unknown}");
     }
     assert!(is_date_macro("date:YYYY"));
+}
+
+/// A flip's `dir` takes the date macros and nothing else: `{template}` and an
+/// add-safe field have nothing to expand to, since the file already exists.
+#[test]
+fn a_flip_dir_takes_the_date_macros_only() {
+    for good in ["", "tasks/{date}", "archive/{yy}/{mm}", "tasks/{date:YYYY}"] {
+        assert!(
+            validate_date_dir(good).is_ok(),
+            "expected {good:?} to load: {:?}",
+            validate_date_dir(good)
+        );
+    }
+    for (bad, needle) in [
+        ("tasks/{template}", "unknown dir macro: {template}"),
+        ("tasks/{assignee}", "unknown dir macro: {assignee}"),
+        ("/tasks", "dir must be relative to the project root"),
+        ("../out", "dir must not hold `.` or `..`"),
+    ] {
+        match validate_date_dir(bad) {
+            Ok(()) => panic!("expected {bad:?} to be refused"),
+            Err(err) => assert!(err.contains(needle), "{bad}: {err}"),
+        }
+    }
 }

@@ -172,12 +172,22 @@ fn refuse_taken(project: &Project, stem: &str, to: &Path) -> Result<()> {
 /// Names each problem and refuses the batch. A refusal leaves every file
 /// untouched.
 fn verify(project: &Project, to: &Path, source: &str, rewrites: &[Rewrite]) -> Result<()> {
+    pre_write::ensure(project, &batch(to, source, rewrites))
+}
+
+/// The whole move as one batch for [`pre_write`]: the task at its new path,
+/// then every retargeted referrer.
+pub(crate) fn batch<'a>(
+    to: &'a Path,
+    source: &'a str,
+    rewrites: &'a [Rewrite],
+) -> Vec<Pending<'a>> {
     let mut pending = vec![Pending { file: to, source }];
     pending.extend(rewrites.iter().map(|rewrite| Pending {
         file: &rewrite.abs,
         source: &rewrite.contents,
     }));
-    pre_write::ensure(project, &pending)
+    pending
 }
 
 /// Move the task file. Inside a repository it runs `git mv`, which lands the
@@ -189,9 +199,12 @@ fn verify(project: &Project, to: &Path, source: &str, rewrites: &[Rewrite]) -> R
 /// the last commit. A rename it cannot stage is still a rename the user asked
 /// for.
 ///
+/// A flip's `dir` action moves a file through here too, so both commands land a
+/// move the same way.
+///
 /// # Errors
 /// A filesystem rename that fails.
-fn move_file(root: &Path, from: &Path, to: &Path) -> Result<()> {
+pub(crate) fn move_file(root: &Path, from: &Path, to: &Path) -> Result<()> {
     if git::toplevel(root).is_ok() && git_mv(root, from, to) {
         return Ok(());
     }
@@ -246,8 +259,9 @@ fn report_applied(from: &Path, to: &Path, rewrites: &[Rewrite], root: &Path) {
 }
 
 /// `<verb> N links in M files`, listing the files only when previewing. A plan
-/// is for deciding, and a finished report is for confirming.
-fn report_rewrites(verb: &str, rewrites: &[Rewrite], list: bool) {
+/// is for deciding, and a finished report is for confirming. A flip's `dir`
+/// action reports through here too.
+pub(crate) fn report_rewrites(verb: &str, rewrites: &[Rewrite], list: bool) {
     if rewrites.is_empty() {
         return;
     }

@@ -110,6 +110,43 @@ fn a_landed_task_with_a_fatal_violation_is_reported() {
     );
 }
 
+/// A `dir` action moves a landed file, and the revalidation has to look for it
+/// where the move left it. `relocate` is what carries that across: the task's
+/// path and the file set both follow, and the identity stays the stem.
+#[test]
+fn relocate_moves_a_landed_task_and_its_file() {
+    let (_dir, project) = project(&[("broken.typ", BROKEN)], LEGEND);
+    let mut problems = Vec::new();
+    revalidate(
+        &project,
+        &landed(&["broken"], &["tasks/broken.typ"]),
+        &mut problems,
+    );
+    assert_eq!(
+        problems.len(),
+        1,
+        "the old path is the batch's: {problems:?}"
+    );
+
+    let mut batch = landed(&["broken"], &["tasks/broken.typ"]);
+    batch.relocate(
+        std::path::Path::new("tasks/broken.typ"),
+        std::path::Path::new("tasks/.archive/broken.typ"),
+    );
+    assert_eq!(
+        batch.tasks()[0].file,
+        PathBuf::from("tasks/.archive/broken.typ")
+    );
+    assert_eq!(batch.tasks()[0].id, "broken");
+
+    let mut problems = Vec::new();
+    revalidate(&project, &batch, &mut problems);
+    assert!(
+        problems.is_empty(),
+        "the move took the file out of the batch's set: {problems:?}"
+    );
+}
+
 /// Whether the batch recorded anything decides whether the caller pays for the
 /// reload at all: an empty batch is empty, and any recorded task makes it not.
 #[test]

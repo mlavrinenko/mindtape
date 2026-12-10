@@ -136,7 +136,9 @@ pub use model::task_spans::TaskCallSpans;
 pub use model::writable::{
     self, ExtraField, FieldOp, ListSource, Shape, Writable, WritableError, WritableField,
 };
-pub use model::{Status, Task, is_history_pointer, normalize_link, relative_target};
+pub use model::{
+    Status, Task, is_history_pointer, normalize_link, relative_target, resolve_link_path,
+};
 pub use num_text::format_num;
 pub use path_text::{display_path, init_path_separator, slash_path};
 pub use plural::{count, plural};

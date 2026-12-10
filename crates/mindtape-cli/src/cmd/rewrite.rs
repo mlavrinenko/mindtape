@@ -2,11 +2,13 @@
 //! this run is taking away from where it stands. It then splices each of those
 //! edges so none of them dangles.
 //!
-//! One walk serves both commands that need it, because they differ only in
+//! One walk serves every command that needs it, because they differ only in
 //! where the edge ends up ([`Retarget`]). `mt mv` points the edge at the file
-//! stem the task moves to. `mt rm` points it at the SWHID minted for the task,
-//! or strips it when git cannot recover the file. Locating an inbound edge,
-//! splicing it and counting it are the same work either way.
+//! stem the task moves to. A flip's `dir` action points it at the path the task
+//! moves to, spelled from each referrer's own folder. `mt rm` points it at the
+//! SWHID minted for the task, or strips it when git cannot recover the file.
+//! Locating an inbound edge, splicing it and counting it are the same work
+//! either way.
 //!
 //! `mt rm` decides per file, so one survivor can hold both kinds of edge at
 //! once. [`Retarget::Tombstones`] reads a map from task id to `Option<Swhid>`
@@ -32,6 +34,10 @@ pub enum Retarget<'a> {
     /// extension. `mt mv` renames in place, so only the last path component
     /// changes and `"../sub/old.typ"` becomes `"../sub/new.typ"`.
     Stem(&'a str),
+    /// At this file, project-root-relative. Each referrer's own folder decides
+    /// the spelling, so a move into another folder repoints every edge to the
+    /// path that folder needs ([`mindtape::relative_target`]).
+    Path(&'a Path),
     /// At the SWHID minted for the task, or nowhere when the map holds `None`.
     /// This is `mt rm`'s target: a task git can recover keeps its inbound edge
     /// as a history pointer, and one it cannot loses the edge whole.
@@ -64,15 +70,11 @@ pub fn inbound_rewrites(
         let abs = root.join(&task.file);
         let source =
             std::fs::read_to_string(&abs).map_err(|err| Diag::cannot_read(&task.file, &err))?;
-        let (edits, links) = inbound_edits(&source, matched, to);
+        let (edits, links) = inbound_edits(&source, matched, &task.file, to);
         if links == 0 {
             continue;
         }
-        let contents = typst_edit::apply(&source, edits).map_err(|err| {
-            Diag::failed("can't rewrite links")
-                .value(mindtape::display_path(&task.file))
-                .cause(&err)
-        })?;
+        let contents = splice(&source, edits, &task.file)?;
         rewrites.push(Rewrite {
             abs,
             rel: task.file.clone(),
@@ -84,17 +86,38 @@ pub fn inbound_rewrites(
     Ok(rewrites)
 }
 
+/// `source` with `edits` spliced in, or a refusal that reports `file`.
+///
+/// # Errors
+/// A splice `typst_edit` refuses: an edit out of bounds, off a character
+/// boundary, or overlapping the one before it.
+pub(crate) fn splice(source: &str, edits: Vec<typst_edit::Edit>, file: &Path) -> Result<String> {
+    typst_edit::apply(source, edits).map_err(|err| {
+        Diag::failed("can't rewrite links")
+            .value(mindtape::display_path(file))
+            .cause(&err)
+    })
+}
+
 /// The edits one referring source needs, and how many inbound edges they cover.
 /// The count, not the edit count, is what the report quotes: stripping merges
-/// adjacent ranges, so one edit can carry more than one edge away.
+/// adjacent ranges, so one edit can carry more than one edge away. `referrer`
+/// is the referring file, project-root-relative, which is what a
+/// [`Retarget::Path`] measures the new target from.
 fn inbound_edits(
     source: &str,
     matched: &HashSet<String>,
+    referrer: &Path,
     to: Retarget<'_>,
 ) -> (Vec<typst_edit::Edit>, usize) {
     match to {
         Retarget::Stem(stem) => {
             let edits = stem_edits(source, matched, stem);
+            let count = edits.len();
+            (edits, count)
+        }
+        Retarget::Path(path) => {
+            let edits = path_edits(source, matched, referrer, path);
             let count = edits.len();
             (edits, count)
         }
@@ -114,6 +137,25 @@ fn stem_edits(source: &str, matched: &HashSet<String>, stem: &str) -> Vec<typst_
             let raw = retarget_raw(&span.raw, stem);
             typst_edit::Edit::new(span.range, format!("\"{raw}\""))
         })
+        .collect()
+}
+
+/// Point every target literal that references a matched task at `to`, spelled
+/// from `referrer`'s own folder. A move into another folder changes the whole
+/// relative path, not just the last component. Each referrer then gets its own
+/// answer.
+fn path_edits(
+    source: &str,
+    matched: &HashSet<String>,
+    referrer: &Path,
+    to: &Path,
+) -> Vec<typst_edit::Edit> {
+    let from_dir = referrer.parent().unwrap_or(Path::new(""));
+    let raw = mindtape::slash_path(&mindtape::relative_target(from_dir, to));
+    mindtape::link_target_spans(source)
+        .into_iter()
+        .filter(|span| matched.contains(&normalize_link(&span.raw)))
+        .map(|span| typst_edit::Edit::new(span.range, format!("\"{raw}\"")))
         .collect()
 }
 

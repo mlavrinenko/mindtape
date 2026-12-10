@@ -26,7 +26,7 @@
 #let own = checked-slices(
   json("../generated/hooks-config.json"),
   "hooks-config",
-  ("stale-gate", "refresh-arms", "on-rm"),
+  ("stale-gate", "refresh-arms", "on-rm", "dir"),
 )
 
 `[[on.flip]]` runs actions when `mt flip` changes a task's status, and
@@ -78,6 +78,7 @@ two rm hooks or two add hooks.
   [`{ show = "text" }`], schema-desc(actions.show.description),
   [`{ list = "filter", title = "..." }`], schema-desc(actions.list.description),
   [`{ run = "command" }`], schema-desc(actions.run.description),
+  [`{ dir = ".archive" }`], schema-desc(actions.dir.description),
   [`{ gate = true }`], schema-desc(actions.gate.description),
 )
 
@@ -94,9 +95,8 @@ once the write has landed, once per task the hook's `when` matched, and cannot
 refuse anything.
 
 `show`, `list` and the output of a passing command print only when stdout is a
-terminal and `--quiet` isn't set. A scripted flip then prints only the flip. A
-failing command prints its output either way. `mt rm` has no `--quiet`, and its
-hooks print only to a terminal.
+terminal and `--quiet` isn't set. A failing command prints its output either
+way. `mt rm` has no `--quiet`, and its hooks print only to a terminal.
 
 = Gates
 
@@ -140,10 +140,10 @@ as written. The program reads the variable itself.
 
 = After the write
 
-`after` holds actions that run once the write has landed, once per task the
-hook's `when` matched. They cannot refuse anything, so `gate` is a config error
-there. A command that exits non-zero prints its output and a warning, and the
-write still exits zero. `message` replaces that warning's advice.
+`after` runs once the write has landed, once per task the hook's `when` matched.
+`gate` is a config error there. A command that exits non-zero prints its output
+and a warning, and the write still exits zero. `message` replaces that warning's
+advice.
 
 `mt flip` revalidates the batch after every `after` action. The check then sees
 the file where `after` left it. `mt add` runs `after` once the file lands, and
@@ -166,6 +166,25 @@ refreshes them. It has no `when`, and every landed task runs it:
 
 A two-target `mt flip` runs that hook twice, once per task. A `run` waits for
 `mt allow` like every other one.
+
+= Moving a task
+
+`dir` moves the task's file into a project-root-relative folder, keeping its
+name. It belongs in `after`: a `dir` in `before` is a config error, and so is
+one that shares an action with another kind.
+
+#raw(
+  render-slices(
+    own,
+    (("dir", "the flip that archives a finished task"),),
+    comment: "#",
+  ),
+  lang: "toml",
+  block: true,
+)
+
+#link(u("/cli/mv/"))[`mt mv`] owns the folder grammar, the edge rewrites and the
+off-board case.
 
 = A hook that flips a task
 

@@ -31,6 +31,11 @@
 //! warns. That is the phase a project uses to refresh what its own write
 //! staled, such as a memoized check over the task files.
 //!
+//! `dir` is the one action that moves a file rather than printing or running
+//! something, so it is `after`-only: a project archives a closed task with
+//! `after = [{ dir = ".archive" }]`. It takes the date macros and nothing else,
+//! and the first matching hook's `dir` wins.
+//!
 //! `when` is a [filter expression](crate::filter) over the task **as it stands
 //! before the write**, so `status == "wip"` names the status the task leaves.
 //! It also reads two predicates for the status the flip stamps.
@@ -137,7 +142,7 @@ macro_rules! impl_hook_fields {
 impl_hook_fields!(FlipHook, after);
 
 /// One action of an `[[on.flip]]` or `[[on.rm]]` entry. Set exactly one of
-/// `show`, `list` and `run`, or set `gate = true` with no `run`.
+/// `show`, `list`, `run` and `dir`, or set `gate = true` with no `run`.
 // The kinds share one flat TOML shape, so a mistyped or conflicting entry
 // fails as a config error naming the problem, rather than as a parse error.
 #[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, Eq, schemars::JsonSchema)]
@@ -156,6 +161,12 @@ pub struct FlipAction {
     /// refuses the write whenever the entry's `when` matches.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub run: Option<ConfigCommand>,
+    /// Move the task's file into this project-root-relative folder, keeping its
+    /// name, with `{ dir = ".archive" }`. Every edge follows the file. Takes the
+    /// date macros `{date}`, `{date:FMT}`, `{yy}`, `{mm}` and `{dd}`. `after`
+    /// only, and the first matching hook's `dir` wins.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dir: Option<String>,
     /// Heading printed above a `list`'s table.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
@@ -195,6 +206,8 @@ pub enum ActionKind<'a> {
         /// Explanation printed on a non-zero exit or an unconditional refusal.
         message: Option<&'a str>,
     },
+    /// Move the task's file into the folder `.0` names, project-root-relative.
+    Dir(&'a str),
 }
 
 impl FlipAction {
@@ -202,48 +215,60 @@ impl FlipAction {
     ///
     /// # Errors
     /// Returns a message that specifies the problem when the action has no
-    /// kind (no `show` / `list` / `run`, and no `gate = true` either), more
-    /// than one, or a modifier belonging to a different kind (`title` outside
-    /// `list`, `gate` / `message` outside `run`).
+    /// kind (no `show` / `list` / `run` / `dir`, and no `gate = true` either),
+    /// more than one, or a modifier belonging to a different kind (`title`
+    /// outside `list`, `gate` / `message` outside `run`).
     pub fn kind(&self) -> Result<ActionKind<'_>, String> {
-        match (
-            self.show.as_deref(),
-            self.list.as_deref(),
-            self.run.as_ref(),
-        ) {
-            (Some(text), None, None) => {
-                reject(&[
-                    ("title", self.title.is_some(), "list"),
-                    ("gate", self.gate, "run"),
-                    ("message", self.message.is_some(), "run"),
-                ])?;
-                Ok(ActionKind::Show(text))
-            }
-            (None, Some(filter), None) => {
-                reject(&[
-                    ("gate", self.gate, "run"),
-                    ("message", self.message.is_some(), "run"),
-                ])?;
-                Ok(ActionKind::List {
-                    filter,
-                    title: self.title.as_deref(),
-                })
-            }
-            // A command runs it; `gate = true` alone (no command) still
-            // resolves — a run-less gate that refuses unconditionally.
-            (None, None, command) if command.is_some() || self.gate => {
-                reject(&[("title", self.title.is_some(), "list")])?;
-                Ok(ActionKind::Run {
-                    command,
-                    gate: self.gate,
-                    message: self.message.as_deref(),
-                })
-            }
-            (None, None, None) => {
-                Err("action declares no kind: set show, list, run or gate = true".to_owned())
-            }
-            _ => Err("action declares more than one of show, list and run".to_owned()),
+        let kinds = [
+            self.show.is_some(),
+            self.list.is_some(),
+            self.run.is_some(),
+            self.dir.is_some(),
+        ];
+        if kinds.iter().filter(|declared| **declared).count() > 1 {
+            return Err("action declares more than one of show, list, run and dir".to_owned());
         }
+        if let Some(text) = self.show.as_deref() {
+            self.reject_modifiers()?;
+            return Ok(ActionKind::Show(text));
+        }
+        if let Some(filter) = self.list.as_deref() {
+            reject(&[
+                ("gate", self.gate, "run"),
+                ("message", self.message.is_some(), "run"),
+            ])?;
+            return Ok(ActionKind::List {
+                filter,
+                title: self.title.as_deref(),
+            });
+        }
+        if let Some(dir) = self.dir.as_deref() {
+            self.reject_modifiers()?;
+            return Ok(ActionKind::Dir(dir));
+        }
+        // A command runs it; `gate = true` alone (no command) still resolves —
+        // a run-less gate that refuses unconditionally.
+        if self.run.is_some() || self.gate {
+            reject(&[("title", self.title.is_some(), "list")])?;
+            return Ok(ActionKind::Run {
+                command: self.run.as_ref(),
+                gate: self.gate,
+                message: self.message.as_deref(),
+            });
+        }
+        Err("action declares no kind: set show, list, run, dir or gate = true".to_owned())
+    }
+
+    /// Reject a `title`, `gate` or `message` that belongs to another kind.
+    ///
+    /// # Errors
+    /// Returns the message [`reject`] builds for the first one present.
+    fn reject_modifiers(&self) -> Result<(), String> {
+        reject(&[
+            ("title", self.title.is_some(), "list"),
+            ("gate", self.gate, "run"),
+            ("message", self.message.is_some(), "run"),
+        ])
     }
 }
 
@@ -351,7 +376,9 @@ mod rm;
 pub use rm::{RmHook, matching_rm_hooks};
 
 mod validate;
-pub(crate) use validate::{after_problems, validate_flip_hooks, validate_rm_hooks};
+pub(crate) use validate::{
+    after_problems, no_dir_problems, validate_flip_hooks, validate_rm_hooks,
+};
 
 #[cfg(test)]
 mod into_tests;

@@ -42,7 +42,7 @@ fn accepts(on_add: &str, template: Option<&str>) {
     }
 }
 
-/// Assert that validation refuses the config with an error containing `needle`.
+/// Assert that validation refuses the config with an error holding `needle`.
 fn refuses(on_add: &str, template: Option<&str>, needle: &str) {
     match validate(on_add, template) {
         Ok(()) => panic!("expected a config error containing {needle:?}"),
@@ -146,8 +146,7 @@ fn malformed_template_tests_are_refused() {
 }
 
 /// The draft the `when` reads has no identity or place yet. The add files the
-/// task after every hook ran, so those fields would answer for a synthetic
-/// draft rather than the task the add creates.
+/// task after every hook ran, and those fields would answer for a draft.
 #[test]
 fn add_unsafe_fields_are_refused_in_a_when() {
     for (when, field) in [
@@ -194,7 +193,7 @@ fn a_when_may_read_authored_fields_and_the_old_draft() {
     }
 }
 
-/// `@` is not an identifier character, so a view reference named `template`
+/// `@` is not an identifier character, and a view reference named `template`
 /// must not read as a bare `template` test.
 #[test]
 fn a_view_named_template_is_no_template_test() {

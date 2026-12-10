@@ -31,6 +31,8 @@
 //!
 //! # Files
 //!
+//! - `apply.rs`: the write helpers a command calls once a batch passes, and the
+//!   one-file check a batch folds back into its working set.
 //! - `settle.rs` prints a batch's verdicts and builds the refusal.
 
 use std::collections::BTreeSet;
@@ -43,8 +45,10 @@ use mindtape::{
 use crate::diag::{Diag, Kind, Result};
 use crate::util::Project;
 
+mod apply;
+pub use apply::{absorb, ensure, ensure_in, verify_one, write_checked};
+
 mod settle;
-use settle::refuse_rejected;
 pub(crate) use settle::settle;
 
 /// One write a command is about to make.
@@ -362,69 +366,6 @@ fn place_on_disk(verdict: &mut Verdict, file: &Path, root: &Path, candidate: &st
             },
         };
     }
-}
-
-/// Check `pending` as one batch and refuse the whole of it if any entry fails.
-/// A refused batch leaves the disk untouched.
-///
-/// All-or-nothing is the right shape for a batch whose members derive from one
-/// another. `mt recur --advance`'s chain is the example: each occurrence's
-/// source is the previous one rewritten, and a rejected entry condemns every
-/// entry after it too.
-///
-/// # Errors
-/// Returns the last problem, after printing the others. The disk keeps its old
-/// contents when it does.
-pub fn ensure(project: &Project, pending: &[Pending<'_>]) -> Result<()> {
-    let verdicts = check(project, &project.outcome.tasks, pending)?;
-    refuse_rejected(pending, &verdicts)
-}
-
-/// [`ensure`] one file's new `source` at its own path, then write it. A
-/// refused source leaves the file exactly as it was, with nothing to restore.
-///
-/// # Errors
-/// Returns the refusal, or an error when the file write fails.
-pub fn write_checked(project: &Project, file: &Path, source: String) -> Result<()> {
-    ensure(
-        project,
-        &[Pending {
-            file,
-            source: &source,
-        }],
-    )?;
-    crate::util::write_task(&project.config, file, source)
-}
-
-/// Check one pending write against `world` and refuse it, without writing, if
-/// it fails. On acceptance, returns the task the source will load as, for the
-/// caller to [`absorb`] into `world` before checking the next one.
-///
-/// `None` means the destination lies outside the project root and the check
-/// never ran. There is then no task to fold in either.
-///
-/// # Errors
-/// Returns the last problem, after printing the others. The disk keeps its old
-/// contents when it does.
-pub fn verify_one(
-    project: &Project,
-    world: &[Task],
-    file: &Path,
-    source: &str,
-) -> Result<Option<Task>> {
-    let pending = [Pending { file, source }];
-    let mut verdicts = check(project, world, &pending)?;
-    refuse_rejected(&pending, &verdicts)?;
-    // One verdict per pending write, and exactly one was asked about.
-    Ok(verdicts.pop().and_then(|verdict| verdict.task))
-}
-
-/// Fold the task of an accepted write back into `world`, replacing whatever
-/// task stood at the same path. The batch's next entry is then checked against
-/// a project that already carries this one.
-pub fn absorb(world: &mut Vec<Task>, task: Task) {
-    world.retain(|existing| existing.file != task.file);
-    world.push(task);
 }
 
 /// Turn one candidate's answer into a verdict: a load failure is the single

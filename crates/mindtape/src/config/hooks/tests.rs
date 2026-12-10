@@ -391,6 +391,26 @@ fn validation_reports_each_problem() {
             "[[on.flip]]\nwhen = ''\nbefore = [{ show = \"x\" }]\nafter = [{ list = \"@ghost\" }]\n",
             "on.flip[0].after[0].list",
         ),
+        (
+            "[[on.flip]]\nwhen = ''\nbefore = [{ dir = \".archive\" }]\n",
+            "on.flip[0].before[0].dir",
+        ),
+        (
+            "[[on.flip]]\nwhen = ''\nbefore = [{ show = \"x\" }]\nafter = [{ dir = \"/tmp\" }]\n",
+            "on.flip[0].after[0].dir",
+        ),
+        (
+            "[[on.flip]]\nwhen = ''\nbefore = [{ show = \"x\" }]\nafter = [{ dir = \"{template}\" }]\n",
+            "unknown dir macro: {template}",
+        ),
+        (
+            "[[on.flip]]\nwhen = ''\nbefore = [{ show = \"x\" }]\nafter = [{ dir = \"a\", run = \"true\" }]\n",
+            "more than one",
+        ),
+        (
+            "[[on.flip]]\nwhen = ''\nbefore = [{ show = \"x\" }]\nafter = [{ dir = \"a\", gate = true }]\n",
+            "applies only to run",
+        ),
     ];
     for (toml, expected) in cases {
         // parse_config, not a bare deserialize: the shipped legend has to be in
