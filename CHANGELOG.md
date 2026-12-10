@@ -590,6 +590,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   hint. A pinned `$MINDTAPE_NOW` fixes the day alone, so `now()` reads midnight
   there and a pinned run stays reproducible.
 
+- **`into_terminal()` matches a flip into any status the legend marks
+  terminal.** A hook that acts on a closed task writes `when =
+  "into_terminal()"` instead of naming `done`, `cancelled` and `failed`, and a
+  status a project marks `terminal = true` later needs no edit to the hook. The
+  scanner rewrites the call per transition, as it does `into("name")`, so the
+  whole filter language composes with it. A legend with no terminal status
+  refuses the call at load, and so does an `[[on.rm]]` `when`, because a
+  removal stamps no status. A `scope = "task"` commit rule has no target
+  status, so the call stays an unknown function there.
+
 ### Fixed
 
 - **The docs budget runs as a gate.** `just docs::budget` carried the `gate`

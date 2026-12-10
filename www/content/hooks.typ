@@ -38,10 +38,14 @@ lists tasks or runs a command, and a gate can refuse the write.
 
 `when` is a #link(u("/filters/"))[filter expression] over the task as it
 stands before the write, so `status == "wip"` matches a task leaving `wip`.
-`into("name")` matches a flip that stamps the status `name`. An empty `when`
+`into("name")` matches a flip that stamps the status `name`. `into_terminal()`
+matches a flip into any status the legend marks `terminal = true`. A hook that
+acts on a closed task references the class, not each status. An empty `when`
 matches every write. `mt` checks each `into()` against the
-#link(u("/statuses/"))[status legend] when it loads the config. A removal
-stamps no status, so `into()` is a config error in an `[[on.rm]]` `when`.
+#link(u("/statuses/"))[status legend] when it loads the config, and refuses
+`into_terminal()` in a legend with no terminal status. A removal stamps no
+status, so `into()` and `into_terminal()` are config errors in an `[[on.rm]]`
+`when`.
 
 = Hook names
 

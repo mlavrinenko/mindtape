@@ -2,10 +2,11 @@
 //!
 //! A malformed hook is one config error at load, not a surprise halfway
 //! through a batch write with some tasks already changed. The check desugars a
-//! `when` that has an `into(...)`, parses it, and dry-runs it against a probe
-//! task. Each action must resolve to exactly one kind, and a `list` filter must
-//! parse. The check compares a flip's `into(...)` names with the status
-//! legend.
+//! `when` that has an `into(...)` or an `into_terminal()`, parses it, and
+//! dry-runs it against a probe task. Each action must resolve to exactly one
+//! kind, and a `list` filter must parse. The check compares a flip's
+//! `into(...)` names with the status legend, and refuses `into_terminal()` in a
+//! legend with no terminal status or in a removal hook.
 //!
 //! Both hook arrays share [`validate_hooks`], so a rule added here covers
 //! `[[on.rm]]` as well.
@@ -15,14 +16,17 @@ use crate::model::Task;
 use crate::problem::Problem;
 use crate::suggest::Unknown;
 
-use super::{ActionKind, FlipAction, HookFields, desugar_into, into_targets};
+use super::{
+    ActionKind, FlipAction, HookFields, desugar_into, desugar_into_terminal, into_targets,
+    uses_into_terminal,
+};
 
 /// Check every `[[on.flip]]` entry at config load, returning one message per
 /// problem, prefixed with its dotted TOML path.
 pub(crate) fn validate_flip_hooks(config: &Config) -> Vec<Problem> {
     let mut problems = into_problems(config);
     problems.extend(validate_hooks(&config.on.flip, "on.flip", config, |when| {
-        desugar_into(when, "")
+        desugar_into(when, "", &config.tasks.status)
     }));
     problems
 }
@@ -30,14 +34,20 @@ pub(crate) fn validate_flip_hooks(config: &Config) -> Vec<Problem> {
 /// Check every `[[on.rm]]` entry at config load, returning one message per
 /// problem, prefixed with its dotted TOML path.
 pub(crate) fn validate_rm_hooks(config: &Config) -> Vec<Problem> {
-    validate_hooks(&config.on.rm, "on.rm", config, str::to_owned)
+    let mut problems = rm_into_problems(config);
+    problems.extend(validate_hooks(&config.on.rm, "on.rm", config, |when| {
+        desugar_into_terminal(when, false)
+    }));
+    problems
 }
 
 /// Every `into(...)` name a flip hook names that the status legend does not
-/// declare. An empty legend unconstrains the names rather than rejecting every
-/// one.
+/// declare, and every `into_terminal()` in a legend with no terminal status. An
+/// empty legend unconstrains the names rather than rejecting every one, and it
+/// counts as no terminal status.
 fn into_problems(config: &Config) -> Vec<Problem> {
     let legend = &config.tasks.status;
+    let terminal = legend.terminal();
     let mut problems = Vec::new();
     for (index, hook) in config.on.flip.iter().enumerate() {
         for name in into_targets(&hook.when) {
@@ -52,8 +62,32 @@ fn into_problems(config: &Config) -> Vec<Problem> {
                 );
             }
         }
+        if terminal.is_empty() && uses_into_terminal(&hook.when) {
+            problems.push(Problem::new(format!(
+                "on.flip[{index}].when: into_terminal() needs a terminal status; \
+                 mark one with `terminal = true` in [[tasks.status]]"
+            )));
+        }
     }
     problems
+}
+
+/// Every `into_terminal()` in an `[[on.rm]]` `when`. A removal stamps no
+/// status, so the predicate has nothing to match.
+fn rm_into_problems(config: &Config) -> Vec<Problem> {
+    config
+        .on
+        .rm
+        .iter()
+        .enumerate()
+        .filter(|(_, hook)| uses_into_terminal(&hook.when))
+        .map(|(index, _)| {
+            Problem::new(format!(
+                "on.rm[{index}].when: into_terminal() matches a flip into a terminal status, \
+                 and a removal stamps no status"
+            ))
+        })
+        .collect()
 }
 
 /// Check one hook array: each `when` parses and dry-runs, each entry declares

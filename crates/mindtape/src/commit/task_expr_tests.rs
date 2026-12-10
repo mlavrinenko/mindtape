@@ -104,6 +104,21 @@ fn into_is_a_flip_between_head_and_staged() {
     );
 }
 
+/// `into_terminal()` reads the status a flip stamps, and a commit rule has no
+/// target status. The shared scanner rewrites `into(...)` alone. The parse then
+/// refuses the predicate by name.
+#[test]
+fn into_terminal_is_unknown_in_a_commit_rule() {
+    let config = config();
+    assert_eq!(
+        desugar_commit_into("into_terminal()"),
+        "into_terminal()",
+        "the commit scanner rewrites into(...) alone"
+    );
+    let problem = task_expr_problem("into_terminal()", &config).unwrap();
+    assert!(problem.contains("into_terminal"), "{problem}");
+}
+
 #[test]
 fn named_reads_the_trailer() {
     assert!(holds("named", &commit(&["parser"])));

@@ -5,7 +5,7 @@ use super::{
     ALWAYS, ActionKind, FlipAction, NEVER, desugar_into, into_targets, matching_flip_hooks,
     validate_flip_hooks,
 };
-use crate::config::{Config, parse_config};
+use crate::config::{Config, Legend, parse_config};
 use crate::filter::Filter;
 use crate::graph::ready::Readiness;
 use crate::model::{Status, Task};
@@ -13,7 +13,7 @@ use crate::shell::ConfigCommand;
 use crate::test_support::bare_task;
 
 /// A task at `status`, for scoping a `when` against the status a flip leaves.
-fn task_at(id: &str, status: &str) -> Task {
+pub(super) fn task_at(id: &str, status: &str) -> Task {
     let mut task = bare_task(id);
     task.status = Some(Status {
         name: status.to_owned(),
@@ -23,7 +23,7 @@ fn task_at(id: &str, status: &str) -> Task {
     task
 }
 
-fn config_with(hooks: &str) -> Config {
+pub(super) fn config_with(hooks: &str) -> Config {
     parse_config(hooks).unwrap()
 }
 
@@ -66,18 +66,31 @@ fn a_rewrite_that_overshoots_ends_the_scan() {
 
 #[test]
 fn desugar_into_rewrites_on_target_match() {
-    assert_eq!(desugar_into(r#"into("done")"#, "done"), ALWAYS);
-    assert_eq!(desugar_into(r#"into("done")"#, "wip"), NEVER);
+    assert_eq!(
+        desugar_into(r#"into("done")"#, "done", &Legend::default()),
+        ALWAYS
+    );
+    assert_eq!(
+        desugar_into(r#"into("done")"#, "wip", &Legend::default()),
+        NEVER
+    );
 }
 
 #[test]
 fn desugar_into_accepts_whitespace_in_the_call() {
-    assert_eq!(desugar_into(r#"into ( "done" )"#, "done"), ALWAYS);
+    assert_eq!(
+        desugar_into(r#"into ( "done" )"#, "done", &Legend::default()),
+        ALWAYS
+    );
 }
 
 #[test]
 fn desugar_into_keeps_the_rest_of_the_expression() {
-    let out = desugar_into(r#"into("done") && has_tag("api")"#, "done");
+    let out = desugar_into(
+        r#"into("done") && has_tag("api")"#,
+        "done",
+        &Legend::default(),
+    );
     assert_eq!(out, format!("{ALWAYS} && has_tag(\"api\")"));
 }
 
@@ -85,7 +98,7 @@ fn desugar_into_keeps_the_rest_of_the_expression() {
 #[test]
 fn desugar_into_skips_string_literals() {
     let expr = r#"contains("into(\"done\")", title)"#;
-    assert_eq!(desugar_into(expr, "done"), expr);
+    assert_eq!(desugar_into(expr, "done", &Legend::default()), expr);
     assert!(into_targets(expr).is_empty());
 }
 
@@ -117,7 +130,7 @@ fn copy_in_string_closes_on_the_unescaped_quote() {
 #[test]
 fn desugar_into_leaves_longer_identifiers_alone() {
     for expr in [r#"zinto("done")"#, r#"into_view("done")"#] {
-        assert_eq!(desugar_into(expr, "done"), expr);
+        assert_eq!(desugar_into(expr, "done", &Legend::default()), expr);
     }
 }
 
@@ -126,7 +139,7 @@ fn desugar_into_leaves_longer_identifiers_alone() {
 #[test]
 fn desugar_into_passes_malformed_calls_through() {
     let expr = "into(done)";
-    assert_eq!(desugar_into(expr, "done"), expr);
+    assert_eq!(desugar_into(expr, "done", &Legend::default()), expr);
     assert!(
         Filter::parse(expr)
             .unwrap()

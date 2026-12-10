@@ -1091,7 +1091,7 @@
         },
         "when": {
           "default": "",
-          "description": "Filter over the task the flip acts on, plus `into(\"status\")` for the\nstatus the flip stamps. Empty fires on every flip.",
+          "description": "Filter over the task the flip acts on, plus `into(\"status\")` for the\nstatus the flip stamps and `into_terminal()` for any status the legend\nmarks terminal. Empty fires on every flip.",
           "type": "string",
           "x-expression": "filter"
         }

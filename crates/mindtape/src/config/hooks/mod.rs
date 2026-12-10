@@ -32,13 +32,14 @@
 //! staled, such as a memoized check over the task files.
 //!
 //! `when` is a [filter expression](crate::filter) over the task **as it stands
-//! before the write** (so `status == "wip"` names the status the task leaves),
-//! plus the `into("name")` predicate for the status the flip stamps. `into` is
-//! not a filter function: the scanner in `into.rs` rewrites it, per transition,
-//! into a filter-language constant ([`desugar_into`]) before the expression
-//! parses. The whole filter language then composes with it and the evaluator
-//! stays unaware of it, the same trick `@view` sugar plays in
-//! [`crate::filter::views`].
+//! before the write**, so `status == "wip"` names the status the task leaves.
+//! It also reads two predicates for the status the flip stamps.
+//! `into("name")` matches one status, and `into_terminal()` matches any status
+//! the legend marks `terminal = true`. Neither is a filter function: the
+//! scanner in `into.rs` rewrites each, per transition, into a filter-language
+//! constant ([`desugar_into`]) before the expression parses. The whole filter
+//! language then composes with them and the evaluator stays unaware of them,
+//! the same trick `@view` sugar plays in [`crate::filter::views`].
 //!
 //! Only `mt flip` and `mt rm` run actions. `mt check`, `mt ls` and every other
 //! read command run none, because `mt check` runs inside editors and commit
@@ -52,7 +53,8 @@
 //!
 //! # Files
 //!
-//! - `into.rs`: the `into("status")` scanner a flip's `when` is rewritten with.
+//! - `into.rs`: the `into("status")` and `into_terminal()` scanner a flip's
+//!   `when` is rewritten with.
 //! - `rm.rs`: `[[on.rm]]`, actions bound to a removal.
 //! - `validate.rs`: the load-time checks both hook arrays share.
 
@@ -91,7 +93,8 @@ pub struct FlipHook {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     /// Filter over the task the flip acts on, plus `into("status")` for the
-    /// status the flip stamps. Empty fires on every flip.
+    /// status the flip stamps and `into_terminal()` for any status the legend
+    /// marks terminal. Empty fires on every flip.
     #[schemars(extend("x-expression" = "filter"))]
     pub when: String,
     /// Actions to run before the write, in declaration order.
@@ -333,11 +336,15 @@ fn fires(
     config: &Config,
     readiness: &Readiness,
 ) -> Result<bool, FilterError> {
-    Filter::parse(&desugar_into(&hook.when, target))?.matches_with(task, config, readiness)
+    Filter::parse(&desugar_into(&hook.when, target, &config.tasks.status))?
+        .matches_with(task, config, readiness)
 }
 
 mod into;
-pub(crate) use into::{ALWAYS, NEVER, is_ident_char, parse_named_call, scan_expression};
+pub(crate) use into::{
+    ALWAYS, NEVER, desugar_into_terminal, is_ident_char, parse_named_call, scan_expression,
+    uses_into_terminal,
+};
 pub use into::{desugar_into, into_targets, rewrite_into};
 
 mod rm;
@@ -345,6 +352,9 @@ pub use rm::{RmHook, matching_rm_hooks};
 
 mod validate;
 pub(crate) use validate::{after_problems, validate_flip_hooks, validate_rm_hooks};
+
+#[cfg(test)]
+mod into_tests;
 
 #[cfg(test)]
 mod rm_tests;

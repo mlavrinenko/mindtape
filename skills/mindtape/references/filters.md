@@ -155,3 +155,8 @@ A count is a number, so it goes in a comparison.
 
 `into("s")` matches when a flip stamps status `s`. It works in an
 `[[on.flip]]` `when` expression and in a `scope = "task"` commit rule.
+
+`into_terminal()` matches when a flip stamps any status the legend marks
+`terminal = true`. It works in an `[[on.flip]]` `when` expression, and a
+legend with no terminal status refuses it. A removal stamps no status, so an
+`[[on.rm]]` `when` refuses it too.

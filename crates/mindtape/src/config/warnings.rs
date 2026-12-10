@@ -124,7 +124,7 @@ fn hook_filters(config: &Config) -> Vec<(String, String)> {
     let flip = config.on.flip.iter().enumerate().map(|(index, hook)| {
         (
             format!("on.flip[{index}].when"),
-            crate::config::hooks::desugar_into(&hook.when, ""),
+            crate::config::hooks::desugar_into(&hook.when, "", &config.tasks.status),
         )
     });
     let rm = config

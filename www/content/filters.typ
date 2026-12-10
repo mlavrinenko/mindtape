@@ -183,6 +183,10 @@ works only in an #link(u("/hooks/"))[`[[on.flip]]`] `when` and in a task-scope
 only places a status change exists. That page lists the other functions a
 task-scope commit rule reads.
 
+`into_terminal()` matches when a flip moves the task into any status the
+#link(u("/statuses/"))[legend] marks `terminal = true`. It works only in an
+`[[on.flip]]` `when`, and a legend with no terminal status refuses it.
+
 = Sort and limit
 
 `--sort` takes `field`, `field:asc` or `field:desc`. Repeat it to add keys:

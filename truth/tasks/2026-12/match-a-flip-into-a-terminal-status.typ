@@ -11,7 +11,7 @@
   x-difficulty: 2,
   tags: ("mt", "stateless"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 9),
+  status: done(2026, 12, 10),
 )
 
 == AS-IS
@@ -36,10 +36,13 @@ before = [{ run = "just archive" }]
 == Changes
 
 - `crates/mindtape/src/config/hooks/into.rs`: add `into_terminal` to the scanner, and desugar it per transition from the legend's terminal set.
-- `crates/mindtape/src/config/hooks/mod.rs`: pass the legend to `fires`.
-- `crates/mindtape/src/config/hooks/validate.rs`: refuse `into_terminal()` when no status is terminal.
+- `crates/mindtape/src/config/hooks/mod.rs`: pass the legend to `fires`, and name the predicate in the `when` schema description.
+- `crates/mindtape/src/config/hooks/validate.rs`: refuse `into_terminal()` when no status is terminal, and in an `[[on.rm]]` `when`.
 - `crates/mindtape/src/config/hooks/into_tests.rs`: the red test first.
-- `www/content/**`: document the predicate.
+- `crates/mindtape/src/config/hooks/tests.rs`, `crates/mindtape/src/config/warnings.rs`: the new `desugar_into` argument.
+- `crates/mindtape/src/commit/task_expr_tests.rs`: a commit rule still refuses the predicate.
+- `www/content/hooks.typ`, `www/content/filters.typ`, `skills/mindtape/references/filters.md`: document the predicate.
+- `schema/`, `CHANGELOG.md`: the regenerated schema and the release note.
 
 == Alternatives
 
