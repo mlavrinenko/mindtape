@@ -103,7 +103,7 @@ position.
   task-scope commit rule when that state holds the task's file. Any other
   filter refuses it.
 - `has_tag("t")` matches an authored or folder-derived tag.
-- `links("kind")` matches a task with at least one edge of that kind.
+- `has_link("kind")` matches a task with at least one edge of that kind.
 - `contains("s")` is a case-insensitive substring search over `title`, `id`
   and the body, or over the fields in `[ls] contains-fields` when the project
   sets it. `contains("s", f, …)` searches the named fields: any field above,

@@ -303,7 +303,7 @@ impl Task {
 
     /// Raw targets of `links:` edges of the given `kind` (such as `"depends-on"`,
     /// `"parent"`), in authored order. The shared read path for readiness, the
-    /// dependency graph, and the filter language's `links(kind)` predicate.
+    /// dependency graph, and the filter language's `has_link(kind)` predicate.
     pub fn link_targets<'a>(&'a self, kind: &'a str) -> impl Iterator<Item = &'a str> + 'a {
         self.links
             .iter()

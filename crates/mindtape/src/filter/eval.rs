@@ -101,8 +101,8 @@ pub(crate) const FUNCTIONS: [FilterFunction; 22] = [
             .chain(&ctx.task.derived_tags)
             .any(|owned| owned == &tag))
     }),
-    word("links", exactly(1), |args, ctx| {
-        let kind = single_literal(args, "links")?;
+    word("has_link", exactly(1), |args, ctx| {
+        let kind = single_literal(args, "has_link")?;
         Ok(crate::filter::links::has_kind(ctx.task, &kind))
     }),
     word("contains", Arity { min: 1, max: None }, |args, ctx| {

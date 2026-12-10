@@ -1,5 +1,5 @@
 //! Predicates over a task's typed `links:` edges, split out of `filter/mod.rs`
-//! (file-size gate): the `links(kind)` function.
+//! (file-size gate): the `has_link(kind)` function.
 
 use crate::model::Task;
 

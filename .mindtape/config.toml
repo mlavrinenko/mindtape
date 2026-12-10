@@ -193,7 +193,7 @@ severity = "error"
 [[tasks.rules]]
 name = "link-finding-to-what-surfaced-it"
 when = '!terminal && has_tag("found")'
-assert = 'links("surfaced-by")'
+assert = 'has_link("surfaced-by")'
 message = "link the finding to the task that surfaced it with `mt link <finding> surfaced-by <task>`"
 severity = "error"
 

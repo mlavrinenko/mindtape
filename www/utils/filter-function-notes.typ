@@ -16,7 +16,7 @@
   "has": [The task has the field, or the field's list contains the value, its scalar equals it, or its dict has it as a key. `tags` and `estimate` read this way too.],
   "miss": [The task doesn't have the field.],
   "has_tag": [The task has the tag, written or #link(u("/derived-tags/"))[derived].],
-  "links": [The task has a #link(u("/links/"))[`links:`] edge of that kind.],
+  "has_link": [The task has a #link(u("/links/"))[`links:`] edge of that kind.],
   "contains": [The text appears in the title, the id or the body, ignoring case. `[ls] contains-fields` changes those fields. With fields named, the text appears in one of them, and `note` (every link note) and `tags` are searchable too.],
   "starts_with": [The named text field starts with the text, ignoring case. It takes exactly one field, with no default haystack.],
   "touches": [A commit that changed the repository-relative path carries the task in its trailer.],

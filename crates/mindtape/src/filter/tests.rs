@@ -144,16 +144,16 @@ fn date_string_comparison() {
 }
 
 #[test]
-fn links_predicate_checks_kind_presence() {
+fn has_link_predicate_checks_kind_presence() {
     let task = sample();
-    assert!(hit("links(\"related\")", &task));
-    assert!(!hit("links(\"depends-on\")", &task));
+    assert!(hit("has_link(\"related\")", &task));
+    assert!(!hit("has_link(\"depends-on\")", &task));
 }
 
 #[test]
 fn the_retired_underscore_link_names_are_unknown_fields() {
-    // `has(depends_on)` etc. used to be sugar for `links("depends-on")`; a
-    // caller now reaches for `links("kind")` instead, and the underscore
+    // `has(depends_on)` etc. used to be sugar for `has_link("depends-on")`; a
+    // caller now reaches for `has_link("kind")` instead, and the underscore
     // spelling fails as any other unknown field would.
     let mut task = sample();
     task.links = vec![crate::test_support::dep_edge("dep.typ")];

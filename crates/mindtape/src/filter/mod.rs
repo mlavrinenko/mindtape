@@ -31,7 +31,7 @@
 //! is case-insensitive and takes the needle first. Fields are optional and
 //! default to `title`, `id`, `body` (an explicit field draws from
 //! [`crate::model::fields::is_contains_field`]). `stale(N)`,
-//! `links("kind")` (does the task carry a `links:` edge of that kind, built-in
+//! `has_link("kind")` (does the task carry a `links:` edge of that kind, built-in
 //! or a project's custom `[[tasks.links.kinds]]`), `in_view("name")` (also
 //! written `@name`, which desugars to it): matches when the named view's
 //! filter matches.

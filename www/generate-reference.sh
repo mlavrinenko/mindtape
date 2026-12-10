@@ -42,7 +42,7 @@ capture_lines filters-functions "$API" <<'EOF'
 mt ls 'has(estimate) && miss(x-due)'
 mt ls 'contains("redis")'                 # title, id and body
 mt ls 'contains("redis", title)'          # title only
-mt ls 'links("depends-on")'
+mt ls 'has_link("depends-on")'
 mt ls 'stale(7) && !terminal'
 mt ls '@default && x-kind == "feat"'
 EOF

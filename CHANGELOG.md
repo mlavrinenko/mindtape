@@ -690,6 +690,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`links()` is `has_link()`.** The predicate held the word the expression
+  language gives a task's edge list, and one registry cannot hold both. Every
+  filter, rule, view and `mt ls` argument writes `has_link("kind")`; there is
+  no alias, and the old spelling fails as an unknown function. `links` stays
+  free for the field.
+
 - **A hook's `actions` is now `before`, and every hook has an `after`.** The
   key said what runs but not when, so `[[on.flip]]`, `[[on.rm]]` and
   `[[on.add]]` all spell their pre-write list `before`, and all three carry an
