@@ -8,16 +8,19 @@ use crate::config::ls_columns;
 use crate::config::{CollectorSpec, Config, Shape};
 use crate::graph::ready::{Readiness, ReadyState};
 use crate::model::Task;
+use crate::model::collection;
 use crate::model::fields::{self as fields, FieldValue};
 use crate::num_text::format_num;
 use crate::problem::Problem;
 use crate::suggest::Unknown;
 
 /// Whether `--sort` and `[ls] default-sort` accept `name`: every
-/// [`crate::model::fields::FIELDS`] entry, every `x-<ns>` extension slot, plus
-/// `ready` (a computed rank, not a `Task` field, see [`ready_rank`]). A scalar
-/// value orders like a core field, a list by its joined text, and a dict as
-/// missing.
+/// [`crate::model::fields::FIELDS`] entry, every `x-<ns>` extension slot, every
+/// collection whose entries are text (`tags`), plus `ready` (a computed rank,
+/// not a `Task` field, see [`ready_rank`]). A scalar value orders like a core
+/// field, a list by its joined text, and a dict as missing. A name this rejects
+/// while [`no_order`] explains it is a list of records, which has no text to
+/// join.
 ///
 /// The registry derives the list rather than storing it, so a field or property
 /// wired into the registry is sortable by construction. No second list has to
@@ -32,7 +35,19 @@ use crate::suggest::Unknown;
 /// inside a layer. See [`crate::graph::dep_rank`].
 #[must_use]
 pub fn is_sort_field(name: &str) -> bool {
-    name == "ready" || fields::get(name).is_some() || fields::is_extra(name)
+    name == "ready"
+        || collection::collection(name).is_some_and(|field| field.entries.is_text())
+        || fields::get(name).is_some()
+        || fields::is_extra(name)
+}
+
+/// The refusal for a sort name whose value has no order, or `None` when the
+/// name is no such collection. A collection of records is the case: it doesn't
+/// hold text to join. Its refusal states what the field holds, where a
+/// misspelled name would list the nearest field instead.
+#[must_use]
+pub fn no_order(field: &str) -> Option<String> {
+    collection::collection(field)?.no_order()
 }
 
 /// [`is_sort_field`] over a project's config too. A scalar derived field
@@ -108,6 +123,8 @@ pub fn validate_sort_spec_with(spec: &str, config: &Config) -> Result<(), Proble
             }
             None => return Err(unknown_sort_field(field)),
         }
+    } else if let Some(problem) = no_order(field) {
+        return Err(Problem::new(problem));
     } else if !is_sort_field_with(field, config) {
         return Err(unknown_sort_field_with(field, config));
     }
@@ -121,11 +138,17 @@ pub fn validate_sort_spec_with(spec: &str, config: &Config) -> Result<(), Proble
 }
 
 /// The core field names `--sort` accepts besides the `x-<ns>` slots: every
-/// registry field, then `ready`. What a did-you-mean for a misspelled field
-/// searches.
+/// registry field, every collection of text, then `ready`. What a did-you-mean
+/// for a misspelled field searches.
 #[must_use]
 pub fn sort_fields() -> Vec<&'static str> {
     let mut names: Vec<&str> = fields::FIELDS.iter().map(|def| def.name).collect();
+    names.extend(
+        collection::COLLECTIONS
+            .iter()
+            .filter(|collection| collection.entries.is_text())
+            .map(|collection| collection.name),
+    );
     names.push("ready");
     names
 }
@@ -289,13 +312,16 @@ fn compare_field(
 /// never reaches the first case, because `sort_by_specs` validates every spec
 /// first and [`compare_field`] intercepts the one other sort name, `ready`.
 fn registry_value(task: &Task, field: &str, config: &Config) -> FieldValue {
+    if let Some(field) = collection::collection(field) {
+        return (field.get)(task);
+    }
     if fields::is_derived(field) {
         return fields::derived(task, field, config).unwrap_or(FieldValue::Missing);
     }
     if fields::is_extra(field) {
         let ty = fields::extra_type(config, field);
         return match fields::extra(task, field, ty) {
-            FieldValue::Record => FieldValue::Missing,
+            FieldValue::Record(_) => FieldValue::Missing,
             value => value,
         };
     }
@@ -338,7 +364,7 @@ fn joined_text(value: &FieldValue) -> String {
         FieldValue::Num(num) => format_num(*num),
         FieldValue::Bool(flag) => flag.to_string(),
         FieldValue::List(items) => items.iter().map(joined_text).collect::<Vec<_>>().join(" "),
-        FieldValue::Record | FieldValue::Missing => String::new(),
+        FieldValue::Record(_) | FieldValue::Missing => String::new(),
     }
 }
 

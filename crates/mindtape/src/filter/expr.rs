@@ -328,3 +328,15 @@ fn ago(children: &[Node<DefaultNumericTypes>]) -> Result<String, String> {
 #[cfg(test)]
 #[path = "expr_tests.rs"]
 mod tests;
+
+/// The one field identifier a call takes, as `len(field)` names its subject.
+pub(crate) fn one_field(
+    children: &[Node<DefaultNumericTypes>],
+    function: &str,
+) -> Result<String, String> {
+    let args = call_args(children);
+    let [field] = args.as_slice() else {
+        return Err(format!("{function}() needs one field"));
+    };
+    extract_identifier(field)
+}

@@ -22,8 +22,13 @@ use crate::model::fields::{self as fields, FieldValue};
 use crate::num_text::format_num;
 
 pub(crate) fn present(task: &Task, name: &str, config: &Config) -> Result<bool, FilterError> {
+    if let Some(field) = crate::model::collection::collection(name) {
+        return Ok(!matches!(
+            (field.get)(task),
+            FieldValue::List(items) if items.is_empty()
+        ));
+    }
     match name {
-        "tags" => Ok(!task.tags.is_empty() || !task.derived_tags.is_empty()),
         "estimate" => Ok(!task.estimate.is_empty()),
         slot if fields::is_extra(slot) => {
             crate::filter::declared_extra(slot, config)?;
@@ -60,8 +65,14 @@ pub(crate) fn has_call(
 
 /// Whether field `name` holds `value`: a list holds it as an element, a scalar
 /// equals it, a dict-valued field (`estimate`, an `x-<ns>` slot) has it as a
-/// key. A missing field doesn't hold it.
+/// key. A missing field doesn't hold it, and a collection of records refuses
+/// the test instead of reading every edge as text no value equals.
 fn holds(task: &Task, name: &str, value: &str, config: &Config) -> Result<bool, FilterError> {
+    if let Some(refusal) = crate::model::collection::collection(name)
+        .and_then(crate::model::collection::Collection::text_refusal)
+    {
+        return Err(FilterError::call(refusal, "has_link(\"depends-on\")"));
+    }
     if fields::is_extra(name) {
         crate::filter::declared_extra(name, config)?;
     }
@@ -117,7 +128,7 @@ pub(crate) fn extra_value(
 ) -> Result<FieldValue, FilterError> {
     let value = crate::model::dict_field::value(task, name, config)
         .unwrap_or_else(|| fields::extra(task, name, fields::extra_type(config, name)));
-    if matches!(value, FieldValue::Record) {
+    if matches!(value, FieldValue::Record(_)) {
         return Err(FilterError::Invalid(format!(
             "'{name}' holds a dict; test it with has(), as in has({name}, \"key\")"
         )));
@@ -373,26 +384,6 @@ mod changed_tests;
 #[path = "predicates_touches_tests.rs"]
 mod touches_tests;
 
-/// `len(field)`: how many items a list field holds. A missing field counts
-/// zero, so a gated collector and an empty section read alike.
-pub(crate) fn len_value(
-    children: &[Node<DefaultNumericTypes>],
-    ctx: &Ctx,
-) -> Result<f64, FilterError> {
-    let name = one_field(children, "len")?;
-    if name == "tags" {
-        return Ok(ctx.task.all_tags().len() as f64);
-    }
-    match field_value(ctx.task, &name, ctx.config)? {
-        FieldValue::List(items) => Ok(items.len() as f64),
-        FieldValue::Missing => Ok(0.0),
-        _ => Err(FilterError::call(
-            "len() reads a list field",
-            "len(derived.changes) <= 5",
-        )),
-    }
-}
-
 /// `count_paths(field, ...sets)`: how many distinct, normalized paths a
 /// `[path]` derived field holds inside the path sets. A missing field counts
 /// zero.
@@ -463,20 +454,6 @@ pub(crate) fn refuse_derived_collection(
         "`{name}` is {}; use len(), count_paths(), or has() instead of comparing it",
         ty.describe()
     )))
-}
-
-/// The one field identifier a function takes.
-fn one_field(
-    children: &[Node<DefaultNumericTypes>],
-    function: &str,
-) -> Result<String, FilterError> {
-    let args = call_args(children);
-    let [field] = args.as_slice() else {
-        return Err(FilterError::Invalid(format!(
-            "{function}() needs one field"
-        )));
-    };
-    extract_identifier(field).map_err(FilterError::Invalid)
 }
 
 /// A path as the path sets read it: `\` becomes `/`, `.` components drop,

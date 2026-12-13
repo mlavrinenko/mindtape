@@ -54,15 +54,25 @@ fn slot_kinds_carry_every_registered_kind() {
     assert!(names(&t, "slot_kinds").contains(&"multichoice"));
 }
 
+/// Every scalar field and every collection reads through `fields`, each saying
+/// whether `is_sort_field` accepts it. A list of records has no order to take.
 #[test]
-fn fields_carry_every_registered_field_as_sortable() {
+fn fields_carry_every_registered_field_with_its_sortability() {
     let t = tree();
     let fields = names(&t, "fields");
-    let registry: Vec<_> = mindtape::field_names().collect();
+    let registry: Vec<_> = mindtape::field_names()
+        .chain(mindtape::collection_names())
+        .collect();
     assert_eq!(fields, registry);
     assert!(fields.contains(&"status.index") && !fields.contains(&"role"));
     for entry in arr(&t, "fields") {
-        assert_eq!(entry.get("sortable"), Some(&Value::Bool(true)), "{entry}");
+        let name = field(entry, "name");
+        let sortable = mindtape::sort::is_sort_field(name);
+        assert_eq!(
+            entry.get("sortable"),
+            Some(&Value::Bool(sortable)),
+            "{entry}"
+        );
     }
 }
 

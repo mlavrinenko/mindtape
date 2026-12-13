@@ -57,7 +57,14 @@ first N rows after the sort, and `mt ls @view` uses one of the views that
   An unknown property fails the config load and lists the dictionary's
   properties.
 - `estimate.<unit>` is one unit of the `estimate` dict, as a number.
-- `estimate` and `tags` take `has()` and `miss()` only: `has(tags, "frontend")`, `has(estimate, "days")`.
+- `estimate` takes `has()` and `miss()` only: `has(estimate, "days")`.
+- `tags` is the written and derived tags as a list of text: `has(tags, "frontend")`,
+  `len(tags)` and `--sort tags`.
+- `links` is the task's edges as a list of records, each carrying `task`, `kind`
+  and `note`. `len(links)` counts them and `has(links)` tests that there are
+  any. No expression reads one field of an edge yet, and a text call, a
+  comparison and `has(links, …)` all refuse it. A kind stays
+  `has_link("kind")`.
 - `derived.<name>` is a field a `[[tasks.collectors]]` entry computes. A
   scalar compares and sorts; a list or record does not. `derived.<name>.<field>`
   reads one record field.
@@ -79,10 +86,11 @@ A field the task lacks never equals a literal, so
 `x-kind != "bug"` matches a task with no `x-kind`. Use `miss(x-kind)` to match tasks
 that lack the field.
 
-`--sort` takes every field above except `estimate.<unit>`, `estimate`, `tags`
-and a list or record `derived.<name>`. An `x-<ns>` list sorts by its joined
-text. A declared record root has no order, so `--sort x-goals` draws a leaf to
-name instead, as `--columns` does. It also takes `ready`, which sorts ready
+`--sort` takes every field above except `estimate.<unit>`, `estimate`, `links`
+and a list or record `derived.<name>`. A list of text sorts by its joined text,
+`tags` included. A declared record root has no order, so `--sort x-goals` draws
+a leaf to name instead, as `--columns` does. A list of records has no order
+either, so `--sort links` says so. It also takes `ready`, which sorts ready
 tasks before blocked ones and finished ones last. Bare `status` sorts by legend
 position.
 

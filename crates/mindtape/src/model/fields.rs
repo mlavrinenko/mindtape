@@ -29,9 +29,10 @@
 //! derivation (`status.index`, the 0-based legend position). Bare `status`
 //! keeps its deliberate split, where a comparison reads the name and an
 //! ordering reads the position, and the explicit properties spell the two
-//! apart. Collections (`links`, `estimate`, `tags`) stay out until an
-//! aggregate meaning exists for them, and `has(field, value)` reads `tags` and
-//! `estimate` through [`held`].
+//! apart. A collection (`tags`, `links`) is a list, so it sits beside this
+//! registry in [`crate::model::collection`] rather than in it: a comparison
+//! reads a scalar. `estimate` is a dict, and `has(field, value)` reads it
+//! through [`held`].
 //!
 //! A field with allowed values, a default or a requirement is one
 //! [`crate::model::field_descriptor::Descriptor`].
@@ -76,25 +77,31 @@ pub use crate::model::derived::{
 
 /// A resolved field value. String fields compare lexicographically
 /// (ISO-correct for dates), and numeric fields compare as numbers. A `date` or
-/// `date-time` field's text is ISO, so its lexicographic order is the instant
-/// order. [`FieldDef::atom`] says which of the two it is, so a comparison can
-/// align a literal to it. `Missing`
-/// is unequal to every filter literal (see `filter::compare`) and, for sort,
-/// orders after every present value. `List` is an `x-<ns>` array: it equals
-/// nothing, `has(field, value)` reads its elements, and `--sort` orders it by
-/// its joined text. `Bool` is a boolean field's own value: it compares with
-/// `true` and `false` and orders false before true. A text literal that spells
-/// neither is incomparable to it, so only `!=` holds, the same rule a missing
-/// value follows.
+/// `date-time` field's text is ISO, and its lexicographic order is the instant
+/// order. [`FieldDef::atom`] says which of the two it is, which is how a
+/// comparison aligns a literal to it.
+///
+/// `Missing` is unequal to every filter literal (see `filter::compare`), and
+/// sorts after every present value. `List` is a list value, an `x-<ns>` array
+/// or a collection field. It equals nothing, `has(field, value)` reads its
+/// elements, and `--sort` orders it by its joined text. `Bool` is a boolean
+/// field's own value. It compares with `true` and `false`, and orders false
+/// before true. A text literal that spells neither is incomparable to it, so
+/// only `!=` holds, the same rule a missing value follows.
+///
+/// `Record` is a value of named fields. No expression addresses one field of a
+/// record yet, so this records the shape a later reader takes. A record as a
+/// whole neither compares nor sorts, so `--sort` refuses it with the name of
+/// what it holds.
 #[derive(Debug, Clone, PartialEq)]
 pub enum FieldValue {
     Str(String),
     Num(f64),
     Bool(bool),
     List(Vec<FieldValue>),
-    /// A record value. Presence and membership read it, but it neither
-    /// compares nor sorts.
-    Record,
+    /// A value of named fields, in the order it lists them. A dict an `x-<ns>`
+    /// slot holds carries none, because nothing reads inside one.
+    Record(Vec<(String, FieldValue)>),
     Missing,
 }
 
@@ -336,7 +343,7 @@ pub fn extra(task: &Task, name: &str, ty: Option<&Shape>) -> FieldValue {
     let Some(value) = walk(task, name) else {
         return FieldValue::Missing;
     };
-    from_extra(value, leaf).unwrap_or(FieldValue::Record)
+    from_extra(value, leaf).unwrap_or(FieldValue::Record(Vec::new()))
 }
 
 /// The type `[tasks.fields]` declares for `name`'s root, or `None`. [`extra`]
@@ -432,7 +439,7 @@ pub(crate) fn from_hval(value: &HVal) -> FieldValue {
         HVal::Float(num) => FieldValue::Num(*num),
         HVal::Str(text) | HVal::Date(text) => FieldValue::Str(text.clone()),
         HVal::Array(items) => FieldValue::List(items.iter().map(from_hval).collect()),
-        HVal::Dict(_) => FieldValue::Record,
+        HVal::Dict(_) => FieldValue::Record(Vec::new()),
     }
 }
 

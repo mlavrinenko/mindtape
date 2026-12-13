@@ -115,7 +115,10 @@ fn a_record_reads_as_a_record_and_its_leaf_reads_by_its_own_type() {
             HVal::Str("readable".to_owned()),
         )])),
     );
-    assert_eq!(read(&config, &task, "derived.goals"), FieldValue::Record);
+    assert_eq!(
+        read(&config, &task, "derived.goals"),
+        FieldValue::Record(Vec::new())
+    );
     assert_eq!(
         read(&config, &task, "derived.goals.effect"),
         FieldValue::Str("readable".to_owned())

@@ -57,7 +57,7 @@ impl DisplayRule {
     /// match anything. [`validate_display`] rejects it at config load.
     #[must_use]
     pub fn matches(&self, value: &FieldValue, terminal: bool, atom: Option<Atom>) -> bool {
-        if matches!(value, FieldValue::Missing | FieldValue::Record) {
+        if matches!(value, FieldValue::Missing | FieldValue::Record(_)) {
             return false;
         }
         match &self.when {

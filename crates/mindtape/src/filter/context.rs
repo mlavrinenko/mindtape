@@ -89,14 +89,19 @@ impl<'a> Ctx<'a> {
 
 /// Resolve a field name to its value on `task`, via the shared
 /// [`crate::model::fields`] registry, the single place that wires every
-/// generically comparable field. A field usable here is usable in `--sort` too.
-/// `pub(crate)` so [`crate::filter::predicates`]'s `present`/`contains_value`
-/// can share it.
+/// generically comparable field. A collection field (`tags`, `links`) reads
+/// from [`crate::model::collection`] first, since its value is a list of text
+/// or records rather than a scalar. A field usable here is usable in `--sort`
+/// too. `pub(crate)` so [`crate::filter::predicates`]'s
+/// `present`/`contains_value` can share it.
 pub(crate) fn field_value(
     task: &Task,
     name: &str,
     config: &Config,
 ) -> Result<FieldValue, FilterError> {
+    if let Some(field) = crate::model::collection::collection(name) {
+        return Ok((field.get)(task));
+    }
     if let Some(value) = crate::filter::predicates::estimate_unit(task, name, config) {
         return value;
     }

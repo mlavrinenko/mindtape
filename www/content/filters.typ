@@ -4,7 +4,7 @@
 #import "../utils/filter-function-notes.typ": filter-function-notes
 #import "../utils/filter-field-notes.typ": filter-field-notes
 
-// The fields and which of them sort come from `FIELDS` and
+// The fields and which of them sort come from `FIELDS`, `COLLECTIONS` and
 // `is_sort_field`, read back through filter-fields.json. A notes key that
 // isn't a field there is filter only.
 #let filter-fields = json("../generated/filter-fields.json").fields
@@ -193,7 +193,8 @@ task-scope commit rule reads.
 the first key is primary, and each later key breaks a tie. Every field in the table sorts except
 #unsorted-fields.map(raw).join([, ], last: [ and ]). An `x-<ns>` list sorts by its joined
 text. A declared record root has no order, so `--sort x-goals` draws a leaf
-to name instead, as `--columns` does. `ready` sorts too: ready, then blocked,
+to name instead, as `--columns` does. A list of records has none either, so
+`--sort links` names what the field holds. `ready` sorts too: ready, then blocked,
 then terminal. Any other direction, such as `derived.priority:up`, is an error.
 `[ls] default-sort` takes the same specs.
 

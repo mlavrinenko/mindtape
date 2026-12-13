@@ -83,6 +83,7 @@
 //! - `eval.rs`: the tree walk and the registry of functions.
 //! - `compare.rs`: comparison of a field value against a literal.
 //! - `aggregate.rs`: `count`, `all` and `any` over the loaded set.
+//! - `len.rs`: `len()` over a list value.
 //! - `links.rs`: the `links` predicate and edge-kind lookup.
 //! - `predicates.rs`: `has`, `miss`, `stale`, `changed`, `touches` and the field readers.
 //! - `prefix.rs`: `starts_with` and its one-field prefix check.
@@ -106,6 +107,7 @@ pub mod condition_env;
 mod error;
 pub use error::{FilterError, ROLE_HINT, declared_type_hint, removed_field_hint};
 pub(crate) mod expr;
+pub(crate) mod len;
 pub(crate) mod links;
 pub(crate) mod parse_error;
 mod problems;

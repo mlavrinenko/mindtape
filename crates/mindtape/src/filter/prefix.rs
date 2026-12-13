@@ -55,7 +55,7 @@ pub(crate) fn starts_with_call(
     match contains_value(ctx.task, &name, ctx.config)? {
         FieldValue::Str(text) => Ok(fold_case(&text).starts_with(&fold_case(&needle))),
         FieldValue::Missing => Ok(false),
-        FieldValue::Num(_) | FieldValue::Bool(_) | FieldValue::List(_) | FieldValue::Record => {
+        FieldValue::Num(_) | FieldValue::Bool(_) | FieldValue::List(_) | FieldValue::Record(_) => {
             Err(FilterError::call(
                 format!("starts_with() reads text, and '{name}' is not text"),
                 EXAMPLE,

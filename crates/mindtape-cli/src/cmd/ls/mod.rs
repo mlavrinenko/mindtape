@@ -427,6 +427,9 @@ fn check_sort_spec(spec: &str, config: &Config) -> std::result::Result<(), Diag>
     let (field, direction) = spec
         .split_once(':')
         .map_or((spec, None), |(field, direction)| (field, Some(direction)));
+    if let Some(problem) = mindtape::sort::no_order(field) {
+        return Err(Diag::verbatim(Kind::Usage, problem));
+    }
     if !mindtape::sort::is_sort_field_with(field, config) {
         let hint = mindtape::sort::removed_sort_replacement(field, config)
             .map(|replacement| format!("use {replacement} instead"))

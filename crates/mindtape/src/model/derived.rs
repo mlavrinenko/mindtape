@@ -85,7 +85,7 @@ pub fn derived(task: &Task, name: &str, config: &Config) -> Option<FieldValue> {
 #[must_use]
 pub fn derived_extra(task: &Task, name: &str, ty: Option<&Shape>) -> FieldValue {
     derived_hval(task, name).map_or(FieldValue::Missing, |value| {
-        from_extra(value, ty).unwrap_or(FieldValue::Record)
+        from_extra(value, ty).unwrap_or(FieldValue::Record(Vec::new()))
     })
 }
 

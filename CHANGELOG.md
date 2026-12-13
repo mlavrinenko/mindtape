@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A task's `links:` read as a value.** `links` is a list of records, one per
+  edge, each carrying `task`, `kind` and `note` (missing when the kind takes
+  none). `len(links)` counts the edges a task has, so `mt ls 'len(links) > 3'`
+  finds the busiest tasks, and `has(links)` / `miss(links)` split the set
+  without naming a kind. A text call (`matches`, `word`, `in_dict`), a
+  comparison and `has(links, "kind")` all refuse an edge list, because an edge
+  is a record and not text: a kind stays `has_link("kind")`. No expression reads
+  one field of an edge yet. `--sort links` refuses too, naming what the field
+  holds.
+
 - **A due date in one line: `mindtape:dates`.** The pack declares `x-due` as a
   date field with a noun, an example and the `display` rule that colors an
   overdue date red, the `x-due` column that shows it when any row carries the
@@ -689,6 +699,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   array entry keep their own place too.
 
 ### Changed
+
+- **`--sort` takes a collection of text.** `--sort tags` orders by the joined
+  tags, the rule an `x-<ns>` list already follows; it used to read as an
+  unknown field. A name that resolves to a list of records has no order, so
+  `mt ls --sort links` says it holds a list of edge records, which has no
+  order, instead of suggesting a misspelling. The docs fields table lists both
+  collections through `mt _cli --json`, so a page never hand-writes whether one
+  sorts.
 
 - **A boolean is a value, not the text `"true"`.** A field declared
   `type = "boolean"`, a dictionary property and a collector that

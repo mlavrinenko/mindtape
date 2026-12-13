@@ -250,10 +250,12 @@ fn slot_kinds() -> Vec<Value> {
         .collect()
 }
 
-/// The fields a filter compares, in registry order, each marked with whether
-/// `--sort` takes it. The docs render the sort rule the code applies.
+/// The fields a filter reads, the scalar registry then the collections, each
+/// marked with whether `--sort` takes it. The docs render the sort rule the
+/// code applies, so a collection of records reads as unsortable there.
 fn fields() -> Vec<Value> {
     mindtape::field_names()
+        .chain(mindtape::collection_names())
         .map(|name| json!({"name": name, "sortable": mindtape::sort::is_sort_field(name)}))
         .collect()
 }

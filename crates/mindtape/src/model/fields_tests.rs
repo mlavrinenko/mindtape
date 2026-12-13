@@ -1,8 +1,8 @@
 #![allow(clippy::unwrap_used)]
 
 use super::{
-    BODY_FIELD, FIELDS, FieldValue, NOTE_FIELD, TAGS_FIELD, contains_field_names, from_extra, get,
-    is_contains_field,
+    BODY_FIELD, FIELDS, FieldValue, NOTE_FIELD, TAGS_FIELD, contains_field_names, from_extra,
+    from_hval, get, is_contains_field,
 };
 use crate::config::{Atom, Shape};
 use crate::config::{Config, parse_config};
@@ -327,6 +327,19 @@ fn from_extra_reads_nothing_without_an_atom() {
     assert_eq!(
         from_extra(&HVal::Int(3), Some(&union)),
         Some(FieldValue::Missing)
+    );
+}
+
+/// A dict reads as a record with no field to read: no expression can address
+/// one yet, so `has()` and `miss()` are its only readers.
+#[test]
+fn from_hval_reads_a_dict_as_a_record_without_fields() {
+    assert_eq!(
+        from_hval(&HVal::Dict(std::collections::BTreeMap::from([(
+            "impact".to_owned(),
+            HVal::Int(3),
+        )]))),
+        FieldValue::Record(Vec::new())
     );
 }
 

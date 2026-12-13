@@ -158,7 +158,7 @@ fn a_record_leaf_and_a_missing_value_render_blank() {
     // A column never reaches a record: `is_column` refuses a record root and a
     // path that resolves to one. The arm stays blank rather than printing a
     // dict's `repr`.
-    assert_eq!(render(&FieldValue::Record, None, None), None);
+    assert_eq!(render(&FieldValue::Record(Vec::new()), None, None), None);
     assert_eq!(render(&FieldValue::Missing, None, None), None);
 }
 

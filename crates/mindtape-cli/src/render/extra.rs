@@ -163,7 +163,7 @@ fn render(value: &FieldValue, leaf: Option<&Shape>, date_format: Option<&str>) -
                 .collect();
             Some(rendered.join(LIST_SEP))
         }
-        FieldValue::Record | FieldValue::Missing => None,
+        FieldValue::Record(_) | FieldValue::Missing => None,
     }
 }
 

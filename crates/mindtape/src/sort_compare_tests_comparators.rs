@@ -106,7 +106,7 @@ fn cmp_field_value_orders_a_list_by_its_joined_text() {
     assert_eq!(
         cmp_field_value(
             &list(&[FieldValue::Str("a".to_owned())]),
-            &FieldValue::Record
+            &FieldValue::Record(Vec::new())
         ),
         Ordering::Greater
     );

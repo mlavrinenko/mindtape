@@ -73,6 +73,19 @@ pub(crate) fn string_value(
     }
 }
 
+/// Refuse a collection of records where a call reads text. Every text call
+/// answers no value for a list, which suits an `x-<ns>` slot that may carry one
+/// entry type on one task and another on the next. A record list doesn't carry
+/// text, so going quiet would answer a question nobody asked.
+fn refuses_records(name: &str) -> Result<(), FilterError> {
+    match crate::model::collection::collection(name)
+        .and_then(crate::model::collection::Collection::text_refusal)
+    {
+        Some(refusal) => Err(FilterError::Invalid(refusal)),
+        None => Ok(()),
+    }
+}
+
 /// A field read in string position. A numeric field is an error rather than a
 /// formatted number: `word(priority, 1)` cannot mean anything, and reading it
 /// as `"8"` would make it silently almost-work. An `x-<ns>` list reads as a
@@ -84,9 +97,10 @@ fn string_field(task: &Task, name: &str, config: &Config) -> Result<Option<Strin
     if let Some(text) = text_only_value(task, name) {
         return Ok(Some(text));
     }
+    refuses_records(name)?;
     match field_value(task, name, config)? {
         FieldValue::Str(text) => Ok(Some(text)),
-        FieldValue::Missing | FieldValue::List(_) | FieldValue::Record => Ok(None),
+        FieldValue::Missing | FieldValue::List(_) | FieldValue::Record(_) => Ok(None),
         FieldValue::Num(_) => Err(FilterError::Invalid(format!(
             "'{name}' is a number; word(), matches() and in_dict() read text fields"
         ))),
@@ -136,7 +150,7 @@ fn old_string(
             "old() reads a boolean here; word(), matches() and in_dict() read text fields"
                 .to_owned(),
         )),
-        FieldValue::Missing | FieldValue::List(_) | FieldValue::Record => Ok(None),
+        FieldValue::Missing | FieldValue::List(_) | FieldValue::Record(_) => Ok(None),
     }
 }
 
@@ -178,11 +192,14 @@ pub(crate) fn old_value(
     if let Some(text) = text_only_value(task, &name) {
         return Ok(FieldValue::Str(text));
     }
+    refuses_records(&name)?;
     match field_value(task, &name, config)? {
         FieldValue::Str(text) => Ok(FieldValue::Str(text)),
         FieldValue::Num(number) => Ok(FieldValue::Num(number)),
         FieldValue::Bool(flag) => Ok(FieldValue::Bool(flag)),
-        FieldValue::Missing | FieldValue::List(_) | FieldValue::Record => Ok(FieldValue::Missing),
+        FieldValue::Missing | FieldValue::List(_) | FieldValue::Record(_) => {
+            Ok(FieldValue::Missing)
+        }
     }
 }
 

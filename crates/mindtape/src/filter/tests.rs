@@ -48,6 +48,13 @@ pub(super) fn sample() -> Task {
     }
 }
 
+/// `sample` with no `links:` edges: a task nothing points from.
+pub(super) fn edgeless() -> Task {
+    let mut task = sample();
+    task.links.clear();
+    task
+}
+
 pub(super) fn hit(expr: &str, task: &Task) -> bool {
     let filter = Filter::parse(expr).unwrap();
     filter.matches(task, &Config::default()).unwrap()
@@ -143,11 +150,28 @@ fn date_string_comparison() {
     assert!(!hit("start > \"2026-08-01\"", &task));
 }
 
+/// A task's edges read two ways: one kind at a time, through `has_link`, and
+/// as the whole list, through `len` and presence.
 #[test]
-fn has_link_predicate_checks_kind_presence() {
+fn the_edge_list_reads_by_kind_and_by_count() {
     let task = sample();
-    assert!(hit("has_link(\"related\")", &task));
-    assert!(!hit("has_link(\"depends-on\")", &task));
+    for (expr, expected) in [
+        ("has_link(\"related\")", true),
+        ("has_link(\"depends-on\")", false),
+        ("len(links) == 1", true),
+        ("has(links)", true),
+        ("miss(links)", false),
+    ] {
+        assert_eq!(hit(expr, &task), expected, "{expr}");
+    }
+    let bare = edgeless();
+    for (expr, expected) in [
+        ("len(links) == 0", true),
+        ("has(links)", false),
+        ("miss(links)", true),
+    ] {
+        assert_eq!(hit(expr, &bare), expected, "{expr}");
+    }
 }
 
 #[test]

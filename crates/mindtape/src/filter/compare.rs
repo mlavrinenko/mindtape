@@ -114,7 +114,16 @@ fn operand(node: &Node<DefaultNumericTypes>, ctx: &Ctx) -> Result<Option<FieldVa
     let node = unwrap_root(node);
     match node.operator() {
         Operator::VariableIdentifierRead { identifier } => {
-            field_value(ctx.task, &restore_name(identifier), ctx.config).map(Some)
+            let name = restore_name(identifier);
+            if let Some(field) = crate::model::collection::collection(&name)
+                && let Some(refusal) = field.text_refusal()
+            {
+                return Err(FilterError::call(
+                    format!("a comparison reads a scalar, and {refusal}"),
+                    "has_link(\"depends-on\")",
+                ));
+            }
+            field_value(ctx.task, &name, ctx.config).map(Some)
         }
         Operator::FunctionIdentifier { identifier } if identifier == "old" => {
             crate::filter::strings::old_value(node.children(), ctx.old, ctx.config).map(Some)
@@ -130,15 +139,18 @@ fn operand(node: &Node<DefaultNumericTypes>, ctx: &Ctx) -> Result<Option<FieldVa
             count(node.children(), ctx).map(|total| Some(FieldValue::Num(total)))
         }
         Operator::FunctionIdentifier { identifier } if identifier == "len" => {
-            crate::filter::predicates::len_value(node.children(), ctx)
-                .map(|total| Some(FieldValue::Num(total)))
+            counted(crate::filter::len::len_value(node.children(), ctx))
         }
-        Operator::FunctionIdentifier { identifier } if identifier == "count_paths" => {
-            crate::filter::predicates::count_paths_value(node.children(), ctx)
-                .map(|total| Some(FieldValue::Num(total)))
-        }
+        Operator::FunctionIdentifier { identifier } if identifier == "count_paths" => counted(
+            crate::filter::predicates::count_paths_value(node.children(), ctx),
+        ),
         _ => Ok(None),
     }
+}
+
+/// A count call's result as the value a comparison reads.
+fn counted(count: Result<f64, FilterError>) -> Result<Option<FieldValue>, FilterError> {
+    count.map(|total| Some(FieldValue::Num(total)))
 }
 
 /// `date(<value>)`: the date part of a field or literal, `YYYY-MM-DD`. A
@@ -240,7 +252,7 @@ pub(crate) fn compare(
     let aligned = align_literal(literal, atom);
     let literal = aligned.as_deref().unwrap_or(literal);
     match value {
-        FieldValue::Missing | FieldValue::List(_) | FieldValue::Record => {
+        FieldValue::Missing | FieldValue::List(_) | FieldValue::Record(_) => {
             matches!(op, Operator::Neq)
         }
         FieldValue::Bool(flag) => {
@@ -280,8 +292,8 @@ pub(crate) fn compare_values(
     match (left, right) {
         (FieldValue::Num(lhs), FieldValue::Num(rhs)) => compare_ordering(op, lhs.partial_cmp(rhs)),
         (FieldValue::Bool(lhs), FieldValue::Bool(rhs)) => compare_ordering(op, Some(lhs.cmp(rhs))),
-        (_, FieldValue::Missing | FieldValue::List(_) | FieldValue::Record)
-        | (FieldValue::Missing | FieldValue::List(_) | FieldValue::Record, _) => {
+        (_, FieldValue::Missing | FieldValue::List(_) | FieldValue::Record(_))
+        | (FieldValue::Missing | FieldValue::List(_) | FieldValue::Record(_), _) => {
             matches!(op, Operator::Neq)
         }
         (_, FieldValue::Str(text)) => compare(op, left, text, atom),

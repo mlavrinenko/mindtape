@@ -427,6 +427,22 @@ fn a_record_root_is_refused_and_its_leaf_sorts() {
     );
 }
 
+/// A collection of records doesn't hold text to join, and a sort on one states
+/// what the field holds rather than reading the name as a misspelling. A
+/// collection of text joins, and sorts.
+#[test]
+fn a_record_collection_has_no_order_and_a_text_one_sorts() {
+    assert!(super::is_sort_field("tags"));
+    assert!(!super::is_sort_field("links"));
+    assert_eq!(super::no_order("tags"), None);
+    let problem = super::validate_sort_spec("links").expect_err("a record list has no order");
+    assert_eq!(
+        problem.text,
+        "sort field 'links' is a list of edge records; it has no order"
+    );
+    assert_eq!(problem.hint, None);
+}
+
 /// The core dropped `assignee`. A sort on it points at the declared replacement
 /// instead of the core-field list.
 #[test]

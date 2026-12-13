@@ -247,6 +247,32 @@ fn sort_by_specs_orders_by_reviewed_ascending() {
     );
 }
 
+/// A task carrying written and derived tags.
+fn tagged(id: &str, tags: &[&str], derived: &[&str]) -> Task {
+    let mut task = bare_task(id);
+    task.tags = tags.iter().map(|tag| (*tag).to_owned()).collect();
+    task.derived_tags = derived.iter().map(|tag| (*tag).to_owned()).collect();
+    task
+}
+
+/// A collection of text orders by its joined tags, not by its first one: the
+/// two `alpha …` tasks tie on `alpha` alone, and the joined text breaks it. A
+/// derived tag joins the same way.
+#[test]
+fn sort_by_specs_orders_a_text_collection_by_its_joined_text() {
+    let cfg = config();
+    let tasks = vec![
+        tagged("tag-zulu", &["alpha", "zulu"], &[]),
+        tagged("tag-mike", &["alpha", "mike"], &[]),
+        tagged("tag-derived", &[], &["aardvark"]),
+        bare_task("tag-none"),
+    ];
+    assert_eq!(
+        ids_by(tasks, "tags", &cfg),
+        vec!["tag-none", "tag-derived", "tag-mike", "tag-zulu"]
+    );
+}
+
 #[test]
 fn sort_by_specs_sorts_missing_generic_field_last_ascending() {
     // Regression: before routing through the shared `crate::model::fields` registry,

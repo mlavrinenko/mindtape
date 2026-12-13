@@ -58,6 +58,26 @@ fn a_sort_on_a_record_root_names_a_leaf() {
     );
 }
 
+/// A task's edges are records, so a sort on `links` has no text to join. The
+/// refusal states what the field holds, rather than reading the name as a
+/// misspelling of a scalar one.
+#[test]
+fn a_sort_on_a_record_list_names_what_it_holds() {
+    support::assert_stderr(
+        project().path(),
+        &["ls", "--sort", "links"],
+        2,
+        "error: sort field 'links' is a list of edge records; it has no order\n",
+    );
+}
+
+/// Tags are text. The same rule joins them, and the listing sorts.
+#[test]
+fn a_sort_on_a_text_list_lists() {
+    let output = support::run(project().path(), &["ls", "--sort", "tags"]);
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+}
+
 /// The leaf the refusal offers is a sort the listing accepts.
 #[test]
 fn a_sort_on_a_record_leaf_still_lists() {

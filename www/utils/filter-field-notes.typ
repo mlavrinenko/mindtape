@@ -5,9 +5,9 @@
 // `[tasks.fields]` declaration, so a note here never says whether its field
 // sorts.
 //
-// A key that isn't in that list, such as `tags`, is a filter-only field, and
-// the page says it doesn't sort. A field in the list with no note here fails
-// the page build. Consecutive fields with the same note share a row.
+// A key that isn't in that list, such as `estimate`, is a field only a filter
+// reads, and the page says it doesn't sort. A field in the list with no note
+// here fails the page build. Consecutive fields with the same note share a row.
 
 #import "site.typ": u
 
@@ -38,5 +38,6 @@
   "progress": [The finished share of the children, from 0 to 1. A task with no children has none.],
   "estimate.<unit>": [One #link(u("/estimates/"))[estimate] unit, as a number.],
   "estimate": [The estimate dict. Only `has()` and `miss()` read it, as in `has(estimate, "days")`.],
-  "tags": [The written and derived tags. `has(tags, "frontend")` reads them, and `contains` searches them.],
+  "tags": [The written and derived tags, as text. `has(tags, "frontend")` reads one, `len(tags)` counts them, `contains` searches them, and `--sort tags` orders by the joined text.],
+  "links": [The task's typed #link(u("/links/"))[edges], one record per edge carrying `task`, `kind` and `note`. `len(links)` counts them, and `has(links)` tests that there are any. A text call and a comparison refuse an edge list. Test one kind with `has_link("kind")`.],
 )
