@@ -1,0 +1,107 @@
+//! What the engine promises, in the order the task asked for it.
+
+#![allow(clippy::unwrap_used)]
+
+use typst::foundations::Value;
+
+use crate::expr::{Compiled, ExprError};
+
+/// The error `source` raises when a caller asks its function with no
+/// arguments.
+fn error_of(source: &str) -> ExprError {
+    let mut query = Compiled::new(source, &[]).unwrap();
+    query.call(&[]).unwrap_err()
+}
+
+/// One compile answers two different arguments. The test calls the function
+/// value that compile kept twice, and parses the source once.
+#[test]
+fn one_compile_answers_two_calls() {
+    let mut query = Compiled::new("rate * 2", &["rate"]).unwrap();
+    assert_eq!(query.call(&[Value::Int(7)]).unwrap(), Value::Int(14));
+    assert_eq!(query.call(&[Value::Int(21)]).unwrap(), Value::Int(42));
+}
+
+/// A query without parameters is one constant value, callable as often as a
+/// caller likes.
+#[test]
+fn a_query_without_parameters_is_a_constant() {
+    let mut query = Compiled::new("40 + 2", &[]).unwrap();
+    assert_eq!(query.call(&[]).unwrap(), Value::Int(42));
+    assert_eq!(query.call(&[]).unwrap(), Value::Int(42));
+}
+
+/// Parameters bind by position, and a name the author spelled right reads the
+/// argument that its position carries.
+#[test]
+fn parameters_bind_by_position() {
+    let mut query = Compiled::new("first * second", &["first", "second"]).unwrap();
+    assert_eq!(
+        query.call(&[Value::Int(6), Value::Int(7)]).unwrap(),
+        Value::Int(42)
+    );
+}
+
+/// An unknown name on line 3 of a three-line body reports line 3, at the
+/// character that spells it. The wrapper's own line never reaches the author.
+#[test]
+fn an_unknown_name_reports_the_authors_line() {
+    let err = error_of("let base = 2\nlet factor = 3\nbase * mispelt");
+    assert_eq!(err.line, 3);
+    assert_eq!(err.column, 8);
+    assert_eq!(err.message, "unknown variable: mispelt");
+    assert_eq!(err.hint, None);
+}
+
+/// A division by zero answers Typst's message rather than panicking the
+/// process that asked, placed on the line that divides.
+#[test]
+fn a_division_by_zero_answers_an_error() {
+    let err = error_of("let base = 1\nbase / 0");
+    assert_eq!(err.message, "cannot divide by zero");
+    assert_eq!((err.line, err.column), (2, 1));
+}
+
+/// Typst's own hint reaches the author, as the `hint:` line under the message.
+#[test]
+fn a_hint_reaches_the_error() {
+    let err = error_of("x-kind");
+    assert_eq!(err.message, "unknown variable: x-kind");
+    assert!(
+        err.hint
+            .as_deref()
+            .is_some_and(|hint| hint.contains("subtraction"))
+    );
+}
+
+/// A source that does not parse fails the compile, placed in the author's own
+/// line and carrying Typst's hint.
+#[test]
+fn a_syntax_error_fails_the_compile_on_its_line() {
+    let Err(err) = Compiled::new("let good = 1\n#let bad = 2", &[]) else {
+        panic!("a syntax error compiled");
+    };
+    assert_eq!(err.message, "the character `#` is not valid in code");
+    assert_eq!((err.line, err.column), (2, 1));
+    assert_eq!(err.hint.as_deref(), Some("you are already in code mode"));
+}
+
+/// A message the wrapper itself raises has no place in the author's text, and
+/// reports the first character.
+#[test]
+fn a_message_with_no_place_reports_the_first_character() {
+    let err = ExprError::at_start("the query failed".to_owned());
+    assert_eq!(err.message, "the query failed");
+    assert_eq!(err.hint, None);
+    assert_eq!((err.line, err.column), (1, 1));
+}
+
+/// An argument count that does not match the parameters has no place in the
+/// author's text. The error reports the first character rather than a wrapper
+/// span.
+#[test]
+fn an_unplaced_diagnostic_reports_the_first_character() {
+    let mut query = Compiled::new("1", &[]).unwrap();
+    let err = query.call(&[Value::Int(1)]).unwrap_err();
+    assert_eq!((err.line, err.column), (1, 1));
+}

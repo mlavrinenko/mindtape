@@ -1,0 +1,237 @@
+//! One Typst query compiled once and called per task.
+//!
+//! # The wrapper
+//!
+//! The wrapper turns the author's source into a function of the names it may
+//! read, so a name the author spells wrong fails at the character that spells
+//! it:
+//!
+//! ```text
+//! #let __query(rate) = {
+//! rate * 2
+//! }
+//! ```
+//!
+//! [`Wrapper::head`] measures the bytes the wrapper adds before the source.
+//! Typst reports a span as an offset into the whole text, and subtracting that
+//! head turns it back into an offset of the author's own string. The line and
+//! column come from there. A name on the third line of a three-line body
+//! reports line 3, not the line of the wrapper it landed on.
+//!
+//! # What stays alive
+//!
+//! A [`typst::engine::Engine`] borrows its world. The two cannot share one struct, so
+//! `Compiled` owns the world and keeps a copy of its library from compile time.
+//! Each [`Compiled::call`] builds a fresh engine over both. The function value
+//! borrows neither: Typst captures what a closure reads as the closure forms.
+//!
+//! # Cost
+//!
+//! [`Compiled::new`] evaluates one module. Every call after it runs one
+//! function, about 4 µs against the 164 µs a fresh world per task costs
+//! [`crate::rules::typst`].
+//!
+//! # Imports
+//!
+//! A query reads the values its parameters carry. A relative import fails with
+//! Typst's own file-not-found diagnostic, since the world's root stays empty.
+
+use std::path::PathBuf;
+
+use typst::Library;
+use typst::World as _;
+use typst::WorldExt as _;
+use typst::comemo::Track;
+use typst::diag::{SourceDiagnostic, SourceResult};
+use typst::engine::{Engine, Route, Sink, Traced};
+use typst::foundations::{Context, Func, Module, Value};
+use typst::introspection::EmptyIntrospector;
+use typst::syntax::Source;
+use typst::utils::{LazyHash, Protected};
+use typst_eval::eval;
+use typst_harvest::HarvestWorld;
+use typst_world::root_file_id;
+
+use crate::expr::ExprError;
+
+/// The name the wrapper gives the function holding the author's source.
+const QUERY: &str = "__query";
+
+/// The virtual path the synthetic module lives at, the path a diagnostic
+/// reports.
+const VIRTUAL_PATH: &str = ".mindtape/expr/query.typ";
+
+/// The synthetic Typst module the author's source became, the world it
+/// evaluated in, and the function every call goes through.
+pub struct Compiled {
+    world: HarvestWorld,
+    library: LazyHash<Library>,
+    query: Func,
+    /// Bytes the wrapper's head adds before the author's source.
+    head: usize,
+    /// The author's source, unmoved. A span offset maps back into this string.
+    source: String,
+}
+
+impl Compiled {
+    /// Compile `source` into one function of `params`, evaluated once. The
+    /// wrapper binds each parameter in the source, in the order given, and
+    /// every call passes the argument at the same position.
+    ///
+    /// # Errors
+    /// Returns [`ExprError`] when the source fails to evaluate as a Typst
+    /// module: a syntax error, an unbound name, a value of the wrong type.
+    pub fn new(source: &str, params: &[&str]) -> Result<Self, ExprError> {
+        let wrapper = Wrapper::around(source, params);
+        let world = synthetic_world(wrapper.text)?;
+        let library = world.library().clone();
+        let module_source = world
+            .source(world.main())
+            .map_err(|err| ExprError::at_start(err.to_string()))?;
+        let module = evaluate(&world, &library, &module_source)
+            .map_err(|diags| placed(&world, &diags, wrapper.head, source))?;
+        Ok(Self {
+            query: function(&module)?,
+            world,
+            library,
+            head: wrapper.head,
+            source: source.to_owned(),
+        })
+    }
+
+    /// Call the query on `args`, one per parameter, in the order declared.
+    /// Every call runs the function value that the compile kept, and no call
+    /// parses the source again.
+    ///
+    /// # Errors
+    /// Returns [`ExprError`] when the source raises one: a division by zero, a
+    /// value of the wrong type, a `panic()` the author wrote, or an argument
+    /// count that does not match the parameters.
+    pub fn call(&mut self, args: &[Value]) -> Result<Value, ExprError> {
+        let outcome = {
+            let mut sink = Sink::new();
+            let traced = Traced::default();
+            let mut engine = Engine {
+                library: &self.library,
+                world: (&self.world as &dyn typst::World).track(),
+                introspector: Protected::new(EmptyIntrospector.track()),
+                traced: traced.track(),
+                sink: sink.track_mut(),
+                route: Route::default(),
+            };
+            let none = Context::none();
+            self.query
+                .call(&mut engine, none.track(), args.iter().cloned())
+        };
+        outcome.map_err(|diags| placed(&self.world, &diags, self.head, &self.source))
+    }
+}
+
+/// The world the synthetic module evaluates in. Its source is the wrapper,
+/// never a file on disk.
+fn synthetic_world(text: String) -> Result<HarvestWorld, ExprError> {
+    let id = root_file_id(VIRTUAL_PATH).map_err(|err| ExprError::at_start(err.to_string()))?;
+    Ok(HarvestWorld::with_main_source(id, PathBuf::new(), text))
+}
+
+/// The synthetic module an author's source becomes, and the bytes the
+/// wrapper's head adds before that source.
+struct Wrapper {
+    text: String,
+    head: usize,
+}
+
+impl Wrapper {
+    /// Wrap `source` as a function of `params`, with the source starting on its
+    /// own line after the head that `head` measures.
+    fn around(source: &str, params: &[&str]) -> Self {
+        let mut text = format!("#let {QUERY}({}) = {{\n", params.join(", "));
+        let head = text.len();
+        text.push_str(source);
+        text.push_str("\n}");
+        Self { text, head }
+    }
+}
+
+/// Evaluate the wrapper into the module that holds [`QUERY`].
+fn evaluate(
+    world: &HarvestWorld,
+    library: &LazyHash<Library>,
+    source: &Source,
+) -> SourceResult<Module> {
+    let mut sink = Sink::new();
+    let traced = Traced::default();
+    let route = Route::default();
+    eval(
+        (world as &dyn typst::World).track(),
+        library,
+        traced.track(),
+        sink.track_mut(),
+        route.track(),
+        source,
+    )
+}
+
+/// The [`QUERY`] function out of the module that evaluated, or why it has none.
+fn function(module: &Module) -> Result<Func, ExprError> {
+    let value = module
+        .scope()
+        .get(QUERY)
+        .map(|binding| binding.read().clone())
+        .ok_or_else(|| ExprError::at_start(format!("the wrapper defined no `{QUERY}`")))?;
+    match value {
+        Value::Func(func) => Ok(func),
+        other => Err(ExprError::at_start(format!(
+            "`{QUERY}` is {}, not a function",
+            other.ty()
+        ))),
+    }
+}
+
+/// `diags` as the one [`ExprError`] the author reads: the first diagnostic,
+/// because Typst reports a cascade and the first is the one to fix.
+fn placed(
+    world: &HarvestWorld,
+    diags: &[SourceDiagnostic],
+    head: usize,
+    source: &str,
+) -> ExprError {
+    diags.first().map_or_else(
+        || ExprError::at_start("the query failed without a diagnostic".to_owned()),
+        |first| {
+            let (line, column) = spot(world, first, head, source).unwrap_or((1, 1));
+            ExprError {
+                message: first.message.as_str().to_owned(),
+                hint: first.hints.first().map(|hint| hint.v.as_str().to_owned()),
+                line,
+                column,
+            }
+        },
+    )
+}
+
+/// The 1-based line and column of `diag`'s span inside `source`, or `None` when
+/// the span lies outside it: in the wrapper, or in no file at all.
+fn spot(
+    world: &HarvestWorld,
+    diag: &SourceDiagnostic,
+    head: usize,
+    source: &str,
+) -> Option<(usize, usize)> {
+    let range = world.range(diag.span)?;
+    let offset = range.start.checked_sub(head)?;
+    line_column(source, offset)
+}
+
+/// The 1-based line and column of byte `offset` in `source`, the column counted
+/// in characters.
+fn line_column(source: &str, offset: usize) -> Option<(usize, usize)> {
+    let before = source.get(..offset)?;
+    let line = before.matches('\n').count() + 1;
+    let start = before.rfind('\n').map_or(0, |index| index + 1);
+    Some((line, before.get(start..)?.chars().count() + 1))
+}
+
+#[cfg(test)]
+#[path = "compiled_tests.rs"]
+mod tests;

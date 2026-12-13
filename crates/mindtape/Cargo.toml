@@ -69,6 +69,9 @@ swhid-mint = { version = "0.1.1", default-features = false }
 # Already in the tree at this version, under `typst-harvest`. Names the `Bytes`
 # and `FileId` the embedded prelude is served as (`loader/embedded.rs`).
 typst = "0.15"
+# Also already in the tree at 0.15.0, under `typst-harvest`. Evaluates a
+# synthetic module once, whose function `expr/compiled.rs` then calls per task.
+typst-eval = "0.15"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Content-hashing task files for the persistent per-file harvest cache

@@ -2901,6 +2901,7 @@ dependencies = [
  "typst",
  "typst-cst",
  "typst-edit",
+ "typst-eval",
  "typst-harvest",
  "typst-layout",
  "typst-syntax",
