@@ -485,3 +485,7 @@ mod dict_field_tests;
 #[cfg(test)]
 #[path = "record_tests.rs"]
 mod record_tests;
+
+#[cfg(test)]
+#[path = "record_diff_tests.rs"]
+mod record_diff_tests;

@@ -26,10 +26,12 @@ use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
+use evalexpr::{DefaultNumericTypes, Node, Operator, Value as EvalValue};
 use typst::foundations::Value;
 
-use crate::config::{Atom, Config};
+use crate::config::{Atom, Config, Shape};
 use crate::expr::{Compiled, bindings, derived_keys, record_keys, task_value};
+use crate::filter::expr::{identifier_of, unwrap_root};
 use crate::filter::{Filter, FilterError};
 use crate::graph::ready::Readiness;
 use crate::model::Task;
@@ -102,7 +104,7 @@ pub(crate) fn typst_answer(
     let Some(source) = filter.typst.as_deref() else {
         return Ok(None);
     };
-    if !can_compile(&filter.names(), &filter.calls(), config) {
+    if !can_compile(&filter.names(), &filter.calls(), config) || !safe_comparisons(filter, config) {
         return Ok(None);
     }
     filter.check_statuses(&config.tasks.status)?;
@@ -115,7 +117,7 @@ pub(crate) fn typst_answer(
 /// Whether a filter reading `names` and `calls` is record-native enough for
 /// [`Query`]. Every call must be a word the prelude defines. Every name must
 /// be a field the record binds or one of the three predicates. A `date`,
-/// `date-time` or non-scalar name sends the source to the old walk.
+/// `date-time`, boolean or non-scalar name sends the source to the old walk.
 pub(crate) fn can_compile(
     names: &BTreeSet<String>,
     calls: &BTreeSet<String>,
@@ -132,10 +134,15 @@ pub(crate) fn can_compile(
         .all(|name| allowed(name, &keys, &derived, config))
 }
 
-/// Whether one bare name is a record key (or a status part or predicate) the
+/// Whether one name is a record key (or a status part or predicate) the
 /// prelude binds and the record answers without a date or non-scalar
 /// comparison. A list or a dict keeps the old walk. It refuses comparing one,
 /// where a quiet `false` would be a different answer.
+///
+/// A derived name arrives dotted (`derived.<collector>` or a path inside it) or
+/// bare (a collector name, which `bindings` binds), and reads the leaf the
+/// collector's `returns` type declares. A bare name whose leaf a date or a
+/// boolean keeps on the walk, which reads it as text.
 fn allowed(name: &str, keys: &[&str], derived: &[&str], config: &Config) -> bool {
     if name == "status.date" {
         return false;
@@ -146,14 +153,41 @@ fn allowed(name: &str, keys: &[&str], derived: &[&str], config: &Config) -> bool
     ) {
         return true;
     }
-    if !(keys.contains(&name) || derived.contains(&name) || is_predicate(name)) {
-        return false;
+    if is_predicate(name) {
+        return true;
     }
-    is_scalar(name, config) && !needs_walk(name, config)
+    if fields::is_extra(name) {
+        return config.tasks.declares(name)
+            && fields::atom_of(config, name).is_some_and(walkable_atom);
+    }
+    if keys.contains(&name) {
+        return is_scalar(name, config) && !needs_walk(name, config);
+    }
+    if fields::is_derived(name) {
+        return derived_scalar(name, config);
+    }
+    derived.contains(&name) && derived_scalar(&format!("derived.{name}"), config)
+}
+
+/// Whether a derived name's declared leaf is a scalar a Typst comparison reads
+/// without coercion: not a list, a record, a union, a date or a boolean.
+fn derived_scalar(name: &str, config: &Config) -> bool {
+    fields::derived_type(config, name)
+        .and_then(Shape::single_atom)
+        .is_some_and(walkable_atom)
+}
+
+/// Whether a scalar atom compares the same in Typst and in the walk this wave.
+/// A date compares as text in the walk and as a `datetime` in the record. A
+/// boolean reads a text literal `true` or `false` in the walk, which a Typst
+/// comparison against a string does not.
+fn walkable_atom(atom: Atom) -> bool {
+    !matches!(atom, Atom::Date | Atom::DateTime | Atom::Bool)
 }
 
 /// Whether `name`'s record value is a scalar a comparison reads, not a list, a
-/// dict, or a prose field only `contains()` searches.
+/// dict, or a prose field only `contains()` searches. The leaf its declared
+/// type carries settles an `x-` name before this runs.
 fn is_scalar(name: &str, config: &Config) -> bool {
     if matches!(name, "body" | "note" | "estimate" | "derived") {
         return false;
@@ -162,6 +196,89 @@ fn is_scalar(name: &str, config: &Config) -> bool {
         return false;
     }
     fields::extra_type(config, name).is_none_or(|shape| shape.single_atom().is_some())
+}
+
+/// Whether every comparison in the parsed tree reads the field on the left and
+/// a literal on the right, and never compares a number to text. Both limits
+/// keep a Typst answer from disagreeing with the walk this wave.
+///
+/// A comparison between two values (not a field and a literal) reads `none` as
+/// missing in the walk. Typst reads it as equal to itself. So `x == y` with
+/// both unset answers `false` there and `true` here.
+///
+/// A numeric field compared with a text literal reads its text as a number in
+/// the walk, so `7` reads `"7"`. Typst refuses that comparison, and
+/// `priority == "7"` answers `true` there and `false` here.
+fn safe_comparisons(filter: &Filter, config: &Config) -> bool {
+    filter
+        .tree
+        .as_ref()
+        .is_none_or(|tree| comparisons_are_safe(tree, config))
+}
+
+fn comparisons_are_safe(node: &Node<DefaultNumericTypes>, config: &Config) -> bool {
+    if is_comparison(node.operator()) {
+        let [lhs, rhs] = node.children() else {
+            return false;
+        };
+        let Some(name) = identifier_of(lhs) else {
+            return false;
+        };
+        // A predicate is a value only in Typst; the walk reads a bare
+        // `terminal` in boolean position and refuses it in a comparison.
+        if is_predicate(name.as_ref()) || identifier_of(rhs).is_some() {
+            return false;
+        }
+        return !(numeric(&name, config) && is_text_literal(rhs));
+    }
+    node.children()
+        .iter()
+        .all(|child| comparisons_are_safe(child, config))
+}
+
+fn is_comparison(op: &Operator<DefaultNumericTypes>) -> bool {
+    matches!(
+        op,
+        Operator::Eq | Operator::Neq | Operator::Lt | Operator::Gt | Operator::Leq | Operator::Geq
+    )
+}
+
+/// Whether `node` is a string constant, the literal a number must not meet.
+fn is_text_literal(node: &Node<DefaultNumericTypes>) -> bool {
+    matches!(
+        unwrap_root(node).operator(),
+        Operator::Const {
+            value: EvalValue::String(_)
+        }
+    )
+}
+
+/// Whether `name` answers a number, which the walk also compares to a numeric
+/// text literal and Typst does not.
+fn numeric(name: &str, config: &Config) -> bool {
+    if fields::is_derived(name) {
+        return derived_number(name, config);
+    }
+    if fields::is_extra(name) {
+        return matches!(
+            fields::atom_of(config, name),
+            Some(Atom::Int | Atom::Number)
+        );
+    }
+    if fields::get(name).is_some() || crate::model::collection::collection(name).is_some() {
+        return matches!(
+            name,
+            "status.index" | "depth" | "topo" | "blocks" | "children" | "progress"
+        );
+    }
+    derived_keys(config).any(|collector| collector == name)
+        && derived_number(&format!("derived.{name}"), config)
+}
+
+/// Whether the collector behind a `derived.` name returns a number.
+fn derived_number(name: &str, config: &Config) -> bool {
+    let atom = fields::derived_type(config, name).and_then(Shape::single_atom);
+    matches!(atom, Some(Atom::Int | Atom::Number))
 }
 
 /// Whether a `date`, `date-time` or `boolean` field keeps the old walk. A date

@@ -99,3 +99,82 @@ fn a_filter_debugs_as_its_tree() {
     let shown = format!("{:?}", Filter::parse("status == \"wip\"").unwrap());
     assert!(shown.contains("Filter"), "{shown}");
 }
+
+/// The translator rewrites operators outside strings, maps the dotted status
+/// parts, and leaves names, numbers and string escapes alone.
+#[test]
+fn translate_rewrites_words_but_not_strings() {
+    // jscpd:ignore-start
+    for (source, expected) in [
+        ("a&&b", "a and b"),
+        ("a || b", "a  or  b"),
+        ("!a", "not a"),
+        ("a != b", "a != b"),
+        ("!a != b", "not a != b"),
+        ("\"a && !b\"", "\"a && !b\""),
+        ("\"a \\\" && b\"", "\"a \\\" && b\""),
+        ("status.name == x", "status == x"),
+        ("status.date == x", "status_date == x"),
+        ("status.note == x", "status_note == x"),
+        ("status.index == x", "status_index == x"),
+        ("status.datex == x", "status.datex == x"),
+        ("terminal() && ready()", "terminal  and  ready"),
+        ("priority > -1", "priority > -1"),
+        ("priority > 1e-5", "priority > 1e-5"),
+        ("x-goals.product == x", "x-goals.product == x"),
+    ] {
+        assert_eq!(super::record::translate(source), expected, "{source}");
+    }
+    // jscpd:ignore-end
+}
+
+/// Assert `expr` keeps the walk instead of answering through the record.
+fn stays_on_walk(expr: &str) {
+    let filter = Filter::parse(expr).unwrap();
+    assert!(
+        super::record::typst_answer(
+            &filter,
+            &sample(),
+            &Config::default(),
+            &crate::graph::ready::Readiness::empty()
+        )
+        .unwrap()
+        .is_none(),
+        "{expr}"
+    );
+}
+
+/// A comparison whose left side is a call or a literal is not the subset the
+/// Typst query answers, so it keeps the walk.
+#[test]
+fn a_non_field_comparison_stays_on_the_walk() {
+    for expr in ["has_tag(\"backend\") == true", "true == false"] {
+        stays_on_walk(expr);
+    }
+}
+
+/// A comparison of a bare predicate is a Typst value but a walk refusal, so it
+/// keeps the walk.
+#[test]
+fn predicate_comparisons_stay_on_the_walk() {
+    for expr in ["terminal == false", "terminal != true", "ready == true"] {
+        stays_on_walk(expr);
+    }
+}
+
+/// A clone shares the one compiled query, and a config with a different
+/// prelude rebuilds it. Both answer the same task the same way.
+#[test]
+fn a_clone_shares_the_query_and_a_new_config_rebuilds() {
+    let filter = Filter::parse("status == \"wip\"").unwrap();
+    let clone = filter.clone();
+    let config = Config::default();
+    assert!(filter.matches(&sample(), &config).unwrap());
+    assert!(clone.matches(&sample(), &config).unwrap());
+    let legend = crate::parse_config(
+        "[[tasks.status]]\nvalue = \"wip\"\n[[tasks.status]]\nvalue = \"done\"\nterminal = true\n",
+    )
+    .unwrap();
+    assert!(filter.matches(&sample(), &legend).unwrap());
+    assert!(clone.matches(&sample(), &legend).unwrap());
+}
