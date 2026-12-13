@@ -386,7 +386,10 @@ fn binary_op_with_wrong_arity_is_invalid_at_match_time() {
     let mut tree = evalexpr::build_operator_tree("true && true").unwrap();
     let mut and = tree.children_mut().pop().unwrap();
     and.children_mut().pop();
-    let filter = Filter { tree: Some(and) };
+    let filter = Filter {
+        tree: Some(and),
+        ..Filter::match_all()
+    };
     let err = filter.matches(&sample(), &Config::default()).unwrap_err();
     assert!(
         matches!(&err, super::FilterError::Invalid(msg) if msg.contains("incomplete")),

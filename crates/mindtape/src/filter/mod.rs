@@ -77,26 +77,13 @@
 //! predicate (bare or `terminal()`) matches a task whose status carries the
 //! terminal flag in config.
 
-//!
 //! # Files
 //!
-//! - `eval.rs`: the tree walk and the registry of functions.
-//! - `compare.rs`: comparison of a field value against a literal.
-//! - `aggregate.rs`: `count`, `all` and `any` over the loaded set.
-//! - `len.rs`: `len()` over a list value.
-//! - `links.rs`: the `links` predicate and edge-kind lookup.
-//! - `predicates.rs`: `has`, `miss`, `stale`, `changed`, `touches` and the field readers.
-//! - `prefix.rs`: `starts_with` and its one-field prefix check.
-//! - `paths.rs`: the fields a task's file location supplies (`path`, `dir`).
-//! - `set.rs`: the fields a filter takes from the whole task set.
-//! - `strings.rs`: `contains` and the other string predicates.
-//! - `views.rs`: `in_view` and the `@name` sugar.
-//! - `expr.rs`: the syntax-tree helpers and the kebab-name rewrite.
-//! - `parse_error.rs`: a syntax error in plain words.
-//! - `problems.rs`: what makes a saved expression unusable at config load.
-//! - `condition.rs`: a config-held filter expression, parsed once.
-//! - `condition_env.rs`: the environment a condition reads at evaluation.
-//! - `error.rs`: `FilterError`.
+//! The walk and its words: `eval.rs`, `compare.rs`, `aggregate.rs`, `len.rs`,
+//! `links.rs`, `predicates.rs`, `prefix.rs`, `paths.rs`, `set.rs`, `strings.rs`,
+//! `views.rs`. Helpers: `expr.rs`, `parse_error.rs`, `problems.rs`. Config
+//! filters: `condition.rs`, `condition_env.rs`. The Typst query: `record.rs`.
+//! Errors: `error.rs`.
 
 pub(crate) mod aggregate;
 pub(crate) mod compare;
@@ -116,6 +103,7 @@ pub(crate) use problems::{
     unknown_derived, unknown_extra_path,
 };
 pub mod paths;
+mod record;
 pub use paths::path_dependent_fields;
 pub(crate) mod predicates;
 pub(crate) mod prefix;
@@ -125,12 +113,10 @@ pub(crate) mod views;
 
 use std::collections::BTreeSet;
 
-use evalexpr::{DefaultNumericTypes, Node, Operator, build_operator_tree};
+use evalexpr::{DefaultNumericTypes, Node, build_operator_tree};
 
 use crate::config::Config;
-use crate::filter::expr::{
-    call_args, extract_identifier, extract_literal, join_kebab_names, restore_name, unwrap_root,
-};
+use crate::filter::expr::{collect_tag_reads, join_kebab_names, restore_name};
 use crate::filter::views::{collect_view_refs, desugar_view_refs};
 use crate::graph::ready::Readiness;
 use crate::model::Task;
@@ -149,12 +135,31 @@ pub(crate) struct Eval<'a> {
 
 /// A parsed filter expression, or the match-all filter for an empty or
 /// whitespace-only expression, such as `mt ls ''`.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct Filter {
     tree: Option<Node<DefaultNumericTypes>>,
+    /// The source rewritten into Typst, `None` for the match-all filter.
+    typst: Option<String>,
+    /// The compiled Typst query, built on the first record-native match.
+    query: record::Cache,
+}
+
+impl std::fmt::Debug for Filter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Filter").field("tree", &self.tree).finish()
+    }
 }
 
 impl Filter {
+    /// Build the match-all filter for an empty or whitespace-only expression.
+    fn match_all() -> Self {
+        Self {
+            tree: None,
+            typst: None,
+            query: record::cache(),
+        }
+    }
+
     /// Parse a filter expression. The parser desugars `@name` view sugar to
     /// `in_view("name")` first. An empty or whitespace-only expression gives
     /// the match-all filter.
@@ -164,12 +169,16 @@ impl Filter {
     pub fn parse(expr: &str) -> Result<Self, FilterError> {
         let desugared = join_kebab_names(&desugar_view_refs(expr));
         if desugared.trim().is_empty() {
-            return Ok(Self { tree: None });
+            return Ok(Self::match_all());
         }
         parse_error::refuse_stray_symbol(&desugared)?;
         let tree = build_operator_tree::<DefaultNumericTypes>(&desugared)
             .map_err(|err| FilterError::Parse(parse_error::plain_parse_error(&err)))?;
-        Ok(Self { tree: Some(tree) })
+        Ok(Self {
+            tree: Some(tree),
+            typst: Some(record::translate(expr)),
+            query: record::cache(),
+        })
     }
 
     /// Whether `word` names a filter term on its own: a predicate or function
@@ -344,6 +353,9 @@ impl Filter {
         config: &Config,
         readiness: &Readiness,
     ) -> Result<bool, FilterError> {
+        if let Some(answer) = record::typst_answer(self, task, config, readiness)? {
+            return Ok(answer);
+        }
         self.eval(task, config, readiness, false)
     }
 
@@ -429,35 +441,6 @@ mod set;
 use set::SET_FIELDS;
 pub(crate) use set::calls_in;
 
-/// Collect every tag `node` reads through `has_tag("name")` or
-/// `has(tags, "name")` into `tags`. A call whose tag argument is not a
-/// literal counts for nothing, and so does `has()` on any other field.
-fn collect_tag_reads(node: &Node<DefaultNumericTypes>, tags: &mut BTreeSet<String>) {
-    let node = unwrap_root(node);
-    if let Operator::FunctionIdentifier { identifier } = node.operator() {
-        let args = call_args(node.children());
-        match (identifier.as_str(), args.as_slice()) {
-            ("has_tag", [tag]) => push_tag(tag, tags),
-            ("has", [field, tag]) if names_tags(field) => push_tag(tag, tags),
-            _ => {}
-        }
-    }
-    for child in node.children() {
-        collect_tag_reads(child, tags);
-    }
-}
-
-/// Whether `field` is the `tags` field `has(field, value)` tests.
-fn names_tags(field: &Node<DefaultNumericTypes>) -> bool {
-    extract_identifier(field).is_ok_and(|name| name == "tags")
-}
-
-fn push_tag(tag: &Node<DefaultNumericTypes>, tags: &mut BTreeSet<String>) {
-    if let Ok(tag) = extract_literal(tag) {
-        tags.insert(tag);
-    }
-}
-
 /// The tree walk, split out to keep this file under its line budget. See
 /// [`eval_bool`].
 mod eval;
@@ -498,3 +481,7 @@ mod datetime_tests;
 #[cfg(test)]
 #[path = "dict_field_tests.rs"]
 mod dict_field_tests;
+
+#[cfg(test)]
+#[path = "record_tests.rs"]
+mod record_tests;

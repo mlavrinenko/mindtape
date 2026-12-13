@@ -8,6 +8,7 @@
 //! languages keep independent error surfaces while sharing the walk logic.
 
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 
 use evalexpr::{DefaultNumericTypes, Node, Operator, Value};
 
@@ -323,6 +324,35 @@ fn ago(children: &[Node<DefaultNumericTypes>]) -> Result<String, String> {
     };
     let spec = extract_literal(arg)?;
     crate::date::ago_iso(&spec)
+}
+
+/// Every tag a filter tree reads through `has_tag("name")` or
+/// `has(tags, "name")`, collected into `tags`. A call whose tag argument is
+/// not a literal counts for nothing, and so does `has()` on any other field.
+pub(crate) fn collect_tag_reads(node: &Node<DefaultNumericTypes>, tags: &mut BTreeSet<String>) {
+    let node = unwrap_root(node);
+    if let Operator::FunctionIdentifier { identifier } = node.operator() {
+        let args = call_args(node.children());
+        match (identifier.as_str(), args.as_slice()) {
+            ("has_tag", [tag]) => push_tag(tag, tags),
+            ("has", [field, tag]) if names_tags(field) => push_tag(tag, tags),
+            _ => {}
+        }
+    }
+    for child in node.children() {
+        collect_tag_reads(child, tags);
+    }
+}
+
+/// Whether `field` is the `tags` field `has(field, value)` tests.
+fn names_tags(field: &Node<DefaultNumericTypes>) -> bool {
+    extract_identifier(field).is_ok_and(|name| name == "tags")
+}
+
+fn push_tag(tag: &Node<DefaultNumericTypes>, tags: &mut BTreeSet<String>) {
+    if let Ok(tag) = extract_literal(tag) {
+        tags.insert(tag);
+    }
 }
 
 #[cfg(test)]
