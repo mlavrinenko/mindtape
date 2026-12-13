@@ -86,8 +86,37 @@ fn a_syntax_error_fails_the_compile_on_its_line() {
     assert_eq!(err.hint.as_deref(), Some("you are already in code mode"));
 }
 
-/// A message the wrapper itself raises has no place in the author's text, and
-/// reports the first character.
+/// A prelude runs before the source in the same body. The source can then read
+/// every name the prelude binds.
+#[test]
+fn a_prelude_binds_a_name_for_the_source() {
+    let mut query = Compiled::with_prelude("base + 2", &[], "let base = 40\n").unwrap();
+    assert_eq!(query.call(&[]).unwrap(), Value::Int(42));
+}
+
+/// A three-line prelude leaves every reported line alone. An unknown name on
+/// the source's own first line reports line 1, not line 4.
+#[test]
+fn a_prelude_does_not_shift_the_authors_line() {
+    let prelude = "let base = 1\nlet factor = 2\nlet total = base * factor\n";
+    let mut query = Compiled::with_prelude("base * mispelt", &[], prelude).unwrap();
+    let err = query.call(&[]).unwrap_err();
+    assert_eq!(err.message, "unknown variable: mispelt");
+    assert_eq!((err.line, err.column), (1, 8));
+}
+
+/// A syntax error inside the prelude reports the prelude's own place, which is
+/// the wrapper's: the author's source never lands there.
+#[test]
+fn a_prelude_that_does_not_parse_fails_the_compile() {
+    let Err(err) = Compiled::with_prelude("1", &[], "let = 2\n") else {
+        panic!("a broken prelude compiled");
+    };
+    assert_eq!((err.line, err.column), (1, 1));
+}
+
+/// An error with no place in the author's text, when the wrapper around it is
+/// all there is.
 #[test]
 fn a_message_with_no_place_reports_the_first_character() {
     let err = ExprError::at_start("the query failed".to_owned());

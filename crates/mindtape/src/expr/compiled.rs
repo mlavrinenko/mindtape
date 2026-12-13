@@ -12,6 +12,11 @@
 //! }
 //! ```
 //!
+//! A query that reads a task's fields also runs a prelude before its own
+//! source: the `let` lines [`crate::expr::bindings()`] writes, one per field, so
+//! `status` and `task.at("status")` read one value. The prelude is part of the
+//! wrapper's head, never of the author's text.
+//!
 //! [`Wrapper::head`] measures the bytes the wrapper adds before the source.
 //! Typst reports a span as an offset into the whole text, and subtracting that
 //! head turns it back into an offset of the author's own string. The line and
@@ -82,7 +87,22 @@ impl Compiled {
     /// Returns [`ExprError`] when the source fails to evaluate as a Typst
     /// module: a syntax error, an unbound name, a value of the wrong type.
     pub fn new(source: &str, params: &[&str]) -> Result<Self, ExprError> {
-        let wrapper = Wrapper::around(source, params);
+        Self::with_prelude(source, params, "")
+    }
+
+    /// [`Compiled::new`], with `prelude` run before the source in the same
+    /// body: the `let` lines [`crate::expr::bindings()`] writes, which give every
+    /// field its bare name.
+    ///
+    /// The prelude is wrapper, not author: a diagnostic still counts lines from
+    /// the source's own first line.
+    ///
+    /// # Errors
+    /// Returns [`ExprError`] under [`Compiled::new`]'s rules. A prelude that
+    /// does not evaluate fails the compile, and one whose names are not
+    /// identifiers fails it as a syntax error.
+    pub fn with_prelude(source: &str, params: &[&str], prelude: &str) -> Result<Self, ExprError> {
+        let wrapper = Wrapper::around(source, params, prelude);
         let world = synthetic_world(wrapper.text)?;
         let library = world.library().clone();
         let module_source = world
@@ -142,10 +162,12 @@ struct Wrapper {
 }
 
 impl Wrapper {
-    /// Wrap `source` as a function of `params`, with the source starting on its
-    /// own line after the head that `head` measures.
-    fn around(source: &str, params: &[&str]) -> Self {
+    /// Wrap `source` as a function of `params`, with `prelude` running before
+    /// it and the source starting on its own line after the head that `head`
+    /// measures.
+    fn around(source: &str, params: &[&str], prelude: &str) -> Self {
         let mut text = format!("#let {QUERY}({}) = {{\n", params.join(", "));
+        text.push_str(prelude);
         let head = text.len();
         text.push_str(source);
         text.push_str("\n}");
