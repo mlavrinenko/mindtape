@@ -6,7 +6,7 @@ use evalexpr::{DefaultNumericTypes, Operator, build_operator_tree};
 
 use super::{
     NAME_HYPHEN, call_args, compare_ordering, connective, extract_identifier, extract_literal,
-    identifier_of, join_kebab_names, resolve_now_or_literal, restore_name,
+    identifier_of, is_instant_ago, join_kebab_names, resolve_now_or_literal, restore_name,
 };
 
 fn tree(expr: &str) -> evalexpr::Node<DefaultNumericTypes> {
@@ -89,6 +89,24 @@ fn resolve_now_or_literal_rejects_other_function() {
 fn resolve_now_or_literal_passes_through_literal() {
     let node = tree("\"2026-07-01\"");
     assert_eq!(resolve_now_or_literal(&node).unwrap(), "2026-07-01");
+}
+
+#[test]
+fn resolve_now_or_literal_resolves_an_ago_call() {
+    let value = resolve_now_or_literal(&tree(r#"ago("1 day")"#)).unwrap();
+    assert_eq!(value.len(), 10, "expected an ISO date, got {value:?}");
+}
+
+#[test]
+fn is_instant_ago_reads_a_clock_span_only() {
+    let ago = tree(r#"ago("3 hours")"#);
+    let stamp = resolve_now_or_literal(&ago).unwrap();
+    assert!(is_instant_ago(&ago, &stamp));
+    let day = tree(r#"ago("1 day")"#);
+    let date = resolve_now_or_literal(&day).unwrap();
+    assert!(!is_instant_ago(&day, &date));
+    let clock = tree("now()");
+    assert!(!is_instant_ago(&clock, &stamp));
 }
 
 #[test]

@@ -30,7 +30,7 @@ collect = ["segments"]
 type = "date"
 noun = "due date"
 examples = ["2026-12-31"]
-display = [{ when = "value < now() && !terminal", color = "red" }]
+display = [{ when = "value < datetime.today() and not terminal", color = "red" }]
 
 # Capture goes to `inbox` and stays there until you decide what it is — that
 # decision is the only thing standing between a list and a pile.

@@ -32,7 +32,7 @@ type = { type = "object", properties = { product = { type = "object", properties
 type = "date"
 noun = "date"
 examples = ["2026-12-01"]
-display = [{ when = "value < now() && !terminal", color = "red" }]
+display = [{ when = "value < datetime.today() and not terminal", color = "red" }]
 
 # docs:slice rules/formula-record
 [tasks.fields.x-score]

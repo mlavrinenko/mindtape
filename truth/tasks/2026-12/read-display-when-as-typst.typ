@@ -11,7 +11,7 @@
   x-difficulty: 2,
   tags: ("mt", "stateless"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 11),
+  status: done(2026, 12, 14),
   links: depends-on(
     "swap-every-filter-to-the-typst-record.typ",
   ),

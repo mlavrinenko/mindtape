@@ -159,3 +159,22 @@ fn a_place_round_trips_through_its_byte_offset() {
         "a column past the line's newline is outside the source"
     );
 }
+
+/// The pinned world forwards every world method and answers `today` from the
+/// clock [`crate::date`] owns.
+#[test]
+fn the_pinned_world_forwards_every_world_method_and_pins_today() {
+    use typst::World as _;
+    let world = super::synthetic_world("1".to_owned()).unwrap();
+    let main = world.main();
+    assert!(world.source(main).is_ok());
+    let _ = world.file(main);
+    let _ = world.book();
+    let _ = world.font(0);
+    let today = world.today(None).unwrap();
+    let (year, month, day) = crate::date::today_ymd();
+    assert_eq!(
+        (today.year(), today.month(), today.day()),
+        (Some(year), Some(month), Some(day))
+    );
+}

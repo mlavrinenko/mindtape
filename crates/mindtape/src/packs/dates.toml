@@ -18,7 +18,7 @@
 type = "date"
 noun = "due date"
 examples = ["2026-12-31"]
-display = [{ when = "value < now() && !terminal", color = "red" }]
+display = [{ when = "value < datetime.today() and not terminal", color = "red" }]
 
 [tasks.recur]
 due-field = "x-due"

@@ -27,7 +27,7 @@ fn the_pack_declares_the_date_field_with_its_overdue_rule() {
     assert_eq!(field.examples.len(), 1);
     assert_eq!(
         crate::test_support::display_bands(&field.display),
-        vec![("value < now() && !terminal", "", Some("red"))]
+        vec![("value < datetime.today() and not terminal", "", Some("red"))]
     );
 }
 
@@ -48,13 +48,17 @@ fn a_project_overrides_the_color_and_the_sort() {
     let config = load(
         "extends = [\"mindtape:dates\"]\n\n\
          [tasks.fields.x-due]\n\
-         display = [{ when = \"value < now() && !terminal\", color = \"yellow\" }]\n\n\
+         display = [{ when = \"value < datetime.today() and not terminal\", color = \"yellow\" }]\n\n\
          [ls]\n\
          default-sort = [\"x-due:asc\"]\n",
     );
     assert_eq!(
         crate::test_support::display_bands(&config.tasks.fields["x-due"].display),
-        vec![("value < now() && !terminal", "", Some("yellow"))]
+        vec![(
+            "value < datetime.today() and not terminal",
+            "",
+            Some("yellow")
+        )]
     );
     assert_eq!(config.ls.default_sort, vec!["x-due:asc".to_owned()]);
     assert_eq!(config.tasks.fields["x-due"].noun, "due date");

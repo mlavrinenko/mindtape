@@ -47,11 +47,12 @@ use typst::Library;
 use typst::World as _;
 use typst::WorldExt as _;
 use typst::comemo::Track;
-use typst::diag::{SourceDiagnostic, SourceResult};
+use typst::diag::{FileResult, SourceDiagnostic, SourceResult};
 use typst::engine::{Engine, Route, Sink, Traced};
-use typst::foundations::{Context, Func, Module, Value};
+use typst::foundations::{Bytes, Context, Datetime, Duration, Func, Module, Value};
 use typst::introspection::EmptyIntrospector;
-use typst::syntax::Source;
+use typst::syntax::{FileId, Source};
+use typst::text::{Font, FontBook};
 use typst::utils::{LazyHash, Protected};
 use typst_eval::eval;
 use typst_harvest::HarvestWorld;
@@ -69,7 +70,7 @@ const VIRTUAL_PATH: &str = ".mindtape/expr/query.typ";
 /// The synthetic Typst module the author's source became, the world it
 /// evaluated in, and the function every call goes through.
 pub struct Compiled {
-    world: HarvestWorld,
+    world: PinnedWorld,
     library: LazyHash<Library>,
     query: Func,
     /// Bytes the wrapper's head adds before the author's source.
@@ -164,11 +165,50 @@ impl Compiled {
     }
 }
 
+/// The eval-only world, with `datetime.today()` reading the pinned clock so
+/// `$MINDTAPE_NOW` pins a Typst query too.
+struct PinnedWorld(HarvestWorld);
+
+impl typst::World for PinnedWorld {
+    fn library(&self) -> &LazyHash<Library> {
+        self.0.library()
+    }
+
+    fn book(&self) -> &LazyHash<FontBook> {
+        self.0.book()
+    }
+
+    fn main(&self) -> FileId {
+        self.0.main()
+    }
+
+    fn source(&self, id: FileId) -> FileResult<Source> {
+        self.0.source(id)
+    }
+
+    fn file(&self, id: FileId) -> FileResult<Bytes> {
+        self.0.file(id)
+    }
+
+    fn font(&self, index: usize) -> Option<Font> {
+        self.0.font(index)
+    }
+
+    fn today(&self, _offset: Option<Duration>) -> Option<Datetime> {
+        let (year, month, day) = crate::date::today_ymd();
+        Datetime::from_ymd(year, month, day)
+    }
+}
+
 /// The world the synthetic module evaluates in. Its source is the wrapper,
 /// never a file on disk.
-fn synthetic_world(text: String) -> Result<HarvestWorld, ExprError> {
+fn synthetic_world(text: String) -> Result<PinnedWorld, ExprError> {
     let id = root_file_id(VIRTUAL_PATH).map_err(|err| ExprError::at_start(err.to_string()))?;
-    Ok(HarvestWorld::with_main_source(id, PathBuf::new(), text))
+    Ok(PinnedWorld(HarvestWorld::with_main_source(
+        id,
+        PathBuf::new(),
+        text,
+    )))
 }
 
 /// The synthetic module an author's source becomes, and the bytes the
@@ -199,7 +239,7 @@ impl Wrapper {
 
 /// Evaluate the wrapper into the module that holds [`QUERY`].
 fn evaluate(
-    world: &HarvestWorld,
+    world: &PinnedWorld,
     library: &LazyHash<Library>,
     source: &Source,
 ) -> SourceResult<Module> {
@@ -234,12 +274,7 @@ fn function(module: &Module) -> Result<Func, ExprError> {
 
 /// `diags` as the one [`ExprError`] the author reads: the first diagnostic,
 /// because Typst reports a cascade and the first is the one to fix.
-fn placed(
-    world: &HarvestWorld,
-    diags: &[SourceDiagnostic],
-    head: usize,
-    source: &str,
-) -> ExprError {
+fn placed(world: &PinnedWorld, diags: &[SourceDiagnostic], head: usize, source: &str) -> ExprError {
     diags.first().map_or_else(
         || ExprError::at_start("the query failed without a diagnostic".to_owned()),
         |first| {
@@ -257,7 +292,7 @@ fn placed(
 /// The 1-based line and column of `diag`'s span inside `source`, or `None` when
 /// the span lies outside it: in the wrapper, or in no file at all.
 fn spot(
-    world: &HarvestWorld,
+    world: &PinnedWorld,
     diag: &SourceDiagnostic,
     head: usize,
     source: &str,

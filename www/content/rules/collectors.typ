@@ -141,12 +141,14 @@ excludes has no field at all.
 
 `display` changes the table cell, not the value. A rule is
 `{ when = "…", value = "…", color = "…" }`, the rules run in order, and the
-first whose `when` matches wins. `when` is an expression over `value`, the
-collector's own value, and over `terminal`, the task's terminal state. It
-compares the way a filter does, and a comparison side may be `now()` or
-`ago("7 days")`, the date calls a filter reads. Those two need a collector
-whose `returns` is a date or a date-time, and config load refuses them anywhere
-else.
+first whose `when` matches wins. `when` is a Typst expression over `value`, the
+collector's own value, and over `terminal`, the task's terminal state. `value`
+arrives typed: a date or date-time is a `datetime`, a boolean a `bool`, a number an
+`int` or `float`, text a `str`, and an absent value `none`. A date compares
+against `datetime.today()` or a span before it as
+`datetime.today() - duration(days: 7)`. A date expression needs a collector
+whose `returns` is a date or a date-time, and config load refuses it anywhere
+else. `value` and `color` stay literal strings.
 
 `value` is optional. Leave it out and the cell keeps its raw text and takes the
 color alone, which is how a date shows its state without a second label. The

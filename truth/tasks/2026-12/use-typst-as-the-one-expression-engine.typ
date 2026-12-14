@@ -47,7 +47,7 @@ retire-the-helper-words-for-their-typst-spelling
 check-a-query-when-the-config-loads
 rewrite-the-filters-page-for-typst
 run-the-ls-conditions-on-typst
-read-display-when-as-typst
+read-display-when-as-typst done
 read-a-commit-as-a-typst-record
 score-a-formula-in-typst
 filter-board-columns-through-typst

@@ -67,7 +67,7 @@ type = { oneOf = [
 [tasks.fields.x-due]
 type = "date"
 display = [
-  { when = "value < ago(\"7 days\") && !terminal", color = "red" },
-  { when = "value < now() && !terminal", color = "yellow" },
+  { when = "value < datetime.today() - duration(days: 7) and not terminal", color = "red" },
+  { when = "value < datetime.today() and not terminal", color = "yellow" },
 ]
 # docs:end

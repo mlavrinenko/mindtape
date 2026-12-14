@@ -90,7 +90,7 @@ noun = "assignee"
 type = "date"
 noun = "due date"
 examples = ["2026-12-31"]
-display = [{ when = "value < now() && !terminal", color = "red" }]
+display = [{ when = "value < datetime.today() and not terminal", color = "red" }]
 
 # The task packs cap a section's word count. Count prose here, so a quoted
 # command or a code listing does not spend the budget the cap is about; a rule

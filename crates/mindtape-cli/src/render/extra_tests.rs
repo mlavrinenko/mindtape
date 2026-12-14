@@ -326,7 +326,7 @@ fn a_color_only_rule_keeps_the_cell_text() {
     let config = displaying(
         "x-due",
         Shape::atom(Atom::Date),
-        vec![color_only(Some("value < now()"), "red")],
+        vec![color_only(Some("value < datetime.today()"), "red")],
     );
     let spec = cell(
         &holding("x-due", HVal::Date("2020-01-01".to_owned())),
@@ -345,8 +345,11 @@ fn a_terminal_task_skips_a_rule_that_reads_terminal() {
         "x-due",
         Shape::atom(Atom::Date),
         vec![
-            color_only(Some(r#"value < ago("7 days") && !terminal"#), "red"),
-            color_only(Some("value < now() && !terminal"), "yellow"),
+            color_only(
+                Some("value < datetime.today() - duration(days: 7) and not terminal"),
+                "red",
+            ),
+            color_only(Some("value < datetime.today() and not terminal"), "yellow"),
         ],
     ));
     let open = holding("x-due", HVal::Date("2020-01-01".to_owned()));

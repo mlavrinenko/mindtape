@@ -5,7 +5,7 @@ groups:
     source:
       crates/mindtape/src/packs/budget.toml: ff8e14e76ddada1e738c84ecfd903cc2ab8efd7aed20eef3a09f197812880d8d
       crates/mindtape/src/packs/commits.toml: 45b2a10729e70f2ede390fe796a6e784a3d8b7c5b7ac37b784adc96bfb090e04
-      crates/mindtape/src/packs/dates.toml: 7a4209a8571b940db8a588777996676565ef0e1ff4eee3dd34dbc4f33556df21
+      crates/mindtape/src/packs/dates.toml: d3be1dd9b6cd1e6248b503aab118c13bdeecd5f74deffc1c0a6723d5a2c5e8b7
       crates/mindtape/src/packs/dogfood.toml: badc38557a29572e84121f38a0a32d9238303b21f8453bb6b4c19ce84a8fb364
       crates/mindtape/src/packs/eisenhower.toml: 57342ef24dd8f61727c2bf8380e302a0c7316443eb20485c7d41337c09d6828a
       crates/mindtape/src/packs/flow.toml: dc2bc7309ec08c9de8037110b6f41e3722f049e7ead764f3b01eb1266cd0bf5f

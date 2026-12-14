@@ -40,7 +40,7 @@ examples = [{ impact = 3, confidence = 0.9, ease = 6 }]
 type = "date"
 noun = "date"
 examples = ["2026-10-05"]
-display = [{ when = "value < now() && !terminal", color = "red" }]
+display = [{ when = "value < datetime.today() and not terminal", color = "red" }]
 
 [[tasks.collectors]]
 name = "priority"
