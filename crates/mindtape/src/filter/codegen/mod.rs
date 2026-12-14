@@ -1,4 +1,4 @@
-//! [`generate`] reads the parsed `evalexpr` tree as syntax and writes the
+//! `generate` reads the parsed `evalexpr` tree as syntax and writes the
 //! Typst expression the prelude answers. Field names become record reads.
 //! Comparison operators become the prelude's coerced comparisons. Every helper
 //! word becomes its prelude function. The source keeps the author's spelling of
@@ -56,6 +56,22 @@ pub(crate) enum Dyn {
     /// A property a dictionary item carries, which only the task's item can
     /// answer (`x-assignee.kind`).
     DictField(String),
+    /// A native source's `changed("…")` call with literal arguments.
+    NativeChanged {
+        /// The git states to read.
+        states: String,
+        /// The include and `!`-exclude globs.
+        globs: Vec<String>,
+    },
+    /// A native source's `touches("path")` call.
+    NativeTouches(String),
+    /// A native source's `count_paths(field, "set"…)` call.
+    NativeCountPaths {
+        /// The `[path]` derived field, as written.
+        field: String,
+        /// The path sets to count in.
+        sets: Vec<String>,
+    },
 }
 
 /// The generated expression and the precomputed values it reads.
@@ -69,10 +85,30 @@ pub(crate) struct Generated {
 /// # Errors
 /// A name, call or operator the language does not have, a structural error,
 /// and every refusal the old walk raised from the tree alone.
+#[cfg(test)]
 pub(crate) fn generate(filter: &Filter, config: &Config) -> Result<Generated, FilterError> {
+    generate_with_dyns(filter, config, Vec::new())
+}
+
+/// Generation starting the precomputed values at `dyns`: the values a native
+/// view function already added to the query's parameter list.
+///
+/// # Errors
+/// The same refusals as `generate`, and a native filter, which has no
+/// generated source.
+pub(crate) fn generate_with_dyns(
+    filter: &Filter,
+    config: &Config,
+    dyns: Vec<Dyn>,
+) -> Result<Generated, FilterError> {
+    if filter.native().is_some() {
+        return Err(FilterError::Invalid(
+            "a native Typst query has no generated source".to_owned(),
+        ));
+    }
     let mut emitter = Emitter {
         config,
-        dyns: Vec::new(),
+        dyns,
         depth: 0,
     };
     Emitter::validate_calls(&filter.calls())?;
@@ -334,6 +370,12 @@ impl Emitter<'_> {
             )));
         }
         let view = Filter::parse(&spec.filter)?;
+        if view.native().is_some() {
+            return Ok(format!(
+                "{}()",
+                crate::filter::native::view_function_name(self.config, &name)
+            ));
+        }
         Self::validate_calls(&view.calls())?;
         match &view.tree {
             None => Ok("true".to_owned()),

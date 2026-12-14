@@ -269,11 +269,33 @@ fn spot(
 
 /// The 1-based line and column of byte `offset` in `source`, the column counted
 /// in characters.
-fn line_column(source: &str, offset: usize) -> Option<(usize, usize)> {
+pub(crate) fn line_column(source: &str, offset: usize) -> Option<(usize, usize)> {
     let before = source.get(..offset)?;
     let line = before.matches('\n').count() + 1;
     let start = before.rfind('\n').map_or(0, |index| index + 1);
     Some((line, before.get(start..)?.chars().count() + 1))
+}
+
+/// The byte offset of a 1-based `line` and character `column`, or `None` when
+/// the place lies outside `source`. The inverse of [`line_column`].
+pub(crate) fn byte_offset(source: &str, line: usize, column: usize) -> Option<usize> {
+    let mut start = 0;
+    for _ in 1..line {
+        let newline = source.get(start..)?.find('\n')?;
+        start += newline + 1;
+    }
+    let rest = source.get(start..)?;
+    let mut offset = start;
+    for (index, ch) in rest.chars().enumerate() {
+        if index + 1 == column {
+            return Some(offset);
+        }
+        if ch == '\n' {
+            return None;
+        }
+        offset += ch.len_utf8();
+    }
+    (rest.chars().count() + 1 == column).then_some(offset)
 }
 
 #[cfg(test)]

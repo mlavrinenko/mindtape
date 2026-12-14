@@ -3,7 +3,7 @@
 //!
 //! A filter such as `status == "wip"` or `has_tag("found") && !terminal`
 //! reaches a task as the Typst record [`crate::expr::task_value`] builds.
-//! [`codegen`] writes the parsed tree as Typst over that record, and
+//! `codegen` writes the parsed tree as Typst over that record, and
 //! [`crate::filter::prelude`] defines every word the language documents. The
 //! query compiles once with [`Compiled::with_preludes`], keyed by the module
 //! and call preludes, the generated source and the git root. Every task call
@@ -29,20 +29,25 @@
 //! tests and as the loader's dry-run checks.
 
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use typst::foundations::{Array, Value};
+use typst::foundations::{Array, Datetime, Value};
 
 use crate::config::Config;
-use crate::expr::{Compiled, task_value};
-use crate::filter::codegen::{self, Dyn, Generated};
+use crate::expr::{Compiled, task_value, tasks_value, timestamp};
+use crate::filter::codegen::Dyn;
 use crate::filter::{Filter, FilterError};
 use crate::graph::ready::Readiness;
 use crate::model::Task;
 
 /// The parameters every compiled query takes, in order. One parameter per
 /// computed value follows them.
-const PARAMS: [&str; 7] = [
+///
+/// The last three are the native dialect's: whether a commit state exists, and
+/// the local day and instant `date()` / `now()` / `ago()` read. An old query
+/// ignores them.
+const PARAMS: [&str; 10] = [
     "task",
     "__mt_tasks",
     "__mt_old",
@@ -50,6 +55,9 @@ const PARAMS: [&str; 7] = [
     "__mt_terminal",
     "__mt_ready",
     "__mt_blocked",
+    "__mt_exists_state",
+    "__mt_today",
+    "__mt_now_stamp",
 ];
 
 /// The per-filter compiled-query cache, shared by a clone.
@@ -81,7 +89,29 @@ pub(crate) fn answer(
         exists: None,
         old,
     };
-    filter.query.borrow_mut().answer(filter, &ctx)
+    answer_ctx(filter, &ctx)
+}
+
+/// [`answer`] over a caller-built context. A dry run keeps its `dry` flag this
+/// way. A commit state keeps its `exists`.
+///
+/// # Errors
+/// Whatever the language refuses before or during the call.
+pub(crate) fn answer_ctx(
+    filter: &Filter,
+    ctx: &crate::filter::Ctx<'_>,
+) -> Result<bool, FilterError> {
+    filter.check_statuses(&ctx.config.tasks.status)?;
+    let answer = filter.query.borrow_mut().answer(filter, ctx);
+    match answer {
+        Err(FilterError::Expr(mut err)) => {
+            if let Some(native) = filter.native() {
+                native.relocate(&mut err);
+            }
+            Err(FilterError::Expr(err))
+        }
+        other => other,
+    }
 }
 
 /// The one compiled function a filter keeps, keyed by the prelude, the
@@ -91,7 +121,15 @@ pub(crate) fn answer(
 pub(crate) struct Query {
     key: Option<String>,
     compiled: Option<Compiled>,
-    generated: Option<Generated>,
+    dyns: Vec<Dyn>,
+    /// Whether the query reads the loaded set. A call passes it when set.
+    reads_tasks: bool,
+    /// Whether the query or a native view reads `exists`, which only a commit
+    /// state can answer.
+    reads_exists: bool,
+    /// Every view source parsed once, keyed by the text, so a listing does not
+    /// scan each view per task.
+    views: BTreeMap<String, Filter>,
     /// The config-dependent prelude sections, built once per config.
     prelude: crate::filter::prelude::Cache,
     /// `changed()` gives one value per run. The first answer stays.
@@ -109,30 +147,44 @@ impl Query {
         filter: &Filter,
         ctx: &crate::filter::Ctx<'_>,
     ) -> Result<bool, FilterError> {
-        filter.check_statuses(&ctx.config.tasks.status)?;
         self.prepare(filter, ctx.config)?;
-        if ctx.old.is_some() {
-            codegen::validate_old_fields(filter, ctx.config)?;
+        if self.reads_exists {
+            // The prelude binds `exists` to a boolean for an ordinary listing,
+            // but an ordinary listing has no commit state for the predicate to
+            // read. Refuse with the same message the old walk gives instead of
+            // answering every task false.
+            crate::filter::predicates::exists(ctx)?;
         }
-        // `tasks` is the loaded set only for a query that reads it. The
-        // generated old-language sources do not: a set-wide `count(...)` is a
+        if ctx.old.is_some() && filter.native().is_none() {
+            crate::filter::codegen::validate_old_fields(filter, ctx.config)?;
+        }
+        // `tasks` is the loaded set only for a query that reads it. A generated
+        // old-language source does not: a set-wide `count(...)` is a
         // precomputed value. Building one record per task on every call would
-        // make a listing quadratic, so pass the empty set until a generated
-        // source names `tasks`.
+        // make a listing quadratic, so pass the empty set until a native
+        // source names `tasks` or calls `count(...)`.
+        let tasks = if self.reads_tasks {
+            ctx.readiness
+                .set()
+                .tasks()
+                .map_or(Value::None, |tasks| tasks_value(tasks, ctx.config))
+        } else {
+            Value::Array(Array::new())
+        };
         let mut args = vec![
             task_value(ctx.task, ctx.config),
-            Value::Array(Array::new()),
+            tasks,
             ctx.old
                 .map_or(Value::None, |old| task_value(old, ctx.config)),
             Value::Str(crate::date::now_iso().into()),
             Value::Bool(ctx.task.is_terminal(&ctx.config.tasks.status.terminal())),
             Value::Bool(ctx.readiness.is_ready(ctx.task)),
             Value::Bool(ctx.readiness.is_blocked(ctx.task)),
+            Value::Bool(ctx.exists.unwrap_or(false)),
+            today_value(),
+            stamp_value(),
         ];
-        let count = self
-            .generated
-            .as_ref()
-            .map_or(0, |generated| generated.dyns.len());
+        let count = self.dyns.len();
         for index in 0..count {
             args.push(self.dynamic(index, ctx)?);
         }
@@ -152,30 +204,37 @@ impl Query {
     /// the `contains()` defaults, the estimate units and a field's date atom.
     /// The root covers `changed()`.
     fn prepare(&mut self, filter: &Filter, config: &Config) -> Result<(), FilterError> {
+        use crate::filter::record_native;
+
         let prelude = self.prelude.source(config);
-        let generated = codegen::generate(filter, config)?;
+        let prepared = record_native::prepare(filter, config, prelude.call, &mut self.views)?;
         let mut key = String::with_capacity(
-            prelude.module.len() + prelude.call.len() + generated.source.len() + 64,
+            prelude.module.len() + prepared.call.len() + prepared.source.len() + 64,
         );
         key.push_str(&prelude.module);
         key.push('\0');
-        key.push_str(&prelude.call);
+        key.push_str(&prepared.call);
         key.push('\0');
-        key.push_str(&generated.source);
+        key.push_str(&prepared.source);
         key.push('\0');
         key.push_str(&crate::slash_path(config.git.root()));
         if self.key.as_deref() == Some(key.as_str()) {
             return Ok(());
         }
+        if filter.native().is_some() {
+            filter.check_declared(config)?;
+        }
         let mut params: Vec<String> = PARAMS.iter().map(|name| (*name).to_owned()).collect();
-        for index in 0..generated.dyns.len() {
+        for index in 0..prepared.dyns.len() {
             params.push(format!("__mt_dyn_{index}"));
         }
         let refs: Vec<&str> = params.iter().map(String::as_str).collect();
         let compiled =
-            Compiled::with_preludes(&generated.source, &refs, &prelude.module, &prelude.call)?;
-        self.changed = vec![None; generated.dyns.len()];
-        self.generated = Some(generated);
+            Compiled::with_preludes(&prepared.source, &refs, &prelude.module, &prepared.call)?;
+        self.changed = vec![None; prepared.dyns.len()];
+        self.reads_tasks = prepared.reads_tasks;
+        self.reads_exists = prepared.reads_exists;
+        self.dyns = prepared.dyns;
         self.compiled = Some(compiled);
         self.key = Some(key);
         Ok(())
@@ -187,11 +246,7 @@ impl Query {
         index: usize,
         ctx: &crate::filter::Ctx<'_>,
     ) -> Result<Value, FilterError> {
-        let slot = match self
-            .generated
-            .as_ref()
-            .and_then(|generated| generated.dyns.get(index))
-        {
+        let slot = match self.dyns.get(index) {
             Some(entry) => entry.clone(),
             None => {
                 return Err(FilterError::Invalid(
@@ -237,8 +292,28 @@ impl Query {
                 let atom = crate::model::fields::atom_of(ctx.config, &name);
                 Ok(crate::expr::resolved(value, atom))
             }
+            Dyn::NativeChanged { states, globs } => Ok(Value::Float(
+                crate::filter::predicates::changed_literal(&states, &globs, ctx.config, ctx.dry)?,
+            )),
+            Dyn::NativeTouches(path) => Ok(Value::Bool(crate::filter::predicates::touches_path(
+                &path, ctx,
+            )?)),
+            Dyn::NativeCountPaths { field, sets } => Ok(Value::Float(
+                crate::filter::predicates::count_paths_named(&field, &sets, ctx)?,
+            )),
         }
     }
+}
+
+/// The local day, as the `datetime` a native `date()` / `stale()` compares.
+fn today_value() -> Value {
+    let (year, month, day) = crate::date::today_ymd();
+    Datetime::from_ymd(year, month, day).map_or(Value::None, Value::Datetime)
+}
+
+/// The local instant, as the `datetime` a native `now()` and `ago()` read.
+fn stamp_value() -> Value {
+    timestamp(&crate::date::now_iso()).map_or(Value::None, Value::Datetime)
 }
 
 /// A compiled query must answer a condition. Any other value is a defect in
@@ -263,20 +338,23 @@ fn type_error(err: crate::expr::ExprError) -> FilterError {
     // error it is, with the example the walk's `Call` carried where it had
     // one.
     if let Some(reason) = message.strip_prefix("panicked with: ") {
-        if reason.starts_with("starts_with() reads text") {
-            return FilterError::call(reason, "starts_with(\"fix\", title)");
-        }
-        if reason.starts_with("date() reads a date or a timestamp") {
-            return FilterError::call(reason, "date(modified) == status.date");
-        }
-        if reason.starts_with("len() reads a list field") {
-            return FilterError::call(reason, "len(derived.changes) <= 5");
-        }
-        if reason.starts_with("old() reads the draft") {
-            return FilterError::call(reason, "old(\"kind\") == \"feat\"");
-        }
-        if reason.starts_with("'exists' reads a commit state") {
-            return FilterError::call(reason, "head(exists)");
+        let examples = [
+            ("starts_with() reads text", "starts_with(\"fix\", title)"),
+            (
+                "date() reads a date or a timestamp",
+                "date(modified) == status.date",
+            ),
+            ("len() reads a list field", "len(derived.changes) <= 5"),
+            ("old() reads the draft", "old(\"kind\") == \"feat\""),
+            ("'exists' reads a commit state", "head(exists)"),
+            ("stale() takes a whole number", "stale(30)"),
+            ("has() takes a field", "has(x-machine, \"alpha\")"),
+        ];
+        if let Some((_, example)) = examples
+            .into_iter()
+            .find(|(prefix, _)| reason.starts_with(prefix))
+        {
+            return FilterError::call(reason, example);
         }
         return FilterError::Invalid(reason.to_owned());
     }
@@ -290,98 +368,11 @@ fn type_error(err: crate::expr::ExprError) -> FilterError {
     }
 }
 
-/// Rewrite the words a project writes into their Typst spelling, outside string
-/// literals. The translator's own tests read this. The engine generates its
-/// Typst from the parsed tree.
+/// The translator's own tests, and the translator the record tests read.
+/// The module splits both out of this file for the line cap.
 #[cfg(test)]
 #[path = "record_internal_tests.rs"]
 mod internal_tests;
 
 #[cfg(test)]
-pub(crate) fn translate(source: &str) -> String {
-    let chars: Vec<char> = source.chars().collect();
-    let mut out = String::with_capacity(source.len() + 16);
-    let (mut i, mut in_string, mut escaped) = (0, false, false);
-    while let Some(&ch) = chars.get(i) {
-        if in_string {
-            out.push(ch);
-            if escaped {
-                escaped = false;
-            } else if ch == '\\' {
-                escaped = true;
-            } else if ch == '"' {
-                in_string = false;
-            }
-            i += 1;
-            continue;
-        }
-        match ch {
-            '"' => {
-                in_string = true;
-                out.push(ch);
-                i += 1;
-            }
-            '&' | '|' if chars.get(i + 1) == Some(&ch) => {
-                out.push_str(if ch == '&' { " and " } else { " or " });
-                i += 2;
-            }
-            '!' if chars.get(i + 1) == Some(&'=') => {
-                out.push_str("!=");
-                i += 2;
-            }
-            '!' => {
-                out.push_str("not ");
-                i += 1;
-            }
-            c if is_ident_start(c) => {
-                let start = i;
-                while chars.get(i).is_some_and(|&next| is_ident_continue(next)) {
-                    i += 1;
-                }
-                let token: String = chars
-                    .get(start..i)
-                    .map_or_else(String::new, |slice| slice.iter().collect());
-                if is_nullary(&token)
-                    && chars.get(i) == Some(&'(')
-                    && chars.get(i + 1) == Some(&')')
-                {
-                    out.push_str(&token);
-                    i += 2;
-                } else {
-                    out.push_str(map_name(&token));
-                }
-            }
-            c => {
-                out.push(c);
-                i += 1;
-            }
-        }
-    }
-    out
-}
-
-#[cfg(test)]
-fn is_nullary(name: &str) -> bool {
-    matches!(name, "terminal" | "ready" | "blocked")
-}
-
-#[cfg(test)]
-fn map_name(token: &str) -> &str {
-    match token {
-        "status.name" => "status",
-        "status.date" => "status_date",
-        "status.note" => "status_note",
-        "status.index" => "status_index",
-        other => other,
-    }
-}
-
-#[cfg(test)]
-fn is_ident_start(ch: char) -> bool {
-    ch.is_alphabetic() || ch == '_'
-}
-
-#[cfg(test)]
-fn is_ident_continue(ch: char) -> bool {
-    ch.is_alphanumeric() || matches!(ch, '_' | '-' | '.')
-}
+pub(crate) use super::record_translate::translate;

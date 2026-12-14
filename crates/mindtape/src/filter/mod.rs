@@ -97,6 +97,11 @@ pub use error::{FilterError, ROLE_HINT, declared_type_hint, removed_field_hint};
 pub(crate) mod expr;
 pub(crate) mod len;
 pub(crate) mod links;
+mod native;
+mod native_prelude;
+mod native_scan;
+mod native_scan_calls;
+mod native_view;
 pub(crate) mod parse_error;
 mod problems;
 pub(crate) use problems::{
@@ -106,11 +111,16 @@ pub(crate) use problems::{
 pub mod paths;
 mod prelude;
 mod record;
+mod record_native;
+#[cfg(test)]
+mod record_translate;
 pub use paths::path_dependent_fields;
 pub(crate) mod predicates;
+mod predicates_literal;
 pub(crate) mod prefix;
 pub(crate) mod strings;
 pub use strings::DictMiss;
+mod typst_source;
 pub(crate) mod views;
 
 use std::collections::BTreeSet;
@@ -119,10 +129,9 @@ use evalexpr::{DefaultNumericTypes, Node, build_operator_tree};
 
 use crate::config::Config;
 use crate::filter::expr::{collect_tag_reads, join_kebab_names, restore_name};
-use crate::filter::views::{collect_view_refs, desugar_view_refs};
+use crate::filter::views::{collect_view_refs, desugar_with_map};
 use crate::graph::ready::Readiness;
 use crate::model::Task;
-use crate::model::fields::{self as fields};
 
 /// The inputs one filter evaluation reads, grouped to keep the internal
 /// `eval_with_old` seam under the argument limit.
@@ -137,16 +146,27 @@ pub(crate) struct Eval<'a> {
 
 /// A parsed filter expression, or the match-all filter for an empty or
 /// whitespace-only expression, such as `mt ls ''`.
+///
+/// A non-empty filter sets exactly one of `tree` and `native`. The first is
+/// the old `evalexpr` tree, which [`codegen`] renders as Typst. The second is
+/// the author's own Typst source, which compiles unchanged. [`Filter::parse`]
+/// decides which by the lexical rule in [`native::looks_native`].
 #[derive(Clone)]
 pub struct Filter {
     tree: Option<Node<DefaultNumericTypes>>,
+    /// Boxed: a native source's scan is much larger than the old tree, and
+    /// every stored rule holds a `Filter`.
+    native: Option<Box<native::Native>>,
     /// The compiled Typst query, built on the first match.
     query: record::Cache,
 }
 
 impl std::fmt::Debug for Filter {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Filter").field("tree", &self.tree).finish()
+        f.debug_struct("Filter")
+            .field("tree", &self.tree)
+            .field("native", &self.native.as_ref().map(|native| &native.source))
+            .finish()
     }
 }
 
@@ -155,6 +175,7 @@ impl Filter {
     fn match_all() -> Self {
         Self {
             tree: None,
+            native: None,
             query: record::cache(),
         }
     }
@@ -163,41 +184,45 @@ impl Filter {
     /// `in_view("name")` first. An empty or whitespace-only expression gives
     /// the match-all filter.
     ///
+    /// A source that [`native::looks_native`] recognizes keeps its own text,
+    /// hyphens and all. Every other source takes the old parser. Its `&&`,
+    /// `||`, `!` and kebab-name rewrite still apply.
+    ///
     /// # Errors
-    /// Returns [`FilterError::Parse`] on a syntax error.
+    /// Returns [`FilterError::Parse`] on an old-language syntax error. A
+    /// native source's syntax error surfaces when it compiles, so it carries
+    /// the author's line and column.
     pub fn parse(expr: &str) -> Result<Self, FilterError> {
-        let desugared = join_kebab_names(&desugar_view_refs(expr));
-        if desugared.trim().is_empty() {
+        let desugared = desugar_with_map(expr);
+        if desugared.text.trim().is_empty() {
             return Ok(Self::match_all());
         }
+        if native::looks_native(&desugared.text) {
+            return Ok(Self {
+                tree: None,
+                native: Some(Box::new(native::Native::parse(expr, desugared))),
+                query: record::cache(),
+            });
+        }
+        let desugared = join_kebab_names(&desugared.text);
         parse_error::refuse_stray_symbol(&desugared)?;
         let tree = build_operator_tree::<DefaultNumericTypes>(&desugared)
             .map_err(|err| FilterError::Parse(parse_error::plain_parse_error(&err)))?;
         Ok(Self {
             tree: Some(tree),
+            native: None,
             query: record::cache(),
         })
     }
 
-    /// Whether `word` names a filter term on its own: a predicate or function
-    /// of the language, a task field, or a view, dictionary, field or status
-    /// the config declares. A caller that reads a bare token as either a task
-    /// reference or a filter checks this first. That way a term never
-    /// addresses a task whose stem hash happens to spell it.
-    #[must_use]
-    pub fn names_term(word: &str, config: &Config) -> bool {
-        eval::is_word(word)
-            || fields::get(word).is_some()
-            || (fields::is_derived(word) && fields::derived_type(config, word).is_some())
-            || config.views.contains_key(word)
-            || config.dicts.contains_key(word)
-            || config.tasks.fields.contains_key(word)
-            || config
-                .tasks
-                .status
-                .entries
-                .iter()
-                .any(|entry| entry.value == word)
+    /// The native source and its static facts, when this filter is Typst.
+    pub(crate) fn native(&self) -> Option<&native::Native> {
+        self.native.as_deref()
+    }
+
+    /// The static facts of a native filter.
+    fn scan(&self) -> Option<&native_scan::Scan> {
+        self.native.as_ref().map(|native| &native.scan)
     }
 
     /// Refuse an `x-` name `[tasks.fields]` does not declare, and a dotted path
@@ -217,6 +242,9 @@ impl Filter {
     /// # Errors
     /// [`FilterError::UnknownStatus`] for the first such comparison.
     pub(crate) fn check_statuses(&self, legend: &crate::config::Legend) -> Result<(), FilterError> {
+        if let Some(scan) = self.scan() {
+            return native::check_statuses(scan, legend);
+        }
         self.tree
             .as_ref()
             .map_or(Ok(()), |tree| compare::check_statuses(tree, legend))
@@ -227,6 +255,9 @@ impl Filter {
     /// filter.
     #[must_use]
     pub fn view_refs(&self) -> Vec<String> {
+        if let Some(scan) = self.scan() {
+            return scan.views.clone();
+        }
         self.collect_with(collect_view_refs)
     }
 
@@ -234,6 +265,9 @@ impl Filter {
     /// such as `ready`), as written. Empty for the match-all filter.
     #[must_use]
     pub fn names(&self) -> std::collections::BTreeSet<String> {
+        if let Some(scan) = self.scan() {
+            return scan.names.clone();
+        }
         self.tree
             .iter()
             .flat_map(Node::iter_variable_identifiers)
@@ -245,6 +279,9 @@ impl Filter {
     /// filter. A call is not a bare name, so [`Self::names`] misses it.
     #[must_use]
     pub fn calls(&self) -> BTreeSet<String> {
+        if let Some(scan) = self.scan() {
+            return scan.calls.clone();
+        }
         let mut calls = BTreeSet::new();
         for name in self.tree.iter().flat_map(Node::iter_function_identifiers) {
             calls.insert(restore_name(name).into_owned());
@@ -257,6 +294,9 @@ impl Filter {
     /// order. Empty for the match-all filter.
     #[must_use]
     pub fn tag_reads(&self) -> BTreeSet<String> {
+        if let Some(scan) = self.scan() {
+            return scan.tags.clone();
+        }
         self.collect_with(collect_tag_reads)
     }
 
@@ -268,65 +308,6 @@ impl Filter {
             walk(tree, &mut out);
         }
         out
-    }
-
-    /// Whether the filter reads the whole task set rather than one task: it
-    /// calls `count(...)`, or names a field a task takes from the others
-    /// ([`SET_FIELDS`]). Such an expression can answer differently for the
-    /// same task as the set around it changes.
-    #[must_use]
-    pub fn reads_set(&self) -> bool {
-        self.names()
-            .iter()
-            .any(|name| SET_FIELDS.contains(&name.as_str()))
-            || self
-                .calls()
-                .iter()
-                .any(|name| crate::filter::is_set_function(name))
-    }
-
-    /// Whether the filter reads where the task's file lives (`path` or `dir`,
-    /// [`path_dependent_fields`]). A task with no file yet, such as a filled
-    /// template example, has no value for either.
-    #[must_use]
-    pub fn reads_path(&self) -> bool {
-        let dependent = path_dependent_fields();
-        self.names()
-            .iter()
-            .any(|name| dependent.iter().any(|field| *field == name))
-    }
-
-    /// [`Self::reads_set`], following `in_view` into the named views. A view
-    /// that calls `count(...)` makes the filter reading it set-aware too.
-    #[must_use]
-    pub fn reads_set_in(&self, config: &Config) -> bool {
-        let mut seen = BTreeSet::new();
-        self.any_through(config, &mut seen, Filter::reads_set)
-    }
-
-    /// Whether this filter or any view it reaches, directly or through another
-    /// view, satisfies `holds`. `seen` breaks a view cycle.
-    fn any_through(
-        &self,
-        config: &Config,
-        seen: &mut BTreeSet<String>,
-        holds: fn(&Filter) -> bool,
-    ) -> bool {
-        if holds(self) {
-            return true;
-        }
-        for view in self.view_refs() {
-            if !seen.insert(view.clone()) {
-                continue;
-            }
-            if let Some(spec) = config.views.get(&view)
-                && Filter::parse(&spec.filter)
-                    .is_ok_and(|filter| filter.any_through(config, seen, holds))
-            {
-                return true;
-            }
-        }
-        false
     }
 
     /// Whether `task` satisfies the filter, resolving framework scores against
@@ -351,10 +332,7 @@ impl Filter {
         config: &Config,
         readiness: &Readiness,
     ) -> Result<bool, FilterError> {
-        if self.tree.is_none() {
-            return Ok(true);
-        }
-        record::answer(self, task, None, config, readiness)
+        self.answer(task, None, config, readiness)
     }
 
     /// Whether `task` satisfies the filter, with `old` answering the `old()`
@@ -371,10 +349,21 @@ impl Filter {
         config: &Config,
         readiness: &Readiness,
     ) -> Result<bool, FilterError> {
-        if self.tree.is_none() {
+        self.answer(task, Some(old), config, readiness)
+    }
+
+    /// The compiled answer, or true for the match-all filter.
+    fn answer(
+        &self,
+        task: &Task,
+        old: Option<&Task>,
+        config: &Config,
+        readiness: &Readiness,
+    ) -> Result<bool, FilterError> {
+        if self.tree.is_none() && self.native.is_none() {
             return Ok(true);
         }
-        record::answer(self, task, Some(old), config, readiness)
+        record::answer(self, task, old, config, readiness)
     }
 
     /// Why the filter read false for `task`: the first `in_dict()` call
@@ -382,6 +371,12 @@ impl Filter {
     /// [`strings::dict_miss`]). `None` when no such call missed.
     #[must_use]
     pub fn dict_miss(&self, task: &Task, config: &Config) -> Option<DictMiss> {
+        // A native query records no walk to explain, so there is no call tree
+        // to find the `in_dict()` miss in. The follow-up load check rewrites
+        // this answer from the compiled query.
+        if self.native.is_some() {
+            return None;
+        }
         strings::dict_miss(self.tree.as_ref()?, task, config)
     }
 
@@ -405,20 +400,21 @@ impl Filter {
 
     /// [`Self::eval`] with the pre-hook draft `old()` reads, when one exists.
     pub(crate) fn eval_with_old(&self, eval: Eval<'_>) -> Result<bool, FilterError> {
+        let ctx = Ctx {
+            task: eval.task,
+            config: eval.config,
+            readiness: eval.readiness,
+            depth: 0,
+            dry: eval.dry,
+            exists: None,
+            old: eval.old,
+        };
+        if self.native.is_some() {
+            return record::answer_ctx(self, &ctx);
+        }
         match &self.tree {
             None => Ok(true),
-            Some(tree) => eval_bool(
-                tree,
-                &Ctx {
-                    task: eval.task,
-                    config: eval.config,
-                    readiness: eval.readiness,
-                    depth: 0,
-                    dry: eval.dry,
-                    exists: None,
-                    old: eval.old,
-                },
-            ),
+            Some(tree) => eval_bool(tree, &ctx),
         }
     }
 }
@@ -433,7 +429,6 @@ pub(crate) fn names_in(source: &str, config: &Config) -> BTreeSet<String> {
 /// The names a filter takes from the whole task set, split out to keep this
 /// file under its line budget. See [`Filter::reads_set`].
 mod set;
-use set::SET_FIELDS;
 pub(crate) use set::calls_in;
 
 /// The tree walk, split out to keep this file under its line budget. See

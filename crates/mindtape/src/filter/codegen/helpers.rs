@@ -195,20 +195,4 @@ pub(super) fn key_list(rest: &str) -> String {
     keys.join(", ")
 }
 
-/// `text` as a Typst string literal.
-pub(super) fn quoted(text: &str) -> String {
-    let mut out = String::with_capacity(text.len() + 2);
-    out.push('"');
-    for ch in text.chars() {
-        match ch {
-            '\\' => out.push_str("\\\\"),
-            '"' => out.push_str("\\\""),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            other => out.push(other),
-        }
-    }
-    out.push('"');
-    out
-}
+pub(super) use crate::filter::typst_source::quoted;

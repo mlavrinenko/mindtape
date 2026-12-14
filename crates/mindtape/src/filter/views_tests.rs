@@ -1,6 +1,4 @@
-#![allow(clippy::unwrap_used)]
-
-use super::desugar_view_refs;
+use super::{desugar_view_refs, desugar_with_map};
 
 #[test]
 fn rewrites_bare_ref() {
@@ -62,9 +60,23 @@ fn string_end_before_view_ref() {
 
 #[test]
 fn empty_and_plain_expressions_unchanged() {
-    assert_eq!(desugar_view_refs(""), "");
-    assert_eq!(
-        desugar_view_refs("ready && priority > 5"),
-        "ready && priority > 5"
-    );
+    for expr in ["", "ready && priority > 5"] {
+        assert_eq!(desugar_view_refs(expr), expr);
+    }
+}
+
+#[test]
+fn a_rewrite_records_both_ranges() {
+    let desugared = desugar_with_map("@v and topo > 1");
+    assert_eq!(desugared.text, "in_view(\"v\") and topo > 1");
+    let [shift] = desugared.shifts.as_slice() else {
+        panic!("expected one shift, got {:?}", desugared.shifts);
+    };
+    assert_eq!(&"@v and topo > 1"[shift.original.clone()], "@v");
+    assert_eq!(&desugared.text[shift.rewritten.clone()], "in_view(\"v\")");
+}
+
+#[test]
+fn a_plain_source_records_no_shift() {
+    assert!(desugar_with_map("ready && topo > 5").shifts.is_empty());
 }

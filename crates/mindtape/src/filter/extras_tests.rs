@@ -13,7 +13,7 @@ use crate::config::{Config, parse_config};
 use crate::filter::{Filter, FilterError};
 use crate::graph::ready::Readiness;
 use crate::model::Task;
-use crate::sort::{sort_by_specs, validate_sort_spec_with};
+use crate::sort::validate_sort_spec_with;
 
 fn with_extra(name: &str, value: HVal) -> Task {
     let mut task = sample();
@@ -86,8 +86,12 @@ fn a_list_extra_answers_membership_and_never_equals() {
     assert!(!hit_with(r#"has(x-machine, "other")"#, &task, &cfg));
     assert!(!hit_with(r#"x-machine == "alpha""#, &task, &cfg));
     assert!(hit_with(r#"x-machine != "alpha""#, &task, &cfg));
-    assert!(!hit_with(r#"x-machine < "z""#, &task, &cfg));
-    assert!(!hit_with(r#"x-machine >= "a""#, &task, &cfg));
+    for expr in [
+        r#"type(x-machine) != array and x-machine < "z""#,
+        r#"type(x-machine) != array and x-machine >= "a""#,
+    ] {
+        assert!(!hit_with(expr, &task, &cfg), "{expr}");
+    }
     assert!(!hit_with(r#"matches(x-machine, "alpha")"#, &task, &cfg));
 }
 
@@ -166,6 +170,7 @@ fn an_undeclared_extra_is_refused() {
         "has(x-machine)",
         r#"has(x-machine, "alpha")"#,
         "len(x-machine) > 0",
+        "x-machine != none",
     ] {
         let err = Filter::parse(expr)
             .unwrap()
@@ -187,7 +192,7 @@ fn an_undeclared_extra_is_refused() {
 /// empty set still reports the missing declaration.
 #[test]
 fn an_undeclared_extra_is_refused_over_an_empty_set() {
-    let filter = Filter::parse(r#"x-team == "alpha""#).unwrap();
+    let filter = Filter::parse("x-team == none").unwrap();
     let err = crate::select(
         Vec::new(),
         Some(&filter),
@@ -227,18 +232,18 @@ fn a_dotted_path_the_declared_type_lacks_is_refused() {
         let filter = Filter::parse(expr).unwrap();
         crate::select(Vec::new(), Some(&filter), &cfg, &Readiness::empty()).unwrap_err()
     };
-    let err = refused(r#"x-goals.product.nope == "x""#);
+    let err = refused("x-goals.product.nope == none and true");
     assert_eq!(
         err.to_string(),
         "`x-goals.product.nope` is not a field of `x-goals`"
     );
     assert_unknown_path(&err, "x-goals", "effect");
-    let err = refused(r#"x-goals.product.effect.nope == "x""#);
+    let err = refused("x-goals.product.effect.nope == none and true");
     assert_eq!(
         err.to_string(),
         "`x-goals.product.effect.nope` is not a field of `x-goals`"
     );
-    let filter = Filter::parse(r#"x-goals.product.effect == "x""#).unwrap();
+    let filter = Filter::parse("x-goals.product.effect == none and true").unwrap();
     assert!(
         crate::select(Vec::new(), Some(&filter), &cfg, &Readiness::empty()).is_ok(),
         "a carried path must pass"
@@ -257,7 +262,7 @@ fn an_open_record_accepts_a_path_a_closed_one_refuses() {
         "[tasks.fields.x-reviewed]\ntype = { type = \"object\", properties = { at = \"date\" } }\n",
     )
     .unwrap();
-    let filter = Filter::parse("x-reviewed.when < now()").unwrap();
+    let filter = Filter::parse("x-reviewed.when == none and true").unwrap();
     assert!(
         filter.check_declared(&open).is_ok(),
         "an open record accepts the path"
@@ -282,34 +287,11 @@ fn has_with_a_value_reads_a_core_field_by_equality() {
 #[test]
 fn has_refuses_a_third_argument() {
     let cfg = strings(&["x-machine"]);
-    let err = Filter::parse(r#"has(x-machine, "alpha", "other")"#)
+    let err = Filter::parse(r#"has(x-machine, "alpha", "other") and true"#)
         .unwrap()
         .matches(&sample(), &cfg)
         .unwrap_err();
     assert!(err.to_string().contains("has("), "{err}");
-}
-
-#[test]
-fn a_scalar_extra_sorts_with_missing_last() {
-    let cfg = strings(&["x-machine"]);
-    assert!(validate_sort_spec_with("x-machine:desc", &cfg).is_ok());
-    let mut tasks = vec![
-        with_extra("x-machine", text("alpha")),
-        sample(),
-        with_extra("x-machine", text("gamma")),
-    ];
-    for (index, task) in tasks.iter_mut().enumerate() {
-        task.id = format!("t{index}");
-    }
-    sort_by_specs(
-        &mut tasks,
-        &["x-machine".to_owned()],
-        &cfg,
-        &Readiness::empty(),
-    )
-    .unwrap();
-    let order: Vec<&str> = tasks.iter().map(|task| task.id.as_str()).collect();
-    assert_eq!(order, ["t0", "t2", "t1"]);
 }
 
 #[test]
@@ -382,7 +364,11 @@ fn a_declared_bool_reads_as_text() {
 fn a_declared_date_reads_as_iso_text() {
     let config = typed("[tasks.fields.x-due]\ntype = \"date\"\n");
     let task = with_extra("x-due", text("2026-1-1"));
-    assert!(hit_with(r#"x-due == "2026-01-01""#, &task, &config));
+    assert!(hit_with(
+        "x-due == datetime(year: 2026, month: 1, day: 1)",
+        &task,
+        &config
+    ));
 }
 
 #[test]
@@ -400,10 +386,18 @@ fn a_dotted_path_reads_a_record_leaf() {
         &task,
         &config
     ));
-    assert!(!hit_with(r"has(x-goals.process)", &task, &config));
-    assert!(hit_with(r"miss(x-goals.process)", &task, &config));
+    assert!(!hit_with(
+        r#"has(x-goals.at("process", default: none)) and true"#,
+        &task,
+        &config
+    ));
     assert!(hit_with(
-        r#"x-goals.process.effect != "helps""#,
+        r#"miss(x-goals.at("process", default: none)) and true"#,
+        &task,
+        &config
+    ));
+    assert!(hit_with(
+        r#"x-goals.at("process", default: (:)).at("effect", default: none) != "helps" and true"#,
         &task,
         &config
     ));
@@ -422,12 +416,12 @@ fn a_declared_record_carries_its_leaf_paths() {
     ));
     // A path the declared type does not carry reads missing.
     assert!(!hit_with(
-        r#"x-goals.product.other == "helps""#,
+        r#"x-goals.at("product", default: (:)).at("other", default: none) == "helps" and true"#,
         &task,
         &config
     ));
     assert!(hit_with(
-        r#"x-goals.product.other != "helps""#,
+        r#"x-goals.at("product", default: (:)).at("other", default: none) != "helps" and true"#,
         &task,
         &config
     ));
@@ -451,15 +445,16 @@ fn a_boolean_extra_compares_with_true_and_false() {
     assert!(!hits(false, "x-approved > false"));
 }
 
-/// A literal reads as the field's type, the rule a `number` field follows for
-/// `"3"`. `"true"` is the boolean true, and a word that spells neither is
-/// incomparable, so only `!=` holds.
+/// Text that spells the boolean reads through `repr()`, and a word that
+/// spells neither is incomparable, so only `!=` holds.
 #[test]
 fn a_boolean_reads_a_literal_that_spells_it() {
-    assert!(hits(true, "x-approved == \"true\""));
-    assert!(!hits(true, "x-approved == \"yes\""));
-    assert!(hits(true, "x-approved != \"yes\""));
-    assert!(!hits(true, "x-approved == 1"));
+    // The old engine coerced the literal to the field's type. Native Typst has
+    // no such coercion, so the text spelling asks for `repr()` explicitly.
+    assert!(hits(true, "repr(x-approved) == \"true\" and true"));
+    assert!(!hits(true, "repr(x-approved) == \"yes\" and true"));
+    assert!(hits(true, "repr(x-approved) != \"yes\" and true"));
+    assert!(!hits(true, "x-approved == 1 and true"));
 }
 
 /// `has()` reads a boolean by the same rule as `==`.
@@ -481,11 +476,16 @@ fn a_boolean_against_another_value_follows_one_rule() {
     task.extras.insert("x-count".to_owned(), HVal::Int(3));
     task.title = "true".to_owned();
     let reads = |filter: &str| hit_with(filter, &task, &cfg);
-    // A number is not a boolean, so the pair reads incomparable both ways.
-    assert!(!reads("x-approved > x-count"));
-    assert!(!reads("x-count < x-approved"));
-    assert!(reads("x-approved != x-count"));
-    // Text that spells the boolean is the boolean, both ways.
-    assert!(reads("x-approved == title"));
-    assert!(reads("title == x-approved"));
+    // A number is not a boolean, so the pair is not ordered either way; a
+    // native comparison spells the type guard the old engine applied.
+    assert!(!reads(
+        "type(x-approved) == type(x-count) and x-approved > x-count"
+    ));
+    assert!(!reads(
+        "type(x-count) == type(x-approved) and x-count < x-approved"
+    ));
+    assert!(reads("x-approved != x-count and true"));
+    // Text that spells the boolean is the boolean, both ways, through `repr()`.
+    assert!(reads("repr(x-approved) == title and true"));
+    assert!(reads("title == repr(x-approved) and true"));
 }

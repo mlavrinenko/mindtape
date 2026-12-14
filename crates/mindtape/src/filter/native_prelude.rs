@@ -1,0 +1,274 @@
+//! The native dialect's prelude words and the dispatchers for the values only
+//! Rust can compute.
+//!
+//! The words keep every helper the old language had until the retirement task
+//! deletes them. They add the record itself: `task`, `tasks`, a `status`
+//! dictionary, the bare `terminal` / `ready` / `blocked` booleans, and `count`
+//! over the loaded set. `now()` is the caller's local instant. `date()`
+//! truncates a `datetime` to its day, since Typst will not order a date
+//! against an instant.
+//!
+//! `changed()`, `touches()` and `count_paths()` need git or a derived field
+//! name, which pure Typst cannot read. [`dynamics`] collects their literal
+//! arguments into [`Dyn`] values. [`dynamic_dispatch`] writes a function that
+//! picks the value matching the author's call.
+
+use std::collections::BTreeMap;
+
+use crate::config::Config;
+use crate::filter::FilterError;
+use crate::filter::codegen::Dyn;
+use crate::filter::typst_source::quoted;
+
+use super::native_scan::{DynCall, Scan};
+
+/// The prelude lines a native source reads. `__mt_today` and `__mt_now_stamp`
+/// are the caller's local midnight and instant. `__mt_tasks` is `none` when no
+/// loaded set exists.
+pub(crate) fn words(config: &Config) -> String {
+    let mut defaults = String::from("(");
+    for name in crate::filter::predicates::default_contains_fields(config) {
+        defaults.push_str(&name);
+        defaults.push_str(", ");
+    }
+    defaults.push(')');
+    let mut out = String::with_capacity(2_800);
+    out.push_str(WORDS_HEAD);
+    out.push_str(
+        "let contains(needle, ..fields) = {\n  if fields.named().len() > 0 { panic(\"contains() takes its fields positionally\") }\n  let values = if fields.pos().len() == 0 { ",
+    );
+    out.push_str(&defaults);
+    out.push_str(
+        " } else { fields.pos() }\n  __mt_contains(needle, values.map(__mt_native_text))\n}\n",
+    );
+    out.push_str(WORDS_TAIL);
+    out
+}
+
+/// The words before `contains`, whose default haystack comes from the config.
+const WORDS_HEAD: &str = r#"
+let terminal = __mt_terminal
+let ready = __mt_ready
+let blocked = __mt_blocked
+let exists = __mt_exists_state
+let status = task.at("status", default: none)
+let __mt_native_present(v) = if v == none { false } else if type(v) == array or type(v) == dictionary {
+  v.len() > 0
+} else { true }
+let __mt_native_member(v, needle) = if v == none { false } else if type(v) == dictionary {
+  v.keys().contains(needle)
+} else if type(v) == array { v.any(item => item == needle) } else { v == needle }
+let __mt_native_text(v) = if type(v) == array { v.join(" ") } else { v }
+let has(value, ..needle) = {
+  if needle.named().len() > 0 { panic("has() takes a field and an optional value") }
+  if needle.pos().len() > 1 { panic("has() takes a field and an optional value") }
+  if needle.pos().len() == 0 { __mt_native_present(value) } else {
+    __mt_native_member(value, needle.pos().at(0))
+  }
+}
+let miss(value) = not (has(value))
+let has_tag(tag) = tags.contains(tag)
+let has_link(kind) = links.any(l => l.at("kind", default: none) == kind)
+"#;
+
+/// The words after `contains`.
+const WORDS_TAIL: &str = r#"
+let starts_with(needle, value) = __mt_starts_with(needle, __mt_native_text(value), "the value")
+let matches(value, pattern) = __mt_matches(__mt_native_text(value), pattern, "the value")
+let in_dict(name, value) = __mt_in_dict(name, __mt_native_text(value), "the value")
+let word(value, n) = __mt_word(__mt_native_text(value), n, "the value")
+let len(value) = __mt_len(value)
+let now() = __mt_now_stamp
+let date(value) = if value == none { none } else if type(value) == datetime {
+  if value.hour() == none { value } else {
+    datetime(year: value.year(), month: value.month(), day: value.day())
+  }
+} else { __mt_date(value) }
+let __mt_native_ago(spec) = {
+  let parts = spec.split()
+  if parts.len() != 2 { panic("ago() takes a duration like \"1 day\" or \"3 hours\", not '" + spec + "'") }
+  let n = int(parts.at(0))
+  let unit = parts.at(1)
+  let clock = unit.starts-with("hour") or unit.starts-with("minute") or unit.starts-with("second")
+  let span = if unit.starts-with("second") { duration(seconds: n) }
+    else if unit.starts-with("minute") { duration(minutes: n) }
+    else if unit.starts-with("hour") { duration(hours: n) }
+    else if unit.starts-with("day") { duration(days: n) }
+    else if unit.starts-with("week") { duration(weeks: n) }
+    else { panic("ago() takes a duration like \"1 day\" or \"3 hours\", not '" + spec + "'") }
+  let then = if clock { __mt_now_stamp - span } else { __mt_today - span }
+  if then.hour() == none {
+    datetime(year: then.year(), month: then.month(), day: then.day(), hour: 0, minute: 0, second: 0)
+  } else { then }
+}
+let ago(spec) = __mt_native_ago(spec)
+let stale(days) = {
+  if type(days) != int { panic("stale() takes a whole number of days, not '" + str(days) + "'") }
+  let threshold = __mt_today - duration(days: days)
+  __mt_stale(reviewed, __mt_get(status, "date"), threshold.display("[year]-[month padding:zero]-[day padding:zero]"))
+}
+let old(field) = __mt_old_value(field)
+let count(predicate) = if __mt_tasks == none {
+  panic("count() reads every task, and this expression sees only one")
+} else { __mt_tasks.filter(predicate).len() }
+"#;
+
+/// The unique literal calls across `scans`, in first-seen order.
+///
+/// # Errors
+/// A call with a non-literal argument. Also two `count_paths()` calls over
+/// different fields with the same path sets, which would share one runtime
+/// branch.
+pub(crate) fn dynamics(scans: &[&Scan]) -> Result<Vec<DynCall>, FilterError> {
+    let mut calls: Vec<DynCall> = Vec::new();
+    for scan in scans {
+        if let Some((problem, example)) = &scan.dyn_error {
+            return Err(FilterError::call(problem.clone(), example));
+        }
+        for call in &scan.dyn_calls {
+            if !calls.contains(call) {
+                calls.push(call.clone());
+            }
+        }
+    }
+    let mut fields: BTreeMap<Vec<String>, String> = BTreeMap::new();
+    for call in &calls {
+        if let DynCall::CountPaths { field, sets } = call {
+            if let Some(known) = fields.get(sets)
+                && known != field
+            {
+                return Err(FilterError::call(
+                    "count_paths() over two fields with the same path sets cannot share one query",
+                    "count_paths(derived.changes, \"@source\")",
+                ));
+            }
+            fields.insert(sets.clone(), field.clone());
+        }
+    }
+    Ok(calls)
+}
+
+/// The [`Dyn`] value behind each call from [`dynamics`], in order.
+pub(crate) fn values(calls: &[DynCall]) -> Vec<Dyn> {
+    calls
+        .iter()
+        .map(|call| match call {
+            DynCall::Changed { states, globs } => Dyn::NativeChanged {
+                states: states.clone(),
+                globs: globs.clone(),
+            },
+            DynCall::Touches { path } => Dyn::NativeTouches(path.clone()),
+            DynCall::CountPaths { field, sets } => Dyn::NativeCountPaths {
+                field: field.clone(),
+                sets: sets.clone(),
+            },
+        })
+        .collect()
+}
+
+/// The `changed`, `touches` and `count_paths` functions, each picking the
+/// value `base + index` that the author's same literal call names.
+pub(crate) fn dynamic_dispatch(calls: &[DynCall], base: usize) -> String {
+    let mut out = String::new();
+    push_dispatch(
+        &mut out,
+        Dispatcher {
+            signature: "changed(states, ..globs)",
+            refusal: "changed() reads arguments this query did not precompute",
+        },
+        calls,
+        base,
+        |call, _| match call {
+            DynCall::Changed { states, globs } => {
+                let mut condition = format!("states == {}", quoted(states));
+                condition.push_str(" and globs.pos() == ");
+                condition.push_str(&tuple(globs));
+                Some(condition)
+            }
+            _ => None,
+        },
+    );
+    push_dispatch(
+        &mut out,
+        Dispatcher {
+            signature: "touches(path)",
+            refusal: "touches() reads a path this query did not precompute",
+        },
+        calls,
+        base,
+        |call, _| match call {
+            DynCall::Touches { path } => Some(format!("path == {}", quoted(path))),
+            _ => None,
+        },
+    );
+    push_dispatch(
+        &mut out,
+        Dispatcher {
+            signature: "count_paths(value, ..sets)",
+            refusal: "count_paths() reads path sets this query did not precompute",
+        },
+        calls,
+        base,
+        |call, _| match call {
+            DynCall::CountPaths { sets, .. } => Some(format!("sets.pos() == {}", tuple(sets))),
+            _ => None,
+        },
+    );
+    out
+}
+
+/// The name and refusal of one dispatcher function.
+#[derive(Clone, Copy)]
+struct Dispatcher<'a> {
+    signature: &'a str,
+    refusal: &'a str,
+}
+
+/// One dispatcher: `let signature = if … { __mt_dyn_n } else … { panic(…) }`.
+fn push_dispatch(
+    out: &mut String,
+    spec: Dispatcher<'_>,
+    calls: &[DynCall],
+    base: usize,
+    condition: impl Fn(&DynCall, usize) -> Option<String>,
+) {
+    out.push_str("let ");
+    out.push_str(spec.signature);
+    out.push_str(" = ");
+    let mut branched = false;
+    for (index, call) in calls.iter().enumerate() {
+        let Some(condition) = condition(call, index) else {
+            continue;
+        };
+        if branched {
+            out.push_str(" else ");
+        }
+        out.push_str("if ");
+        out.push_str(&condition);
+        out.push_str(" { __mt_dyn_");
+        out.push_str(&(base + index).to_string());
+        out.push_str(" }");
+        branched = true;
+    }
+    if branched {
+        out.push_str(" else { panic(");
+        out.push_str(&quoted(spec.refusal));
+        out.push_str(") }");
+    } else {
+        out.push_str("panic(");
+        out.push_str(&quoted(spec.refusal));
+        out.push(')');
+    }
+    out.push('\n');
+}
+
+/// A list as the Typst tuple literal the dispatcher compares against.
+fn tuple(items: &[String]) -> String {
+    let mut out = String::from("(");
+    for item in items {
+        out.push_str(&quoted(item));
+        out.push_str(", ");
+    }
+    out.push(')');
+    out
+}

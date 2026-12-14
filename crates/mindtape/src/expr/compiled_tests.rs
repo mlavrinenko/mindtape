@@ -4,7 +4,7 @@
 
 use typst::foundations::Value;
 
-use crate::expr::{Compiled, ExprError};
+use crate::expr::{Compiled, ExprError, byte_offset, line_column};
 
 /// The error `source` raises when a caller asks its function with no
 /// arguments.
@@ -141,4 +141,21 @@ fn an_unplaced_diagnostic_reports_the_first_character() {
     let mut query = Compiled::new("1", &[]).unwrap();
     let err = query.call(&[Value::Int(1)]).unwrap_err();
     assert_eq!((err.line, err.column), (1, 1));
+}
+
+/// Every character position round-trips through [`line_column`] and
+/// [`byte_offset`], including a newline and the end of the source.
+#[test]
+fn a_place_round_trips_through_its_byte_offset() {
+    let source = "aé\nbc";
+    for offset in (0..=source.len()).filter(|offset| source.is_char_boundary(*offset)) {
+        let (line, column) = line_column(source, offset).unwrap();
+        assert_eq!(byte_offset(source, line, column), Some(offset), "{offset}");
+    }
+    assert_eq!(byte_offset(source, 3, 1), None);
+    assert_eq!(
+        byte_offset(source, 1, 9),
+        None,
+        "a column past the line's newline is outside the source"
+    );
 }

@@ -31,7 +31,7 @@
   "a34e4d2dc2a581c0": "a test fixture's `typst_task!` header; the templates differ after it, so no helper removes it",
   "abf80185141352b5": "punctuation between differing lines; the clone holds no statement of its own",
   "ae8b72e8846706b2": "a call and its assertion; the call and message differ, so a helper would only move them into arguments",
-  "b0a07b3aa33f4f53": "a comparison assertion pair for an extra field; the task fixture differs across the tests, so a helper would only move it into an argument",
+
   "b2797f20c98ff6cf": "a file header: a per-module attribute and import list; no helper can remove it",
   "b8cad01c3104f418": "the shared method signature of the helper words; the bodies differ, so no helper removes the signature",
   "c07343af9faa92b5": "a test function header; the names differ, so no helper removes it",

@@ -16,6 +16,7 @@
 use std::sync::Arc;
 
 use crate::config::{Config, DictCase, Dicts};
+use crate::filter::typst_source::quoted;
 
 /// The prelude sections that only change with the config. A filter's
 /// [`crate::filter::record::Query`] keeps them. A listing then builds them
@@ -437,24 +438,6 @@ let __mt_old_text(field) = {
 }
 let __mt_exists() = panic("'exists' reads a commit state, and only a task-scope commit rule has one")
 "#;
-
-/// `text` as a Typst string literal.
-fn quoted(text: &str) -> String {
-    let mut out = String::with_capacity(text.len() + 2);
-    out.push('"');
-    for ch in text.chars() {
-        match ch {
-            '\\' => out.push_str("\\\\"),
-            '"' => out.push_str("\\\""),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            other => out.push(other),
-        }
-    }
-    out.push('"');
-    out
-}
 
 #[cfg(test)]
 #[path = "prelude_tests.rs"]

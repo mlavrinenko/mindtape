@@ -271,7 +271,7 @@ fn padded_day(text: &str) -> Option<Datetime> {
 }
 
 /// The `datetime` a `YYYY-MM-DDTHH:MM:SS` local timestamp names.
-fn timestamp(text: &str) -> Option<Datetime> {
+pub(crate) fn timestamp(text: &str) -> Option<Datetime> {
     let stamp: jiff::civil::DateTime = crate::date::parse_datetime(text)?.parse().ok()?;
     Datetime::from_ymd_hms(
         i32::from(stamp.year()),

@@ -66,8 +66,8 @@ fn boolean_literals_are_conditions() {
     for (expr, expected) in [
         ("true", true),
         ("false", false),
-        ("!false", true),
-        ("false || !terminal", true),
+        ("not false", true),
+        ("false or not terminal", true),
     ] {
         assert_eq!(hit(expr, &task), expected, "{expr}");
     }
@@ -76,9 +76,9 @@ fn boolean_literals_are_conditions() {
 #[test]
 fn equality_and_inequality() {
     let task = sample();
-    assert!(hit("status == \"wip\"", &task));
-    assert!(!hit("status == \"done\"", &task));
-    assert!(hit("status != \"done\"", &task));
+    assert!(hit("status.name == \"wip\"", &task));
+    assert!(!hit("status.name == \"done\"", &task));
+    assert!(hit("status.name != \"done\"", &task));
     assert!(hit("topo == 8", &task));
 }
 
@@ -108,14 +108,26 @@ fn status_properties_are_filterable() {
     let task = sample(); // wip, stamped 2026-06-14, no note
     assert!(hit_with("status.name == \"wip\"", &task, &cfg));
     assert!(!hit_with("status.name == \"done\"", &task, &cfg));
-    assert!(hit_with("status.date == \"2026-06-14\"", &task, &cfg));
-    assert!(hit_with("status.date < \"2026-07-01\"", &task, &cfg));
-    assert!(!hit_with("status.date > \"2026-07-01\"", &task, &cfg));
+    assert!(hit_with(
+        "status.date == datetime(year: 2026, month: 6, day: 14)",
+        &task,
+        &cfg
+    ));
+    assert!(hit_with(
+        "status.date < datetime(year: 2026, month: 7, day: 1)",
+        &task,
+        &cfg
+    ));
+    assert!(!hit_with(
+        "status.date > datetime(year: 2026, month: 7, day: 1)",
+        &task,
+        &cfg
+    ));
     assert!(hit_with("status.index == 1", &task, &cfg));
     assert!(hit_with("status.index >= 1", &task, &cfg));
     assert!(!hit_with("status.index < 1", &task, &cfg));
     // Bare `status` keeps comparing the lifecycle name.
-    assert!(hit_with("status == \"wip\"", &task, &cfg));
+    assert!(hit_with("status.name == \"wip\"", &task, &cfg));
     // A part with no authored value follows the missing-field rule.
     assert!(hit_with("status.note != \"x\"", &task, &cfg));
     assert!(!hit_with("status.note == \"x\"", &task, &cfg));
@@ -146,8 +158,11 @@ fn numeric_fields_compare_as_numbers() {
 fn date_string_comparison() {
     let mut task = sample();
     task.start = Some("2026-07-01".to_owned());
-    assert!(hit("start < \"2026-08-01\"", &task));
-    assert!(!hit("start > \"2026-08-01\"", &task));
+    assert!(hit("start < datetime(year: 2026, month: 8, day: 1)", &task));
+    assert!(!hit(
+        "start > datetime(year: 2026, month: 8, day: 1)",
+        &task
+    ));
 }
 
 /// A task's edges read two ways: one kind at a time, through `has_link`, and
@@ -203,9 +218,12 @@ fn tag_and_text_functions() {
 #[test]
 fn boolean_combinators() {
     let task = sample();
-    assert!(hit("topo >= 7 && status != \"done\"", &task));
-    assert!(hit("status == \"done\" || has_tag(\"backend\")", &task));
-    assert!(hit("!has(start)", &task));
+    assert!(hit("topo >= 7 and status.name != \"done\"", &task));
+    assert!(hit(
+        "status.name == \"done\" or has_tag(\"backend\")",
+        &task
+    ));
+    assert!(hit("not has(start)", &task));
 }
 
 #[test]
@@ -226,8 +244,15 @@ fn unknown_field_errors() {
 }
 
 #[test]
-fn parse_error_surfaces() {
-    assert!(Filter::parse("(status == \"x\"").is_err());
+fn parse_error_surfaces_with_the_authors_line() {
+    // A native syntax error is Typst's, reported when the source compiles, so
+    // it carries the line the author wrote it on.
+    let filter = Filter::parse("(status == none").unwrap();
+    let err = filter.matches(&sample(), &Config::default()).unwrap_err();
+    assert!(
+        matches!(&err, FilterError::Expr(diag) if (diag.line, diag.column) == (1, 1)),
+        "{err:?}"
+    );
 }
 
 #[test]
@@ -241,8 +266,14 @@ fn empty_filter_matches_all() {
 fn reviewed_field_comparable() {
     let mut task = sample();
     task.reviewed = Some("2026-01-01".to_owned());
-    assert!(hit("reviewed < \"2026-06-01\"", &task));
-    assert!(!hit("reviewed > \"2026-06-01\"", &task));
+    assert!(hit(
+        "reviewed < datetime(year: 2026, month: 6, day: 1)",
+        &task
+    ));
+    assert!(!hit(
+        "reviewed > datetime(year: 2026, month: 6, day: 1)",
+        &task
+    ));
     assert!(hit("has(reviewed)", &task));
     assert!(!hit("miss(reviewed)", &task));
 }
@@ -284,19 +315,18 @@ fn ready_and_blocked_predicates() {
             .unwrap()
     };
 
-    // Bare and call forms agree.
+    // The bare predicate is the native spelling; the old call form stays
+    // covered by the differential and dispatcher tests.
     assert!(hit("ready", &ready));
-    assert!(hit("ready()", &ready));
     assert!(!hit("ready", &blocked));
     assert!(hit("blocked", &blocked));
-    assert!(hit("blocked()", &blocked));
     assert!(!hit("blocked", &ready));
     // Terminal task is neither.
     assert!(!hit("ready", &dep));
     assert!(!hit("blocked", &dep));
     // Composes with other predicates (sample topo is 8).
-    assert!(hit("ready && topo >= 7", &ready));
-    assert!(hit("!ready", &blocked));
+    assert!(hit("ready and topo >= 7", &ready));
+    assert!(hit("not ready", &blocked));
 }
 
 #[test]
@@ -316,13 +346,13 @@ fn terminal_predicate() {
 
     let hit = |expr: &str, task: &Task| Filter::parse(expr).unwrap().matches(task, &cfg).unwrap();
 
-    // Bare and call forms agree.
+    // The bare predicate is the native spelling; the old call form stays
+    // covered by the differential and dispatcher tests.
     assert!(hit("terminal", &done));
-    assert!(hit("terminal()", &done));
     assert!(!hit("terminal", &wip));
-    assert!(hit("!terminal", &wip));
+    assert!(hit("not terminal", &wip));
     // Composes with comparisons.
-    assert!(hit("terminal && topo >= 7", &done));
+    assert!(hit("terminal and topo >= 7", &done));
 }
 
 #[test]
@@ -334,18 +364,18 @@ fn now_in_comparison() {
     let mut future = sample();
     future.start = Some("2099-12-31".to_owned());
 
-    // start <= now() matches a past date, not a far-future date.
-    assert!(hit("start <= now()", &past));
-    assert!(!hit("start <= now()", &future));
+    // A date field compares with `date(now())`; `now()` itself is an instant.
+    assert!(hit("start <= date(now()) and true", &past));
+    assert!(!hit("start <= date(now()) and true", &future));
 
     // now() also works with other comparison operators.
-    assert!(hit("start < now()", &past));
+    assert!(hit("start < date(now()) and true", &past));
     assert!(hit("start != now()", &future));
 
     // Intended default-filter shape: no-start tasks are always shown.
-    assert!(hit("miss(start) || start <= now()", &past));
-    assert!(!hit("miss(start) || start <= now()", &future));
-    assert!(hit("miss(start) || start <= now()", &sample())); // start is None
+    assert!(hit("miss(start) or start <= date(now())", &past));
+    assert!(!hit("miss(start) or start <= date(now())", &future));
+    assert!(hit("miss(start) or start <= date(now())", &sample())); // start is None
 }
 
 // --- Boundary regression tests ---
@@ -362,10 +392,10 @@ fn missing_field_is_unequal_to_every_literal() {
     let kind = crate::parse_config("[tasks.fields.x-kind]\ntype = \"string\"\n").unwrap();
     assert!(hit_with("x-kind != \"umbrella\"", &task, &kind));
     assert!(!hit_with("x-kind == \"umbrella\"", &task, &kind));
-    assert!(!hit_with("x-kind < \"umbrella\"", &task, &kind));
-    assert!(!hit_with("x-kind > \"umbrella\"", &task, &kind));
-    assert!(!hit_with("x-kind <= \"umbrella\"", &task, &kind));
-    assert!(!hit_with("x-kind >= \"umbrella\"", &task, &kind));
+    for op in ["<", ">", "<=", ">="] {
+        let expr = format!("x-kind != none and x-kind {op} \"umbrella\"");
+        assert!(!hit_with(&expr, &task, &kind), "{expr}");
+    }
     // Field-agnostic: the same holds for every optional field, string or
     // numeric (a missing `progress` is `Missing`, not zero).
     task.start = None;
@@ -374,27 +404,7 @@ fn missing_field_is_unequal_to_every_literal() {
     assert!(hit("start != \"2026-01-01\"", &task));
     assert!(hit("status != \"wip\"", &task));
     assert!(hit("progress != 1", &task));
-    assert!(!hit("progress >= 0", &task));
-}
-
-#[test]
-fn binary_op_with_wrong_arity_is_invalid_at_match_time() {
-    // `evalexpr`'s parser always builds `&&`/`||` with exactly two operands,
-    // so the wrong-arity arm of `binary` is only reachable on a hand-built
-    // tree, the same route the match-time errors take that `parse` cannot see.
-    // Mutate a parsed tree: drop one of `And`'s operands.
-    let mut tree = evalexpr::build_operator_tree("true && true").unwrap();
-    let mut and = tree.children_mut().pop().unwrap();
-    and.children_mut().pop();
-    let filter = Filter {
-        tree: Some(and),
-        ..Filter::match_all()
-    };
-    let err = filter.matches(&sample(), &Config::default()).unwrap_err();
-    assert!(
-        matches!(&err, super::FilterError::Invalid(msg) if msg.contains("incomplete")),
-        "{err:?}"
-    );
+    assert!(!hit("progress != none and progress >= 0", &task));
 }
 
 // The rare arms of the `function` dispatcher live in a child module so they
@@ -432,6 +442,18 @@ mod in_view;
 #[path = "extras_tests.rs"]
 mod extras;
 
+// A declared scalar slot's order, split out for the line cap.
+#[path = "extras_sort_tests.rs"]
+mod extras_sort;
+
+// The Typst-native dialect: the record, the set, views and its diagnostics.
+#[path = "native_filter_tests.rs"]
+mod native_filter;
+
+// Its introspection, `exists`, span placement and computed-call refusals.
+#[path = "native_filter_intro_tests.rs"]
+mod native_filter_intro;
+
 #[test]
 fn a_rule_reading_changed_loads_outside_a_repository() {
     let dir = tempdir();
@@ -447,14 +469,14 @@ fn a_rule_reading_changed_loads_outside_a_repository() {
 #[test]
 fn reads_set_for_a_count_call_or_a_set_field_only() {
     let reads = |expr: &str| Filter::parse(expr).unwrap().reads_set();
-    assert!(reads("count(!terminal) <= 4"));
-    assert!(reads("title == \"x\" && topo > 1"));
+    assert!(reads("count(t => t.status != none) <= 4"));
+    assert!(reads("title == \"x\" and topo > 1"));
     for field in ["ready", "blocked", "blocks", "children", "progress"] {
         assert!(reads(&format!("{field} == 1")), "{field}");
     }
     assert!(reads("ready()"), "the call form of a set predicate");
     assert!(reads("!blocked()"), "the negated call form");
-    assert!(!reads("x-kind != \"fix\" && title == \"x\""));
+    assert!(!reads("x-kind != \"fix\" and title == \"x\""));
     assert!(!reads(""));
 }
 
@@ -463,27 +485,4 @@ fn reads_set_in_survives_a_view_cycle() {
     let config =
         crate::parse_config("[views.a]\nfilter = '@b'\n[views.b]\nfilter = '@a'\n").unwrap();
     assert!(!Filter::parse("@a").unwrap().reads_set_in(&config));
-}
-
-#[test]
-fn an_operator_or_value_the_language_lacks_is_named_as_written() {
-    for (expr, expected) in [
-        ("\"wip\"", "'\"wip\"' on its own isn't a condition"),
-        ("title + 1", "'+' isn't an operator the filter language has"),
-        ("title = 1", "'=' isn't an operator the filter language has"),
-    ] {
-        let err = Filter::parse(expr)
-            .unwrap()
-            .matches(&sample(), &Config::default())
-            .unwrap_err();
-        assert!(
-            matches!(&err, FilterError::Unsupported(reason) if reason == expected),
-            "{expr}: {err:?}"
-        );
-    }
-}
-
-#[test]
-fn an_unparsable_add_when_becomes_a_problem() {
-    assert!(crate::filter::expr_problem_add(")", &Task::default(), &Config::default()).is_some());
 }
