@@ -39,9 +39,9 @@ capture packs-origin "$REPO" 'mt config show --origin'
 merge=
 capture_scratch merge
 mkdir -p "$merge/.mindtape"
-printf 'extends = ["./team.toml"]\n\n[tasks.fields.x-priority]\nrequired = "false"\n' \
+printf 'extends = ["./team.toml"]\n\n[tasks.fields.x-priority]\nrequired = false\n' \
   >"$merge/.mindtape/config.toml"
-printf '[tasks.fields.x-priority]\nrequired = "!terminal"\ntype = { type = "object", properties = { impact = { type = "integer", minimum = 1, maximum = 10 } } }\n' \
+printf '[tasks.fields.x-priority]\nrequired = "not terminal"\ntype = { type = "object", properties = { impact = { type = "integer", minimum = 1, maximum = 10 } } }\n' \
   >"$merge/team.toml"
 capture packs-merge "$merge" 'head .mindtape/config.toml team.toml'
 capture packs-merge "$merge" \
@@ -112,8 +112,8 @@ refused packs-shape 'may not declare' 'head .mindtape/config.toml team.toml' \
   $'team.toml=extends = ["mindtape:tasks"]\n\n[[tasks.rules]]\nname = "has-due"\nassert = "has(x-due)"\nmessage = "name a due date"\n'
 refused packs-conflict 'set different values' 'head .mindtape/config.toml team.toml ops.toml' \
   $'.mindtape/config.toml=extends = ["./team.toml", "./ops.toml"]\n' \
-  $'team.toml=[tasks.fields.x-priority]\nrequired = "!terminal"\n' \
-  $'ops.toml=[tasks.fields.x-priority]\nrequired = "true"\n'
+  $'team.toml=[tasks.fields.x-priority]\nrequired = "not terminal"\n' \
+  $'ops.toml=[tasks.fields.x-priority]\nrequired = true\n'
 refused packs-typo 'unknown field' 'head .mindtape/config.toml team.toml' \
   $'.mindtape/config.toml=extends = ["./team.toml"]\n' \
   $'team.toml=[views.board]\nfilter = "has(title)"\n\n[projet]\nname = "app"\n'

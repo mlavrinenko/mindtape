@@ -65,7 +65,7 @@ fn flow_ships_the_stale_gate_at_thirty_days() {
         hook.name.as_deref(),
         Some("review-stale-task-before-starting")
     );
-    assert_eq!(hook.when, r#"into("wip") && stale(30)"#);
+    assert_eq!(hook.when, r#"into("wip") and stale(30)"#);
     assert!(hook.before[0].gate);
     assert!(hook.before[0].run.is_none());
 }
@@ -73,7 +73,7 @@ fn flow_ships_the_stale_gate_at_thirty_days() {
 #[test]
 fn flow_takes_the_stale_days_as_a_parameter() {
     let config = load("extends = [{ pack = \"mindtape:flow\", with = { days = 7 } }]\n");
-    assert_eq!(config.on.flip[0].when, r#"into("wip") && stale(7)"#);
+    assert_eq!(config.on.flip[0].when, r#"into("wip") and stale(7)"#);
 }
 
 #[test]
@@ -102,7 +102,7 @@ fn a_legend_without_wip_leaves_the_stale_gate_naming_a_status_it_lacks() {
 fn ice_declares_the_record_its_score_reads() {
     let config = load("extends = [\"mindtape:ice\"]\n");
     let field = &config.tasks.fields["x-priority"];
-    assert_eq!(field.required, Requirement::Expr("!terminal".to_owned()));
+    assert_eq!(field.required, Requirement::Expr("not terminal".to_owned()));
     assert_eq!(field.examples.len(), 1);
     let Shape::Record(record, _) = field.ty.ty() else {
         panic!("x-priority is a record");
@@ -140,7 +140,7 @@ fn ice_scores_the_record_and_names_the_bands() {
         .iter()
         .find(|collector| collector.name == "priority")
         .unwrap();
-    assert_eq!(collector.when.as_deref(), Some("!terminal"));
+    assert_eq!(collector.when.as_deref(), Some("not terminal"));
     let CollectorQuery::Formula(query) = &collector.query else {
         panic!("a formula query");
     };

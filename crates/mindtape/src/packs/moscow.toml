@@ -8,7 +8,7 @@
 # the label rather than the number, and the raw score still backs a filter and a
 # sort.
 #
-# `required = "!terminal"` on the record and on the collector: an open task is
+# `required = "not terminal"` on the record and on the collector: an open task is
 # scored, a closed one is exempt, so finishing work never means backfilling a
 # prediction nobody will route on. The record's `examples` entry is what
 # `mt check` fills a template's spliced slot with.
@@ -17,12 +17,12 @@
 
 [tasks.fields.x-priority]
 type = { type = "object", properties = { level = { type = "string", enum = ["must", "should", "could", "wont"] } } }
-required = "!terminal"
+required = "not terminal"
 examples = [{ level = "must" }]
 
 [[tasks.collectors]]
 name = "priority"
-when = "!terminal"
+when = "not terminal"
 query = { formula = "if(level == \"must\", 9, if(level == \"should\", 6, if(level == \"could\", 3, 0)))", field = "x-priority" }
 returns = { type = "integer", minimum = 0, maximum = 9 }
 display = [

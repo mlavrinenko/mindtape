@@ -45,7 +45,7 @@ type = { type = "string", enum = ["@dicts.kinds"] }
 
 [tasks.fields.x-team]
 type = { type = "string", enum = ["@dicts.teams"] }
-required = "!terminal"
+required = "not terminal"
 # docs:end
 
 # The score is a collector, not a core field: `x-priority` is the record and
@@ -57,7 +57,7 @@ examples = [{ impact = 3, confidence = 0.9, ease = 6 }]
 # docs:slice named-sets/rule
 [[tasks.rules]]
 name = "imperative-title"
-when = "!terminal"
+when = "not terminal"
 assert = 'in_dict("verbs", word(title, 1))'
 message = "start the title with a verb"
 severity = "error"
@@ -65,7 +65,7 @@ severity = "error"
 
 # docs:slice named-sets/view-default
 [views.default]
-filter = "!terminal"
+filter = "not terminal"
 # docs:end
 
 # docs:slice named-sets/view-waiting

@@ -83,7 +83,7 @@ to = ["wip"]
 # docs:slice hooks/stale-gate
 [[on.flip]]
 name = "review-stale-task-before-starting"
-when = 'into("wip") && stale(param("days"))'
+when = 'into("wip") and stale(param("days"))'
 before = [
   { gate = true, message = "re-read the scope against today's code, fix what went stale, run `mt review`, then start again" },
 ]

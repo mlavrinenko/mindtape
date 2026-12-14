@@ -123,7 +123,7 @@ fn each_framework_pack_declares_the_record_its_score_reads() {
         let field = &config.tasks.fields["x-priority"];
         assert_eq!(
             field.required,
-            Requirement::Expr("!terminal".to_owned()),
+            Requirement::Expr("not terminal".to_owned()),
             "{}",
             pack.name
         );
@@ -152,7 +152,7 @@ fn each_framework_pack_scores_the_record_and_names_the_bands() {
         let collector = collector(&config);
         assert_eq!(
             collector.when.as_deref(),
-            Some("!terminal"),
+            Some("not terminal"),
             "{}",
             pack.name
         );

@@ -55,20 +55,20 @@ files = "**/src/**"
 # docs:slice estimates/caps
 [[tasks.rules]]
 name = "judgment-stays-small"
-when = "!terminal && x-difficulty >= 3"
+when = "not terminal and x-difficulty != none and x-difficulty >= 3"
 assert = "estimate.files <= 5"
 message = "split the task into 5 files or fewer, or lower its difficulty"
 severity = "error"
 
 [[tasks.rules]]
 name = "mechanical-cap"
-when = "!terminal && !(x-difficulty >= 3)"
+when = "not terminal and not (x-difficulty != none and x-difficulty >= 3)"
 assert = "estimate.files <= 15"
 severity = "error"
 
 [[tasks.rules]]
 name = "at-least-one-file"
-when = "!terminal"
+when = "not terminal"
 assert = "estimate.files >= 1"
 severity = "error"
 # docs:end
@@ -76,7 +76,7 @@ severity = "error"
 # docs:slice estimates/budget
 [[tasks.rules]]
 name = "budget"
-when = 'status == "wip" && has(estimate.files)'
+when = 'status != none and status.name == "wip" and has(estimate, "files")'
 assert = 'changed("staged+worktree", "!docs/generated/**", "!*.lock") <= estimate.files'
 message = "rescope the task or raise its estimate before changing more files"
 severity = "warn"

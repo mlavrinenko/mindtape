@@ -2,7 +2,7 @@
 #
 # A tweak is a task the project files with `mt add -t tweak`, in the commit
 # that makes the change, and never opens. It skips the planning sections
-# because it is terminal the moment it exists, and every `!terminal` rule and
+# because it is terminal the moment it exists, and every `not terminal` rule and
 # requirement passes it by. An open one would be a planned task wearing the
 # wrong template.
 #

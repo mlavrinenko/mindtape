@@ -26,9 +26,9 @@ done
 # undeclared-x refusal is not in this binary yet.
 MINDTAPE_DATA_HOME='' ./target/debug/mt -w examples/own-kind config show --json |
     jq -e '
-      .config.tasks.fields["x-kind"].required == "!terminal"
+      .config.tasks.fields["x-kind"].required == "not terminal"
       and .config.tasks.naming.stem == "{x-kind}-{slug}"
-      and .config.views.features.filter == "!terminal && x-kind == \"feature\""
+      and .config.views.features.filter == "not terminal and x-kind == \"feature\""
       and any(.config.commits.rules[]; .name == "feature-commits-carry-work" and .scope == "task")
     ' >/dev/null
 MINDTAPE_DATA_HOME='' ./target/debug/mt -w examples/own-kind ls @features --json |

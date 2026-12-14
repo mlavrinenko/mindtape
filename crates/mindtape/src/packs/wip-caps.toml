@@ -33,14 +33,14 @@ leaves = 1
 
 [[tasks.rules]]
 name = "keep-one-milestone-in-progress"
-when = 'status == "wip" && x-kind == "milestone"'
-assert = 'count(status == "wip" && x-kind == "milestone") <= param("milestones")'
+when = 'status != none and status.name == "wip" and x-kind == "milestone"'
+assert = 'tasks.filter(t => t.status != none and t.status.name == "wip" and t.x-kind == "milestone").len() <= param("milestones")'
 message = "close or split the open milestone before opening another"
 severity = "error"
 
 [[tasks.rules]]
 name = "keep-one-task-in-progress"
-when = 'status == "wip" && x-kind != "milestone"'
-assert = 'count(status == "wip" && x-kind != "milestone") <= param("leaves")'
+when = 'status != none and status.name == "wip" and x-kind != "milestone"'
+assert = 'tasks.filter(t => t.status != none and t.status.name == "wip" and t.x-kind != "milestone").len() <= param("leaves")'
 message = "finish the open task, or split off what is done and close that, before starting another"
 severity = "error"

@@ -31,20 +31,20 @@ type = { type = "object", additionalProperties = true }
 # Rank the work: an ICE score on a 0..9 scale, and a band that names each score.
 [tasks.fields.x-priority]
 type = { type = "object", properties = { impact = { type = "integer", minimum = 1, maximum = 10 }, confidence = { type = "number", minimum = 0, maximum = 1 }, ease = { type = "integer", minimum = 1, maximum = 10 } } }
-required = "!terminal"
+required = "not terminal"
 examples = [{ impact = 3, confidence = 0.9, ease = 6 }]
 
 [[tasks.rules]]
 name = "one-milestone"
-when = 'status == "wip" && x-kind == "milestone"'
-assert = 'count(status == "wip" && x-kind == "milestone") <= 1'
+when = 'status != none and status.name == "wip" and x-kind == "milestone"'
+assert = 'tasks.filter(t => t.status != none and t.status.name == "wip" and t.x-kind == "milestone").len() <= 1'
 message = "close the open milestone before you open another"
 severity = "error"
 
 [[tasks.rules]]
 name = "one-task"
-when = 'status == "wip" && x-kind != "milestone"'
-assert = 'count(status == "wip" && x-kind != "milestone") <= 1'
+when = 'status != none and status.name == "wip" and x-kind != "milestone"'
+assert = 'tasks.filter(t => t.status != none and t.status.name == "wip" and t.x-kind != "milestone").len() <= 1'
 message = "finish the task in progress before you start another"
 severity = "error"
 # docs:end
@@ -54,7 +54,7 @@ severity = "error"
 # shows the marker DSL the recipe page teaches today.
 [[tasks.rules]]
 name = "goals"
-when = '!terminal && x-kind == "milestone"'
+when = 'not terminal and x-kind == "milestone"'
 check = { typst = "goals.typ", function = "check-goals", field = "x-goals" }
 severity = "error"
 
@@ -64,20 +64,20 @@ severity = "error"
 # docs:slice api-service/split-oversized-tasks
 [[tasks.rules]]
 name = "judgment-stays-small"
-when = "!terminal && x-difficulty >= 3"
+when = "not terminal and x-difficulty != none and x-difficulty >= 3"
 assert = 'count_paths(derived.changes, "@source") <= 5'
 message = "split the decision from the mechanical edits, so each task plans 5 source files or fewer"
 severity = "error"
 
 [[tasks.collectors]]
 name = "changes"
-when = "!terminal"
+when = "not terminal"
 query = { section = "Changes", pattern = "(?m)^\\s*-\\s+`([^`]+)`" }
 returns = { type = "array", items = "path" }
 
 [[tasks.collectors]]
 name = "priority"
-when = "!terminal"
+when = "not terminal"
 query = { formula = "round(impact * confidence * ease * 0.09)", field = "x-priority" }
 returns = { type = "integer", minimum = 0, maximum = 9 }
 display = [
@@ -144,18 +144,18 @@ trailer = "Refs"
 
 # List what is open and due to start. A bare `mt ls` applies the default view.
 [views.default]
-filter = "!terminal && (miss(start) || start <= now())"
+filter = "not terminal and (miss(start) or start <= date(now()))"
 
 # Find the work nobody has looked at in two weeks.
 [views.stuck]
-filter = "!terminal && stale(14)"
+filter = "not terminal and stale(14)"
 sort = ["derived.priority:desc", "x-due:asc"]
 columns = ["slug#", "status", "ready", "derived.priority", "x-due", "title"]
 description = "Open and not reviewed in 14 days"
 
 # Plan the week: what is due Monday to Sunday, soonest first.
 [views.this-week]
-filter = '!terminal && has(x-due) && x-due >= "2026-09-28" && x-due <= "2026-10-04"'
+filter = "not terminal and has(x-due) and x-due >= datetime(year: 2026, month: 9, day: 28) and x-due <= datetime(year: 2026, month: 10, day: 4)"
 sort = ["x-due:asc"]
 columns = ["slug#", "status", "derived.priority", "x-due", "title"]
 description = "Work due this week"

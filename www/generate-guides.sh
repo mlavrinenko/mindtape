@@ -84,7 +84,7 @@ required = true
 [[tasks.rules]]
 name = "dev-sets-difficulty"
 when = 'x-kind == "dev"'
-assert = 'x-kind != "dev" || x-difficulty == 3'
+assert = 'x-kind != "dev" or x-difficulty == 3'
 message = "a dev chore carries x-difficulty 3"
 severity = "error"
 TOML

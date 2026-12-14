@@ -70,7 +70,7 @@ examples = false
 # count it separately. The rules below read `x-kind`, and a misspelled kind would
 # silently fall out of them, which is why the list is closed.
 #
-# `required = "!terminal"`: an open task names its kind, a closed one is
+# `required = "not terminal"`: an open task names its kind, a closed one is
 # exempt, so history predating the field is not backfilled.
 #
 # The `examples` entry is `test` because `mt check` files each template with it,
@@ -78,7 +78,7 @@ examples = false
 # template does not carry.
 [tasks.fields.x-kind]
 type = { type = "string", enum = ["feat", "fix", "refactor", "docs", "test", "dev", "decision", "milestone"] }
-required = "!terminal"
+required = "not terminal"
 examples = ["test"]
 
 # A review comment left in a task file is a conversation, not content: a human
@@ -93,63 +93,63 @@ action = "allowlist"
 allowed = [
   { match = "^(AS-IS|Environment|TO-BE|Source of truth|Changes|Alternatives|Rollback|Out of scope)$" },
 ]
-when = "!terminal"
+when = "not terminal"
 message = "limit an open task to AS-IS, TO-BE, Changes and Out of scope, plus its kind's own section"
 
 [[tasks.body.headers.rules]]
 name = "require-environment-for-fix"
 path = ["Environment"]
 action = "unique"
-when = '!terminal && x-kind == "fix"'
+when = 'not terminal and x-kind == "fix"'
 message = "add one Environment section saying where the AS-IS reproduces"
 
 [[tasks.body.headers.rules]]
 name = "require-alternatives-for-design"
 path = ["Alternatives"]
 action = "unique"
-when = '!terminal && (x-kind == "feat" || x-kind == "decision")'
+when = 'not terminal and (x-kind == "feat" or x-kind == "decision")'
 message = "add one Alternatives section naming the designs you rejected"
 
 [[tasks.body.headers.rules]]
 name = "require-source-of-truth-for-docs"
 path = ["Source of truth"]
 action = "unique"
-when = '!terminal && x-kind == "docs"'
+when = 'not terminal and x-kind == "docs"'
 message = "add one Source of truth section naming what the prose must match"
 
 [[tasks.body.headers.rules]]
 name = "require-rollback-for-stateful-change"
 path = ["Rollback"]
 action = "unique"
-when = '!terminal && has_tag("stateful")'
+when = 'not terminal and has_tag("stateful")'
 message = "add one Rollback section saying how to undo the change"
 
 [[tasks.body.headers.rules]]
 name = "allow-environment-only-for-fix"
 action = "forbid"
 path = ["Environment"]
-when = '!terminal && x-kind != "fix"'
+when = 'not terminal and x-kind != "fix"'
 message = "remove the Environment section; only fix tasks have one"
 
 [[tasks.body.headers.rules]]
 name = "allow-alternatives-only-for-design"
 action = "forbid"
 path = ["Alternatives"]
-when = '!terminal && x-kind != "feat" && x-kind != "decision"'
+when = 'not terminal and x-kind != "feat" and x-kind != "decision"'
 message = "remove the Alternatives section; only feat and decision tasks have one"
 
 [[tasks.body.headers.rules]]
 name = "allow-source-of-truth-only-for-docs"
 action = "forbid"
 path = ["Source of truth"]
-when = '!terminal && x-kind != "docs"'
+when = 'not terminal and x-kind != "docs"'
 message = "remove the Source of truth section; only docs tasks have one"
 
 [[tasks.body.headers.rules]]
 name = "allow-rollback-only-for-stateful-change"
 action = "forbid"
 path = ["Rollback"]
-when = '!terminal && !has_tag("stateful")'
+when = 'not terminal and not has_tag("stateful")'
 message = "remove the Rollback section; only a stateful task has one"
 
 # Order rules. Each passes while either side is absent, so a pair binds only
@@ -159,7 +159,7 @@ name = "put-environment-after-as-is"
 action = "order"
 before = ["AS-IS"]
 after = ["Environment"]
-when = "!terminal"
+when = "not terminal"
 message = "move Environment after AS-IS"
 
 [[tasks.body.headers.rules]]
@@ -167,7 +167,7 @@ name = "put-to-be-after-as-is"
 action = "order"
 before = ["AS-IS"]
 after = ["TO-BE"]
-when = "!terminal"
+when = "not terminal"
 message = "move TO-BE after AS-IS"
 
 [[tasks.body.headers.rules]]
@@ -175,7 +175,7 @@ name = "put-source-of-truth-after-to-be"
 action = "order"
 before = ["TO-BE"]
 after = ["Source of truth"]
-when = "!terminal"
+when = "not terminal"
 message = "move Source of truth after TO-BE"
 
 [[tasks.body.headers.rules]]
@@ -183,7 +183,7 @@ name = "put-changes-after-to-be"
 action = "order"
 before = ["TO-BE"]
 after = ["Changes"]
-when = "!terminal"
+when = "not terminal"
 message = "move Changes after TO-BE"
 
 [[tasks.body.headers.rules]]
@@ -191,7 +191,7 @@ name = "put-changes-after-source-of-truth"
 action = "order"
 before = ["Source of truth"]
 after = ["Changes"]
-when = "!terminal"
+when = "not terminal"
 message = "move Changes after Source of truth"
 
 [[tasks.body.headers.rules]]
@@ -199,7 +199,7 @@ name = "put-alternatives-after-changes"
 action = "order"
 before = ["Changes"]
 after = ["Alternatives"]
-when = "!terminal"
+when = "not terminal"
 message = "move Alternatives after Changes"
 
 [[tasks.body.headers.rules]]
@@ -207,7 +207,7 @@ name = "put-rollback-after-changes"
 action = "order"
 before = ["Changes"]
 after = ["Rollback"]
-when = "!terminal"
+when = "not terminal"
 message = "move Rollback after Changes"
 
 [[tasks.body.headers.rules]]
@@ -215,7 +215,7 @@ name = "put-out-of-scope-after-changes"
 action = "order"
 before = ["Changes"]
 after = ["Out of scope"]
-when = "!terminal"
+when = "not terminal"
 message = "move Out of scope after Changes"
 
 [[tasks.body.headers.rules]]
@@ -223,7 +223,7 @@ name = "put-out-of-scope-after-alternatives"
 action = "order"
 before = ["Alternatives"]
 after = ["Out of scope"]
-when = "!terminal"
+when = "not terminal"
 message = "move Out of scope after Alternatives"
 
 [[tasks.body.headers.rules]]
@@ -231,35 +231,35 @@ name = "put-out-of-scope-after-rollback"
 action = "order"
 before = ["Rollback"]
 after = ["Out of scope"]
-when = "!terminal"
+when = "not terminal"
 message = "move Out of scope after Rollback"
 
 [[tasks.body.headers.rules]]
 name = "keep-one-as-is-section"
 path = ["AS-IS"]
 action = "unique"
-when = "!terminal"
+when = "not terminal"
 message = "keep exactly one AS-IS section"
 
 [[tasks.body.headers.rules]]
 name = "keep-one-to-be-section"
 path = ["TO-BE"]
 action = "unique"
-when = "!terminal"
+when = "not terminal"
 message = "keep exactly one TO-BE section"
 
 [[tasks.body.headers.rules]]
 name = "keep-one-changes-section"
 path = ["Changes"]
 action = "unique"
-when = "!terminal"
+when = "not terminal"
 message = "keep exactly one Changes section"
 
 [[tasks.body.headers.rules]]
 name = "keep-one-out-of-scope-section"
 path = ["Out of scope"]
 action = "unique"
-when = "!terminal"
+when = "not terminal"
 message = "keep exactly one Out of scope section"
 
 # No section takes a subsection. The wildcard pair matches any heading nested
@@ -270,7 +270,7 @@ message = "keep exactly one Out of scope section"
 name = "keep-sections-flat"
 action = "forbid"
 path = [{ match = ".*" }, { match = ".*" }]
-when = "!terminal"
+when = "not terminal"
 message = "remove the subsections, or split the task; a section takes none"
 
 # Section-content rules: the heading rules above prove the sections exist;
@@ -280,7 +280,7 @@ message = "remove the subsections, or split the task; a section takes none"
 name = "write-as-is-as-numbered-steps"
 path = ["AS-IS"]
 assert = { must-match = "(?m)^\\s*(\\+|\\d+\\.)\\s" }
-when = "!terminal"
+when = "not terminal"
 message = "write AS-IS as numbered steps anyone can follow"
 
 # The first line carries the essence: one plain sentence before the steps, so a
@@ -291,63 +291,63 @@ message = "write AS-IS as numbered steps anyone can follow"
 name = "open-as-is-with-the-essence"
 path = ["AS-IS"]
 assert = { must-match = "(?m)\\A\\s*[A-Z][^\\n]{10,120}[.:]\\s*$" }
-when = "!terminal"
+when = "not terminal"
 message = "open AS-IS with one plain line that carries the essence, then the numbered steps"
 
 [[tasks.body.content.rules]]
 name = "mark-defect-step-with-red"
 path = ["AS-IS"]
 assert = { must-match = "(?m)^\\s*(\\+|\\d+\\.)\\s+🔴" }
-when = "!terminal"
+when = "not terminal"
 message = "open the step that shows the defect with 🔴"
 
 [[tasks.body.content.rules]]
 name = "add-fenced-repro-to-as-is"
 path = ["AS-IS"]
 assert = { must-match = "[`]{3}" }
-when = '!terminal && param("examples") && x-kind == "fix" && !has_tag("no-repro")'
+when = 'not terminal and param("examples") and x-kind == "fix" and not has_tag("no-repro")'
 message = "show the bug in one fenced block you can run, or tag the task `no-repro`"
 
 [[tasks.body.content.rules]]
 name = "open-to-be-bullet-with-green"
 path = ["TO-BE"]
 assert = { must-match = "(?m)^\\s*- 🟢" }
-when = "!terminal"
+when = "not terminal"
 message = "say how it should work as bullets opening with 🟢"
 
 [[tasks.body.content.rules]]
 name = "open-every-to-be-bullet-with-green"
 path = ["TO-BE"]
 assert = { must-not-match = "(?m)^\\s*- [^🟢]" }
-when = "!terminal"
+when = "not terminal"
 message = "open every TO-BE bullet with 🟢"
 
 [[tasks.body.content.rules]]
 name = "add-fenced-example-to-to-be"
 path = ["TO-BE"]
 assert = { must-match = "[`]{3}" }
-when = '!terminal && param("examples") && (x-kind == "feat" || x-kind == "fix" || x-kind == "dev") && !has_tag("no-ui-ux")'
+when = 'not terminal and param("examples") and (x-kind == "feat" or x-kind == "fix" or x-kind == "dev") and not has_tag("no-ui-ux")'
 message = "show the proposed shape in a fenced example, or tag the task `no-ui-ux`"
 
 [[tasks.body.content.rules]]
 name = "name-path-in-changes"
 path = ["Changes"]
 assert = { must-match = "(?m)^[ \\t]*-[ \\t]+`[^`]+`" }
-when = "!terminal"
+when = "not terminal"
 message = "list Changes as bullets naming the `path` each one touches"
 
 [[tasks.body.content.rules]]
 name = "start-every-changes-bullet-with-path"
 path = ["Changes"]
 assert = { must-not-match = "(?m)^[ \\t]*-[ \\t]+[^`\\n]" }
-when = "!terminal"
+when = "not terminal"
 message = "start every Changes bullet with one backticked path, then what changes there"
 
 [[tasks.body.content.rules]]
 name = "write-changes-plan"
 path = ["Changes"]
 assert = "non-empty"
-when = "!terminal"
+when = "not terminal"
 message = "write the plan under Changes, one backticked path per bullet"
 
 [[tasks.body.content.rules]]
@@ -356,14 +356,14 @@ path = [
   { match = "^(Out of scope|Environment|Source of truth|Alternatives|Rollback)$" },
 ]
 assert = "non-empty"
-when = "!terminal"
+when = "not terminal"
 message = "write what belongs under the heading, or why nothing does, or remove it"
 
 [[tasks.body.content.rules]]
 name = "write-as-is-section"
 path = ["AS-IS"]
 assert = "non-empty"
-when = "!terminal"
+when = "not terminal"
 message = "write the state the change starts from, or remove the section"
 
 # Word caps, provisional: set on 2026-09-15 with headroom over the rewritten
@@ -375,21 +375,21 @@ path = [
   { match = "^(Environment|TO-BE|Source of truth|Alternatives|Rollback|Out of scope)$" },
 ]
 assert = { words = { max = 120 } }
-when = "!terminal"
+when = "not terminal"
 message = "cut this section to under 120 words, or split the task in two"
 
 [[tasks.body.content.rules]]
 name = "cap-as-is-at-120-words"
 path = ["AS-IS"]
 assert = { words = { max = 120 } }
-when = "!terminal"
+when = "not terminal"
 message = "cut this section to under 120 words, or split the task in two"
 
 [[tasks.body.content.rules]]
 name = "cap-changes-at-220-words"
 path = ["Changes"]
 assert = { words = { max = 220 } }
-when = "!terminal"
+when = "not terminal"
 message = "cut this section to under 220 words, or split the task in two"
 
 # A task proposing config or API surface pays for a translation step when it
@@ -400,14 +400,14 @@ message = "cut this section to under 220 words, or split the task in two"
 name = "show-proposed-shape-when-gating"
 path = ["TO-BE"]
 assert = { must-match = "[`]{3}" }
-when = 'has_tag("gating") && !terminal'
+when = 'has_tag("gating") and not terminal'
 message = "show the proposed config shape in a block"
 
 [[tasks.body.content.rules]]
 name = "keep-at-most-one-em-dash-per-paragraph"
 path = [{ match = ".*" }]
 assert = { density = { pattern = "—", max = 1, per = "paragraph" } }
-when = "!terminal"
+when = "not terminal"
 message = "keep one em dash per paragraph at most; use a comma, a colon or a second sentence for the rest"
 
 # A question left in the sections that say what to build is a decision the
@@ -417,7 +417,7 @@ message = "keep one em dash per paragraph at most; use a comma, a colon or a sec
 name = "leave-no-question-open"
 path = [{ match = "TO-BE|Changes|Out of scope|Dogfood" }]
 assert = { density = { pattern = '\?(\s|$)', max = 0, per = "sentence" } }
-when = "!terminal"
+when = "not terminal"
 message = "ask the user and write the answer in, since a task leaves no question open"
 
 # The statefulness tag names the property the Rollback rules read. It is off
@@ -425,8 +425,8 @@ message = "ask the user and write the answer in, since a task leaves no question
 # carry the tag; a decision has no state to name, so it is exempt.
 [[tasks.rules]]
 name = "tag-task-stateful-or-stateless"
-when = '!terminal && param("statefulness") && x-kind != "decision"'
-assert = 'has_tag("stateful") || has_tag("stateless")'
+when = 'not terminal and param("statefulness") and x-kind != "decision"'
+assert = 'has_tag("stateful") or has_tag("stateless")'
 message = "tag the task `stateful` or `stateless`, so the Rollback rule knows which applies"
 severity = "error"
 
@@ -437,7 +437,7 @@ severity = "error"
 [[tasks.rules]]
 name = "start-title-with-verb"
 assert = 'in_dict("verbs", word(title, 1))'
-when = "!terminal"
+when = "not terminal"
 message = "start the title with an imperative verb"
 severity = "error"
 

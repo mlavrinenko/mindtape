@@ -201,7 +201,7 @@ fn ice_priority_answer_set_scaffolds() {
             .pointer(&format!("/config/tasks/fields/x-priority/{name}"))
             .cloned()
     };
-    assert_eq!(key("required"), Some("!terminal".into()), "{shown}");
+    assert_eq!(key("required"), Some("not terminal".into()), "{shown}");
     let collector = shown.pointer("/config/tasks/collectors/0/name").cloned();
     assert_eq!(collector, Some("priority".into()), "{shown}");
 }

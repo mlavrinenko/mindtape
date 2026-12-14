@@ -25,17 +25,17 @@ type = { type = "array", items = "string" }
 # docs:slice rules/required
 [tasks.fields.x-kind]
 type = { type = "string", enum = ["feat", "bug"] }
-required = "!terminal"
+required = "not terminal"
 
 [tasks.fields.x-assignee]
 type = { type = "string", enum = ["ada", "lin"] }
-required = "!terminal"
+required = "not terminal"
 examples = ["lin"]
 noun = "assignee"
 
 [tasks.fields.x-priority]
 type = { type = "object", properties = { impact = { type = "integer", minimum = 1, maximum = 10 }, confidence = { type = "number", minimum = 0, maximum = 1 }, ease = { type = "integer", minimum = 1, maximum = 10 } } }
-required = "!terminal"
+required = "not terminal"
 examples = [{ impact = 3, confidence = 0.9, ease = 6 }]
 
 [[tasks.status]]
@@ -67,7 +67,7 @@ required = 'x-kind == "bug"'
 
 [[tasks.collectors]]
 name = "priority"
-when = "!terminal"
+when = "not terminal"
 query = { formula = "round(impact * confidence * ease * 0.09)", field = "x-priority" }
 returns = { type = "integer", minimum = 0, maximum = 9 }
 
@@ -76,13 +76,13 @@ returns = { type = "integer", minimum = 0, maximum = 9 }
 # docs:slice rules/ast-grep
 [[tasks.collectors]]
 name = "callers"
-when = "!terminal"
+when = "not terminal"
 query = { ast_grep = { language = "rust", pattern = "parse_task($$$ARGS)", glob = "@source" } }
 returns = { type = "array", items = "path" }
 
 [[tasks.rules]]
 name = "callers-stay-local"
-when = "!terminal && x-difficulty >= 3"
+when = "not terminal and x-difficulty != none and x-difficulty >= 3"
 assert = 'count_paths(derived.callers, "@source") <= 3'
 message = "keep the parse-task fan-out small"
 severity = "error"
@@ -91,14 +91,14 @@ severity = "error"
 # docs:slice rules/assert
 [[tasks.rules]]
 name = "bugs-outrank-the-low-band"
-when = 'x-kind == "bug" && !terminal'
+when = 'x-kind == "bug" and not terminal'
 assert = "derived.priority >= 3"
 message = "raise the bug's priority or close it"
 severity = "error"
 
 [[tasks.rules]]
 name = "no-full-stop-in-titles"
-assert = '!matches(title, "\\.$")'
+assert = 'not matches(title, "\\.$")'
 message = "drop the full stop at the end of the title"
 severity = "warn"
 # docs:end
@@ -106,8 +106,8 @@ severity = "warn"
 # docs:slice rules/wip-cap
 [[tasks.rules]]
 name = "one-task-in-flight"
-when = 'status == "wip"'
-assert = 'count(status == "wip") <= 1'
+when = 'status != none and status.name == "wip"'
+assert = 'tasks.filter(t => t.status != none and t.status.name == "wip").len() <= 1'
 message = "finish the task in flight before starting another"
 severity = "error"
 # docs:end
@@ -115,7 +115,7 @@ severity = "error"
 # docs:slice rules/check
 [[tasks.rules]]
 name = "acceptance-criteria"
-when = "!terminal"
+when = "not terminal"
 check = { typst = "lib.typ", function = "check-acceptance", field = "x-acceptance" }
 severity = "error"
 # docs:end

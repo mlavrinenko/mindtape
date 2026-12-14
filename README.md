@@ -67,7 +67,7 @@ re8    proposed  ▶ ready     Add a Redis client to the app state
 9ds    proposed  🔒 blocked  Verify webhooks with the acme-pay SDK     
 2q0    proposed  🔒 blocked  Throttle failed logins per IP             
 
-9 of 14 tasks · default view (!terminal && (miss(start) || start <= now()))
+9 of 14 tasks · default view (not terminal and (miss(start) or start <= date(now())))
 ```
 
 ## Bring your own rules

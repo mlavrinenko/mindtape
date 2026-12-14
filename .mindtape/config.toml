@@ -62,7 +62,7 @@ type = { type = "object", additionalProperties = true }
 # `x-difficulty`, which is why one `agent` actor is enough and no vendor or model
 # name belongs here either.
 #
-# `required = "!terminal"` mirrors estimate: an open task
+# `required = "not terminal"` mirrors estimate: an open task
 # says who is working it, a closed one is exempt, so finishing work never means
 # backfilling a name onto history. The allowed names come from `[dicts.actors]`,
 # so a misspelling cannot reach a task; `[tasks.retired]` lets a terminal task
@@ -78,7 +78,7 @@ type = { type = "object", additionalProperties = true }
 # hardcode because a swept finding is agent work by construction).
 [tasks.fields.x-assignee]
 type = { type = "string", enum = ["@dicts.actors"] }
-required = "!terminal"
+required = "not terminal"
 examples = ["agent"]
 env = "MINDTAPE_PRINCIPAL"
 noun = "assignee"
@@ -104,14 +104,14 @@ words = { count = "prose" }
 name = "write-goals-section"
 path = ["Goals"]
 assert = "non-empty"
-when = "!terminal"
+when = "not terminal"
 message = "write the goal block under `Goals`; an empty section rates nothing"
 
 [[tasks.body.content.rules]]
 name = "cap-goals-at-160-words"
 path = ["Goals"]
 assert = { words = { max = 160, count = "text" } }
-when = "!terminal"
+when = "not terminal"
 message = "cut the goal reasons to under 160 words"
 
 # The project's own allowlist replaces both packs' rule. It names every section
@@ -124,7 +124,7 @@ action = "allowlist"
 allowed = [
   { match = "^(AS-IS|Environment|TO-BE|Source of truth|Changes|Alternatives|Rollback|Out of scope|Dogfood|Goals)$" },
 ]
-when = "!terminal"
+when = "not terminal"
 message = "limit an open task to AS-IS, TO-BE, Changes, Out of scope, Dogfood and Goals, plus its kind's own section"
 # docs:end
 
@@ -132,7 +132,7 @@ message = "limit an open task to AS-IS, TO-BE, Changes, Out of scope, Dogfood an
 name = "keep-one-goals-section"
 path = ["Goals"]
 action = "unique"
-when = "!terminal"
+when = "not terminal"
 message = "rate every goal under one `== Goals` heading"
 
 [[tasks.body.headers.rules]]
@@ -140,7 +140,7 @@ name = "put-goals-after-dogfood"
 action = "order"
 before = ["Dogfood"]
 after = ["Goals"]
-when = "!terminal"
+when = "not terminal"
 message = "move Goals after Dogfood"
 
 # An estimate is optional here. The size rules read `derived.changes`, the
@@ -163,7 +163,7 @@ example = { src-files = 1 }
 # the field as data.
 [[tasks.rules]]
 name = "give-every-goal-verdict"
-when = "!terminal"
+when = "not terminal"
 check = { typst = "truth/lib.typ", function = "check-goal-over", field = "markers" }
 severity = "error"
 
@@ -174,7 +174,7 @@ severity = "error"
 # the rules read where a file sits, never when it was written.
 [[tasks.rules]]
 name = "file-tasks-by-month"
-when = '!has_tag("swept")'
+when = 'not has_tag("swept")'
 assert = 'matches(dir, "^truth/tasks/[0-9]{4}-[0-9]{2}$")'
 message = "file a task in `truth/tasks/YYYY-MM/`, the month it was filed"
 severity = "error"
@@ -189,10 +189,10 @@ severity = "error"
 # A finding names the task that surfaced it. The template makes the slot
 # required; this rule holds a hand-edited, imported or copied finding to the
 # same bar while it is open, and a template that files one. Closed findings
-# are history, so `!terminal` keeps them out of the backfill.
+# are history, so `not terminal` keeps them out of the backfill.
 [[tasks.rules]]
 name = "link-finding-to-what-surfaced-it"
-when = '!terminal && has_tag("found")'
+when = 'not terminal and has_tag("found")'
 assert = 'has_link("surfaced-by")'
 message = "link the finding to the task that surfaced it with `mt link <finding> surfaced-by <task>`"
 severity = "error"
@@ -343,16 +343,16 @@ when = "nonempty()"
 # the seven already sitting there.
 #
 # It selects on the provenance tag alone, not on any signal tag, so a new signal
-# joins the guard for free. `!terminal` is what "still open" means here:
+# joins the guard for free. `not terminal` is what "still open" means here:
 # cancelling a finding is a legitimate way to empty the view, and so is writing
 # the `.config/linecop.yaml` override that makes the finding stop existing.
 [views.ask-refactoring]
-filter = 'has_tag("swept") && !terminal'
+filter = 'has_tag("swept") and not terminal'
 sort = ["derived.priority:desc"]
 description = "Open findings from the last `just advisory ask-refactoring` sweep"
 
 # The two working lists: `mt ls @owner` is what the maintainer still has to do
-# by hand, `mt ls @agent` is what an agent can pick up. Both are `!terminal`
+# by hand, `mt ls @agent` is what an agent can pick up. Both are `not terminal`
 # because the question either answers is "what is left", not "what happened" —
 # the closed history is `mt ls 'x-assignee == "max"'`.
 #
@@ -360,12 +360,12 @@ description = "Open findings from the last `just advisory ask-refactoring` sweep
 # works a task, never who owns it, so the actor is named `max` and only the
 # LISTING is called `owner`.
 [views.owner]
-filter = 'x-assignee == "max" && !terminal'
+filter = 'x-assignee == "max" and not terminal'
 sort = ["derived.priority:desc"]
 description = "Open tasks waiting on the maintainer"
 
 [views.agent]
-filter = 'x-assignee == "agent" && !terminal'
+filter = 'x-assignee == "agent" and not terminal'
 sort = ["derived.priority:desc"]
 description = "Open tasks an agent can take"
 
@@ -382,26 +382,26 @@ description = "Blocked tasks and what each waits on"
 # doesn't move a task into the window. The mtime views below answer the other
 # question, "which file changed".
 [views.closed-today]
-filter = "terminal && status.date == now()"
+filter = "terminal and status.date == date(now())"
 sort = ["status.date:desc"]
 description = "Terminal tasks closed today"
 
 [views.closed-yesterday]
-filter = 'terminal && status.date == ago("1 day")'
+filter = 'terminal and status.date == date(ago("1 day"))'
 sort = ["status.date:desc"]
 description = "Terminal tasks closed yesterday"
 
 # What changed today, read from the file's own mtime rather than the authored
 # status date: `modified` is stamped by the loader, so a hand-edited close and
 # an edit after closing both land in the window. `ago("1 day")` is yesterday's
-# date, and `modified < now()` keeps today out of it.
+# date, and `date(modified) < date(now())` keeps today out of it.
 [views.modified-today]
-filter = "terminal && modified >= now()"
+filter = "terminal and modified != none and date(modified) >= date(now())"
 sort = ["modified:desc"]
 description = "Terminal tasks whose file changed today"
 
 [views.modified-yesterday]
-filter = 'terminal && modified >= ago("1 day") && modified < now()'
+filter = 'terminal and modified != none and date(modified) >= date(ago("1 day")) and date(modified) < date(now())'
 sort = ["modified:desc"]
 description = "Terminal tasks whose file changed yesterday"
 
@@ -433,7 +433,7 @@ description = "Terminal tasks whose file changed yesterday"
 # left, not the one being entered.
 [[on.flip]]
 name = "close-only-on-fresh-gate"
-when = 'into("done") || into("cancelled") || into("failed")'
+when = 'into("done") or into("cancelled") or into("failed")'
 before = [
   { run = "mmz --is-fresh --tag gate", gate = true, message = "run `just check`, then flip again" },
 ]
@@ -465,7 +465,7 @@ after = [
 # passes only the tag and lets this choose the batch folder.
 [[on.add]]
 name = "file-by-month"
-when = '!has_tag("swept")'
+when = 'not has_tag("swept")'
 before = [{ dir = "truth/tasks/{date:YYYY}-{date:MM}" }]
 
 [[on.add]]

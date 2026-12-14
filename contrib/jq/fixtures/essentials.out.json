@@ -164,7 +164,7 @@
           }
         ],
         "name": "file-by-month",
-        "when": "!has_tag(\"swept\")",
+        "when": "not has_tag(\"swept\")",
         "section": "on.add",
         "label": "file-by-month",
         "moments": [
@@ -197,7 +197,7 @@
           }
         ],
         "name": "review-stale-task-before-starting",
-        "when": "into(\"wip\") && stale(30)",
+        "when": "into(\"wip\") and stale(30)",
         "section": "on.flip",
         "label": "review-stale-task-before-starting",
         "moments": [
@@ -213,7 +213,7 @@
           }
         ],
         "name": "close-only-on-fresh-gate",
-        "when": "into(\"done\") || into(\"cancelled\") || into(\"failed\")",
+        "when": "into(\"done\") or into(\"cancelled\") or into(\"failed\")",
         "section": "on.flip",
         "label": "close-only-on-fresh-gate",
         "moments": [
@@ -436,7 +436,7 @@
           "minimum": 0,
           "type": "integer"
         },
-        "when": "!terminal"
+        "when": "not terminal"
       },
       {
         "name": "changes",
@@ -451,17 +451,17 @@
           },
           "type": "array"
         },
-        "when": "!terminal"
+        "when": "not terminal"
       }
     ],
     "waits": [],
     "rules": [
       {
-        "assert": "has_tag(\"stateful\") || has_tag(\"stateless\")",
+        "assert": "has_tag(\"stateful\") or has_tag(\"stateless\")",
         "message": "tag the task `stateful` or `stateless`, so the Rollback rule knows which applies",
         "name": "tag-task-stateful-or-stateless",
         "severity": "error",
-        "when": "!terminal && true && x-kind != \"decision\"",
+        "when": "not terminal and true and x-kind != \"decision\"",
         "section": "tasks.rules",
         "label": "tag-task-stateful-or-stateless",
         "moments": [
@@ -474,7 +474,7 @@
         "message": "start the title with an imperative verb",
         "name": "start-title-with-verb",
         "severity": "error",
-        "when": "!terminal",
+        "when": "not terminal",
         "section": "tasks.rules",
         "label": "start-title-with-verb",
         "moments": [
@@ -483,11 +483,11 @@
         ]
       },
       {
-        "assert": "count(status == \"wip\" && x-kind == \"milestone\") <= 1",
+        "assert": "tasks.filter(t => t.status != none and t.status.name == \"wip\" and t.x-kind == \"milestone\").len() <= 1",
         "message": "close or split the open milestone before opening another",
         "name": "keep-one-milestone-in-progress",
         "severity": "error",
-        "when": "status == \"wip\" && x-kind == \"milestone\"",
+        "when": "status != none and status.name == \"wip\" and x-kind == \"milestone\"",
         "section": "tasks.rules",
         "label": "keep-one-milestone-in-progress",
         "moments": [
@@ -496,11 +496,11 @@
         ]
       },
       {
-        "assert": "count(status == \"wip\" && x-kind != \"milestone\") <= 1",
+        "assert": "tasks.filter(t => t.status != none and t.status.name == \"wip\" and t.x-kind != \"milestone\").len() <= 1",
         "message": "finish the open task, or split off what is done and close that, before starting another",
         "name": "keep-one-task-in-progress",
         "severity": "error",
-        "when": "status == \"wip\" && x-kind != \"milestone\"",
+        "when": "status != none and status.name == \"wip\" and x-kind != \"milestone\"",
         "section": "tasks.rules",
         "label": "keep-one-task-in-progress",
         "moments": [
@@ -513,7 +513,7 @@
         "message": "split the decision from the mechanical fan-out instead of widening the cap",
         "name": "cap-judgment-work-at-max-source-files",
         "severity": "error",
-        "when": "!terminal && x-kind != \"milestone\" && x-difficulty >= 3",
+        "when": "not terminal and x-kind != \"milestone\" and x-difficulty != none and x-difficulty >= 3",
         "section": "tasks.rules",
         "label": "cap-judgment-work-at-max-source-files",
         "moments": [
@@ -526,7 +526,7 @@
         "message": "move work not yet written into a new task; what is already written ships with this one, so closing it needs no split",
         "name": "keep-work-inside-changes-plan",
         "severity": "warn",
-        "when": "status == \"wip\"",
+        "when": "status != none and status.name == \"wip\"",
         "section": "tasks.rules",
         "label": "keep-work-inside-changes-plan",
         "moments": [
@@ -555,7 +555,7 @@
         },
         "name": "give-every-goal-verdict",
         "severity": "error",
-        "when": "!terminal",
+        "when": "not terminal",
         "section": "tasks.rules",
         "label": "give-every-goal-verdict",
         "moments": [
@@ -568,7 +568,7 @@
         "message": "file a task in `truth/tasks/YYYY-MM/`, the month it was filed",
         "name": "file-tasks-by-month",
         "severity": "error",
-        "when": "!has_tag(\"swept\")",
+        "when": "not has_tag(\"swept\")",
         "section": "tasks.rules",
         "label": "file-tasks-by-month",
         "moments": [
@@ -594,7 +594,7 @@
         "message": "link the finding to the task that surfaced it with `mt link <finding> surfaced-by <task>`",
         "name": "link-finding-to-what-surfaced-it",
         "severity": "error",
-        "when": "!terminal && has_tag(\"found\")",
+        "when": "not terminal and has_tag(\"found\")",
         "section": "tasks.rules",
         "label": "link-finding-to-what-surfaced-it",
         "moments": [
@@ -619,7 +619,7 @@
           "name": "allow-only-declared-sections",
           "path": [],
           "scope": [],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.headers",
           "label": "allow-only-declared-sections",
           "moments": [
@@ -638,7 +638,7 @@
             "Environment"
           ],
           "scope": [],
-          "when": "!terminal && x-kind == \"fix\"",
+          "when": "not terminal and x-kind == \"fix\"",
           "section": "tasks.body.headers",
           "label": "require-environment-for-fix",
           "moments": [
@@ -657,7 +657,7 @@
             "Alternatives"
           ],
           "scope": [],
-          "when": "!terminal && (x-kind == \"feat\" || x-kind == \"decision\")",
+          "when": "not terminal and (x-kind == \"feat\" or x-kind == \"decision\")",
           "section": "tasks.body.headers",
           "label": "require-alternatives-for-design",
           "moments": [
@@ -676,7 +676,7 @@
             "Source of truth"
           ],
           "scope": [],
-          "when": "!terminal && x-kind == \"docs\"",
+          "when": "not terminal and x-kind == \"docs\"",
           "section": "tasks.body.headers",
           "label": "require-source-of-truth-for-docs",
           "moments": [
@@ -695,7 +695,7 @@
             "Rollback"
           ],
           "scope": [],
-          "when": "!terminal && has_tag(\"stateful\")",
+          "when": "not terminal and has_tag(\"stateful\")",
           "section": "tasks.body.headers",
           "label": "require-rollback-for-stateful-change",
           "moments": [
@@ -714,7 +714,7 @@
             "Environment"
           ],
           "scope": [],
-          "when": "!terminal && x-kind != \"fix\"",
+          "when": "not terminal and x-kind != \"fix\"",
           "section": "tasks.body.headers",
           "label": "allow-environment-only-for-fix",
           "moments": [
@@ -733,7 +733,7 @@
             "Alternatives"
           ],
           "scope": [],
-          "when": "!terminal && x-kind != \"feat\" && x-kind != \"decision\"",
+          "when": "not terminal and x-kind != \"feat\" and x-kind != \"decision\"",
           "section": "tasks.body.headers",
           "label": "allow-alternatives-only-for-design",
           "moments": [
@@ -752,7 +752,7 @@
             "Source of truth"
           ],
           "scope": [],
-          "when": "!terminal && x-kind != \"docs\"",
+          "when": "not terminal and x-kind != \"docs\"",
           "section": "tasks.body.headers",
           "label": "allow-source-of-truth-only-for-docs",
           "moments": [
@@ -771,7 +771,7 @@
             "Rollback"
           ],
           "scope": [],
-          "when": "!terminal && !has_tag(\"stateful\")",
+          "when": "not terminal and not has_tag(\"stateful\")",
           "section": "tasks.body.headers",
           "label": "allow-rollback-only-for-stateful-change",
           "moments": [
@@ -792,7 +792,7 @@
           "name": "put-environment-after-as-is",
           "path": [],
           "scope": [],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.headers",
           "label": "put-environment-after-as-is",
           "moments": [
@@ -813,7 +813,7 @@
           "name": "put-to-be-after-as-is",
           "path": [],
           "scope": [],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.headers",
           "label": "put-to-be-after-as-is",
           "moments": [
@@ -834,7 +834,7 @@
           "name": "put-source-of-truth-after-to-be",
           "path": [],
           "scope": [],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.headers",
           "label": "put-source-of-truth-after-to-be",
           "moments": [
@@ -855,7 +855,7 @@
           "name": "put-changes-after-to-be",
           "path": [],
           "scope": [],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.headers",
           "label": "put-changes-after-to-be",
           "moments": [
@@ -876,7 +876,7 @@
           "name": "put-changes-after-source-of-truth",
           "path": [],
           "scope": [],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.headers",
           "label": "put-changes-after-source-of-truth",
           "moments": [
@@ -897,7 +897,7 @@
           "name": "put-alternatives-after-changes",
           "path": [],
           "scope": [],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.headers",
           "label": "put-alternatives-after-changes",
           "moments": [
@@ -918,7 +918,7 @@
           "name": "put-rollback-after-changes",
           "path": [],
           "scope": [],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.headers",
           "label": "put-rollback-after-changes",
           "moments": [
@@ -939,7 +939,7 @@
           "name": "put-out-of-scope-after-changes",
           "path": [],
           "scope": [],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.headers",
           "label": "put-out-of-scope-after-changes",
           "moments": [
@@ -960,7 +960,7 @@
           "name": "put-out-of-scope-after-alternatives",
           "path": [],
           "scope": [],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.headers",
           "label": "put-out-of-scope-after-alternatives",
           "moments": [
@@ -981,7 +981,7 @@
           "name": "put-out-of-scope-after-rollback",
           "path": [],
           "scope": [],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.headers",
           "label": "put-out-of-scope-after-rollback",
           "moments": [
@@ -1000,7 +1000,7 @@
             "AS-IS"
           ],
           "scope": [],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.headers",
           "label": "keep-one-as-is-section",
           "moments": [
@@ -1019,7 +1019,7 @@
             "TO-BE"
           ],
           "scope": [],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.headers",
           "label": "keep-one-to-be-section",
           "moments": [
@@ -1038,7 +1038,7 @@
             "Changes"
           ],
           "scope": [],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.headers",
           "label": "keep-one-changes-section",
           "moments": [
@@ -1057,7 +1057,7 @@
             "Out of scope"
           ],
           "scope": [],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.headers",
           "label": "keep-one-out-of-scope-section",
           "moments": [
@@ -1083,7 +1083,7 @@
             }
           ],
           "scope": [],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.headers",
           "label": "keep-sections-flat",
           "moments": [
@@ -1102,7 +1102,7 @@
             "Dogfood"
           ],
           "scope": [],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.headers",
           "label": "keep-one-dogfood-section",
           "moments": [
@@ -1123,7 +1123,7 @@
           "name": "put-dogfood-after-out-of-scope",
           "path": [],
           "scope": [],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.headers",
           "label": "put-dogfood-after-out-of-scope",
           "moments": [
@@ -1142,7 +1142,7 @@
             "Goals"
           ],
           "scope": [],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.headers",
           "label": "keep-one-goals-section",
           "moments": [
@@ -1163,7 +1163,7 @@
           "name": "put-goals-after-dogfood",
           "path": [],
           "scope": [],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.headers",
           "label": "put-goals-after-dogfood",
           "moments": [
@@ -1182,7 +1182,7 @@
           "path": [
             "AS-IS"
           ],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.content",
           "label": "write-as-is-as-numbered-steps",
           "moments": [
@@ -1199,7 +1199,7 @@
           "path": [
             "AS-IS"
           ],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.content",
           "label": "open-as-is-with-the-essence",
           "moments": [
@@ -1216,7 +1216,7 @@
           "path": [
             "AS-IS"
           ],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.content",
           "label": "mark-defect-step-with-red",
           "moments": [
@@ -1233,7 +1233,7 @@
           "path": [
             "AS-IS"
           ],
-          "when": "!terminal && true && x-kind == \"fix\" && !has_tag(\"no-repro\")",
+          "when": "not terminal and true and x-kind == \"fix\" and not has_tag(\"no-repro\")",
           "section": "tasks.body.content",
           "label": "add-fenced-repro-to-as-is",
           "moments": [
@@ -1250,7 +1250,7 @@
           "path": [
             "TO-BE"
           ],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.content",
           "label": "open-to-be-bullet-with-green",
           "moments": [
@@ -1267,7 +1267,7 @@
           "path": [
             "TO-BE"
           ],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.content",
           "label": "open-every-to-be-bullet-with-green",
           "moments": [
@@ -1284,7 +1284,7 @@
           "path": [
             "TO-BE"
           ],
-          "when": "!terminal && true && (x-kind == \"feat\" || x-kind == \"fix\" || x-kind == \"dev\") && !has_tag(\"no-ui-ux\")",
+          "when": "not terminal and true and (x-kind == \"feat\" or x-kind == \"fix\" or x-kind == \"dev\") and not has_tag(\"no-ui-ux\")",
           "section": "tasks.body.content",
           "label": "add-fenced-example-to-to-be",
           "moments": [
@@ -1301,7 +1301,7 @@
           "path": [
             "Changes"
           ],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.content",
           "label": "name-path-in-changes",
           "moments": [
@@ -1318,7 +1318,7 @@
           "path": [
             "Changes"
           ],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.content",
           "label": "start-every-changes-bullet-with-path",
           "moments": [
@@ -1333,7 +1333,7 @@
           "path": [
             "Changes"
           ],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.content",
           "label": "write-changes-plan",
           "moments": [
@@ -1351,7 +1351,7 @@
               "recursive": false
             }
           ],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.content",
           "label": "leave-no-listed-section-empty",
           "moments": [
@@ -1366,7 +1366,7 @@
           "path": [
             "AS-IS"
           ],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.content",
           "label": "write-as-is-section",
           "moments": [
@@ -1388,7 +1388,7 @@
               "recursive": false
             }
           ],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.content",
           "label": "cap-every-listed-section-at-120-words",
           "moments": [
@@ -1407,7 +1407,7 @@
           "path": [
             "AS-IS"
           ],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.content",
           "label": "cap-as-is-at-120-words",
           "moments": [
@@ -1426,7 +1426,7 @@
           "path": [
             "Changes"
           ],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.content",
           "label": "cap-changes-at-220-words",
           "moments": [
@@ -1443,7 +1443,7 @@
           "path": [
             "TO-BE"
           ],
-          "when": "has_tag(\"gating\") && !terminal",
+          "when": "has_tag(\"gating\") and not terminal",
           "section": "tasks.body.content",
           "label": "show-proposed-shape-when-gating",
           "moments": [
@@ -1467,7 +1467,7 @@
               "recursive": false
             }
           ],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.content",
           "label": "keep-at-most-one-em-dash-per-paragraph",
           "moments": [
@@ -1491,7 +1491,7 @@
               "recursive": false
             }
           ],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.content",
           "label": "leave-no-question-open",
           "moments": [
@@ -1506,7 +1506,7 @@
           "path": [
             "Dogfood"
           ],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.content",
           "label": "write-dogfood-section",
           "moments": [
@@ -1525,7 +1525,7 @@
           "path": [
             "Dogfood"
           ],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.content",
           "label": "cap-dogfood-at-120-words",
           "moments": [
@@ -1540,7 +1540,7 @@
           "path": [
             "Goals"
           ],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.content",
           "label": "write-goals-section",
           "moments": [
@@ -1560,7 +1560,7 @@
           "path": [
             "Goals"
           ],
-          "when": "!terminal",
+          "when": "not terminal",
           "section": "tasks.body.content",
           "label": "cap-goals-at-160-words",
           "moments": [
@@ -1586,7 +1586,7 @@
     "agent": {
       "columns": [],
       "description": "Open tasks an agent can take",
-      "filter": "x-assignee == \"agent\" && !terminal",
+      "filter": "x-assignee == \"agent\" and not terminal",
       "sort": [
         "derived.priority:desc"
       ]
@@ -1594,7 +1594,7 @@
     "ask-refactoring": {
       "columns": [],
       "description": "Open findings from the last `just advisory ask-refactoring` sweep",
-      "filter": "has_tag(\"swept\") && !terminal",
+      "filter": "has_tag(\"swept\") and not terminal",
       "sort": [
         "derived.priority:desc"
       ]
@@ -1615,7 +1615,7 @@
     "closed-today": {
       "columns": [],
       "description": "Terminal tasks closed today",
-      "filter": "terminal && status.date == now()",
+      "filter": "terminal and status.date == date(now())",
       "sort": [
         "status.date:desc"
       ]
@@ -1623,7 +1623,7 @@
     "closed-yesterday": {
       "columns": [],
       "description": "Terminal tasks closed yesterday",
-      "filter": "terminal && status.date == ago(\"1 day\")",
+      "filter": "terminal and status.date == date(ago(\"1 day\"))",
       "sort": [
         "status.date:desc"
       ]
@@ -1636,7 +1636,7 @@
     "modified-today": {
       "columns": [],
       "description": "Terminal tasks whose file changed today",
-      "filter": "terminal && modified >= now()",
+      "filter": "terminal and modified != none and date(modified) >= date(now())",
       "sort": [
         "modified:desc"
       ]
@@ -1644,7 +1644,7 @@
     "modified-yesterday": {
       "columns": [],
       "description": "Terminal tasks whose file changed yesterday",
-      "filter": "terminal && modified >= ago(\"1 day\") && modified < now()",
+      "filter": "terminal and modified != none and date(modified) >= date(ago(\"1 day\")) and date(modified) < date(now())",
       "sort": [
         "modified:desc"
       ]
@@ -1652,7 +1652,7 @@
     "owner": {
       "columns": [],
       "description": "Open tasks waiting on the maintainer",
-      "filter": "x-assignee == \"max\" && !terminal",
+      "filter": "x-assignee == \"max\" and not terminal",
       "sort": [
         "derived.priority:desc"
       ]

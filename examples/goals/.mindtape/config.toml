@@ -26,7 +26,7 @@ terminal = true
 # The check reads the body's metadata markers, not a field the task sets.
 [[tasks.rules]]
 name = "goals"
-when = "!terminal"
+when = "not terminal"
 check = { typst = "lib.typ", function = "check-goals", field = "markers" }
 severity = "error"
 # docs:end

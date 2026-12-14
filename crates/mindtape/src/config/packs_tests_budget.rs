@@ -82,15 +82,15 @@ fn wip_caps_ships_both_caps_at_one() {
     assert_eq!(
         rule(&config, "keep-one-milestone-in-progress"),
         (
-            r#"status == "wip" && x-kind == "milestone""#.to_owned(),
-            r#"count(status == "wip" && x-kind == "milestone") <= 1"#.to_owned()
+            r#"status != none and status.name == "wip" and x-kind == "milestone""#.to_owned(),
+            r#"tasks.filter(t => t.status != none and t.status.name == "wip" and t.x-kind == "milestone").len() <= 1"#.to_owned()
         )
     );
     assert_eq!(
         rule(&config, "keep-one-task-in-progress"),
         (
-            r#"status == "wip" && x-kind != "milestone""#.to_owned(),
-            r#"count(status == "wip" && x-kind != "milestone") <= 1"#.to_owned()
+            r#"status != none and status.name == "wip" and x-kind != "milestone""#.to_owned(),
+            r#"tasks.filter(t => t.status != none and t.status.name == "wip" and t.x-kind != "milestone").len() <= 1"#.to_owned()
         )
     );
 }
@@ -118,14 +118,14 @@ fn budget_ships_both_rules_with_their_defaults() {
     assert_eq!(
         rule(&config, "cap-judgment-work-at-max-source-files"),
         (
-            r#"!terminal && x-kind != "milestone" && x-difficulty >= 3"#.to_owned(),
+            r#"not terminal and x-kind != "milestone" and x-difficulty != none and x-difficulty >= 3"#.to_owned(),
             r#"count_paths(derived.changes, "@source") <= 5"#.to_owned()
         )
     );
     assert_eq!(
         rule(&config, "keep-work-inside-changes-plan"),
         (
-            r#"status == "wip""#.to_owned(),
+            r#"status != none and status.name == "wip""#.to_owned(),
             r#"changed("staged+worktree", "@source") <= count_paths(derived.changes, "@source")"#
                 .to_owned()
         )
@@ -141,7 +141,7 @@ fn budget_collects_the_changes_section_as_paths() {
         .iter()
         .find(|spec| spec.name == "changes")
         .expect("the budget pack declares the changes collector");
-    assert_eq!(spec.when.as_deref(), Some("!terminal"));
+    assert_eq!(spec.when.as_deref(), Some("not terminal"));
     assert!(spec.returns.is_path_list());
     assert!(
         matches!(&spec.query, CollectorQuery::Regex(query)

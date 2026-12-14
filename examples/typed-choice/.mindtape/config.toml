@@ -48,7 +48,7 @@ terminal = true
 
 [tasks.fields.x-points]
 type = { "$ref" = "schemas/x-points.json" }
-required = "!terminal"
+required = "not terminal"
 examples = [3]
 
 # docs:slice typed-choice/union

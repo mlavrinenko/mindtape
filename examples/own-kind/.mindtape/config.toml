@@ -11,7 +11,7 @@ roots = ["tasks"]
 
 [tasks.fields.x-kind]
 type = { type = "string", enum = ["feature", "chore"] }
-required = "!terminal"
+required = "not terminal"
 examples = ["feature"]
 
 [[tasks.status]]
@@ -36,7 +36,7 @@ stem = "{x-kind}-{slug}"
 
 # Open feature work.
 [views.features]
-filter = '!terminal && x-kind == "feature"'
+filter = 'not terminal and x-kind == "feature"'
 description = "Feature work this project has not finished"
 
 # A feature commit carries work beyond the task file, while a chore may be a

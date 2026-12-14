@@ -27,4 +27,4 @@ color = "green"
 terminal = true
 
 [views.default]
-filter = "!terminal"
+filter = "not terminal"

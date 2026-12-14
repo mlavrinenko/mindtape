@@ -42,4 +42,4 @@ terminal = true
 type = { type = "object", additionalProperties = { type = "object", additionalProperties = { type = "object", properties = { effect = { type = "string", enum = ["helps", "neutral"] }, reason = "string" } } } }
 
 [views.default]
-filter = "!terminal"
+filter = "not terminal"

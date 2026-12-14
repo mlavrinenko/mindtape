@@ -76,7 +76,7 @@ mt config show --json       # effective config as JSON
 EOF
 capture_lines graph-examples "$REPO/examples/links" <<'EOF'
 mt graph                                # every task, Graphviz DOT
-mt graph '!terminal' --format mermaid   # the open tasks as a Mermaid flowchart
+mt graph 'not terminal' --format mermaid   # the open tasks as a Mermaid flowchart
 EOF
 
 # commands that write, each session in its own project
@@ -177,7 +177,7 @@ capture_lines rm "$P" <<'EOF'
 mt rm terminal --dry-run                                      # the plan, nothing written
 mt rm fix-the-404-page-typo --yes                             # by reference
 mt rm upgrade-the-axum-web-framework pin-the-rust-toolchain-in-ci --yes   # two references, one pass
-mt rm 'status == "done"' --yes                                # by filter: every match
+mt rm 'status.name == "done"' --yes                                # by filter: every match
 EOF
 
 capture_scratch P

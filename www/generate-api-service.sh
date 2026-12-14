@@ -149,7 +149,7 @@ capture start-titles-with-a-verb "$P" 'mt add Backport the login redirect fix to
 # so a second task cannot start, and a task cannot start before its
 # dependencies finish.
 api_copy P
-capture limit-work-in-progress "$P" "mt ls 'status == \"wip\"' --columns title,children,progress"
+capture limit-work-in-progress "$P" "mt ls 'status.name == \"wip\"' --columns title,children,progress"
 capture --exit 1 --expect 'rules\.one-task' limit-work-in-progress "$P" 'mt wip add-redis-client'
 capture --exit 1 --expect 'requires an unblocked task' limit-work-in-progress "$P" 'mt wip throttle-failed-logins-per-ip'
 capture limit-work-in-progress "$P" 'mt ls blocked --columns title,why'

@@ -3,20 +3,20 @@ algorithm: blake3
 groups:
   api-service-recipes:
     source:
-      crates/mindtape/src/packs/budget.toml: 06c58ee56d0d43cd8f62013a090588e6faa9388b57c4e20136df045f897fcd63
+      crates/mindtape/src/packs/budget.toml: ff8e14e76ddada1e738c84ecfd903cc2ab8efd7aed20eef3a09f197812880d8d
       crates/mindtape/src/packs/commits.toml: 45b2a10729e70f2ede390fe796a6e784a3d8b7c5b7ac37b784adc96bfb090e04
       crates/mindtape/src/packs/dates.toml: 7a4209a8571b940db8a588777996676565ef0e1ff4eee3dd34dbc4f33556df21
-      crates/mindtape/src/packs/dogfood.toml: 9eb6274aec4572f93f4020bf2b5b6bc376042e24a117c8d3102311e84563c2d1
-      crates/mindtape/src/packs/eisenhower.toml: 9f1e26cc65bdbacb6c91d54029fb8ca85ee376846b781c40925e8606101556a2
-      crates/mindtape/src/packs/flow.toml: 694190f7a7d76985ca6e534cc4fca6485c2bd0c5e616cb0742ef6bb459ffc279
-      crates/mindtape/src/packs/ice.toml: 961593ef1b55bf8a1cba1559f435b47d68833bd4cc17e60abc81cdf30b67607a
-      crates/mindtape/src/packs/moscow.toml: 12a6646fdce78f93c5e9375681d8bab7cf4789250295a76e6d456fbe5c75af12
-      crates/mindtape/src/packs/rice.toml: 87303e77905984811df0e7933d8d784fd1f4f3698c9b6b9ad3f7b1d103bdf757
-      crates/mindtape/src/packs/tasks.toml: 6f01174ef6967552a65db9b051f0ddfc58498d3021762fb5ccf5a09a84237109
-      crates/mindtape/src/packs/tweaks.toml: 540d051dabcb38b215d5459108733ff797dd5dfb7bad6df396e2e4249978e8d9
-      crates/mindtape/src/packs/wip-caps.toml: a31a58b8e8c0afbca88b55c3e4ff44e1105fa83425c1f822c213e44af2154de1
-      crates/mindtape/src/packs/wsjf.toml: aeb8798a40026f979d7816986cf75de1927e243f8d170e8090b2d3dec1fcea75
-      examples/api-service/.mindtape/config.toml: 3dbd1e46abf0a7e17d62d862bdb969bdc1741569ce07046e544efba7ffae267d
+      crates/mindtape/src/packs/dogfood.toml: badc38557a29572e84121f38a0a32d9238303b21f8453bb6b4c19ce84a8fb364
+      crates/mindtape/src/packs/eisenhower.toml: 57342ef24dd8f61727c2bf8380e302a0c7316443eb20485c7d41337c09d6828a
+      crates/mindtape/src/packs/flow.toml: dc2bc7309ec08c9de8037110b6f41e3722f049e7ead764f3b01eb1266cd0bf5f
+      crates/mindtape/src/packs/ice.toml: 82e19432a64713e07b0948869aaa3e70fc8245198aeb6df107adb20e0b217dea
+      crates/mindtape/src/packs/moscow.toml: 0358a95e508405faa17b1e03e2448083189e89cb54101af5801a5ba332684aec
+      crates/mindtape/src/packs/rice.toml: 63bab660aa0edad9d03676601a779491f687812b94fb531693617cc93305e86f
+      crates/mindtape/src/packs/tasks.toml: 2d9e15c500ccc7c18cc015e5bdc6e731844999fbbcbf11746bebc3164905ed88
+      crates/mindtape/src/packs/tweaks.toml: 56867a605064292203c06cac25b8b3d73981bb97c44589dc68ea6bbd9c47ee71
+      crates/mindtape/src/packs/wip-caps.toml: 2e941798826fc6f141fcec296b4525abbf63f77ed88e867ba2b36c3135089021
+      crates/mindtape/src/packs/wsjf.toml: 1900f19a2dd9714e75fa37b3e64d87d682ff802712566e41a8b640c7d8a4e3de
+      examples/api-service/.mindtape/config.toml: 6c5785992ef60104cae31752bf03cf1c9f17268e8be860604d2e7ac30abc17a2
       examples/api-service/.mindtape/templates/milestone.typ: 41764c30b7813594cdd642c9289b69131ea881819b3f003491623351fbe148cc
       examples/api-service/.mindtape/templates/task.typ: df5ca8f49c36624f0c29b8f2a400517ac1d0b23f58655612d96ffab5de4d6fcc
       examples/api-service/Cargo.lock: fb82d06c279532ad92269838be453a3ed883dcd8cf12daaad8fdd0e26f854805
@@ -38,7 +38,7 @@ groups:
       examples/api-service/tasks/throttle-failed-logins-per-ip.typ: dd38c244b5a95db680726bb28fc772778e1bc03150ecdee39f16cb61161ac293
       examples/api-service/tasks/upgrade-the-axum-web-framework.typ: 187fb98050536596e23fcdfdc5849812bafd01a0fd137388569faa32cda17971
       examples/api-service/tasks/verify-webhooks-with-the-acme-pay-sdk.typ: 844e7ebfeb1c8592d2157efc8f3cd86819ab1218da9437a4ce85d44e793eec7e
-      www/generate-api-service.sh: 3bac77fa7defd08d4febe05b0edd103f4cabd8783d21157ccb36b508c70fba3d
+      www/generate-api-service.sh: 73c326e29bf298c22f0a4a2139d494d306b315dc0f8938a06e5f1218c3e10a91
     dependents:
       skills/mindtape/evals/README.md: 0cc869c85e3c4d7d30cf32b951e061a7a9fe83a5f173bd2f8429046afa236760
       skills/mindtape/evals/evals.json: 5424cf52ac0b0fee8769f60fee77414845b5981d3c76b88039bcf402ce56169f
@@ -343,7 +343,7 @@ groups:
       .just/meta.just: 50f81441c79a969597f3538652bcd95391806d272137b9bb5ac16388ca8a45fe
       .just/mutants.just: 2fc963a8cf93ea6a7ddea17132d68ae6a349489af89a4a83455fdd99386dd6d0
       .just/outdatty.just: fb95f90850c8179bb3fba01a8ae90e2fe703c1c551cb8181892bd24b03f95866
-      .just/scripts/check-examples.sh: b55c0a990f2ad4286dd9516f9a6b36062cb748747db2bf8af307ac5acfe98636
+      .just/scripts/check-examples.sh: 9278e865b4a4fe1bf63ffc9498b663934eeea8f8d2335077f261f249a43bece7
       .just/scripts/clippy.sh: d586661b1bca816bcdf145d4fdd785125624d5b79e78f493b65811c66fb87df4
       .just/scripts/dry-reasons.sh: 9d4fd7e54d91f97df09efd1e47f8f9ffe7309811fb6397d3da50392e2fd4e4e2
       .just/scripts/wt-carry-lcov.sh: 97a4ef31a342a808c516133529368b33c6f976f8fb0cf5c573902ff4d0229d28
@@ -462,7 +462,7 @@ groups:
       docs/src/contributing/gates.typ: 1e4aa90714f09aa53b0ffd900db73d860ce9477527605f88f96a911f2f62ea6a
   goals-recipe:
     source:
-      examples/goals/.mindtape/config.toml: 6a770d009cd6bf6d0310a94c0882aeb21769775c4c8fff0c199cf92fe7ba049e
+      examples/goals/.mindtape/config.toml: 73a41b94ea07bdbed0c89d3ab0dc4dbf843faeda7f2489e63bf9290499f34e78
       examples/goals/.mindtape/templates/task.typ: 720a713e10e8cfa4eb1bd14d0f4f1846d1279b5dd02edd7334a7dcc19a2718b8
       examples/goals/goal-calls.typ: 5ae8d18b6da59e25bbe3134ae0dbeb4da1630162e1b362414e896fd266e797d9
       examples/goals/goal-dsl.typ: 89ce1a17afbbddfab8528f8b3feb241d30502b627b952cc6b90daca34acfc30f
@@ -472,7 +472,7 @@ groups:
       examples/goals/tasks/ship-the-search-index.typ: 07268ca755306c0f65a52fa0b28d8666b45309a82354de60791fc53b25096b68
       www/generate-goals.sh: ea67014e9de45711ad5f996b2385c4f035979fa1c8cc78f46b52ed8cdd86b3b2
     dependents:
-      www/content/tie-work-to-goals.typ: 7657684c79af239835ea459c7282a81197da8193c1c9b237dd928eac21283fa3
+      www/content/tie-work-to-goals.typ: 43a891fcc529d3b4372ae5f7f9311cce04468ca124bad89fe2785e0652607666
   jq-reports-docs:
     source:
       .just/scripts/_jq-reports-control.sh: 54495ee283bc41c8cfec869ba64bfece08e37023988bb8736e257ee7b491d9d0

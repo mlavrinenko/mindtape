@@ -32,34 +32,34 @@ COMMIT='git -c user.name=docs -c user.email=docs@example.com -c commit.gpgsign=f
 
 # the home page proof terminal and /filters/
 capture hero-ls "$API" 'mt ls'
-capture filters-open "$API" "mt ls '!terminal'"
-capture filters-operators "$API" "mt ls 'x-kind == \"fix\" || (x-kind == \"feat\" && count_paths(derived.changes, \"@source\") <= 2)'"
+capture filters-open "$API" "mt ls 'not terminal'"
+capture filters-operators "$API" "mt ls 'x-kind == \"fix\" or (x-kind == \"feat\" and count_paths(derived.changes, \"@source\") <= 2)'"
 capture_lines filters-missing "$API" <<'EOF'
 mt ls 'estimate.src-files > 2'
-mt ls '!(estimate.src-files <= 2)'
+mt ls 'not (estimate.at("src-files", default: none) != none and estimate.at("src-files", default: none) <= 2)'
 EOF
 capture_lines filters-functions "$API" <<'EOF'
-mt ls 'has(estimate) && miss(x-due)'
+mt ls 'has(estimate) and miss(x-due)'
 mt ls 'contains("redis")'                 # title, id and body
 mt ls 'contains("redis", title)'          # title only
 mt ls 'has_link("depends-on")'
-mt ls 'stale(7) && !terminal'
-mt ls '@default && x-kind == "feat"'
+mt ls 'stale(7) and not terminal'
+mt ls '@default and x-kind == "feat"'
 EOF
 capture filters-starts-with "$API" "mt ls 'starts_with(\"FiX\", title)'"
 capture_lines filters-strings "$API" <<'EOF'
 mt ls 'in_dict("verbs", word(title, 1))'
-mt ls '!matches(word(title, 1), "ing$")'
-mt ls 'in_dict("mindtape-verbs", word(title, 1)) || matches(title, "^`")'
+mt ls 'not matches(word(title, 1), "ing$")'
+mt ls 'in_dict("mindtape-verbs", word(title, 1)) or matches(title, "^`")'
 mt ls 'matches(body, "(?m)^- TODO:")'
 EOF
 capture --exit 2 --expect "unknown dict: 'verb'" filters-unknown-dict "$API" "mt ls 'in_dict(\"verb\", word(title, 1))'"
 capture filters-blocked "$API" 'mt ls blocked --columns title,why'
 capture_lines filters-graph "$API" <<'EOF'
 mt ls ready
-mt ls 'count(status == "wip") > 1 && status == "wip"'
+mt ls 'tasks.filter(t => t.status != none and t.status.name == "wip").len() > 1 and status != none and status.name == "wip"'
 mt ls 'blocks > 0'
-mt ls 'topo == 0 && !terminal'
+mt ls 'topo == 0 and not terminal'
 EOF
 capture_lines filters-sort "$API" <<'EOF'
 mt ls --sort status.date:desc
