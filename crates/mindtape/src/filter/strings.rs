@@ -402,3 +402,7 @@ mod tests;
 #[cfg(test)]
 #[path = "strings_old_tests.rs"]
 mod old_tests;
+
+#[cfg(test)]
+#[path = "strings_miss_tests.rs"]
+mod miss_tests;

@@ -378,7 +378,7 @@ fn canonical_hval(task: &Task, config: &Config) -> HVal {
 
 /// Fields an `[[on.add]]` hook may not read off the draft: the identity, the
 /// destination, and every value a load computes from either.
-const ADD_UNSAFE: &[&str] = &[
+pub(crate) const ADD_UNSAFE: &[&str] = &[
     "id",
     "file",
     "path",

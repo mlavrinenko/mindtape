@@ -71,7 +71,10 @@ pub(super) fn prepare(
     dyns.extend(native::values(&calls));
 
     let mut call = call;
-    call.push_str(&native::words(config));
+    call.push_str(&native::words(
+        config,
+        main.is_some() || !views.native_scans.is_empty(),
+    ));
     call.push_str(&native::dynamic_dispatch(&calls, base));
     call.push_str(&views.call);
 

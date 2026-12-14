@@ -40,7 +40,7 @@ compile-a-typst-query-once-and-call-it-per-task   done
 read-a-task-as-a-typst-record                     done
 swap-every-filter-to-the-typst-record               done
 rewrite-the-filter-tests-on-the-record                done
-rewrite-the-string-filter-tests-on-typst
+rewrite-the-string-filter-tests-on-typst                done
 rewrite-the-set-and-view-filter-tests-on-typst
 migrate-this-repos-own-filters-to-typst
 retire-the-helper-words-for-their-typst-spelling

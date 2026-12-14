@@ -86,6 +86,7 @@ impl Cache {
 /// helper.
 fn module_source(config: &Config) -> String {
     let mut module = String::with_capacity(TEXT.len() + COMPARE.len() + WORDS.len() + 512);
+    module.push_str(&add_unsafe());
     module.push_str(&dictionaries(config));
     module.push_str(TEXT);
     module.push_str(COMPARE);
@@ -115,6 +116,20 @@ fn call_source(config: &Config) -> String {
     call.push_str(LOCAL);
     call.push_str(LOCAL_OLD);
     call
+}
+
+/// The roots an `old("field")` read refuses: the identity, destination and
+/// derived values an add hook cannot know yet. The list is
+/// [`crate::rules::typst::ADD_UNSAFE`], so the native and old readers refuse
+/// the same names.
+fn add_unsafe() -> String {
+    let mut text = String::from("let __mt_add_unsafe = (");
+    for name in crate::rules::typst::ADD_UNSAFE {
+        text.push_str(&quoted(name));
+        text.push_str(", ");
+    }
+    text.push_str(")\n");
+    text
 }
 
 /// The dictionaries `in_dict()` reads, keyed by the name the call writes. A
@@ -409,24 +424,29 @@ let __mt_stale(reviewed, status_date, threshold) = {
 
 /// The old-draft readers. They are per call because `__mt_old` is a parameter.
 const LOCAL_OLD: &str = r#"
-let __mt_old_value(field) = if __mt_old == none {
-  panic("old() reads the draft before the add hooks, and only an [[on.add]] when has one")
-} else if field == "status" or field == "status.name" {
-  __mt_status_name(__mt_old)
-} else if field == "status.date" {
-  __mt_status_part(__mt_old, "date")
-} else if field == "status.note" {
-  __mt_status_part(__mt_old, "note")
-} else if field == "status.index" {
-  __mt_status_part(__mt_old, "index")
-} else if field == "tags" {
-  __mt_tags_text_of(__mt_old)
-} else {
-  let parts = field.split(".")
-  if parts.len() == 1 {
-    __mt_old.at(field, default: none)
+let __mt_old_value(field) = {
+  let root = field.split(regex("[.\\[]")).first(default: "")
+  if root in __mt_add_unsafe {
+    panic("old(\"" + field + "\") reads a value the add cannot know until the task is filed")
+  } else if __mt_old == none {
+    panic("old() reads the draft before the add hooks, and only an [[on.add]] when has one")
+  } else if field == "status" or field == "status.name" {
+    __mt_status_name(__mt_old)
+  } else if field == "status.date" {
+    __mt_status_part(__mt_old, "date")
+  } else if field == "status.note" {
+    __mt_status_part(__mt_old, "note")
+  } else if field == "status.index" {
+    __mt_status_part(__mt_old, "index")
+  } else if field == "tags" {
+    __mt_tags_text_of(__mt_old)
   } else {
-    __mt_path(__mt_old.at(parts.at(0), default: none), parts.slice(1))
+    let parts = field.split(".")
+    if parts.len() == 1 {
+      __mt_old.at(field, default: none)
+    } else {
+      __mt_path(__mt_old.at(parts.at(0), default: none), parts.slice(1))
+    }
   }
 }
 let __mt_old_text(field) = {

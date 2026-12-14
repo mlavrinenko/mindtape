@@ -242,11 +242,11 @@ fn walk_binary(node: &SyntaxNode, scan: &mut Scan, bound: &BTreeSet<String>) {
         | ast::BinOp::Geq => {
             let lhs = binary.lhs();
             let rhs = binary.rhs();
-            if reads_status_name(&lhs) {
+            if reads_status_name(&lhs) || reads_old_status(&lhs) {
                 if let Some(value) = string_of(&rhs) {
                     scan.status_literals.push(value);
                 }
-            } else if reads_status_name(&rhs)
+            } else if (reads_status_name(&rhs) || reads_old_status(&rhs))
                 && let Some(value) = string_of(&lhs)
             {
                 scan.status_literals.push(value);
@@ -265,6 +265,26 @@ fn reads_status_name(expr: &ast::Expr<'_>) -> bool {
         (root == "status" && (path.is_empty() || path == ["name"]))
             || (root == "task" && (path == ["status"] || path == ["status", "name"]))
     })
+}
+
+/// Whether `expr` is `old("status")` or `old("status.name")`, the pre-hook
+/// draft's lifecycle name. The legend check reads a literal compared with it
+/// the same way it reads a literal compared with `status`.
+fn reads_old_status(expr: &ast::Expr<'_>) -> bool {
+    let ast::Expr::FuncCall(call) = expr else {
+        return false;
+    };
+    let ast::Expr::Ident(callee) = call.callee() else {
+        return false;
+    };
+    if callee.as_str() != "old" {
+        return false;
+    }
+    let mut items = call.args().items();
+    let Some(ast::Arg::Pos(ast::Expr::Str(name))) = items.next() else {
+        return false;
+    };
+    items.next().is_none() && matches!(name.get().as_str(), "status" | "status.name")
 }
 
 /// Record one identifier as a read, unless it is a record or a closure

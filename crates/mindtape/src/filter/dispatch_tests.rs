@@ -8,18 +8,11 @@
 
 #![allow(clippy::unwrap_used)]
 
-use super::{hit, sample};
+use super::{err, hit, sample};
 use crate::config::Config;
 use crate::filter::{Filter, FilterError};
 use crate::model::Task;
 use crate::parse_config;
-
-fn err(expr: &str, task: &Task) -> FilterError {
-    Filter::parse(expr)
-        .unwrap()
-        .matches(task, &Config::default())
-        .unwrap_err()
-}
 
 #[test]
 fn miss_propagates_an_unknown_name_error() {

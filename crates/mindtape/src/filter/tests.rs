@@ -102,6 +102,14 @@ fn hit_views(expr: &str, task: &Task, config: &Config) -> bool {
     Filter::parse(expr).unwrap().matches(task, config).unwrap()
 }
 
+/// The error `expr` raises on `task` under the default config.
+fn err(expr: &str, task: &Task) -> FilterError {
+    Filter::parse(expr)
+        .unwrap()
+        .matches(task, &Config::default())
+        .unwrap_err()
+}
+
 #[test]
 fn status_properties_are_filterable() {
     let cfg = legend();

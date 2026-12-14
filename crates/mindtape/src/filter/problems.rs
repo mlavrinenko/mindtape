@@ -170,6 +170,17 @@ pub(crate) fn check_declared(names: &BTreeSet<String>, config: &Config) -> Resul
                 root,
             });
         }
+        if let Some(unit) = name.strip_prefix("estimate.")
+            && !config.tasks.estimate.units.is_empty()
+            && !config
+                .tasks
+                .estimate
+                .units
+                .iter()
+                .any(|known| known == unit)
+        {
+            return Err(FilterError::UnknownField(name.clone()));
+        }
         if let Some(refusal) = crate::model::dict_field::refusal(config, name) {
             return Err(FilterError::from_refusal(refusal));
         }

@@ -24,15 +24,19 @@ use super::native_scan::{DynCall, Scan};
 
 /// The prelude lines a native source reads. `__mt_today` and `__mt_now_stamp`
 /// are the caller's local midnight and instant. `__mt_tasks` is `none` when no
-/// loaded set exists.
-pub(crate) fn words(config: &Config) -> String {
+/// loaded set exists. `bind_dicts` writes one array per dictionary. An
+/// old-language source keeps its field bindings untouched.
+pub(crate) fn words(config: &Config, bind_dicts: bool) -> String {
     let mut defaults = String::from("(");
     for name in crate::filter::predicates::default_contains_fields(config) {
         defaults.push_str(&name);
         defaults.push_str(", ");
     }
     defaults.push(')');
-    let mut out = String::with_capacity(2_800);
+    let mut out = String::with_capacity(3_600);
+    if bind_dicts {
+        out.push_str(&dictionary_bindings(config));
+    }
     out.push_str(WORDS_HEAD);
     out.push_str(
         "let contains(needle, ..fields) = {\n  if fields.named().len() > 0 { panic(\"contains() takes its fields positionally\") }\n  let values = if fields.pos().len() == 0 { ",
@@ -43,6 +47,49 @@ pub(crate) fn words(config: &Config) -> String {
     );
     out.push_str(WORDS_TAIL);
     out
+}
+
+/// One array binding per compiled dictionary, under the dictionary's name.
+/// A `fold` dictionary stores its entries lowercased. A source spells the
+/// fold as `lower(word) in verbs`. An `exact` dictionary keeps the entries as
+/// written. A name Typst cannot read as an identifier has no binding. A name
+/// a record binding or prelude word already spells keeps the earlier meaning.
+fn dictionary_bindings(config: &Config) -> String {
+    let mut out = String::new();
+    for (name, dict) in config.compiled_dicts().iter() {
+        if !bindable(config, name) {
+            continue;
+        }
+        out.push_str("let ");
+        out.push_str(name);
+        out.push_str(" = (");
+        for entry in dict.entries() {
+            out.push_str(&quoted(entry));
+            out.push_str(", ");
+        }
+        out.push_str(")\n");
+    }
+    out
+}
+
+/// The prelude words and record bindings a dictionary name may not shadow.
+const RESERVED: &str = "status status_date status_note status_index tasks \
+     terminal ready blocked exists has miss has_tag has_link contains \
+     starts_with matches in_dict word len now date ago stale old count \
+     changed touches count_paths in_view";
+
+/// Whether `name` can stand on the left of a `let`. Typst's parser decides.
+/// A record binding or prelude word reserves its name.
+fn bindable(config: &Config, name: &str) -> bool {
+    if name.starts_with("__mt_") || RESERVED.split_whitespace().any(|word| word == name) {
+        return false;
+    }
+    if crate::expr::record_keys(config).contains(&name) {
+        return false;
+    }
+    let (errors, _warnings) =
+        typst_syntax::parse_code(&format!("let {name} = none")).errors_and_warnings();
+    errors.is_empty()
 }
 
 /// The words before `contains`, whose default haystack comes from the config.
@@ -271,4 +318,40 @@ fn tuple(items: &[String]) -> String {
     }
     out.push(')');
     out
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+
+    use super::words;
+    use crate::parse_config;
+
+    /// A dictionary's entries bind as an array under its own name, folded or
+    /// exact. A reserved word, a record binding and a name Typst cannot read
+    /// as an identifier keep their earlier meaning instead.
+    #[test]
+    fn dictionary_bindings_keep_the_case_and_skip_shadowing_names() {
+        let config = parse_config(
+            "[dicts.verbs]\nvalues = [\"Add\", \"wire\"]\n\n\
+             [dicts.strict]\nvalues = [\"Add\"]\ncase = \"exact\"\n\n\
+             [dicts.word]\nvalues = [\"x\"]\n\n\
+             [dicts.title]\nvalues = [\"x\"]\n\n\
+             [dicts.\"two words\"]\nvalues = [\"x\"]\n\n\
+             [dicts.__mt_private]\nvalues = [\"x\"]\n",
+        )
+        .unwrap();
+        let text = words(&config, true);
+        assert!(text.contains("let verbs = (\"add\", \"wire\", )"), "{text}");
+        assert!(text.contains("let strict = (\"Add\", )"), "{text}");
+        for skipped in [
+            "let word =",
+            "let title =",
+            "let two words =",
+            "let __mt_private =",
+        ] {
+            assert!(!text.contains(skipped), "{skipped}: {text}");
+        }
+        assert!(!words(&config, false).contains("let verbs ="));
+    }
 }
