@@ -98,7 +98,7 @@ severity = "error"
 
 [[tasks.rules]]
 name = "no-full-stop-in-titles"
-assert = 'not matches(title, "\\.$")'
+assert = 'not title.contains(regex("\\.$"))'
 message = "drop the full stop at the end of the title"
 severity = "warn"
 # docs:end

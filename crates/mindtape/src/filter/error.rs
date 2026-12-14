@@ -6,7 +6,7 @@ use crate::model::dict_field::Refusal;
 
 /// The next step for a filter that uses the removed `role` field.
 pub const ROLE_HINT: &str =
-    "read the property through the field: has(x-assignee.roles, \"maintainer\")";
+    "read the property through the field: \"maintainer\" in x-assignee.roles";
 
 /// The hint for a dotted path the declared type does not carry: the type as
 /// the config spells it. A stored filter and a command-line filter print one

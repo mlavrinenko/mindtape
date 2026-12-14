@@ -197,7 +197,7 @@ fn a_removed_field_and_a_property_refusal_name_the_next_step() {
     assert_eq!(
         plain(&role),
         "error: unknown field: 'role'\n\
-         hint: read the property through the field: has(x-assignee.roles, \"maintainer\")\n"
+         hint: read the property through the field: \"maintainer\" in x-assignee.roles\n"
     );
     for (old, new) in [("assignee", "x-assignee"), ("difficulty", "x-difficulty")] {
         let removed = Diag::from(FilterError::UnknownField(old.to_owned()));

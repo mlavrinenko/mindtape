@@ -43,7 +43,7 @@ rewrite-the-filter-tests-on-the-record                done
 rewrite-the-string-filter-tests-on-typst                done
 rewrite-the-set-and-view-filter-tests-on-typst     done
 migrate-this-repos-own-filters-to-typst             done
-retire-the-helper-words-for-their-typst-spelling
+retire-the-helper-words-for-their-typst-spelling      done
 check-a-query-when-the-config-loads
 rewrite-the-filters-page-for-typst
 run-the-ls-conditions-on-typst

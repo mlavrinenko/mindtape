@@ -98,7 +98,7 @@ fn malformed_config_toml_fails_origin_with_context() {
 #[test]
 fn config_show_resolved_prints_the_level_a_rule_reports_at() {
     let dir = tempdir_with_config(
-        "[[tasks.rules]]\nname = \"no-full-stop\"\nassert = '!matches(title, \"\\\\.$\")'\n",
+        "[[tasks.rules]]\nname = \"no-full-stop\"\nassert = 'not title.contains(regex(\"\\\\.$\"))'\n",
     );
 
     let collected = support::stdout(dir.path(), &["config", "show"]);
@@ -179,7 +179,7 @@ fn config_show_resolved_json_mirrors_the_toml() {
 fn config_show_resolved_output_round_trips_as_a_config() {
     let dir = tempdir_with_config(
         "[project]\ncode = \"demo\"\n\n\
-         [[tasks.rules]]\nname = \"no-full-stop\"\nassert = '!matches(title, \"\\\\.$\")'\n\n\
+         [[tasks.rules]]\nname = \"no-full-stop\"\nassert = 'not title.contains(regex(\"\\\\.$\"))'\n\n\
          [ls]\nhyperlinks = \"never\"\n",
     );
 

@@ -15,7 +15,7 @@
 
 use std::sync::Arc;
 
-use crate::config::{Config, DictCase, Dicts};
+use crate::config::{Config, Dicts};
 use crate::filter::typst_source::quoted;
 
 /// The prelude sections that only change with the config. A filter's
@@ -82,12 +82,10 @@ impl Cache {
     }
 }
 
-/// The module prelude holds the dictionaries, the regexes and every pure
-/// helper.
-fn module_source(config: &Config) -> String {
+/// The module prelude holds the regexes and every pure helper.
+fn module_source(_config: &Config) -> String {
     let mut module = String::with_capacity(TEXT.len() + COMPARE.len() + WORDS.len() + 512);
     module.push_str(&add_unsafe());
-    module.push_str(&dictionaries(config));
     module.push_str(TEXT);
     module.push_str(COMPARE);
     module.push_str(WORDS);
@@ -108,12 +106,10 @@ fn module_source(config: &Config) -> String {
 /// that read them or `__mt_old`.
 fn call_source(config: &Config) -> String {
     let bindings = crate::expr::bindings(config);
-    let mut call =
-        String::with_capacity(bindings.len() + STATUS.len() + LOCAL.len() + LOCAL_OLD.len() + 64);
+    let mut call = String::with_capacity(bindings.len() + STATUS.len() + LOCAL_OLD.len() + 64);
     call.push_str(&bindings);
     call.push_str(STATUS);
     call.push_str("let tasks = __mt_tasks\n");
-    call.push_str(LOCAL);
     call.push_str(LOCAL_OLD);
     call
 }
@@ -132,30 +128,9 @@ fn add_unsafe() -> String {
     text
 }
 
-/// The dictionaries `in_dict()` reads, keyed by the name the call writes. A
-/// `fold` dictionary stores its keys folded. A lookup lowers the word first.
-fn dictionaries(config: &Config) -> String {
-    let mut text = String::from("let __mt_dicts = (\n");
-    for (name, dict) in config.compiled_dicts().iter() {
-        let case = match dict.case() {
-            DictCase::Exact => "exact",
-            DictCase::Fold => "fold",
-        };
-        text.push_str("  ");
-        text.push_str(&quoted(name));
-        text.push_str(": (case: ");
-        text.push_str(&quoted(case));
-        text.push_str(", items: (");
-        for entry in dict.entries() {
-            text.push_str(&quoted(entry));
-            text.push_str(": true, ");
-        }
-        text.push_str(")),\n");
-    }
-    text.push_str(")\n");
-    text
-}
-
+/// The helper words retired with `__mt_in_dict`. The native dialect binds each
+/// dictionary as its own array.
+///
 /// `status` reads its lifecycle name, so a bare `status == "wip"` still holds,
 /// and each dotted part keeps a name of its own.
 const STATUS: &str = "\
@@ -185,14 +160,6 @@ const TEXT: &str = r#"
 let __mt_and(a, b) = a and b
 let __mt_or(a, b) = a or b
 let __mt_not(a) = not a
-// A dictionary folds ASCII only, like its compiled entries.
-let __mt_ascii_lower(text) = {
-  let out = ""
-  for c in text {
-    out = out + if c >= "A" and c <= "Z" { lower(c) } else { c }
-  }
-  out
-}
 let __mt_text(v) = if v == none { none } else if type(v) == str { v } else if type(v) == int {
   str(v)
 } else if type(v) == float {
@@ -211,7 +178,6 @@ let __mt_text(v) = if v == none { none } else if type(v) == str { v } else if ty
 let __mt_num_text(v) = __mt_text(v)
 let __mt_date_re = regex("^(([0-9]{4})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]))(?:[T ](?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9](?:\\.[0-9]+)?)?(?:[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])?)?$")
 let __mt_number_re = regex("^[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][+-]?[0-9]+)?$")
-let __mt_word_trim_re = regex("[^\\p{L}\\p{N}]")
 let __mt_days_in_month(y, m) = if m == 2 {
   if calc.rem(y, 4) == 0 and (calc.rem(y, 100) != 0 or calc.rem(y, 400) == 0) {
     29
@@ -245,18 +211,7 @@ let __mt_datetime_align(text) = {
     text
   }
 }
-let __mt_present(v) = v != none
-let __mt_present_collection(v) = type(v) == array and v.len() > 0
-let __mt_present_estimate(v) = type(v) == dictionary and v.len() > 0
 let __mt_tags_text_of(v) = v.at("tags", default: ()).join(" ")
-"#;
-
-/// The helpers that read the per-call bindings: the bare `tags` and `links`
-/// arrays, and `__mt_old`. Those bindings exist only inside the query function.
-const LOCAL: &str = r#"
-let __mt_has_tag(tag) = tags.contains(tag)
-let __mt_tags_text() = tags.join(" ")
-let __mt_has_link(kind) = links.any(l => l.at("kind", default: none) == kind)
 "#;
 
 /// The comparison helpers keep the walk's ordering, coercion and missing rule.
@@ -298,7 +253,7 @@ let __mt_cmp_lit(op, v, lit, atom) = {
   else { op == "!=" }
 }
 let __mt_cmp_lit_named(op, v, lit, atom, name) = if type(v) == dictionary {
-  panic("'" + name + "' holds a dict; test it with has(), as in has(" + name + ", \"key\")")
+  panic("'" + name + "' holds a dict; test a key with \"key\" in " + name)
 } else {
   __mt_cmp_lit(op, v, lit, atom)
 }
@@ -328,85 +283,16 @@ let __mt_cmp_values(op, a, b) = if a == none or b == none or type(a) == array or
   op == "!="
 }
 let __mt_cmp_values_named(op, a, b, aname, bname) = if type(a) == dictionary {
-  panic("'" + aname + "' holds a dict; test it with has(), as in has(" + aname + ", \"key\")")
+  panic("'" + aname + "' holds a dict; test a key with \"key\" in " + aname)
 } else if type(b) == dictionary {
-  panic("'" + bname + "' holds a dict; test it with has(), as in has(" + bname + ", \"key\")")
+  panic("'" + bname + "' holds a dict; test a key with \"key\" in " + bname)
 } else {
   __mt_cmp_values(op, a, b)
 }
 "#;
 
-/// The words cover presence, membership, text, dates, staleness, `old` and
-/// the precomputed values the caller injects.
+/// The date and staleness helpers the old walk keeps.
 const WORDS: &str = r#"
-let __mt_has_value(v, needle, atom) = if type(v) == dictionary {
-  v.keys().contains(needle)
-} else if type(v) == array {
-  v.any(item => __mt_cmp_lit("==", item, needle, none))
-} else {
-  __mt_cmp_lit("==", v, needle, atom)
-}
-let __mt_contains_one(v, needle) = if type(v) == str {
-  lower(v).contains(needle)
-} else if type(v) == int or type(v) == float {
-  __mt_num_text(v).contains(needle)
-} else if type(v) == datetime {
-  lower(__mt_text(v)).contains(needle)
-} else {
-  false
-}
-let __mt_contains(needle, values) = {
-  let n = lower(needle)
-  values.any(v => __mt_contains_one(v, n))
-}
-let __mt_starts_with(needle, v, name) = if v == none {
-  false
-} else if type(v) == str or type(v) == datetime {
-  lower(__mt_text(v)).starts-with(lower(needle))
-} else {
-  panic("starts_with() reads text, and '" + name + "' is not text")
-}
-let __mt_text_arg(v, name) = if v == none or type(v) == array {
-  none
-} else if type(v) == dictionary {
-  panic("'" + name + "' holds a dict; test it with has(), as in has(" + name + ", \"key\")")
-} else if type(v) == str {
-  v
-} else if type(v) == datetime {
-  __mt_text(v)
-} else if type(v) == int or type(v) == float {
-  panic("'" + name + "' is a number; word(), matches() and in_dict() read text fields")
-} else if type(v) == bool {
-  panic("'" + name + "' is a boolean; word(), matches() and in_dict() read text fields")
-} else {
-  none
-}
-let __mt_matches(v, pattern, name) = {
-  let text = __mt_text_arg(v, name)
-  if text == none { false } else { text.match(regex(pattern)) != none }
-}
-let __mt_in_dict(name, v, field) = {
-  let text = __mt_text_arg(v, field)
-  if text == none { false } else {
-    let d = __mt_dicts.at(name, default: none)
-    if d == none { false }
-    else if d.at("case") == "fold" { d.at("items").keys().contains(__mt_ascii_lower(text)) }
-    else { d.at("items").keys().contains(text) }
-  }
-}
-let __mt_word(v, n, name) = {
-  let text = __mt_text_arg(v, name)
-  if text == none { none } else {
-    let words = text.split()
-    if n > words.len() { none } else {
-      let w = words.at(n - 1).trim(__mt_word_trim_re)
-      if w == "" { none } else { w }
-    }
-  }
-}
-let __mt_len(v) = if v == none { 0 } else if type(v) == array { v.len() } else {
-  panic("len() reads a list field")
-}
 let __mt_date(v) = if v == none { none } else if type(v) == datetime {
   v.display("[year]-[month padding:zero]-[day padding:zero]")
 } else if type(v) == str {
@@ -449,14 +335,6 @@ let __mt_old_value(field) = {
     }
   }
 }
-let __mt_old_text(field) = {
-  let v = __mt_old_value(field)
-  if v == none or type(v) == array or type(v) == dictionary { none }
-  else if type(v) == str or type(v) == datetime { __mt_text(v) }
-  else if type(v) == bool { panic("old() reads a boolean here; word(), matches() and in_dict() read text fields") }
-  else { panic("old() reads a number here; word(), matches() and in_dict() read text fields") }
-}
-let __mt_exists() = panic("'exists' reads a commit state, and only a task-scope commit rule has one")
 "#;
 
 #[cfg(test)]

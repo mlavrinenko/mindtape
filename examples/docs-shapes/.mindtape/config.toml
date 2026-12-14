@@ -110,7 +110,7 @@ values = ["**"]
 
 # docs:slice hooks/on-rm
 [[on.rm]]
-when = 'has_tag("chore")'
+when = '"chore" in tags'
 before = [{ run = "just check", gate = true }]
 # docs:end
 

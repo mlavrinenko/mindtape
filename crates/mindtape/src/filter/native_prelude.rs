@@ -1,10 +1,10 @@
 //! The native dialect's prelude words and the dispatchers for the values only
 //! Rust can compute.
 //!
-//! The words keep every helper the old language had until the retirement task
-//! deletes them. They add the record itself: `task`, `tasks`, a `status`
-//! dictionary, the bare `terminal` / `ready` / `blocked` booleans, and `count`
-//! over the loaded set. `now()` is the caller's local instant. `date()`
+//! The words left after the helper words retired are the ones with no native
+//! Typst spelling: `ready`, `blocked`, `exists`, `now`, `date`, `ago`, `stale`
+//! and `old`. `task`, `tasks`, the `status` dictionary and `terminal` are record
+//! bindings the caller writes. `now()` is the caller's local instant. `date()`
 //! truncates a `datetime` to its day, since Typst will not order a date
 //! against an instant.
 //!
@@ -29,31 +29,18 @@ use super::native_scan::{DynCall, Scan};
 /// loaded set exists. `bind_dicts` writes one array per dictionary. An
 /// old-language source keeps its field bindings untouched.
 pub(crate) fn words(config: &Config, bind_dicts: bool) -> String {
-    let mut defaults = String::from("(");
-    for name in crate::filter::predicates::default_contains_fields(config) {
-        defaults.push_str(&name);
-        defaults.push_str(", ");
-    }
-    defaults.push(')');
-    let mut out = String::with_capacity(3_600);
+    let mut out = String::with_capacity(2_000);
     if bind_dicts {
         out.push_str(&dictionary_bindings(config));
     }
     out.push_str(WORDS_HEAD);
-    out.push_str(
-        "let contains(needle, ..fields) = {\n  if fields.named().len() > 0 { panic(\"contains() takes its fields positionally\") }\n  let values = if fields.pos().len() == 0 { ",
-    );
-    out.push_str(&defaults);
-    out.push_str(
-        " } else { fields.pos() }\n  __mt_contains(needle, values.map(__mt_native_text))\n}\n",
-    );
     out.push_str(WORDS_TAIL);
     out
 }
 
 /// One array binding per compiled dictionary, under the dictionary's name.
 /// A `fold` dictionary stores its entries lowercased. A source spells the
-/// fold as `lower(word) in verbs`. An `exact` dictionary keeps the entries as
+/// fold as `lower(text) in verbs`. An `exact` dictionary keeps the entries as
 /// written. A name Typst cannot read as an identifier has no binding. A name
 /// a record binding or prelude word already spells keeps the earlier meaning.
 fn dictionary_bindings(config: &Config) -> String {
@@ -76,8 +63,7 @@ fn dictionary_bindings(config: &Config) -> String {
 
 /// The prelude words and record bindings a dictionary name may not shadow.
 const RESERVED: &str = "status status_date status_note status_index tasks \
-     terminal ready blocked exists has miss has_tag has_link contains \
-     starts_with matches in_dict word len now date ago stale old count \
+     ready blocked exists now date ago stale old \
      changed touches count_paths in_view";
 
 /// Whether `name` can stand on the left of a `let`. Typst's parser decides.
@@ -94,39 +80,16 @@ fn bindable(config: &Config, name: &str) -> bool {
     errors.is_empty()
 }
 
-/// The words before `contains`, whose default haystack comes from the config.
+/// The words before `now`, which read the record bindings the caller writes.
 const WORDS_HEAD: &str = r#"
-let terminal = __mt_terminal
 let ready = __mt_ready
 let blocked = __mt_blocked
 let exists = __mt_exists_state
 let status = task.at("status", default: none)
-let __mt_native_present(v) = if v == none { false } else if type(v) == array or type(v) == dictionary {
-  v.len() > 0
-} else { true }
-let __mt_native_member(v, needle) = if v == none { false } else if type(v) == dictionary {
-  v.keys().contains(needle)
-} else if type(v) == array { v.any(item => item == needle) } else { v == needle }
-let __mt_native_text(v) = if type(v) == array { v.join(" ") } else { v }
-let has(value, ..needle) = {
-  if needle.named().len() > 0 { panic("has() takes a field and an optional value") }
-  if needle.pos().len() > 1 { panic("has() takes a field and an optional value") }
-  if needle.pos().len() == 0 { __mt_native_present(value) } else {
-    __mt_native_member(value, needle.pos().at(0))
-  }
-}
-let miss(value) = not (has(value))
-let has_tag(tag) = tags.contains(tag)
-let has_link(kind) = links.any(l => l.at("kind", default: none) == kind)
 "#;
 
-/// The words after `contains`.
+/// The value-producing words that survive the helper-word retirement.
 const WORDS_TAIL: &str = r#"
-let starts_with(needle, value) = __mt_starts_with(needle, __mt_native_text(value), "the value")
-let matches(value, pattern) = __mt_matches(__mt_native_text(value), pattern, "the value")
-let in_dict(name, value) = __mt_in_dict(name, __mt_native_text(value), "the value")
-let word(value, n) = __mt_word(__mt_native_text(value), n, "the value")
-let len(value) = __mt_len(value)
 let now() = __mt_now_stamp
 let date(value) = if value == none { none } else if type(value) == datetime {
   if value.hour() == none { value } else {
@@ -157,9 +120,6 @@ let stale(days) = {
   __mt_stale(reviewed, __mt_get(status, "date"), threshold.display("[year]-[month padding:zero]-[day padding:zero]"))
 }
 let old(field) = __mt_old_value(field)
-let count(predicate) = if __mt_tasks == none {
-  panic("count() reads every task, and this expression sees only one")
-} else { __mt_tasks.filter(predicate).len() }
 "#;
 
 /// The unique literal calls across `scans`, in first-seen order.
@@ -365,7 +325,7 @@ mod tests {
         let config = parse_config(
             "[dicts.verbs]\nvalues = [\"Add\", \"wire\"]\n\n\
              [dicts.strict]\nvalues = [\"Add\"]\ncase = \"exact\"\n\n\
-             [dicts.word]\nvalues = [\"x\"]\n\n\
+             [dicts.stale]\nvalues = [\"x\"]\n\n\
              [dicts.title]\nvalues = [\"x\"]\n\n\
              [dicts.\"two words\"]\nvalues = [\"x\"]\n\n\
              [dicts.__mt_private]\nvalues = [\"x\"]\n",
@@ -375,7 +335,7 @@ mod tests {
         assert!(text.contains("let verbs = (\"add\", \"wire\", )"), "{text}");
         assert!(text.contains("let strict = (\"Add\", )"), "{text}");
         for skipped in [
-            "let word =",
+            "let stale =",
             "let title =",
             "let two words =",
             "let __mt_private =",

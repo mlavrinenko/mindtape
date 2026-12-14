@@ -18,23 +18,14 @@ fn comparing_a_record_fails() {
         HVal::Dict(BTreeMap::from([("count".to_owned(), HVal::Int(2))])),
     );
     let err = matches("derived.summary == \"x\"", &subject, &config).unwrap_err();
-    assert!(err.to_string().contains("use len()"), "{err}");
+    assert!(err.to_string().contains("use `.len()`"), "{err}");
     assert!(matches("derived.summary.count == 2", &subject, &config).unwrap());
-    assert!(matches("has(derived.summary.count, \"2\")", &subject, &config).unwrap());
-}
-
-#[test]
-fn has_with_a_value_refuses_an_undeclared_derived_field() {
-    let config = config();
-    let subject = subject_with(BTreeMap::new());
-    let err = matches("has(derived.nope, \"x\")", &subject, &config).unwrap_err();
-    assert!(err.to_string().contains("derived.nope"), "{err}");
 }
 
 #[test]
 fn a_required_filter_naming_an_undeclared_derived_field_fails_once() {
     let config =
-        crate::parse_config("[tasks.fields.x-team]\nrequired = 'len(derived.nope) > 0'\n").unwrap();
+        crate::parse_config("[tasks.fields.x-team]\nrequired = 'derived.nope == \"x\"'\n").unwrap();
     let problem = config.validate().unwrap_err();
     assert_eq!(problem.text.lines().count(), 1, "{problem}");
     assert!(

@@ -261,6 +261,23 @@ fn a_well_formed_task_expression_passes_the_dry_run() {
 }
 
 #[test]
+fn a_legacy_task_rule_keeps_every_retired_helper_word_until_the_commit_migration() {
+    let config = config();
+    for good in [
+        "staged(has_link(\"depends-on\"))",
+        "staged(miss(estimate))",
+        "staged(contains(\"login\"))",
+        "staged(starts_with(\"fix\", title))",
+        "staged(matches(title, \"^Fix\"))",
+        "staged(in_dict(\"mindtape-verbs\", word(title, 1)))",
+        "staged(len(tags) <= 2)",
+        "staged(count(terminal) <= 1)",
+    ] {
+        assert_eq!(task_expr_problem(good, &config), None, "{good}");
+    }
+}
+
+#[test]
 fn a_malformed_wrapper_or_status_is_refused() {
     let config = config();
     assert!(

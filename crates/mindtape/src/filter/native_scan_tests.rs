@@ -96,24 +96,12 @@ fn method_calls_are_calls_not_field_names() {
 
 #[test]
 fn tags_read_through_each_spelling() {
-    assert_tag(
-        &[
-            "has_tag(\"found\")",
-            "has(tags, \"found\")",
-            "\"found\" in tags",
-            "tags.contains(\"found\")",
-        ],
-        "found",
-    );
+    assert_tag(&["\"found\" in tags", "tags.contains(\"found\")"], "found");
 }
 
 #[test]
 fn task_prefixed_tags_are_tag_reads() {
-    let sources = [
-        "task.tags.contains(\"found\")",
-        "\"found\" in task.tags",
-        "has(task.tags, \"found\")",
-    ];
+    let sources = ["task.tags.contains(\"found\")", "\"found\" in task.tags"];
     assert_tag(&sources, "found");
     for source in sources {
         assert!(names(source).contains("tags"), "{source}");
@@ -234,8 +222,8 @@ fn a_let_binding_reads_only_its_value() {
 
 #[test]
 fn a_field_off_a_call_reads_its_target() {
-    let facts = scan("word(title, 1).len == 3");
-    assert!(facts.calls.contains("word"), "{:?}", facts.calls);
+    let facts = scan("title.split().len == 3");
+    assert!(facts.calls.contains("split"), "{:?}", facts.calls);
     assert!(facts.names.contains("title"), "{:?}", facts.names);
 }
 
@@ -251,14 +239,14 @@ fn a_bare_identifier_in_a_closure_is_a_binding_not_a_read() {
 
 #[test]
 fn a_spread_argument_is_walked() {
-    assert!(names("contains(..fields)").contains("fields"));
+    assert!(names("foo(..fields)").contains("fields"));
 }
 
 #[test]
 fn exists_is_recorded_for_the_commit_state_check() {
     assert!(scan("exists and true").reads_exists);
     assert!(!scan("status == none").reads_exists);
-    assert!(!scan("has(\"exists\")").reads_exists);
+    assert!(!scan("title.contains(\"exists\")").reads_exists);
 }
 
 #[test]
@@ -304,8 +292,8 @@ fn a_call_with_a_parenthesized_callee_reads_its_target() {
 
 #[test]
 fn a_call_without_arguments_is_ignored_after_its_callee() {
-    let node = inner(SyntaxKind::FuncCall, vec![ident("terminal")]);
-    assert!(walked(&node).calls.contains("terminal"));
+    let node = inner(SyntaxKind::FuncCall, vec![ident("foo")]);
+    assert!(walked(&node).calls.contains("foo"));
 }
 
 #[test]

@@ -99,12 +99,13 @@
     examples: "ls-examples",
   ),
   "find": (
-    prose: [`mt find login bug` runs
-      `mt ls 'contains("login") && contains("bug")'`. So every `ls` flag
-      works, and the `applied:` line shows the filter. `[ls] contains-fields`
-      sets the fields a bare `contains()` searches, as
-      #link(u("/filters/"))[Filters] describes. To search one field, use a
-      filter: `mt ls 'contains("bug", title)'`.],
+    prose: [`mt find login bug` runs a Typst filter over
+      `[ls] contains-fields`: each term is a case-insensitive substring check
+      against those fields, joined with `or`, and the terms join with `and`.
+      So every `ls` flag works, and the `applied:` line shows the filter. The
+      default fields are `title`, `id` and `body`. `[ls] contains-fields`
+      changes them, as #link(u("/filters/"))[Filters] describes. To search one
+      field, use a filter: `mt ls 'lower(title).contains("bug")'`.],
     examples: "find-examples",
   ),
   "ls.sort": (

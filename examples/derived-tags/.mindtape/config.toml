@@ -1,7 +1,7 @@
 #:schema ../../../schema/config.schema.json
 # A repo with one task root per service. mt tags each task with the name of
 # its root and the folders between the root and the file, so a task filed
-# under api/tasks/auth/ matches `has_tag("auth")` with no tag written in it.
+# under api/tasks/auth/ matches `"auth" in tags` with no tag written in it.
 # /derived-tags/ shows the slice below and the tags mt derives from it.
 
 # Resolve @local/mindtape from this checkout's lib/, so `just check-examples`

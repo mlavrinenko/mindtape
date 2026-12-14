@@ -107,7 +107,7 @@ fn link_kinds_carry_every_builtin_with_its_rule() {
 fn filter_functions_carry_the_registry() {
     let t = tree();
     let functions = names(&t, "filter_functions");
-    assert!(functions.contains(&"exists") && functions.contains(&"has"));
+    assert!(functions.contains(&"exists") && functions.contains(&"ready"));
     assert_eq!(functions.len(), mindtape::filter::functions().len());
 }
 

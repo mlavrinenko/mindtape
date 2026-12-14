@@ -7,10 +7,16 @@
 
 use evalexpr::{DefaultNumericTypes, Operator, build_operator_tree};
 
-use super::helpers::{comparison_symbol, quoted};
+use super::helpers::{comparison_symbol, non_boolean_error, quoted};
 use super::{Emitter, generate};
 use crate::config::Config;
 use crate::filter::Filter;
+
+#[test]
+fn an_unknown_non_boolean_call_is_refused() {
+    let err = non_boolean_error("bogus");
+    assert!(err.to_string().contains("not a condition"), "{err}");
+}
 
 fn tree(source: &str) -> evalexpr::Node<DefaultNumericTypes> {
     build_operator_tree(source).unwrap()
@@ -85,40 +91,33 @@ fn generated(source: &str) -> Result<String, String> {
         .map_err(|err| err.to_string())
 }
 
-/// The old-language emitter still reads the tags text and the estimate dict.
-/// It still refuses every malformed string call by name. The native tests
-/// leave these arms to the differential oracle until the old parser goes.
+/// The old-language emitter still reads the value calls and refuses every
+/// malformed one by name. A retired helper word reads as an unknown function.
 #[test]
-fn the_old_path_still_generates_and_refuses_its_string_calls() {
-    let tags = generated(r#"matches(tags, "^x")"#).unwrap();
-    assert!(tags.contains("__mt_tags_text()"), "{tags}");
-    let estimate = generated("has(estimate)").unwrap();
-    assert!(estimate.contains("__mt_present_estimate("), "{estimate}");
-
+fn the_old_path_still_generates_and_refuses_its_value_calls() {
     for (source, needle) in [
-        (r#"contains("x", bogus)"#, "bogus"),
-        (r#"starts_with("fix", bogus)"#, "starts_with"),
-        ("starts_with(title, title)", "starts_with"),
-        (r#"matches(title, "[")"#, "bad regex"),
-        ("matches(title, kind)", "pattern"),
-        ("in_dict(title, word(title, 1))", "quoted string"),
-        (r#"in_dict("verb", word(title, 1))"#, "verb"),
         (r#"stale("many")"#, "whole number"),
         ("old() == \"x\"", "old() takes"),
         ("old(kind) == \"x\"", "double quotes"),
         (r#"old("derived.changes") != "x""#, "cannot know"),
-        (r#"in_dict("mindtape-verbs", word(title))"#, "word()"),
-        (
-            r#"in_dict("mindtape-verbs", word(title, 0))"#,
-            "counts from 1",
-        ),
-        (r#"in_dict("mindtape-verbs", has(title))"#, "not text"),
-        (
-            r#"in_dict("mindtape-verbs", title + id)"#,
-            "expected a string",
-        ),
     ] {
         let err = generated(source).unwrap_err();
         assert!(err.contains(needle), "{source}: {err}");
+    }
+    for retired in [
+        "has(title)",
+        "miss(title)",
+        "has_tag(\"x\")",
+        "has_link(\"x\")",
+        "contains(\"x\")",
+        "starts_with(\"x\", title)",
+        "matches(title, \"x\")",
+        "word(title, 1)",
+        "len(tags)",
+        "in_dict(\"verbs\", title)",
+        "count(status == \"wip\")",
+    ] {
+        let err = generated(retired).unwrap_err();
+        assert!(err.contains("unknown function"), "{retired}: {err}");
     }
 }

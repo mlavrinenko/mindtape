@@ -328,7 +328,7 @@ fn a_runless_on_rm_gate_refuses_before_the_file_goes() {
 #[test]
 fn an_on_rm_gate_whose_when_misses_does_not_refuse() {
     let dir = scaffold_hook(
-        r#"has_tag("chore")"#,
+        r#""chore" in tags"#,
         r#"{ gate = true, message = "clean the worktree first" }"#,
     );
 

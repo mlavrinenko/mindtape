@@ -27,7 +27,7 @@ fn parses_header_mixed_path_and_when() {
 [[tasks.body.headers.rules]]
 path    = ["Approach", { match = "^Phase", recursive = true }]
 action  = "forbid"
-when    = 'has_tag("milestone")'
+when    = '"milestone" in tags'
 message = "no phases"
 "#;
     let config = parse_config(text).unwrap();
@@ -45,7 +45,7 @@ message = "no phases"
         }
     );
     assert_eq!(rule.action, HeaderAction::Forbid);
-    assert_eq!(rule.when.as_deref(), Some("has_tag(\"milestone\")"));
+    assert_eq!(rule.when.as_deref(), Some("\"milestone\" in tags"));
     assert_eq!(rule.message.as_deref(), Some("no phases"));
 }
 

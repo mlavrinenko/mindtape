@@ -40,7 +40,7 @@ required = false
 
 [[tasks.collectors]]
 name = "priority"
-when = "has(x-priority)"
+when = "x-priority != none"
 query = { formula = "round(impact * confidence * ease * 0.09)", field = "x-priority" }
 returns = { type = "integer", minimum = 0, maximum = 9 }
 
@@ -76,7 +76,7 @@ severity = "error"
 # docs:slice estimates/budget
 [[tasks.rules]]
 name = "budget"
-when = 'status != none and status.name == "wip" and has(estimate, "files")'
+when = 'status != none and status.name == "wip" and "files" in estimate'
 assert = 'changed("staged+worktree", "!docs/generated/**", "!*.lock") <= estimate.files'
 message = "rescope the task or raise its estimate before changing more files"
 severity = "warn"

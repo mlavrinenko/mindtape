@@ -132,7 +132,7 @@ note = "required"
 #   9    the approach itself is the open question.
 #
 # Left optional here so the preset stays usable on an existing backlog. Set
-# `required = "!terminal"` once every open task carries one — flipping it first
+# `required = "not terminal"` once every open task carries one — flipping it first
 # fails the whole backlog at once.
 [tasks.fields.x-difficulty]
 type = { type = "integer", minimum = 0, maximum = 9 }
@@ -154,7 +154,7 @@ policy = "forbid"
 [[tasks.body.headers.rules]]
 path = ["Summary"]
 action = "unique"
-when = "!terminal"
+when = "not terminal"
 message = "keep exactly one Summary section, stating the problem once"
 
 # How anyone can tell it is finished. This is the single strongest predictor of
@@ -162,7 +162,7 @@ message = "keep exactly one Summary section, stating the problem once"
 [[tasks.body.headers.rules]]
 path = ["Acceptance criteria"]
 action = "unique"
-when = "!terminal"
+when = "not terminal"
 message = "add an Acceptance criteria section of checkable conditions"
 
 # What is deliberately out of scope. Agents bundle unrelated objectives into one
@@ -171,7 +171,7 @@ message = "add an Acceptance criteria section of checkable conditions"
 [[tasks.body.headers.rules]]
 path = ["Non-goals"]
 action = "require"
-when = "!terminal"
+when = "not terminal"
 message = "add a Non-goals section naming what the task will not touch"
 
 # Which files this is expected to change. Doubles as the scope boundary you can
@@ -179,7 +179,7 @@ message = "add a Non-goals section naming what the task will not touch"
 [[tasks.body.headers.rules]]
 path = ["Files"]
 action = "require"
-when = "!terminal"
+when = "not terminal"
 message = "add a Files section listing the paths the task expects to touch"
 
 # The problem comes before the test for it.
@@ -192,12 +192,12 @@ message = "move Summary before Acceptance criteria"
 # `mt ls @wip` is the work-in-progress check. Keep this at one: a change set can
 # only be attributed to a task when one task is in flight.
 [views.wip]
-filter = "status == \"wip\""
+filter = 'status != none and status.name == "wip"'
 description = "In flight — keep this list at one"
 
 # `mt ls @review` is the queue a human owes an answer to.
 [views.review]
-filter = "status == \"needs-review\""
+filter = 'status != none and status.name == "needs-review"'
 sort = ["status.date:desc"]
 description = "Waiting on human review before it can close"
 
@@ -223,7 +223,7 @@ before = [{ list = "@wip", title = "Already in flight — finish these first:" }
 # status note — an escape hatch that leaves a trace.
 [[on.flip]]
 name = "unfilled-placeholders"
-when = 'into("done") && matches(body, "(?m)^\\s*- TODO:")'
+when = 'into("done") and body.contains(regex("(?m)^\\s*- TODO:"))'
 before = [
   { gate = true, message = "fill in the template's TODO placeholders before closing the task" },
 ]

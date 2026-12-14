@@ -29,6 +29,11 @@ pub(crate) struct Ctx<'a> {
     /// add hook's `when`. Every other caller leaves it `None`, so `old()`
     /// refuses there instead of inventing a value.
     pub(crate) old: Option<&'a Task>,
+    /// Whether the expression is the legacy inner filter of a task-scope
+    /// commit rule (`head(...)` / `staged(...)` / `worktree(...)`), which
+    /// still uses the old helper words until the commit record migrates to
+    /// Typst. Every filter surface rejects a retired word.
+    pub(crate) legacy: bool,
 }
 
 impl<'a> Ctx<'a> {
@@ -50,6 +55,7 @@ impl<'a> Ctx<'a> {
             dry,
             exists: Some(exists),
             old: None,
+            legacy: true,
         }
     }
 
@@ -70,6 +76,7 @@ impl<'a> Ctx<'a> {
             // The pre-hook draft belongs to the task being added, not to a
             // sibling `count(...)` walks.
             old: None,
+            legacy: self.legacy,
         }
     }
 
@@ -83,6 +90,7 @@ impl<'a> Ctx<'a> {
             dry: self.dry,
             exists: self.exists,
             old: self.old,
+            legacy: self.legacy,
         }
     }
 }

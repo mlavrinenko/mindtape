@@ -83,20 +83,10 @@ fn len_reads_tags_a_derived_list_and_a_missing_field() {
     assert!(matches("derived.changes.len() == 2", &subject, &config).unwrap());
     let empty = subject_with(BTreeMap::new());
     assert!(matches("derived.changes == none", &empty, &config).unwrap());
-    assert!(matches("not has(derived.changes)", &empty, &config).unwrap());
+    assert!(matches("derived.changes == none", &empty, &config).unwrap());
 }
 
-#[test]
-fn the_len_word_refuses_a_non_list_and_a_wrong_arity() {
-    let config = config();
-    let subject = one_change();
-    assert!(matches("len(title) == 0 and true", &subject, &config).is_err());
-    assert!(matches("len(\"x\") == 0 and true", &subject, &config).is_err());
-    assert!(matches("len() == 0 and true", &subject, &config).is_err());
-}
-
-/// Typst's own `.len()` reads a string. The refusal above belongs to the
-/// prelude's `len()` word rather than to every `.len()`.
+/// Typst's own `.len()` reads a string.
 #[test]
 fn a_string_len_is_typst_not_the_len_word() {
     let config = config();
@@ -192,7 +182,7 @@ fn count_paths_refuses_a_non_path_field_and_a_bad_argument() {
 }
 
 #[test]
-fn has_reads_a_list_a_record_a_scalar_and_a_missing_field() {
+fn membership_reads_a_list_a_record_a_scalar_and_a_missing_field() {
     let config = config();
     let mut subject = one_change();
     subject.derived.insert(
@@ -204,24 +194,17 @@ fn has_reads_a_list_a_record_a_scalar_and_a_missing_field() {
     );
     assert!(
         matches(
-            "has(derived.changes, \"src/a.rs\") and true",
+            "\"src/a.rs\" in derived.changes and true",
             &subject,
             &config
         )
         .unwrap()
     );
-    assert!(
-        matches(
-            "has(derived.summary, \"count\") and true",
-            &subject,
-            &config
-        )
-        .unwrap()
-    );
-    assert!(matches("has(derived.summary.count) and true", &subject, &config).unwrap());
-    assert!(matches("has(derived.missing) and true", &subject, &config).is_err());
+    assert!(matches("\"count\" in derived.summary and true", &subject, &config).unwrap());
+    assert!(matches("derived.summary.count != none and true", &subject, &config).unwrap());
+    assert!(matches("derived.missing != none and true", &subject, &config).is_err());
     let gated = subject_with(BTreeMap::new());
-    assert!(!matches("has(derived.changes) and true", &gated, &config).unwrap());
+    assert!(!matches("derived.changes != none and true", &gated, &config).unwrap());
 }
 
 /// A collector name the record binds reads the same entry as `derived.<name>`.
@@ -230,7 +213,7 @@ fn a_bare_collector_name_reads_the_derived_entry() {
     let config = config();
     let subject = one_change();
     assert!(matches("changes.len() == 1", &subject, &config).unwrap());
-    assert!(matches("has(changes, \"src/a.rs\") and true", &subject, &config).unwrap());
+    assert!(matches("\"src/a.rs\" in changes and true", &subject, &config).unwrap());
 }
 
 #[test]

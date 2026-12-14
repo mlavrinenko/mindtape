@@ -1,8 +1,6 @@
 //! A set-wide question: `tasks.filter(...).len()` ranges over the whole loaded
 //! set whatever narrows the listing, reads every field off the counted task,
-//! nests, and refuses where no loaded set exists. The old `count(...)` form's
-//! once-per-command cache stays in `aggregate_old_tests.rs` until
-//! `delete-evalexpr`.
+//! nests, and refuses where no loaded set exists.
 #![allow(clippy::unwrap_used)]
 
 use crate::config::Config;
@@ -196,8 +194,3 @@ fn one_thousand_two_hundred_sixty_nine_tasks_build_the_set_once() {
     }
     assert_eq!(filter.query_builds(), (1, 1));
 }
-
-#[cfg(test)]
-#[path = "aggregate_old_tests.rs"]
-#[allow(clippy::unwrap_used)]
-mod old_tests;

@@ -20,7 +20,9 @@ impl Set {
         let beta = support::project_with_tasks(&[("two.typ", "Two")]);
         let config = alpha.path().join(".mindtape/config.toml");
         let mut text = std::fs::read_to_string(&config).unwrap();
-        text.push_str("\n[views.mine]\nfilter = 'contains(\"Uno\")'\n");
+        text.push_str(
+            "\n[views.mine]\nfilter = 'lower(title).contains(\"uno\") or lower(id).contains(\"uno\") or lower(body).contains(\"uno\")'\n",
+        );
         std::fs::write(&config, text).unwrap();
         let cfg = tempfile::tempdir().unwrap();
         support::write_at_toml(cfg.path(), &[("both", &[alpha.path(), beta.path()])]);
@@ -222,6 +224,17 @@ fn find_lists_a_set_the_same_way() {
     let set = Set::new();
     let stdout = set.stdout(&["find", "Two"], 0);
     assert_eq!(rows(&stdout), [(set.beta(), "Two".to_owned())], "{stdout}");
+}
+
+#[test]
+fn find_uses_each_members_contains_fields() {
+    let set = Set::new();
+    let config = set.alpha.path().join(".mindtape/config.toml");
+    let mut text = std::fs::read_to_string(&config).unwrap();
+    text.push_str("\n[ls]\ncontains-fields = [\"status.date\"]\n");
+    std::fs::write(&config, text).unwrap();
+    let stdout = set.stdout(&["find", "2026"], 0);
+    assert_eq!(projects(&stdout), [set.alpha(), set.alpha()], "{stdout}");
 }
 
 #[test]

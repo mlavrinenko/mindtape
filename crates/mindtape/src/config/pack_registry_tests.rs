@@ -25,22 +25,23 @@ fn pack_tags_names_every_tag_the_embedded_packs_test_for() {
 
 #[test]
 fn pack_tags_reads_both_spellings_and_skips_what_is_not_a_literal() {
-    let mut must_match = toml::Table::new();
-    must_match.insert(
-        "must-match".to_owned(),
-        toml::Value::String("has_tag(\"b\")".to_owned()),
-    );
     let mut rule = toml::Table::new();
     rule.insert(
         "when".to_owned(),
-        toml::Value::String("has(tags, \"a\") && has_tag(tag)".to_owned()),
+        toml::Value::String("tags.contains(tag) and \"a\" in tags".to_owned()),
     );
-    rule.insert("assert".to_owned(), toml::Value::Table(must_match));
+    rule.insert(
+        "assert".to_owned(),
+        toml::Value::String("tags.contains(\"b\")".to_owned()),
+    );
     let mut found = BTreeSet::new();
     collect_pack_tags(&toml::Value::Table(rule), "mindtape:test", &mut found);
     assert_eq!(
         found,
-        BTreeSet::from([("a".to_owned(), "mindtape:test".to_owned())])
+        BTreeSet::from([
+            ("a".to_owned(), "mindtape:test".to_owned()),
+            ("b".to_owned(), "mindtape:test".to_owned()),
+        ])
     );
 }
 

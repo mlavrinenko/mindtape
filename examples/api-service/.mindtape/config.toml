@@ -144,7 +144,7 @@ trailer = "Refs"
 
 # List what is open and due to start. A bare `mt ls` applies the default view.
 [views.default]
-filter = "not terminal and (miss(start) or start <= date(now()))"
+filter = "not terminal and (start == none or start <= date(now()))"
 
 # Find the work nobody has looked at in two weeks.
 [views.stuck]
@@ -155,7 +155,7 @@ description = "Open and not reviewed in 14 days"
 
 # Plan the week: what is due Monday to Sunday, soonest first.
 [views.this-week]
-filter = "not terminal and has(x-due) and x-due >= datetime(year: 2026, month: 9, day: 28) and x-due <= datetime(year: 2026, month: 10, day: 4)"
+filter = "not terminal and x-due != none and x-due >= datetime(year: 2026, month: 9, day: 28) and x-due <= datetime(year: 2026, month: 10, day: 4)"
 sort = ["x-due:asc"]
 columns = ["slug#", "status", "derived.priority", "x-due", "title"]
 description = "Work due this week"

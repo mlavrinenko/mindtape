@@ -6,7 +6,7 @@ use evalexpr::{DefaultNumericTypes, Node, Operator};
 
 use crate::config::{Atom, Config};
 use crate::filter::FilterError;
-use crate::filter::expr::{call_args, extract_identifier, extract_literal, identifier_of};
+use crate::filter::expr::{call_args, extract_literal, identifier_of};
 
 /// The children of a binary node, or the language's incomplete refusal.
 pub(super) fn children(
@@ -47,14 +47,6 @@ pub(super) fn non_boolean_error(name: &str) -> FilterError {
             "changed() is a count, not a condition",
             "changed(\"worktree\") <= estimate.files",
         ),
-        "count" => FilterError::call(
-            "count() is a number, not a condition",
-            "count(status == \"wip\") <= 1",
-        ),
-        "len" => FilterError::call(
-            "len() is a number, not a condition",
-            "len(derived.changes) <= 5",
-        ),
         "count_paths" => FilterError::call(
             "count_paths() is a number, not a condition",
             "count_paths(derived.changes, \"@source\") <= 5",
@@ -67,10 +59,9 @@ pub(super) fn non_boolean_error(name: &str) -> FilterError {
             "date() gives a value, not a condition",
             "date(modified) == status.date",
         ),
-        _ => FilterError::call(
-            "word() gives text, not a condition",
-            "in_dict(\"verbs\", word(title, 1))",
-        ),
+        _ => FilterError::Invalid(format!(
+            "'{name}(...)' is not a condition this filter can read"
+        )),
     }
 }
 
@@ -109,16 +100,6 @@ pub(super) fn single_literal(
     }
 }
 
-pub(super) fn single_identifier(
-    args: &[&Node<DefaultNumericTypes>],
-    name: &str,
-) -> Result<String, FilterError> {
-    match args {
-        [arg] => extract_identifier(arg).map_err(FilterError::Invalid),
-        _ => Err(arity_error(name)),
-    }
-}
-
 pub(super) fn ago_spec(children: &[Node<DefaultNumericTypes>]) -> Result<String, FilterError> {
     let args = call_args(children);
     let [arg] = args.as_slice() else {
@@ -146,7 +127,7 @@ pub(super) fn is_operand(node: &Node<DefaultNumericTypes>) -> bool {
         Operator::VariableIdentifierRead { .. } => true,
         Operator::FunctionIdentifier { identifier } => matches!(
             identifier.as_str(),
-            "old" | "date" | "changed" | "count" | "len" | "count_paths"
+            "old" | "date" | "changed" | "count_paths"
         ),
         _ => false,
     }

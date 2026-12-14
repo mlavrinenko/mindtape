@@ -6,7 +6,7 @@
 # Two ideas do most of the work here.
 #
 # First, two kinds of date. `x-due` is a real deadline. `start` is "hide this
-# until" — the default listing filters on `miss(start) || start <= now()`, so a
+# until" — the default listing filters on `start == none or start <= now()`, so a
 # task with a future `start` stays out of sight until its day arrives. Keeping
 # them separate is what stops everything drifting into a permanent overdue pile
 # that you learn to ignore.
@@ -92,13 +92,13 @@ when = "nonempty()"
 
 # `mt ls @next` shows what is actually actionable today.
 [views.next]
-filter = "status == \"next\" && (miss(start) || start <= now())"
+filter = 'status != none and status.name == "next" and (start == none or start <= now())'
 sort = ["x-due:asc"]
 description = "Actionable now: `next` items whose start date has arrived"
 
 # `mt ls @waiting` is the chase list.
 [views.waiting]
-filter = "status == \"waiting\""
+filter = 'status != none and status.name == "waiting"'
 sort = ["x-due:asc"]
 description = "Parked on someone else"
 
@@ -106,5 +106,5 @@ description = "Parked on someone else"
 # was last reviewed (`mt review`), falling back to its last status change — so
 # this surfaces whatever you have not looked at in three weeks.
 [views.review]
-filter = "!terminal && stale(21)"
+filter = "not terminal and stale(21)"
 description = "Untouched for three weeks — decide, reschedule, or drop"

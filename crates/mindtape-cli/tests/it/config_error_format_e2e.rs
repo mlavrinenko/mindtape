@@ -81,7 +81,7 @@ fn an_unknown_key_in_a_pack_names_the_pack_and_its_line() {
 #[test]
 fn a_bad_value_in_a_pack_is_reported_at_the_pack_line() {
     let stderr = ls_stderr_with_pack(
-        "extends = [\"./team.toml\"]\n\n[views.mine]\nfilter = \"has(title)\"\n",
+        "extends = [\"./team.toml\"]\n\n[views.mine]\nfilter = \"title != none\"\n",
         Some("[views.board]\nfilter = \"((\"\n"),
     );
 

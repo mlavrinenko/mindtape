@@ -174,7 +174,7 @@ fn rules_project(severity: &str) -> (TempDir, std::path::PathBuf) {
     let config = format!(
         "{CONFIG}\n[[tasks.rules]]\n\
          name = \"start-title-with-verb\"\n\
-         assert = 'matches(title, \"^Refactor\")'\n\
+         assert = 'title.contains(regex(\"^Refactor\"))'\n\
          message = \"start the title with an imperative verb\"\n\
          severity = \"{severity}\"\n"
     );

@@ -17,7 +17,7 @@ before = [{ derive = { typst = "add.typ", function = "classify-tags", field = "t
 
 [[on.add]]
 name = "regression"
-when = 'has_tag("derived")'
+when = '"derived" in tags'
 before = [{ append = { tags = ["regression"] } }]
 "#,
     );

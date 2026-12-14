@@ -16,9 +16,11 @@ use crate::render::color::{Painter, is_color_active};
 use crate::render::output::{JsonContext, Listed, OutputFormat, SetGroup, Truncation, render_set};
 use crate::util;
 
-/// One project of the set, by name, with its listing or why it has none.
+/// One project of the set, by name, with its filter, its listing or why it
+/// has none.
 struct Group {
     name: String,
+    filter: Option<String>,
     listing: Result<Listing>,
 }
 
@@ -28,17 +30,42 @@ struct Group {
 /// Refuses `--interactive`. Returns a failure naming how many projects did
 /// not list, after the rest print.
 pub(crate) fn run(args: &LsArgs, held: &HeldSet) -> Result<()> {
+    run_with(args, held, |_| args.filter.clone())
+}
+
+/// [`run`] with each project's filter resolved from its own config. `find`
+/// passes the desugaring over that member's `[ls] contains-fields`.
+///
+/// # Errors
+/// The same refusals as [`run`].
+pub(crate) fn run_with(
+    args: &LsArgs,
+    held: &HeldSet,
+    filter_for: impl Fn(&mindtape::Config) -> Option<String>,
+) -> Result<()> {
     if args.flags.interactive {
         return Err(Diag::usage("--interactive lists one project")
             .hint(Hint::as_in("name one project", one_project(held))));
     }
     let groups: Vec<Group> = util::open_set_warned(&held.members)
         .into_iter()
-        .map(|member| Group {
-            listing: member
-                .project
-                .and_then(|project| resolve_and_select(args, project)),
-            name: member.name,
+        .map(|member| {
+            let (filter, listing) = match member.project {
+                Ok(project) => {
+                    let filter = filter_for(&project.config);
+                    let member_args = LsArgs {
+                        filter: filter.clone(),
+                        flags: args.flags.clone(),
+                    };
+                    (filter, resolve_and_select(&member_args, project))
+                }
+                Err(err) => (None, Err(err)),
+            };
+            Group {
+                name: member.name,
+                filter,
+                listing,
+            }
         })
         .collect();
     let format = effective_format(args);
@@ -119,7 +146,18 @@ fn print_footer(args: &LsArgs, held: &HeldSet, groups: &[Group]) {
     if listings.is_empty() {
         return;
     }
-    let lines = std::iter::once(footer(&listings)).chain(next_page(args, held, &listings));
+    let mut filters = groups
+        .iter()
+        .filter(|group| group.listing.is_ok())
+        .map(|group| group.filter.clone());
+    let common = filters
+        .next()
+        .filter(|first| filters.all(|other| other == *first));
+    let hint = LsArgs {
+        filter: common.flatten().or_else(|| args.filter.clone()),
+        flags: args.flags.clone(),
+    };
+    let lines = std::iter::once(footer(&listings)).chain(next_page(&hint, held, &listings));
     println!();
     for line in lines {
         println!("{}", painter.paint(&line, dim));

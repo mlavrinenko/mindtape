@@ -77,5 +77,5 @@ allowed = ["bench", "big"]
 # `mt check` linear. The cap is the fixture's size, so it always holds.
 [[tasks.rules]]
 name = "wip-cap"
-assert = 'count(status == "wip") <= 2000'
+assert = 'tasks.filter(t => t.status != none and t.status.name == "wip").len() <= 2000'
 severity = "error"

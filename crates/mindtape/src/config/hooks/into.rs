@@ -16,14 +16,14 @@
 use crate::config::Legend;
 
 /// A filter atom matching every task: `id` is a plain `String` on
-/// [`crate::model::Task`] and is never absent, so `has(id)` is a tautology by
+/// [`crate::model::Task`] and is never absent, so `id == id` is a tautology by
 /// construction. Used as the value an `into(...)` call rewrites to when the
 /// transition matches.
-pub(crate) const ALWAYS: &str = "has(id)";
+pub(crate) const ALWAYS: &str = "id == id";
 
 /// The complement of [`ALWAYS`]: matches no task. What an `into(...)` call
 /// rewrites to when the transition does not match.
-pub(crate) const NEVER: &str = "miss(id)";
+pub(crate) const NEVER: &str = "id != id";
 
 /// The zero-argument predicate matching a flip into any status the legend
 /// marks `terminal = true`.

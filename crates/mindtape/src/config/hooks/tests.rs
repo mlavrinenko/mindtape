@@ -28,9 +28,10 @@ pub(super) fn config_with(hooks: &str) -> Config {
 }
 
 /// The two atoms `into(...)` rewrites to must really be constant, since every
-/// hook's scoping rests on them. `has(id)` holds for any task because `Task::id`
-/// is a plain `String` that is never absent. `miss(id)` is its complement.
-/// If the filter language ever makes `id` optional, this fails first.
+/// hook's scoping rests on them. `id == id` holds for any task because
+/// `Task::id` is a plain `String` that is never absent. `id != id` is its
+/// complement. If the filter language ever makes `id` optional, this fails
+/// first.
 #[test]
 fn into_atoms_are_constant() {
     let config = Config::default();
@@ -87,17 +88,17 @@ fn desugar_into_accepts_whitespace_in_the_call() {
 #[test]
 fn desugar_into_keeps_the_rest_of_the_expression() {
     let out = desugar_into(
-        r#"into("done") && has_tag("api")"#,
+        r#"into("done") and "api" in tags"#,
         "done",
         &Legend::default(),
     );
-    assert_eq!(out, format!("{ALWAYS} && has_tag(\"api\")"));
+    assert_eq!(out, format!("{ALWAYS} and \"api\" in tags"));
 }
 
 /// An `into(` inside a string literal is data, not a call.
 #[test]
 fn desugar_into_skips_string_literals() {
-    let expr = r#"contains("into(\"done\")", title)"#;
+    let expr = r#"title.contains("into(\"done\")")"#;
     assert_eq!(desugar_into(expr, "done", &Legend::default()), expr);
     assert!(into_targets(expr).is_empty());
 }
@@ -430,7 +431,7 @@ fn validation_reports_each_problem() {
 fn a_valid_hook_passes_validation() {
     let config = config_with(
         "[views.wip]\nfilter = 'status == \"wip\"'\n\
-         [[on.flip]]\nwhen = 'into(\"done\") && !has_tag(\"chore\")'\n\
+         [[on.flip]]\nwhen = 'into(\"done\") and not (\"chore\" in tags)'\n\
          before = [{ list = \"@wip\", title = \"T\" }, { run = \"true\", gate = true }]\n",
     );
     assert!(validate_flip_hooks(&config).is_empty());

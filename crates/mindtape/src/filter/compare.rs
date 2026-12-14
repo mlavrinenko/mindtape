@@ -120,7 +120,7 @@ fn operand(node: &Node<DefaultNumericTypes>, ctx: &Ctx) -> Result<Option<FieldVa
             {
                 return Err(FilterError::call(
                     format!("a comparison reads a scalar, and {refusal}"),
-                    "has_link(\"depends-on\")",
+                    "links.any(l => l.kind == \"depends-on\")",
                 ));
             }
             field_value(ctx.task, &name, ctx.config).map(Some)
@@ -135,11 +135,11 @@ fn operand(node: &Node<DefaultNumericTypes>, ctx: &Ctx) -> Result<Option<FieldVa
             changed_count(node.children(), ctx.config, ctx.dry)
                 .map(|count| Some(FieldValue::Num(count)))
         }
-        Operator::FunctionIdentifier { identifier } if identifier == "count" => {
+        Operator::FunctionIdentifier { identifier } if identifier == "count" && ctx.legacy => {
             count(node.children(), ctx).map(|total| Some(FieldValue::Num(total)))
         }
-        Operator::FunctionIdentifier { identifier } if identifier == "len" => {
-            counted(crate::filter::len::len_value(node.children(), ctx))
+        Operator::FunctionIdentifier { identifier } if identifier == "len" && ctx.legacy => {
+            counted(crate::filter::legacy::len_value(node.children(), ctx))
         }
         Operator::FunctionIdentifier { identifier } if identifier == "count_paths" => counted(
             crate::filter::predicates::count_paths_value(node.children(), ctx),
@@ -192,7 +192,8 @@ fn date_value(
 }
 
 /// `count(<expr>)`: how many loaded tasks satisfy `<expr>`, each read as the
-/// task in context. See [`crate::filter::aggregate`].
+/// task in context. Reached only by a task-scope commit rule's legacy state
+/// wrapper. An ordinary filter rejects the retired word before the walk.
 fn count(children: &[Node<DefaultNumericTypes>], ctx: &Ctx) -> Result<f64, FilterError> {
     let [arg] = call_args(children)[..] else {
         return Err(FilterError::call(

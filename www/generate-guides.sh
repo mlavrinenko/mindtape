@@ -134,4 +134,4 @@ capture add-text-slot-span "$S" "mt add Speed up CI --set 'summary=Run \`make li
 # /derived-tags/: every task with the tags mt derives for it, and a filter on
 # one derived tag.
 run derived-tags-ls.json "$TAGS" ls '' --json
-capture derived-tags-ls-auth "$TAGS" "mt ls 'has_tag(\"auth\")'"
+capture derived-tags-ls-auth "$TAGS" "mt ls '\"auth\" in tags'"

@@ -47,8 +47,6 @@ pub(crate) enum Dyn {
     Touches(Node<DefaultNumericTypes>),
     /// `count_paths(...)` on the task under test.
     CountPaths(Node<DefaultNumericTypes>),
-    /// `count(...)` over the loaded set, kept on the walk for its run cache.
-    Count(Node<DefaultNumericTypes>),
     /// `ago("...")`'s local date or timestamp, read per call.
     Ago(String),
     /// `stale(n)`'s threshold date, `n` days before today.
@@ -255,17 +253,6 @@ impl Emitter<'_> {
                 "old" => Self::old_value(node.children()),
                 "date" => self.date_value(node.children(), current),
                 "changed" => Ok(self.push_dyn(Dyn::Changed(node.clone()))),
-                "count" => {
-                    let args = call_args(node.children());
-                    let [arg] = args.as_slice() else {
-                        return Err(FilterError::call(
-                            "count() takes one condition",
-                            "count(status == \"wip\") <= 1",
-                        ));
-                    };
-                    Ok(self.push_dyn(Dyn::Count(Node::clone(*arg))))
-                }
-                "len" => self.len_value(node.children(), current),
                 "count_paths" => Ok(self.push_dyn(Dyn::CountPaths(node.clone()))),
                 _ => Err(FilterError::Invalid(
                     extract_identifier(node).err().unwrap_or_default(),
@@ -286,7 +273,7 @@ impl Emitter<'_> {
         {
             return Err(FilterError::call(
                 format!("a comparison reads a scalar, and {refusal}"),
-                "has_link(\"depends-on\")",
+                "links.any(l => l.kind == \"depends-on\")",
             ));
         }
         self.field(name, current)
@@ -396,11 +383,6 @@ impl Emitter<'_> {
     ) -> Result<(), FilterError> {
         let node = crate::filter::expr::unwrap_root(node);
         if let Operator::FunctionIdentifier { identifier } = node.operator() {
-            // `count(...)` evaluates its argument with the draft cleared, so an
-            // `old()` inside it reports the hook-context error, never a name.
-            if identifier == "count" {
-                return Ok(());
-            }
             let args = call_args(node.children());
             if identifier == "old"
                 && let [arg] = args.as_slice()

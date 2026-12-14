@@ -105,7 +105,7 @@ fn the_role_filter_is_gone_with_the_property_hint() {
     assert!(stderr.contains("unknown field: 'role'"), "{stderr}");
     assert!(
         stderr.contains(
-            r#"hint: read the property through the field: has(x-assignee.roles, "maintainer")"#
+            r#"hint: read the property through the field: "maintainer" in x-assignee.roles"#
         ),
         "{stderr}"
     );
@@ -161,10 +161,10 @@ fn a_dictionary_property_reads_through_a_declared_field() {
         ["max-one"]
     );
     assert_eq!(
-        ids_matching(dir.path(), r#"has(x-assignee.roles, "maintainer")"#),
+        ids_matching(dir.path(), r#""maintainer" in x-assignee.roles"#),
         ["max-one"]
     );
-    assert!(ids_matching(dir.path(), r#"has(x-assignee.roles, "reviewer")"#).is_empty());
+    assert!(ids_matching(dir.path(), r#""reviewer" in x-assignee.roles"#).is_empty());
 }
 
 #[test]
@@ -172,7 +172,7 @@ fn an_unknown_dictionary_property_lists_the_known_ones() {
     let dir = dictionary_scaffold();
     let stderr = refused_filter(
         dir.path(),
-        "has(x-assignee.nope)",
+        "x-assignee.nope != none and true",
         "the unknown property must be refused",
     );
     assert!(

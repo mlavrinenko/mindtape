@@ -81,7 +81,7 @@ fn cases(config: &Config, task: &Task, pairs: &[(&str, bool)]) {
 }
 
 #[test]
-fn a_property_reads_like_a_field_and_a_list_takes_has() {
+fn a_property_reads_like_a_field_and_a_list_takes_membership() {
     let config = config();
     let task = task("max", &[]);
     cases(
@@ -90,10 +90,8 @@ fn a_property_reads_like_a_field_and_a_list_takes_has() {
         &[
             ("x-assignee.kind == \"human\"", true),
             ("x-assignee.kind == \"llm\"", false),
-            ("has(x-assignee.kind, \"human\")", true),
-            ("has(x-assignee.kind, \"llm\")", false),
-            ("has(x-assignee.roles, \"maintainer\")", true),
-            ("has(x-assignee.roles, \"reviewer\")", false),
+            ("\"maintainer\" in x-assignee.roles", true),
+            ("\"reviewer\" in x-assignee.roles", false),
             ("x-assignee.roles == \"maintainer\"", false),
             ("x-assignee.roles != \"maintainer\"", true),
         ],
@@ -108,10 +106,10 @@ fn a_list_field_reads_every_items_property() {
         &config,
         &task,
         &[
-            ("has(x-reviewers.roles, \"maintainer\")", true),
-            ("has(x-reviewers.kind, \"human\")", true),
-            ("has(x-reviewers.kind, \"llm\")", true),
-            ("has(x-reviewers.roles, \"reviewer\")", false),
+            ("\"maintainer\" in x-reviewers.roles", true),
+            ("\"human\" in x-reviewers.kind", true),
+            ("\"llm\" in x-reviewers.kind", true),
+            ("\"reviewer\" in x-reviewers.roles", false),
             ("x-reviewers.roles == \"maintainer\"", false),
         ],
     );
@@ -125,10 +123,16 @@ fn a_missing_item_or_field_reads_missing() {
         &config,
         &outside,
         &[
-            ("has(x-assignee.roles, \"maintainer\")", false),
+            (
+                "x-assignee.roles != none and \"maintainer\" in x-assignee.roles",
+                false,
+            ),
             ("x-assignee.roles != \"maintainer\"", true),
-            ("has(x-reviewers.roles)", false),
-            ("miss(x-reviewers.roles)", true),
+            (
+                "x-reviewers.roles != none and x-reviewers.roles.len() > 0",
+                false,
+            ),
+            ("x-reviewers.roles == none", true),
         ],
     );
     let absent = sample();
@@ -136,8 +140,11 @@ fn a_missing_item_or_field_reads_missing() {
         &config,
         &absent,
         &[
-            ("has(x-assignee.roles)", false),
-            ("miss(x-assignee.roles)", true),
+            (
+                "x-assignee.roles != none and x-assignee.roles.len() > 0",
+                false,
+            ),
+            ("x-assignee.roles == none", true),
             ("x-assignee.kind != \"human\"", true),
         ],
     );
@@ -152,7 +159,7 @@ fn an_unknown_property_is_refused_with_the_known_ones() {
     assert_eq!(unknown.nearest, None);
     assert_eq!(unknown.names, ["kind", "roles"]);
 
-    let err = Filter::parse("has(x-assignee.nope) and true")
+    let err = Filter::parse("x-assignee.nope == none and true")
         .unwrap()
         .check_declared(&config)
         .unwrap_err();
@@ -181,7 +188,7 @@ fn a_dotted_name_without_a_dictionary_hints_at_the_enum() {
         "{problem:?}"
     );
 
-    let err = Filter::parse("has(x-machine.kind) and true")
+    let err = Filter::parse("x-machine.kind == none and true")
         .unwrap()
         .check_declared(&config)
         .unwrap_err();

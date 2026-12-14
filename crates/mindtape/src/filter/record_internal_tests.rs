@@ -37,6 +37,7 @@ fn a_lost_computed_value_is_an_invalid_filter() {
         dry: false,
         exists: None,
         old: None,
+        legacy: false,
     };
     let mut query = Query::default();
     let err = query.dynamic(0, &ctx).unwrap_err();
@@ -50,14 +51,12 @@ fn a_lost_computed_value_is_an_invalid_filter() {
 #[test]
 fn a_prelude_panic_maps_to_the_languages_own_refusal() {
     let cases = [
-        ("starts_with() reads text", "starts_with(\"fix\", title)"),
         (
             "date() reads a date or a timestamp",
             "date(modified) == status.date",
         ),
-        ("len() reads a list field", "len(derived.changes) <= 5"),
         ("old() reads the draft", "old(\"kind\") == \"feat\""),
-        ("'exists' reads a commit state", "head(exists)"),
+        ("stale() takes a whole number", "stale(30)"),
         ("'x' holds a dict", ""),
     ];
     for (reason, example) in cases {
@@ -76,15 +75,9 @@ fn a_prelude_panic_maps_to_the_languages_own_refusal() {
     }
 }
 
-/// A text-field type mismatch and a real Typst diagnostic keep their own
-/// shapes.
+/// A real Typst diagnostic keeps its own shape.
 #[test]
-fn a_type_mismatch_is_invalid_and_a_diagnostic_is_an_expr_error() {
-    let mismatch = type_error(expr_error(
-        "'x' is a number; word(), matches() and in_dict() read text fields",
-    ));
-    assert!(matches!(mismatch, FilterError::Invalid(_)), "{mismatch:?}");
-
+fn a_diagnostic_is_an_expr_error() {
     let diagnostic = type_error(expr_error("unknown variable: rate"));
     assert!(
         matches!(diagnostic, FilterError::Expr(ref err) if err.message == "unknown variable: rate"),
@@ -103,24 +96,13 @@ fn helper_calls_in_boolean_position_keep_their_refusals() {
         "blocked(1)",
         "exists()",
         "changed(\"worktree\")",
-        "count(status == \"wip\")",
-        "len(tags)",
         "count_paths(tags)",
         "old(\"title\")",
         "date(modified)",
-        "word(title, 1)",
-        "miss()",
-        "miss(1)",
-        "has_tag()",
-        "has_tag(title)",
-        "has_link()",
         "touches()",
         "touches(\"a\", \"b\")",
         "now()",
         "ago(\"1 day\")",
-        "matches(title, priority)",
-        "topo == contains(\"x\")",
-        "count(1, 2) <= 1",
     ] {
         let filter = Filter::parse(expr).unwrap();
         assert!(filter.matches(&task, &config).is_err(), "{expr}");

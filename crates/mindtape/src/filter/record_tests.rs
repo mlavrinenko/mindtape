@@ -1,6 +1,6 @@
 //! The record-native Typst query. A test shows one compile matching many
 //! tasks. Another keeps the bare `status` comparison. A date field keeps the
-//! walk's text alignment, and `has_tag` runs through the record.
+//! walk's text alignment, and tags run through the record.
 
 #![allow(clippy::unwrap_used)]
 
@@ -63,12 +63,11 @@ fn status_date_keeps_the_text_comparison() {
     assert!(!holds("status.date > \"2026-07-01\""));
 }
 
-/// `has_tag` is a word the prelude defines, so it runs through the record: the
-/// same `tags` array a `has_tag()` has always read.
+/// Tags read through the record's `tags` array.
 #[test]
-fn a_helper_word_runs_through_the_record() {
-    assert!(holds("has_tag(\"backend\")"));
-    assert!(!holds("has_tag(\"frontend\")"));
+fn tags_run_through_the_record() {
+    assert!(holds("\"backend\" in tags"));
+    assert!(!holds("\"frontend\" in tags"));
 }
 
 /// `&&`, `||` and `!` translate to `and`, `or` and `not`, and the injected
@@ -81,9 +80,9 @@ fn operators_and_terminal_translate() {
     .unwrap();
     let task = sample();
     for (expr, expected) in [
-        ("has_tag(\"backend\") && !terminal", true),
-        ("!has_tag(\"frontend\") && !terminal", true),
-        ("terminal || has_tag(\"backend\")", true),
+        ("topo >= 7 && !terminal", true),
+        ("!(topo < 7) && !terminal", true),
+        ("terminal || topo >= 7", true),
         ("terminal", false),
     ] {
         assert_eq!(
@@ -119,7 +118,7 @@ fn translate_rewrites_words_but_not_strings() {
         ("status.note == x", "status_note == x"),
         ("status.index == x", "status_index == x"),
         ("status.datex == x", "status.datex == x"),
-        ("terminal() && ready()", "terminal  and  ready"),
+        ("terminal && ready", "terminal  and  ready"),
         ("priority > -1", "priority > -1"),
         ("priority > 1e-5", "priority > 1e-5"),
         ("x-goals.product == x", "x-goals.product == x"),
@@ -134,7 +133,6 @@ fn translate_rewrites_words_but_not_strings() {
 #[test]
 fn a_non_field_comparison_is_refused() {
     for expr in [
-        "has_tag(\"backend\") == true",
         "true == false",
         "terminal == false",
         "terminal != true",

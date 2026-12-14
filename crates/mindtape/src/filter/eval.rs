@@ -12,9 +12,8 @@ const MAX_VIEW_DEPTH: usize = 64;
 
 use evalexpr::{DefaultNumericTypes, Node, Operator, Value};
 
-use crate::filter::expr::{describe, extract_identifier, extract_literal, restore_name};
-use crate::filter::predicates::{contains_call, is_stale, present};
-use crate::filter::prefix::starts_with_call;
+use crate::filter::expr::{describe, extract_literal, restore_name};
+use crate::filter::predicates::is_stale;
 use crate::filter::{Ctx, Filter, FilterError};
 
 type Run = fn(&[Node<DefaultNumericTypes>], &Ctx) -> Result<bool, FilterError>;
@@ -61,7 +60,7 @@ macro_rules! non_boolean {
 /// and [`function`] dispatch through it, [`Filter::names_term`] reads its
 /// names, and `mt _cli --json` carries it so the docs gate can check that
 /// each name has documentation.
-pub(crate) const FUNCTIONS: [FilterFunction; 22] = [
+pub(crate) const FUNCTIONS: [FilterFunction; 11] = [
     word("ready", exactly(0), |_, ctx| {
         Ok(ctx.readiness.is_ready(ctx.task))
     }),
@@ -77,70 +76,13 @@ pub(crate) const FUNCTIONS: [FilterFunction; 22] = [
     word("in_view", exactly(1), |args, ctx| {
         in_view(&single_literal(args, "in_view")?, ctx)
     }),
-    word(
-        "has",
-        Arity {
-            min: 1,
-            max: Some(2),
-        },
-        |args, ctx| crate::filter::predicates::has_call(args, ctx.task, ctx.config),
-    ),
-    word("miss", exactly(1), |args, ctx| {
-        Ok(!present(
-            ctx.task,
-            &single_identifier(args, "miss")?,
-            ctx.config,
-        )?)
-    }),
-    word("has_tag", exactly(1), |args, ctx| {
-        let tag = single_literal(args, "has_tag")?;
-        Ok(ctx
-            .task
-            .tags
-            .iter()
-            .chain(&ctx.task.derived_tags)
-            .any(|owned| owned == &tag))
-    }),
-    word("has_link", exactly(1), |args, ctx| {
-        let kind = single_literal(args, "has_link")?;
-        Ok(crate::filter::links::has_kind(ctx.task, &kind))
-    }),
-    word("contains", Arity { min: 1, max: None }, |args, ctx| {
-        contains_call(args, ctx.task, ctx.config)
-    }),
-    word("starts_with", exactly(2), |args, ctx| {
-        starts_with_call(args, ctx)
-    }),
     word("touches", exactly(1), crate::filter::predicates::touches),
-    word("matches", exactly(2), |args, ctx| {
-        crate::filter::strings::matches_call(args, ctx.task, ctx.old, ctx.config)
-    }),
-    word("in_dict", exactly(2), |args, ctx| {
-        crate::filter::strings::in_dict_call(args, ctx.task, ctx.old, ctx.config)
-    }),
-    word("word", exactly(2), |_, _| {
-        Err(crate::filter::strings::word_is_not_boolean())
-    }),
     non_boolean!(
         word,
         "changed",
         exactly(1),
         "changed() is a count, not a condition",
         "changed(\"worktree\") <= estimate.files"
-    ),
-    non_boolean!(
-        word,
-        "count",
-        Arity { min: 1, max: None },
-        "count() is a number, not a condition",
-        "count(status == \"wip\") <= 1"
-    ),
-    non_boolean!(
-        word,
-        "len",
-        exactly(1),
-        "len() is a number, not a condition",
-        "len(derived.changes) <= 5"
     ),
     non_boolean!(
         word,
@@ -262,8 +204,25 @@ fn binary(
 }
 
 fn function(name: &str, node: &Node<DefaultNumericTypes>, ctx: &Ctx) -> Result<bool, FilterError> {
-    let entry = lookup(name).ok_or_else(|| unknown_function(name))?;
-    (entry.run)(node.children(), ctx)
+    if let Some(entry) = lookup(name) {
+        return (entry.run)(node.children(), ctx);
+    }
+    if ctx.legacy {
+        return legacy(name, node.children(), ctx);
+    }
+    Err(unknown_function(name))
+}
+
+/// The retired words a task-scope commit rule's state wrapper still evaluates
+/// through the old walk, until the commit record migrates to Typst. Ordinary
+/// filters never reach here. The validation checks their calls against
+/// [`FUNCTIONS`], and a dry run rejects a retired word before the walk.
+fn legacy(
+    name: &str,
+    children: &[Node<DefaultNumericTypes>],
+    ctx: &Ctx,
+) -> Result<bool, FilterError> {
+    super::legacy::word(name, children, ctx).unwrap_or_else(|| Err(unknown_function(name)))
 }
 
 /// `in_view("name")`: does the task match the named view's filter? Resolves the
@@ -288,16 +247,6 @@ fn in_view(name: &str, ctx: &Ctx) -> Result<bool, FilterError> {
 
 // --- AST helpers (ported from the SQL translator; shared walk primitives now
 // live in `crate::filter::expr`, consumed by both this module and `condition.rs`) ---
-
-fn single_identifier(
-    children: &[Node<DefaultNumericTypes>],
-    name: &str,
-) -> Result<String, FilterError> {
-    match children {
-        [arg] => extract_identifier(arg).map_err(FilterError::Invalid),
-        _ => Err(FilterError::Invalid(format!("{name}() needs one argument"))),
-    }
-}
 
 fn single_literal(
     children: &[Node<DefaultNumericTypes>],

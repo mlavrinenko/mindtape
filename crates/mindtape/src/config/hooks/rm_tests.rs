@@ -43,13 +43,13 @@ fn problems(toml: &str) -> String {
 #[test]
 fn a_hook_fires_on_the_tasks_its_when_matches() {
     let config = config(
-        "[[on.rm]]\nwhen = 'has_tag(\"chore\")'\nbefore = [{ show = \"a\" }]\n\
+        "[[on.rm]]\nwhen = '\"chore\" in tags'\nbefore = [{ show = \"a\" }]\n\
          [[on.rm]]\nwhen = 'status == \"done\"'\nbefore = [{ show = \"b\" }]\n\
          [[on.rm]]\nwhen = ''\nbefore = [{ show = \"c\" }]\n",
     );
     assert_eq!(
         fired(&config, &task("done", &["chore"])),
-        [r#"has_tag("chore")"#, r#"status == "done""#, ""]
+        [r#""chore" in tags"#, r#"status == "done""#, ""]
     );
     assert_eq!(fired(&config, &task("wip", &[])), [""]);
     assert!(fired(&Config::default(), &task("wip", &[])).is_empty());
@@ -105,7 +105,7 @@ fn a_valid_hook_passes_validation() {
     ] {
         let toml = format!(
             "[views.wip]\nfilter = 'status == \"wip\"'\n\
-             [[on.rm]]\nname = \"clean\"\nwhen = 'has_tag(\"chore\") && !terminal'\n\
+             [[on.rm]]\nname = \"clean\"\nwhen = '\"chore\" in tags and not terminal'\n\
              before = [{actions}]\n"
         );
         assert!(validate_rm_hooks(&config(&toml)).is_empty(), "{toml}");

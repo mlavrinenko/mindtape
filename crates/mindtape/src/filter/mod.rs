@@ -95,7 +95,8 @@ pub mod condition_env;
 mod error;
 pub use error::{FilterError, ROLE_HINT, declared_type_hint, removed_field_hint};
 pub(crate) mod expr;
-pub(crate) mod len;
+
+pub(crate) mod legacy;
 pub(crate) mod links;
 mod native;
 mod native_prelude;
@@ -115,9 +116,10 @@ mod record_native;
 #[cfg(test)]
 mod record_translate;
 pub use paths::path_dependent_fields;
+pub use predicates::default_contains_fields;
 pub(crate) mod predicates;
 mod predicates_literal;
-pub(crate) mod prefix;
+
 pub(crate) mod strings;
 pub use strings::DictMiss;
 mod typst_source;
@@ -277,17 +279,11 @@ impl Filter {
     }
 
     /// Why the filter read false for `task`: the first `in_dict()` call
-    /// outside any `!` whose dictionary lacks its word (see
-    /// [`strings::dict_miss`]). `None` when no such call missed.
+    /// outside any `!` whose dictionary lacks its word. The word retired, so no
+    /// filter reports one.
     #[must_use]
-    pub fn dict_miss(&self, task: &Task, config: &Config) -> Option<DictMiss> {
-        // A native query records no walk to explain, so there is no call tree
-        // to find the `in_dict()` miss in. The follow-up load check rewrites
-        // this answer from the compiled query.
-        if self.native.is_some() {
-            return None;
-        }
-        strings::dict_miss(self.tree.as_ref()?, task, config)
+    pub fn dict_miss(&self, _task: &Task, _config: &Config) -> Option<DictMiss> {
+        None
     }
 
     /// Evaluate against `task`. `dry` checks every `changed()` call's
@@ -318,6 +314,7 @@ impl Filter {
             dry: eval.dry,
             exists: None,
             old: eval.old,
+            legacy: false,
         };
         if self.native.is_some() {
             return record::answer_ctx(self, &ctx);

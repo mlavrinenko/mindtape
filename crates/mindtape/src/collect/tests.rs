@@ -131,7 +131,7 @@ fn len_counts_a_list_and_count_paths_counts_distinct_normalized_paths() {
     crate::collect::annotate(&mut tasks, &config);
     let task = &tasks[0];
     assert!(
-        Filter::parse("len(derived.changes) == 3")
+        Filter::parse("derived.changes != none and derived.changes.len() == 3")
             .unwrap()
             .matches(task, &config)
             .unwrap()
@@ -180,7 +180,7 @@ fn comparing_a_list_or_record_fails() {
         .unwrap()
         .matches(&task, &config)
         .unwrap_err();
-    assert!(err.to_string().contains("use len()"), "{err}");
+    assert!(err.to_string().contains("use `.len()`"), "{err}");
 }
 
 /// A task whose `changes` collector holds `count`.
@@ -220,13 +220,13 @@ fn a_missing_derived_field_is_missing_not_unknown() {
     let config = config(CHANGES);
     let task = task("");
     assert!(
-        Filter::parse("miss(derived.changes)")
+        Filter::parse("derived.changes == none")
             .unwrap()
             .matches(&task, &config)
             .unwrap()
     );
     assert!(
-        Filter::parse("len(derived.changes) == 0")
+        Filter::parse("derived.changes == none or derived.changes.len() == 0")
             .unwrap()
             .matches(&task, &config)
             .unwrap()
@@ -237,7 +237,7 @@ fn a_missing_derived_field_is_missing_not_unknown() {
 fn an_undeclared_derived_field_is_unknown() {
     let config = config(CHANGES);
     let task = task("");
-    let err = Filter::parse("has(derived.nope)")
+    let err = Filter::parse("derived.nope == \"x\"")
         .unwrap()
         .matches(&task, &config)
         .unwrap_err();
@@ -367,7 +367,7 @@ fn a_collector_cannot_read_its_own_field_in_its_when() {
     config
         .tasks
         .collectors
-        .push(regex_spec("changes", Some("has(derived.changes)")));
+        .push(regex_spec("changes", Some("derived.changes != none")));
     let problem = config.validate().unwrap_err();
     assert!(problem.text.contains("declaration order"), "{problem}");
 }
@@ -376,10 +376,10 @@ fn a_collector_cannot_read_its_own_field_in_its_when() {
 fn a_later_collector_may_read_an_earlier_field_but_not_the_reverse() {
     let mut config = Config::default();
     config.tasks.collectors.push(regex_spec("changes", None));
-    config
-        .tasks
-        .collectors
-        .push(regex_spec("summary", Some("len(derived.changes) > 0")));
+    config.tasks.collectors.push(regex_spec(
+        "summary",
+        Some("derived.changes != none and derived.changes.len() > 0"),
+    ));
     assert!(config.validate().is_ok(), "{:?}", config.validate());
     let mut reversed = config.clone();
     reversed.tasks.collectors.reverse();

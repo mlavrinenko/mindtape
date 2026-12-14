@@ -39,21 +39,21 @@ mt ls 'estimate.src-files > 2'
 mt ls 'not (estimate.at("src-files", default: none) != none and estimate.at("src-files", default: none) <= 2)'
 EOF
 capture_lines filters-functions "$API" <<'EOF'
-mt ls 'has(estimate) and miss(x-due)'
-mt ls 'contains("redis")'                 # title, id and body
-mt ls 'contains("redis", title)'          # title only
-mt ls 'has_link("depends-on")'
+mt ls 'estimate.len() > 0 and x-due == none'
+mt ls 'lower(title).contains("redis") or lower(id).contains("redis") or lower(body).contains("redis")'  # title, id and body
+mt ls 'lower(title).contains("redis")'          # title only
+mt ls 'links.any(l => l.kind == "depends-on")'
 mt ls 'stale(7) and not terminal'
 mt ls '@default and x-kind == "feat"'
 EOF
-capture filters-starts-with "$API" "mt ls 'starts_with(\"FiX\", title)'"
+capture filters-starts-with "$API" "mt ls 'lower(title).starts-with(\"fix\")'"
 capture_lines filters-strings "$API" <<'EOF'
-mt ls 'in_dict("verbs", word(title, 1))'
-mt ls 'not matches(word(title, 1), "ing$")'
-mt ls 'in_dict("mindtape-verbs", word(title, 1)) or matches(title, "^`")'
-mt ls 'matches(body, "(?m)^- TODO:")'
+mt ls 'lower(title.split().first(default: "").trim(regex("[^\\p{L}\\p{N}]"))) in verbs'
+mt ls 'not title.split().first(default: "").trim(regex("[^\\p{L}\\p{N}]")).contains(regex("ing$"))'
+mt ls 'lower(title.split().first(default: "").trim(regex("[^\\p{L}\\p{N}]"))) in mindtape-verbs or title.contains(regex("^`"))'
+mt ls 'body.contains(regex("(?m)^- TODO:"))'
 EOF
-capture --exit 2 --expect "unknown dict: 'verb'" filters-unknown-dict "$API" "mt ls 'in_dict(\"verb\", word(title, 1))'"
+capture --exit 2 --expect "unknown variable: verb" filters-unknown-dict "$API" "mt ls 'lower(title.split().first(default: \"\").trim(regex(\"[^\\\\p{L}\\\\p{N}]\"))) in verb'"
 capture filters-blocked "$API" 'mt ls blocked --columns title,why'
 capture_lines filters-graph "$API" <<'EOF'
 mt ls ready

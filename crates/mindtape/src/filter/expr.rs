@@ -8,7 +8,6 @@
 //! languages keep independent error surfaces while sharing the walk logic.
 
 use std::borrow::Cow;
-use std::collections::BTreeSet;
 
 use evalexpr::{DefaultNumericTypes, Node, Operator, Value};
 
@@ -216,18 +215,6 @@ pub(crate) fn call_args(children: &[Node<DefaultNumericTypes>]) -> Vec<&Node<Def
     }
 }
 
-/// The arguments of a call that takes exactly two, in order. `None` when the
-/// call has any other count. The caller then gives its own arity error naming
-/// the call.
-pub(crate) fn two_args(
-    children: &[Node<DefaultNumericTypes>],
-) -> Option<[&Node<DefaultNumericTypes>; 2]> {
-    match call_args(children).as_slice() {
-        [first, second] => Some([*first, *second]),
-        _ => None,
-    }
-}
-
 /// The boolean connectives every expression walker shares (a root wrapper,
 /// `&&`, `||` and `!`), evaluating each child through `eval`. The walk
 /// evaluates both sides of a binary connective and never short-circuits, so a
@@ -326,47 +313,6 @@ fn ago(children: &[Node<DefaultNumericTypes>]) -> Result<String, String> {
     crate::date::ago_iso(&spec)
 }
 
-/// Every tag a filter tree reads through `has_tag("name")` or
-/// `has(tags, "name")`, collected into `tags`. A call whose tag argument is
-/// not a literal counts for nothing, and so does `has()` on any other field.
-pub(crate) fn collect_tag_reads(node: &Node<DefaultNumericTypes>, tags: &mut BTreeSet<String>) {
-    let node = unwrap_root(node);
-    if let Operator::FunctionIdentifier { identifier } = node.operator() {
-        let args = call_args(node.children());
-        match (identifier.as_str(), args.as_slice()) {
-            ("has_tag", [tag]) => push_tag(tag, tags),
-            ("has", [field, tag]) if names_tags(field) => push_tag(tag, tags),
-            _ => {}
-        }
-    }
-    for child in node.children() {
-        collect_tag_reads(child, tags);
-    }
-}
-
-/// Whether `field` is the `tags` field `has(field, value)` tests.
-fn names_tags(field: &Node<DefaultNumericTypes>) -> bool {
-    extract_identifier(field).is_ok_and(|name| name == "tags")
-}
-
-fn push_tag(tag: &Node<DefaultNumericTypes>, tags: &mut BTreeSet<String>) {
-    if let Ok(tag) = extract_literal(tag) {
-        tags.insert(tag);
-    }
-}
-
 #[cfg(test)]
 #[path = "expr_tests.rs"]
 mod tests;
-
-/// The one field identifier a call takes, as `len(field)` names its subject.
-pub(crate) fn one_field(
-    children: &[Node<DefaultNumericTypes>],
-    function: &str,
-) -> Result<String, String> {
-    let args = call_args(children);
-    let [field] = args.as_slice() else {
-        return Err(format!("{function}() needs one field"));
-    };
-    extract_identifier(field)
-}

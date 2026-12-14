@@ -14,7 +14,7 @@ use crate::parse_config;
 // `sample()` is a backend task with topo 8 (so it matches both views).
 fn config_with_views() -> Config {
     parse_config(
-        "[views.backend]\nfilter = 'has_tag(\"backend\") and true'\n\
+        "[views.backend]\nfilter = '\"backend\" in tags and true'\n\
          [views.hot]\nfilter = 'topo > 5 and true'\n\
          [views.chain]\nfilter = 'in_view(\"backend\") and true'\n",
     )
@@ -55,7 +55,7 @@ fn a_view_reaches_another_view() {
 fn an_old_source_reaches_a_native_view_with_a_dictionary() {
     let cfg = parse_config(
         "[dicts.verbs]\nvalues = [\"add\", \"wire\"]\n\
-         [views.verbs]\nfilter = 'lower(word(title, 1)) in verbs and true'\n",
+         [views.verbs]\nfilter = 'lower(title.split().first(default: \"\").trim(regex(\"[^\\\\p{L}\\\\p{N}]\"))) in verbs and true'\n",
     )
     .unwrap();
     assert!(hit_views("in_view(\"verbs\")", &sample(), &cfg));

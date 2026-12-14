@@ -294,7 +294,7 @@ fn allowlist_scoped_constrains_children_only() {
 fn when_skips_non_matching_task() {
     let task = bare_task("a"); // no tags
     let rule = HeaderRuleConfig {
-        when: Some("has_tag(\"spec\")".to_owned()),
+        when: Some("\"spec\" in tags".to_owned()),
         ..require("Summary")
     };
     let rules = compile_rules(&[rule]).unwrap();
@@ -307,7 +307,7 @@ fn when_applies_to_matching_task() {
     let mut task = bare_task("a");
     task.tags = vec!["spec".to_owned()];
     let rule = HeaderRuleConfig {
-        when: Some("has_tag(\"spec\")".to_owned()),
+        when: Some("\"spec\" in tags".to_owned()),
         ..require("Summary")
     };
     let rules = compile_rules(&[rule]).unwrap();

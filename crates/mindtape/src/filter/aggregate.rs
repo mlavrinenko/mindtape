@@ -17,7 +17,7 @@
 //! never measured.
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicUsize, Ordering};
+
 use std::sync::{Arc, Mutex, PoisonError};
 
 use evalexpr::{DefaultNumericTypes, Node};
@@ -34,7 +34,6 @@ pub(crate) struct LoadedSet {
     /// loaded set.
     tasks: Option<Arc<[Task]>>,
     counts: Arc<Mutex<HashMap<String, usize>>>,
-    passes: Arc<AtomicUsize>,
 }
 
 impl LoadedSet {
@@ -55,13 +54,6 @@ impl LoadedSet {
     /// value derived from it. Clones share the same allocation.
     pub(crate) fn shared(&self) -> Option<Arc<[Task]>> {
         self.tasks.clone()
-    }
-
-    /// How many passes the code has made over the set, one per distinct
-    /// argument, however many tasks asked.
-    #[cfg(test)]
-    pub(crate) fn passes(&self) -> usize {
-        self.passes.load(Ordering::Relaxed)
     }
 
     /// How many tasks satisfy `arg`, `matches` evaluating it against one.
@@ -90,7 +82,7 @@ impl LoadedSet {
         if let Some(hit) = self.cache().get(&key) {
             return Ok(*hit);
         }
-        self.passes.fetch_add(1, Ordering::Relaxed);
+
         if tasks.is_empty() {
             matches(probe)?;
         }

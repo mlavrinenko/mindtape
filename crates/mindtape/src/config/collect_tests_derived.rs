@@ -70,7 +70,7 @@ fn stored_positions(expr: &str) -> Vec<(&'static str, String)> {
 
 #[test]
 fn an_undeclared_derived_field_fails_in_every_stored_filter() {
-    for (label, text) in stored_positions("has(derived.nope)") {
+    for (label, text) in stored_positions("derived.nope == \"x\"") {
         let problem = parse_config(&text).unwrap().validate().unwrap_err();
         assert!(problem.text.contains("derived.nope"), "{label}: {problem}");
     }
@@ -78,7 +78,7 @@ fn an_undeclared_derived_field_fails_in_every_stored_filter() {
 
 #[test]
 fn a_declared_derived_field_passes_in_every_stored_filter() {
-    for (label, text) in stored_positions("has(derived.changes)") {
+    for (label, text) in stored_positions("derived.changes != none and true") {
         let config = parse_config(&text).unwrap();
         assert!(
             config.validate().is_ok(),

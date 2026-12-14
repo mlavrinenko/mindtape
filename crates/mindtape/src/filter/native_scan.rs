@@ -11,14 +11,13 @@
 //!   `x-goals.product.effect`
 //! - every call name, including a method call's (`tasks.filter` becomes
 //!   `filter`)
-//! - `has_tag("x")`, `has(tags, "x")`, `"x" in tags` and
-//!   `tags.contains("x")` as tag reads
+//! - `"x" in tags` and `tags.contains("x")` as tag reads
 //! - `in_view("x")` as a view reference (`@x` becomes that call before the
 //!   scan)
 //! - a string compared with `status` or `status.name`, for the status legend
 //!   check
-//! - whether the source reads `tasks` or calls `count(...)`, which decides
-//!   whether the caller must pass the loaded set
+//! - whether the source reads `tasks`, which decides whether the caller must
+//!   pass the loaded set
 //! - the `changed()`, `touches()` and `count_paths()` calls whose literal
 //!   arguments the caller computes ahead of time, and each `x-<ns>` property
 //!   or record leaf the source reads, which the caller computes per task
@@ -44,15 +43,14 @@ pub(crate) struct Scan {
     pub(crate) names: BTreeSet<String>,
     /// Call names, as [`crate::filter::Filter::calls`] returns them.
     pub(crate) calls: BTreeSet<String>,
-    /// Tags read through `has_tag`, `has(tags, …)`, `in tags` or
-    /// `tags.contains`.
+    /// Tags read through `"x" in tags` or `tags.contains`.
     pub(crate) tags: BTreeSet<String>,
     /// Views referenced through `in_view("x")`, in source order, duplicates
     /// kept so traversal order stays as written.
     pub(crate) views: Vec<String>,
     /// String literals compared with `status` or `status.name`.
     pub(crate) status_literals: Vec<String>,
-    /// Whether the source reads `tasks` or calls `count(...)`.
+    /// Whether the source reads `tasks`.
     set: SetRead,
     /// Whether the source reads the bare `exists` predicate.
     pub(crate) reads_exists: bool,
@@ -65,17 +63,16 @@ pub(crate) struct Scan {
     pub(crate) view_error: bool,
 }
 
-/// How a source reads the loaded set. `Named` implies `Count`.
+/// How a source reads the loaded set.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum SetRead {
     #[default]
     None,
-    Count,
     Named,
 }
 
 impl Scan {
-    /// Whether the source reads the loaded set through `tasks` or `count`.
+    /// Whether the source reads the loaded set through `tasks`.
     pub(crate) fn reads_tasks(&self) -> bool {
         self.set != SetRead::None
     }
@@ -83,11 +80,6 @@ impl Scan {
     /// Whether the source reads the bare `tasks` array.
     pub(crate) fn uses_tasks(&self) -> bool {
         self.set == SetRead::Named
-    }
-
-    /// Note a `count(...)` call.
-    pub(super) fn mark_count(&mut self) {
-        self.set = self.set.max(SetRead::Count);
     }
 
     /// Note a bare `tasks` read.

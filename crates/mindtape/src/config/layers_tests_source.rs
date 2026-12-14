@@ -114,13 +114,13 @@ fn a_bad_value_an_ancestor_defaults_sets_is_placed_in_that_file() {
 }
 
 /// A rule of the project's own, which a pack rule's index must not reach.
-const MINE: &str = "\n[[tasks.rules]]\nname = \"mine\"\nwhen = \"has(title)\"\nassert = \"ASSERT\"\nmessage = \"x\"\n";
-const BOARD: &str = "[[tasks.rules]]\nname = \"board\"\nwhen = \"has(title)\"\nassert = \"ASSERT\"\nmessage = \"x\"\n";
+const MINE: &str = "\n[[tasks.rules]]\nname = \"mine\"\nwhen = \"title != none\"\nassert = \"ASSERT\"\nmessage = \"x\"\n";
+const BOARD: &str = "[[tasks.rules]]\nname = \"board\"\nwhen = \"title != none\"\nassert = \"ASSERT\"\nmessage = \"x\"\n";
 
 #[test]
 fn a_pack_rules_bad_expression_is_placed_in_the_pack_beside_the_projects_own_rules() {
     let err = pack_failure(
-        &MINE.replace("ASSERT", "has(title)"),
+        &MINE.replace("ASSERT", "title != none"),
         &BOARD.replace("ASSERT", "(("),
     );
     let (file, line, message) = place(err);
@@ -132,7 +132,7 @@ fn a_pack_rules_bad_expression_is_placed_in_the_pack_beside_the_projects_own_rul
 fn a_project_rules_bad_expression_is_placed_after_a_pack_rule() {
     let err = pack_failure(
         &MINE.replace("ASSERT", "(("),
-        &BOARD.replace("ASSERT", "has(title)"),
+        &BOARD.replace("ASSERT", "title != none"),
     );
     let (file, line, message) = place(err);
     assert_eq!((file, line), (PathBuf::from(".mindtape/config.toml"), 6));

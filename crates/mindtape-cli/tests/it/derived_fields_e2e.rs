@@ -23,7 +23,7 @@ returns = { type = "array", items = "path" }
 
 [[tasks.rules]]
 name = "has-changes"
-assert = 'len(derived.changes) > 0'
+assert = 'derived.changes != none and derived.changes.len() > 0'
 message = "name the files in Changes"
 severity = "error"
 "#;
@@ -47,7 +47,7 @@ fn a_listing_carries_the_derived_field() {
     let dir = project();
     let listing = json(&stdout(
         dir.path(),
-        &["ls", "has(derived.changes)", "--json"],
+        &["ls", "derived.changes != none", "--json"],
     ));
     let changes = &listing["tasks"][0]["derived"]["changes"];
     assert_eq!(changes[0], "src/a.rs", "{listing}");
@@ -59,12 +59,20 @@ fn a_filter_may_count_a_derived_list() {
     let dir = project();
     let listing = json(&stdout(
         dir.path(),
-        &["ls", "len(derived.changes) == 2", "--json"],
+        &[
+            "ls",
+            "derived.changes != none and derived.changes.len() == 2",
+            "--json",
+        ],
     ));
     assert_eq!(listing["tasks"][0]["id"], "subject", "{listing}");
     let none = json(&stdout(
         dir.path(),
-        &["ls", "len(derived.changes) == 3", "--json"],
+        &[
+            "ls",
+            "derived.changes != none and derived.changes.len() == 3",
+            "--json",
+        ],
     ));
     assert!(none["tasks"].as_array().unwrap().is_empty(), "{none}");
 }
@@ -156,7 +164,7 @@ returns = { type = "array", items = "path" }
 
 [[tasks.rules]]
 name = "small-fanout"
-assert = 'len(derived.callers) <= 2'
+assert = 'derived.callers != none and derived.callers.len() <= 2'
 message = "keep the fan-out small"
 severity = "error"
 "#,

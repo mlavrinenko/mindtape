@@ -49,7 +49,7 @@ fn imperative_rule(severity: &str) -> String {
     format!(
         "[[tasks.rules]]\n\
          name = \"start-title-with-verb\"\n\
-         assert = 'in_dict(\"mindtape-dev-verbs\", word(title, 1))'\n\
+         assert = 'lower(title.split().first(default: \"\").trim(regex(\"[^\\\\p{{L}}\\\\p{{N}}]\"))) in mindtape-dev-verbs'\n\
          message = \"start the title with an imperative verb\"\n\
          severity = \"{severity}\"\n"
     )
@@ -123,12 +123,12 @@ fn severity_defaults_to_error() {
 fn a_rule_with_no_message_names_its_own_assert() {
     let rule = "[[tasks.rules]]\n\
                 name = \"start-title-with-verb\"\n\
-                assert = 'matches(title, \"^Refactor\")'\n\
+                assert = 'title.contains(regex(\"^Refactor\"))'\n\
                 severity = \"error\"\n";
     let dir = project(rule, "Loader refactoring");
     support::assert_check_fails(
         dir.path(),
-        "rules.start-title-with-verb: must satisfy `matches(title, \"^Refactor\")`",
+        "rules.start-title-with-verb: must satisfy `title.contains(regex(\"^Refactor\"))`",
     );
 }
 
@@ -157,7 +157,7 @@ fn when_excludes_the_offending_task() {
 fn a_matches_dir_rule_holds_a_task_to_its_month_folder() {
     let rule = "[[tasks.rules]]\n\
                 name = \"file-tasks-by-month\"\n\
-                assert = 'matches(dir, \"^tasks/[0-9]{4}-[0-9]{2}$\")'\n\
+                assert = 'dir.contains(regex(\"^tasks/[0-9]{4}-[0-9]{2}$\"))'\n\
                 message = \"file a task in a month folder\"\n\
                 severity = \"error\"\n";
     let flat = project(rule, "Refactor the loader");
@@ -187,7 +187,7 @@ fn a_rule_reaches_a_project_dict() {
                  values = [\"refactor\", \"ship\"]\n\n\
                  [[tasks.rules]]\n\
                  name = \"start-title-with-verb\"\n\
-                 assert = 'in_dict(\"verbs\", word(title, 1))'\n\
+                 assert = 'lower(title.split().first(default: \"\").trim(regex(\"[^\\\\p{L}\\\\p{N}]\"))) in verbs'\n\
                  severity = \"error\"\n";
     let held = project(rules, "Refactor the loader");
     let (ok, text) = check(held.path());
@@ -458,7 +458,7 @@ fn a_packs_check_file_and_dict_file_resolve_from_the_pack_directory() {
         scaffold_project("extends = [\"./team/pack.toml\"]\n\n[tasks]\nroots = [\"tasks\"]\n");
     let team = "[dicts.words]\npath = \"words.txt\"\n\n\
          [[tasks.rules]]\nname = \"known-verb\"\nseverity = \"error\"\n\
-         assert = 'in_dict(\"words\", word(title, 1))'\n\n\
+         assert = 'lower(title.split().first(default: \"\").trim(regex(\"[^\\\\p{L}\\\\p{N}]\"))) in words'\n\n\
          [[tasks.rules]]\nname = \"not-banned\"\nseverity = \"error\"\n\
          check = { typst = \"check.typ\", function = \"check-title\", field = \"title\" }\n";
     write_file(dir.path(), "team/pack.toml", team);

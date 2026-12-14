@@ -11,7 +11,7 @@ use support::{commit_repo, mt, scaffold_project};
 fn broken_project() -> tempfile::TempDir {
     let dir = scaffold_project(
         "[tasks]\nroots = [\"tasks\"]\n\n[[tasks.rules]]\nname = \"start-title-with-verb\"\n\
-         assert = 'in_dict(\"mindtape-dev-verbs\", word(title, 1))'\n\
+         assert = 'lower(title.split().first(default: \"\").trim(regex(\"[^\\\\p{L}\\\\p{N}]\"))) in mindtape-dev-verbs'\n\
          message = \"start the title with an imperative verb\"\nseverity = \"error\"\n",
     );
     write_file(

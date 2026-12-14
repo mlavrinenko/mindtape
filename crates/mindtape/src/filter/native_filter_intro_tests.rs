@@ -62,7 +62,6 @@ fn native_introspection_sees_task_prefixed_tags() {
     for source in [
         "task.tags.contains(\"found\") and true",
         "\"found\" in task.tags and true",
-        "has(task.tags, \"found\") and true",
     ] {
         let filter = parsed(source);
         assert_eq!(
@@ -115,24 +114,6 @@ fn codegen_refuses_a_native_filter() {
         matches!(&err, FilterError::Invalid(message) if message.contains("no generated source")),
         "{err:?}"
     );
-}
-
-#[test]
-fn a_named_rest_argument_is_refused_not_ignored() {
-    let cases = [
-        (
-            "has(tags, tag: \"backend\") and true",
-            "has() takes a field and an optional value",
-        ),
-        (
-            "contains(\"backend\", field: tags) and true",
-            "contains() takes its fields positionally",
-        ),
-    ];
-    for (expr, problem) in cases {
-        let err = failed(expr);
-        assert!(err.to_string().contains(problem), "{expr}: {err}");
-    }
 }
 
 #[test]
@@ -223,12 +204,12 @@ fn a_declared_status_literal_passes_the_legend() {
 #[test]
 fn native_introspection_names_calls_tags_views_and_set_reads() {
     let filter = parsed(
-        "x-kind != none and has_tag(\"found\") and in_view(\"v\") and count(t => t.topo > 1) >= 0",
+        "x-kind != none and \"found\" in tags and in_view(\"v\") and tasks.filter(t => t.topo > 1).len() >= 0",
     );
     assert_name(&filter, "x-kind");
     assert_name(&filter, "topo");
-    assert_call_name(&filter, "has_tag");
-    assert_call_name(&filter, "count");
+    assert_call_name(&filter, "filter");
+    assert_call_name(&filter, "in_view");
     assert_eq!(
         filter.tag_reads(),
         std::collections::BTreeSet::from(["found".to_owned()])

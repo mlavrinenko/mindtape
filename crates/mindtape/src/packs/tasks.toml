@@ -121,7 +121,7 @@ message = "add one Source of truth section naming what the prose must match"
 name = "require-rollback-for-stateful-change"
 path = ["Rollback"]
 action = "unique"
-when = 'not terminal and has_tag("stateful")'
+when = 'not terminal and "stateful" in tags'
 message = "add one Rollback section saying how to undo the change"
 
 [[tasks.body.headers.rules]]
@@ -149,7 +149,7 @@ message = "remove the Source of truth section; only docs tasks have one"
 name = "allow-rollback-only-for-stateful-change"
 action = "forbid"
 path = ["Rollback"]
-when = 'not terminal and not has_tag("stateful")'
+when = 'not terminal and not ("stateful" in tags)'
 message = "remove the Rollback section; only a stateful task has one"
 
 # Order rules. Each passes while either side is absent, so a pair binds only
@@ -305,7 +305,7 @@ message = "open the step that shows the defect with 🔴"
 name = "add-fenced-repro-to-as-is"
 path = ["AS-IS"]
 assert = { must-match = "[`]{3}" }
-when = 'not terminal and param("examples") and x-kind == "fix" and not has_tag("no-repro")'
+when = 'not terminal and param("examples") and x-kind == "fix" and not ("no-repro" in tags)'
 message = "show the bug in one fenced block you can run, or tag the task `no-repro`"
 
 [[tasks.body.content.rules]]
@@ -326,7 +326,7 @@ message = "open every TO-BE bullet with 🟢"
 name = "add-fenced-example-to-to-be"
 path = ["TO-BE"]
 assert = { must-match = "[`]{3}" }
-when = 'not terminal and param("examples") and (x-kind == "feat" or x-kind == "fix" or x-kind == "dev") and not has_tag("no-ui-ux")'
+when = 'not terminal and param("examples") and (x-kind == "feat" or x-kind == "fix" or x-kind == "dev") and not ("no-ui-ux" in tags)'
 message = "show the proposed shape in a fenced example, or tag the task `no-ui-ux`"
 
 [[tasks.body.content.rules]]
@@ -400,7 +400,7 @@ message = "cut this section to under 220 words, or split the task in two"
 name = "show-proposed-shape-when-gating"
 path = ["TO-BE"]
 assert = { must-match = "[`]{3}" }
-when = 'has_tag("gating") and not terminal'
+when = '"gating" in tags and not terminal'
 message = "show the proposed config shape in a block"
 
 [[tasks.body.content.rules]]
@@ -426,7 +426,7 @@ message = "ask the user and write the answer in, since a task leaves no question
 [[tasks.rules]]
 name = "tag-task-stateful-or-stateless"
 when = 'not terminal and param("statefulness") and x-kind != "decision"'
-assert = 'has_tag("stateful") or has_tag("stateless")'
+assert = '"stateful" in tags or "stateless" in tags'
 message = "tag the task `stateful` or `stateless`, so the Rollback rule knows which applies"
 severity = "error"
 
@@ -436,7 +436,7 @@ severity = "error"
 # same-named `[dicts.verbs]` override in the extending layer.
 [[tasks.rules]]
 name = "start-title-with-verb"
-assert = 'in_dict("verbs", word(title, 1))'
+assert = 'lower(title.split().first(default: "").trim(regex("[^\\p{L}\\p{N}]"))) in verbs'
 when = "not terminal"
 message = "start the title with an imperative verb"
 severity = "error"

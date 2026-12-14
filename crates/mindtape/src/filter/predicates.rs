@@ -17,7 +17,6 @@ use crate::filter::{Ctx, FilterError, field_value};
 use crate::git::state::PathSetError;
 use crate::model::Task;
 use crate::model::fields::{self as fields, FieldValue};
-use crate::num_text::format_num;
 
 pub(crate) fn present(task: &Task, name: &str, config: &Config) -> Result<bool, FilterError> {
     if let Some(field) = crate::model::collection::collection(name) {
@@ -69,7 +68,10 @@ fn holds(task: &Task, name: &str, value: &str, config: &Config) -> Result<bool, 
     if let Some(refusal) = crate::model::collection::collection(name)
         .and_then(crate::model::collection::Collection::text_refusal)
     {
-        return Err(FilterError::call(refusal, "has_link(\"depends-on\")"));
+        return Err(FilterError::call(
+            refusal,
+            "links.any(l => l.kind == \"depends-on\")",
+        ));
     }
     if fields::is_extra(name) {
         crate::filter::declared_extra(name, config)?;
@@ -128,7 +130,7 @@ pub(crate) fn extra_value(
         .unwrap_or_else(|| fields::extra(task, name, fields::extra_type(config, name)));
     if matches!(value, FieldValue::Record(_)) {
         return Err(FilterError::Invalid(format!(
-            "'{name}' holds a dict; test it with has(), as in has({name}, \"key\")"
+            "'{name}' holds a dict; test a key with it, as in \"key\" in {name}"
         )));
     }
     Ok(value)
@@ -224,21 +226,6 @@ pub(crate) fn is_stale(task: &Task, days: u64) -> bool {
     }
 }
 
-fn contains_ci(value: &FieldValue, needle: &str) -> bool {
-    let haystack = match value {
-        FieldValue::Str(text) => text.clone(),
-        FieldValue::Num(num) => format_num(*num),
-        _ => return false,
-    };
-    fold_case(&haystack).contains(&fold_case(needle))
-}
-
-/// The case fold every case-insensitive text predicate shares, so `contains()`
-/// and `starts_with()` can never disagree on which spellings match.
-pub(crate) fn fold_case(text: &str) -> String {
-    text.to_lowercase()
-}
-
 /// Built-in default `contains()` haystack for a call with no field argument,
 /// absent a `[ls] contains-fields` key: the prose surface. Tags have
 /// `has_tag()` and every scalar field has a comparison operator, so neither
@@ -254,7 +241,7 @@ const DEFAULT_CONTAINS_FIELDS: [&str; 3] = ["title", "id", fields::BODY_FIELD];
 /// validated a configured list against [`crate::model::fields::is_contains_field`]
 /// (`crate::config::ls::deserialize_contains_fields`), so every name here
 /// passes that check.
-pub(crate) fn default_contains_fields(config: &Config) -> Vec<String> {
+pub fn default_contains_fields(config: &Config) -> Vec<String> {
     if config.ls.contains_fields.is_empty() {
         DEFAULT_CONTAINS_FIELDS
             .iter()
@@ -262,62 +249,6 @@ pub(crate) fn default_contains_fields(config: &Config) -> Vec<String> {
             .collect()
     } else {
         config.ls.contains_fields.clone()
-    }
-}
-
-/// `contains(needle)` / `contains(needle, field, ...)`: case-insensitive
-/// substring, needle first. Zero or more bare field identifiers follow. A call
-/// that names none searches [`DEFAULT_CONTAINS_FIELDS`].
-///
-/// The code resolves and validates every name in full before it matches any
-/// name against the needle. It `collect`s into a `Result<Vec<_>, _>`,
-/// short-circuiting only on the first invalid one. An `||` fold straight over
-/// resolved values would short-circuit on the first hit, letting a bogus name
-/// past an already-matching one through unvalidated.
-pub(crate) fn contains_call(
-    children: &[Node<DefaultNumericTypes>],
-    task: &Task,
-    config: &Config,
-) -> Result<bool, FilterError> {
-    let args = call_args(children);
-    let Some((needle_node, field_nodes)) = args.split_first() else {
-        return Err(FilterError::call(
-            "contains() needs the text to look for",
-            "contains(\"login\", title)",
-        ));
-    };
-    let needle = extract_literal(needle_node).map_err(FilterError::Invalid)?;
-
-    let names: Vec<String> = if field_nodes.is_empty() {
-        default_contains_fields(config)
-    } else {
-        field_nodes
-            .iter()
-            .map(|node| extract_identifier(node).map_err(FilterError::Invalid))
-            .collect::<Result<Vec<_>, _>>()?
-    };
-    let values = names
-        .iter()
-        .map(|name| contains_value(task, name, config))
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok(values.iter().any(|value| contains_ci(value, &needle)))
-}
-
-/// Resolve `name`'s haystack on `task`, for `contains()` and `starts_with()`:
-/// a text-only field through [`text_only_value`], anything else through
-/// [`field_value`]. Errors outside
-/// [`crate::model::fields::is_contains_field`]'s vocabulary.
-pub(crate) fn contains_value(
-    task: &Task,
-    name: &str,
-    config: &Config,
-) -> Result<FieldValue, FilterError> {
-    if !fields::is_contains_field(name) {
-        return Err(FilterError::UnknownField(name.to_owned()));
-    }
-    match text_only_value(task, name) {
-        Some(text) => Ok(FieldValue::Str(text)),
-        None => field_value(task, name, config),
     }
 }
 
@@ -385,7 +316,7 @@ pub(crate) fn count_paths_value(
 }
 
 /// Refuse a comparison against a list or record derived field: only a scalar
-/// compares. `has()`, `len()` and `count_paths()` still read the collection.
+/// compares. `.len()`, `count_paths()` and `in` still read the collection.
 pub(crate) fn refuse_derived_collection(
     node: &Node<DefaultNumericTypes>,
     config: &Config,
@@ -403,7 +334,7 @@ pub(crate) fn refuse_derived_collection(
         return Ok(());
     }
     Err(FilterError::Invalid(format!(
-        "`{name}` is {}; use len(), count_paths(), or has() instead of comparing it",
+        "`{name}` is {}; use `.len()`, count_paths(), or `in` instead of comparing it",
         ty.describe()
     )))
 }

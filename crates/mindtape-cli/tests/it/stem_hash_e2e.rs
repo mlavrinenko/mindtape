@@ -86,7 +86,7 @@ fn a_hash_from_a_filtered_listing_resolves_to_its_row() {
         ("charlie", &[]),
         ("delta", &["found"]),
     ]);
-    let hash = listed_hash(dir.path(), &["has_tag(\"found\")"], "delta");
+    let hash = listed_hash(dir.path(), &["\"found\" in tags"], "delta");
 
     assert_eq!(eval_id(dir.path(), &hash), "delta");
 }
@@ -135,36 +135,33 @@ fn an_ambiguous_hash_is_refused_naming_each_candidate() {
     }
 }
 
-/// Stems whose codes start with a filter word, normalised: `task-65480` codes
-/// to `hasbbdqps9xcc` (the `has` function) and `task-475620` to `d0ned...`
-/// (the `done` status, `o` read as `0`).
-const SPELLS_HAS: &str = "task-65480";
+/// A stem whose code starts with the `done` status, normalised: `task-475620`
+/// codes to `d0ned...` (`o` read as `0`).
 const SPELLS_DONE: &str = "task-475620";
 
 /// `mt rm` reads a bare filter word as a filter even when a stem hash spells
 /// it. The word then never retires the task whose hash it happens to be.
 #[test]
 fn rm_reads_a_filter_word_before_a_stem_hash() {
-    let dir = project(&[(SPELLS_HAS, &[]), (SPELLS_DONE, &[]), ("alpha", &[])]);
-    for (word, stem) in [("has", SPELLS_HAS), ("done", SPELLS_DONE)] {
-        assert!(
-            word.replace('o', "0").starts_with(&short_code(stem)),
-            "fixture: {stem} must spell {word}"
-        );
-        // Every command but `mt rm` takes the word as that task's stem hash.
-        assert_eq!(eval_id(dir.path(), word), stem, "fixture: {word} is a hash");
+    let dir = project(&[(SPELLS_DONE, &[]), ("alpha", &[])]);
+    let (word, stem) = ("done", SPELLS_DONE);
+    assert!(
+        word.replace('o', "0").starts_with(&short_code(stem)),
+        "fixture: {stem} must spell {word}"
+    );
+    // Every command but `mt rm` takes the word as that task's stem hash.
+    assert_eq!(eval_id(dir.path(), word), stem, "fixture: {word} is a hash");
 
-        let out = support::run(dir.path(), &["rm", word, "--dry-run", "-y"]);
-        let stdout = String::from_utf8_lossy(&out.stdout);
-        assert!(
-            !stdout.contains(stem),
-            "`mt rm {word}` must not plan {stem}: {stdout}"
-        );
-        assert!(
-            !out.status.success(),
-            "`{word}` is no boolean filter, so `mt rm {word}` is refused"
-        );
-    }
+    let out = support::run(dir.path(), &["rm", word, "--dry-run", "-y"]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        !stdout.contains(stem),
+        "`mt rm {word}` must not plan {stem}: {stdout}"
+    );
+    assert!(
+        !out.status.success(),
+        "`{word}` is no boolean filter, so `mt rm {word}` is refused"
+    );
 }
 
 /// A stem spelling another task's hash would capture it, because an exact stem
@@ -180,19 +177,6 @@ fn a_hash_never_spells_another_tasks_stem() {
     assert!(hash.starts_with(&spelled), "{hash}");
     assert_eq!(eval_id(dir.path(), &hash), "alpha");
     assert_eq!(eval_id(dir.path(), &spelled), spelled);
-}
-
-/// A word the filter language reads on its own never prints as a hash, so
-/// `mt rm <hash>` cannot read as that filter.
-#[test]
-fn a_hash_never_spells_a_filter_word() {
-    let dir = project(&[(SPELLS_HAS, &[]), ("alpha", &[])]);
-
-    let hash = listed_hash(dir.path(), &[], SPELLS_HAS);
-
-    assert_ne!(hash, "has");
-    assert!(hash.starts_with("has"), "{hash}");
-    assert_eq!(eval_id(dir.path(), &hash), SPELLS_HAS);
 }
 
 /// The `links:` line `mt link` wrote into `stem`'s file.

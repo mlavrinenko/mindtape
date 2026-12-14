@@ -113,7 +113,7 @@ fn a_tilde_points_at_matches() {
     assert_eq!(
         stderr,
         "error: invalid filter: 'title ~ \"x\"': '~' isn't an operator\n\
-         hint: for example: matches(title, \"x\")\n"
+         hint: for example: title.contains(regex(\"x\"))\n"
     );
 }
 
@@ -126,30 +126,30 @@ fn a_bare_value_shows_no_rust_type() {
 
 #[test]
 fn a_call_with_the_wrong_arguments_hints_a_correct_one() {
-    let stderr = failure(&["ls", "matches(title)"], Some(2));
+    let stderr = failure(&["ls", "stale()"], Some(2));
     assert_eq!(
         stderr,
-        "error: invalid filter: 'matches(title)': matches() takes two arguments\n\
-         hint: for example: matches(title, \"^Add \")\n"
+        "error: invalid filter: 'stale()': stale() takes the wrong number of arguments\n\
+         hint: for example: status == \"wip\"\n"
     );
 }
 
 #[test]
 fn a_call_in_place_of_a_field_is_named_as_written() {
-    let stderr = failure(&["ls", "word(title, 0) == \"a\""], Some(2));
+    let stderr = failure(&["ls", "stale(30) == \"a\""], Some(2));
     assert!(
-        stderr.ends_with(": expected a field, got 'word(...)'\n"),
+        stderr.ends_with(": expected a field, got 'stale(...)'\n"),
         "{stderr}"
     );
 }
 
 #[test]
 fn an_unknown_function_suggests_the_nearest() {
-    let stderr = failure(&["ls", "matchs(title, \"a\")"], Some(2));
+    let stderr = failure(&["ls", "stael(30)"], Some(2));
     assert_eq!(
         stderr,
-        "error: unknown function: 'matchs' in filter 'matchs(title, \"a\")'\n\
-         hint: did you mean matches()?\n"
+        "error: unknown function: 'stael' in filter 'stael(30)'\n\
+         hint: did you mean stale()?\n"
     );
 }
 

@@ -165,7 +165,7 @@ fn a_boolean_field_reads_a_real_boolean() {
         &config
     ));
     assert!(!matched(
-        "x-approved == false or has(x-approved, false)",
+        "x-approved == false or x-approved == true and false",
         &task,
         &config
     ));
@@ -337,9 +337,9 @@ fn a_dotted_record_path_reads_a_leaf() {
         &task,
         &config
     ));
-    assert!(matched("has(x-goals.product) and true", &task, &config));
+    assert!(matched("x-goals.product != none and true", &task, &config));
     assert!(!matched(
-        "has(x-goals.product) and true",
+        "x-goals.product != none and true",
         &sample(),
         &config
     ));
@@ -356,27 +356,22 @@ fn a_dotted_record_path_reads_a_leaf() {
 }
 
 #[test]
-fn has_tag_reads_the_record_tags() {
-    assert!(holds("has_tag(\"backend\") and not has_tag(\"frontend\")"));
+fn tags_read_through_the_record_tags() {
+    assert!(holds("\"backend\" in tags and not (\"frontend\" in tags)"));
     assert!(holds("\"backend\" in tags and true"));
     assert!(holds("tags.contains(\"backend\") and true"));
 }
 
 #[test]
-fn count_ranges_over_the_loaded_set() {
+fn set_queries_range_over_the_loaded_set() {
     let config = Config::default();
     let tasks = [sample(), done()];
     for expr in [
-        "count(t => t.status != none and t.status.name == \"wip\") == 1",
-        "count(t => t.tags.contains(\"backend\")) == 2",
+        "tasks.filter(t => t.status != none and t.status.name == \"wip\").len() == 1 and true",
+        "tasks.filter(t => t.tags.contains(\"backend\")).len() == 2 and true",
     ] {
         assert!(holds_in(expr, &tasks, &config), "{expr}");
     }
-    let err = failed("count(t => true) == 0");
-    assert!(
-        err.to_string().contains("count() reads every task"),
-        "{err}"
-    );
 }
 
 #[test]
@@ -408,16 +403,16 @@ fn a_native_type_mismatch_carries_its_line_and_column() {
 #[test]
 fn the_native_words_compile_and_answer() {
     for expr in [
-        "contains(\"auth\", title) and true",
-        "contains(\"AUTH\") and true",
-        "matches(title, \"^Add\") and true",
-        "word(title, 1) == \"Add\" and true",
-        "len(links) == 1 and true",
-        "has_link(\"related\") and true",
-        "contains(\"backend\", tags) and true",
-        "matches(tags, \"^backend$\") and true",
-        "word(tags, 1) == \"backend\" and true",
-        "has(links) and miss(start)",
+        "lower(title).contains(\"auth\") and true",
+        "lower(title).contains(\"auth\") or lower(id).contains(\"auth\") or lower(body).contains(\"auth\")",
+        "title.contains(regex(\"^Add\")) and true",
+        "title.split().first(default: \"\").trim(regex(\"[^\\\\p{L}\\\\p{N}]\")) == \"Add\" and true",
+        "links.len() == 1 and true",
+        "links.any(l => l.kind == \"related\") and true",
+        "\"backend\" in tags and true",
+        "tags.join(\" \").contains(regex(\"^backend$\")) and true",
+        "tags.join(\" \").split().first(default: \"\") == \"backend\" and true",
+        "links.len() > 0 and start == none",
         "stale(30) and true",
         "now() != none and true",
         "ago(\"1 day\") != none and true",
@@ -462,7 +457,7 @@ fn native_in_regex_len_and_datetime_read_as_typst() {
     for expr in [
         "topo in (7, 8) and true",
         "title.match(regex(\"^Add\")) != none and true",
-        "len(tags) == 1 and true",
+        "tags.len() == 1 and true",
         "status.date == datetime(year: 2026, month: 6, day: 14) and true",
         "status.date < datetime(year: 2027, month: 1, day: 1) and true",
         "date(status.date) == status.date and true",

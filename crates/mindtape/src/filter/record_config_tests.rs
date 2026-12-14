@@ -1,4 +1,4 @@
-//! A config change must rebuild the one compiled query per filter. A view's
+//! A config change must rebuild the compiled query per filter. A view's
 //! filter and a field's declared date atom both reach the generated source.
 //! The `contains()` default haystack reaches it too.
 
@@ -8,8 +8,8 @@ use std::collections::BTreeMap;
 
 use typst_harvest::HVal;
 
+use super::Filter;
 use super::tests::sample;
-use super::{Filter, FilterError};
 use crate::config::{Config, ViewSpec};
 use crate::graph::ready::Readiness;
 use crate::model::Task;
@@ -75,20 +75,18 @@ fn a_derived_record_in_text_position_is_refused() {
             HVal::Str("helps".to_owned()),
         )])),
     );
-    let filter = Filter::parse("matches(derived.goal, \"x\")").unwrap();
     assert!(
-        !filter
-            .eval(&task, &config, &Readiness::empty(), false)
-            .unwrap(),
-        "the walk read a derived record as no value"
+        filter_matches("derived.goal.len() > 0 and true", &task, &config),
+        "a derived record reads its own dictionary"
     );
-    let err = filter
-        .matches_with(&task, &config, &Readiness::empty())
-        .unwrap_err();
     assert!(
-        matches!(&err, FilterError::Invalid(message) if message.contains("holds a dict")),
-        "{err:?}"
+        filter_matches("\"effect\" in derived.goal and true", &task, &config),
+        "membership reads a derived record key"
     );
+}
+
+fn filter_matches(expr: &str, task: &Task, config: &Config) -> bool {
+    Filter::parse(expr).unwrap().matches(task, config).unwrap()
 }
 
 /// The clock words stay out of the generated source. `now()` reads the
@@ -115,9 +113,8 @@ fn the_clock_words_do_not_reach_the_generated_source() {
     assert!(!stale.contains(&crate::date::days_ago_iso(30)), "{stale}");
 }
 
-/// A different config rebuilds the one compiled query: a view's filter, the
-/// `contains()` default haystack, and a field's declared date atom all reach
-/// the generated source.
+/// A different config rebuilds the compiled query. A view's filter and a
+/// field's declared date atom both reach the generated source.
 #[test]
 fn a_config_change_rebuilds_the_query() {
     let wip = sample();
@@ -128,7 +125,7 @@ fn a_config_change_rebuilds_the_query() {
     first.views.insert(
         "v".to_owned(),
         ViewSpec {
-            filter: "status == \"wip\"".to_owned(),
+            filter: "status != none and status.name == \"wip\"".to_owned(),
             ..ViewSpec::default()
         },
     );
@@ -136,7 +133,7 @@ fn a_config_change_rebuilds_the_query() {
     second.views.insert(
         "v".to_owned(),
         ViewSpec {
-            filter: "status == \"done\"".to_owned(),
+            filter: "status != none and status.name == \"done\"".to_owned(),
             ..ViewSpec::default()
         },
     );
@@ -145,18 +142,6 @@ fn a_config_change_rebuilds_the_query() {
     assert!(
         filter.matches(&done, &second).unwrap(),
         "the second config's view must be compiled"
-    );
-
-    let mut body = sample();
-    body.body = "needle".to_owned();
-    body.title = "Other".to_owned();
-    let default = Config::default();
-    let narrowed = parse_config("[ls]\ncontains-fields = [\"title\"]\n").unwrap();
-    let filter = Filter::parse("contains(\"needle\")").unwrap();
-    assert!(filter.matches(&body, &default).unwrap());
-    assert!(
-        !filter.matches(&body, &narrowed).unwrap(),
-        "the narrowed contains() haystack must be compiled"
     );
 
     let mut due = sample();

@@ -124,7 +124,7 @@ fn a_filter_naming_an_undeclared_derived_field_fails_load() {
 #[test]
 fn a_filter_naming_a_declared_derived_field_passes_load() {
     let config = config(&format!(
-        "{CHANGES}\n[[tasks.rules]]\nname = \"r\"\nassert = 'len(derived.changes) > 0'\n"
+        "{CHANGES}\n[[tasks.rules]]\nname = \"r\"\nassert = 'derived.changes != none and derived.changes.len() > 0'\n"
     ));
     assert!(config.validate().is_ok(), "{:?}", config.validate());
 }
@@ -207,7 +207,7 @@ fn disable_drops_a_pack_collector_and_its_readers_fail_load() {
         &project,
         ".mindtape/config.toml",
         "extends = [\"./pack.toml\"]\ndisable = [\"changes\"]\n\n[[tasks.rules]]\n\
-         name = \"r\"\nassert = 'len(derived.changes) > 0'\n",
+         name = \"r\"\nassert = 'derived.changes != none and derived.changes.len() > 0'\n",
     );
     let err = load_config_layered_from(&project, Some(&home), None).unwrap_err();
     assert!(err.to_string().contains("derived.changes"), "{err}");
@@ -389,7 +389,7 @@ query = { section = "Changes", pattern = "x" }
 returns = { type = "array", items = "path" }
 
 [views.self]
-filter = "has(derived.changes)"
+filter = "derived.changes != none"
 "#,
     );
     let problem = config.validate().unwrap_err();

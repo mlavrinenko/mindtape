@@ -154,13 +154,13 @@ rules = [
 
 [[tasks.rules]]
 name = "no-full-stop"
-assert = '!matches(title, "\\.$")'
+assert = 'not title.contains(regex("\\.$"))'
 severity = "warn"
 
 [[tasks.rules]]
 name = "typed"
 when = "status == \"wip\""
-assert = "has(title)"
+assert = "title != none"
 message = "write a title"
 
 [commits]
@@ -227,7 +227,7 @@ import-views = ["default"]
 #[test]
 fn a_rule_with_no_severity_prints_the_level_it_reports_at() {
     let dir = tempdir_with_config(
-        "[[tasks.rules]]\nname = \"no-full-stop\"\nassert = '!matches(title, \"\\\\.$\")'\n",
+        "[[tasks.rules]]\nname = \"no-full-stop\"\nassert = 'not title.contains(regex(\"\\\\.$\"))'\n",
     );
     // A top-level `severity` line belongs to a rule: the floor's
     // `[templates] fallback-severity` starts with `fallback-`.

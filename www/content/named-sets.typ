@@ -1,5 +1,5 @@
 #import "../utils/page.typ": page
-#import "../utils/ui.typ": capture-line, exit-code, terminal
+#import "../utils/ui.typ": exit-code, terminal
 #import "../utils/site.typ": u
 #import "../utils/slices.typ": checked-slices, render-slices
 
@@ -135,7 +135,7 @@ prints each value lowercase:
 
 `[tasks.tags] allowed` and the `enum` inside a field's `type` accept
 `@dicts.<name>` in place of an entry, and a rule reads one with
-#link(u("/filters/"))[`in_dict()`]:
+#link(u("/filters/"))[`in`]:
 
 #raw(
   render-slices(slices, use-parts, comment: "#"),
@@ -157,12 +157,10 @@ field value can start with `@`. `mt` refuses a tag outside the list and exits
 
 A field whose `enum` references a dictionary reads an item's property through a
 dotted filter name. #link(u("/filters/"))[The filter page] shows
-`x-assignee.kind` and `has(x-assignee.roles, "maintainer")`.
+`x-assignee.kind` and `"maintainer" in x-assignee.roles`.
 
-When a rule refuses a task because `in_dict()` missed, the refusal says which
-word the dictionary lacks and names up to three of its nearest entries, as in
-#capture-line("start-titles-with-a-verb", "^hint: '"). A second hint runs
-`mt dicts` on that dictionary, so you can read every entry.
+A rule can test membership with `word in dict`. `mt dicts` lists every entry of
+every dictionary, so you can read what a rule accepts.
 
 `mt` checks every dictionary when it loads the config. Each must have a
 source and resolve to at least one entry. Each `path` must be readable. Each

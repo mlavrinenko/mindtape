@@ -22,7 +22,7 @@ fn project() -> tempfile::TempDir {
 #[test]
 fn ls_warns_and_counts_the_broken_file_last() {
     let dir = project();
-    let ls = ["ls", "contains(\"Alpha\")"];
+    let ls = ["ls", "lower(title).contains(\"alpha\")"];
     let (_, stderr) = support::run_stderr(dir.path(), &ls);
     assert!(
         stderr.starts_with(&support::shown(

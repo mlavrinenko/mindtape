@@ -56,7 +56,7 @@ fn find_json_reports_the_desugared_filter_in_applied() {
     assert_eq!(support::at(&json, "/applied/facets/filter/from"), "manual");
     assert_eq!(
         support::at(&json, "/applied/facets/filter/value"),
-        "contains(\"bug\")"
+        "(lower(title).contains(\"bug\") or lower(id).contains(\"bug\") or lower(body).contains(\"bug\"))"
     );
 }
 

@@ -53,15 +53,10 @@ fn scalar_fields_agree() {
             "depth == 0",
             "depth < 1",
             "path == \"tasks/add-auth.typ\"",
-            "has_tag(\"backend\")",
-            "has_tag(\"nope\")",
             "terminal",
             "ready",
             "blocked",
             "!terminal",
-            "!has_tag(\"backend\")",
-            "has_tag(\"backend\") && !terminal",
-            "has_tag(\"backend\") || terminal",
         ],
     );
 }
@@ -79,21 +74,7 @@ fn a_missing_status_agrees() {
             "status.name == \"wip\"",
             "status.index == 0",
             "status.index != 0",
-            "has(status.note)",
-            "miss(status.note)",
         ],
-    );
-}
-
-#[test]
-fn derived_tags_reach_has_tag() {
-    let mut task = sample();
-    task.tags.clear();
-    task.derived_tags = vec!["folder".to_owned()];
-    same(
-        &task,
-        &defaults(),
-        &["has_tag(\"folder\")", "has_tag(\"nope\")"],
     );
 }
 
@@ -226,33 +207,17 @@ fn a_bare_derived_field_answers_through_the_record() {
 }
 
 #[test]
-fn text_words_agree() {
+fn derived_and_extra_comparisons_agree() {
     let config = parse_config("[tasks.fields.x-kind]\ntype = \"string\"\n").unwrap();
     let mut task = sample();
-    task.title = "Fix: the login".to_owned();
-    task.body = "A login fix".to_owned();
     task.extras
         .insert("x-kind".to_owned(), HVal::Str("bug".to_owned()));
     same(
         &task,
         &config,
         &[
-            "contains(\"login\")",
-            "contains(\"LOGIN\", title)",
-            "contains(\"fix\", body)",
-            "contains(\"8\", topo)",
-            "starts_with(\"Fix\", title)",
-            "matches(title, \"^Fix\")",
-            "matches(word(title, 1), \"^Fix$\")",
-            "in_dict(\"mindtape-verbs\", word(title, 1))",
-            "has(x-kind, \"bug\")",
-            "has(x-kind)",
-            "miss(x-kind)",
-            "has_link(\"related\")",
-            "len(links) == 1",
-            "len(tags) == 1",
-            "has(tags, \"backend\")",
-            "has(estimate, \"hours\")",
+            "x-kind == \"bug\"",
+            "x-kind != \"feature\"",
             "estimate.hours == 8",
             "estimate.src-files != 0",
         ],
@@ -280,7 +245,6 @@ fn dates_and_staleness_agree() {
             "date(modified) > \"2026-06-14\"",
             "modified >= now()",
             "modified < now()",
-            "miss(start) || start <= now()",
             "stale(1)",
             "stale(30)",
         ],
@@ -301,17 +265,12 @@ fn boolean_and_missing_comparisons_agree() {
             "x-approved == \"true\"",
             "x-approved != \"yes\"",
             "x-approved > false",
-            "has(x-approved, true)",
         ],
     );
     task.extras.clear();
     same(
         &task,
         &config,
-        &[
-            "x-approved == true",
-            "x-approved != true",
-            "has(x-approved)",
-        ],
+        &["x-approved == true", "x-approved != true"],
     );
 }

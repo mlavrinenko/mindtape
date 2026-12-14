@@ -25,7 +25,7 @@ const LEGEND: &str = "[tasks]\nroots = [\"tasks\"]\n\
 /// The WIP cap this repo's own `.mindtape/config.toml` declares, at one.
 const CAP: &str = "[[tasks.rules]]\nname = \"wip-cap\"\n\
      when = 'status == \"wip\"'\n\
-     assert = 'count(status == \"wip\") <= 1'\n\
+     assert = 'tasks.filter(t => t.status != none and t.status.name == \"wip\").len() <= 1'\n\
      severity = \"error\"\n";
 
 fn task(title: &str, status: &str) -> String {
@@ -57,8 +57,8 @@ fn a_second_wip_task_is_refused_and_names_the_one_already_in_flight() {
     assert_eq!(
         stderr,
         support::shown(
-            "error: tasks/bar.typ:3: rules.wip-cap: must satisfy `count(status == \"wip\") <= 1`\n\
-         note: tasks/foo.typ:3: rules.wip-cap: must satisfy `count(status == \"wip\") <= 1`\n",
+            "error: tasks/bar.typ:3: rules.wip-cap: must satisfy `tasks.filter(t => t.status != none and t.status.name == \"wip\").len() <= 1`\n\
+         note: tasks/foo.typ:3: rules.wip-cap: must satisfy `tasks.filter(t => t.status != none and t.status.name == \"wip\").len() <= 1`\n",
             &["tasks/bar.typ", "tasks/foo.typ"]
         ),
         "the candidate's own breach is the error; the task already occupying the cap is one note"

@@ -39,7 +39,7 @@ use mindtape::{Config, Filter, Readiness, Task, default_order_with, load_config,
 const N: usize = 2000;
 
 /// The filter `filter/match` matches, parsed once in setup.
-const FILTER: &str = "!terminal && derived.priority >= 3 && has_tag(\"bench\")";
+const FILTER: &str = "not terminal and derived.priority >= 3 and \"bench\" in tags";
 
 /// The instruction ceiling for `filter/match/2000`. Measured at 23.3 M on
 /// 2026-12-07, and the ceiling leaves 6% of headroom over that.

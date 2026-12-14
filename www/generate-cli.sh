@@ -38,7 +38,7 @@ capture check "$FIX" 'mt check'
 capture flip-list "$FIX" 'mt flip --list'
 capture eval "$FIX" 'mt eval tasks/throttle-failed-logins-per-ip.typ'
 capture config-origin "$FIX" 'mt config show --origin'
-capture ls-default "$FIX" "mt ls 'has_tag(\"billing\")' --columns @default --sort @default"
+capture ls-default "$FIX" "mt ls '\"billing\" in tags' --columns @default --sort @default"
 capture ls-cut "$FIX" "mt ls '' -n 5"
 capture ls-file-when "$FIX" "mt config show --defaults | grep -A1 '^\[ls.columns.file\]'"
 capture path-separator "$FIX" "mt --path-separator '\\' ls ready -n 2 --format path"
@@ -46,7 +46,7 @@ capture path-separator "$FIX" "mt --path-separator '\\' ls ready -n 2 --json | j
 
 capture_lines ls-examples "$FIX" <<'EOF'
 mt ls ''                        # empty filter: lists everything
-mt ls 'has_tag("auth")'         # filter expression
+mt ls '"auth" in tags'         # filter expression
 mt ls ready -n 3                # predicate and limit; a table says what it cut
 mt ls '' -n 5 --skip 5          # page two; the footer names the next --skip
 mt ls @stuck                    # named view: filter, sort and columns
@@ -54,7 +54,7 @@ mt ls --json                    # shorthand for --format json
 mt ls --format csv              # table (default), json, csv, path or path0
 mt ls --columns slug#,title,file --hyperlinks always   # clickable slug# and file
 mt ls ready --format path       # bare paths, one per line, for another program
-mt ls 'has(x-due)' --format path0 | xargs -0 wc -l   # NUL-delimited
+mt ls 'x-due != none' --format path0 | xargs -0 wc -l   # NUL-delimited
 EOF
 capture_lines ls-sort-examples "$FIX" <<'EOF'
 mt ls --sort x-due:asc --sort derived.priority:desc   # composed, repeatable

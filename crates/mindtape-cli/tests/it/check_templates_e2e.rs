@@ -115,7 +115,7 @@ fn defaults_are_filed_only_under_check_defaults() {
          x-machine: slot(\"x-machine\", kind: \"list\", default: (\"beta\",), \
          example: (\"alpha\",)),\n)\n";
     let machine = "[tasks.fields.x-machine]\ntype = { type = \"array\", items = { type = \"string\", enum = [\"alpha\", \"beta\"] } }\n[[tasks.rules]]\nname = \"names-alpha\"\n\
-         assert = 'has(x-machine, \"alpha\")'\nseverity = \"error\"\n";
+         assert = 'x-machine != none and \"alpha\" in x-machine'\nseverity = \"error\"\n";
     let off = scaffold_with(&format!("{CONFIG}{machine}"), body);
     support::check_ok(off.path());
     let on = scaffold_with(
@@ -178,7 +178,7 @@ fn ticket(example: &str) -> String {
     format!(
         "{CONFIG}[tasks.fields.x-ticket]\nrequired = true\n{example}\
          [[tasks.rules]]\nname = \"ticket-shape\"\n\
-         assert = 'matches(x-ticket, \"^[A-Z]+-[0-9]+$\")'\nseverity = \"error\"\n"
+         assert = 'x-ticket != none and x-ticket.contains(regex(\"^[A-Z]+-[0-9]+$\"))'\nseverity = \"error\"\n"
     )
 }
 
@@ -328,7 +328,7 @@ fn a_template_status_is_the_status_it_is_filed_at() {
 /// A project with no `task.typ` gets the built-in template, whose breaches
 /// warn unless `[templates] fallback-severity` says `error`.
 fn fallback_project(extra: &str) -> tempfile::TempDir {
-    support::scaffold_project(&format!("{}{extra}", rule("dated", "has(x-due)")))
+    support::scaffold_project(&format!("{}{extra}", rule("dated", "x-due != none")))
 }
 
 #[test]
@@ -382,7 +382,7 @@ fn add_task(dir: &std::path::Path, stem: &str, title: &str) {
 #[test]
 fn a_backlog_at_its_count_cap_does_not_fail_a_template() {
     let dir = scaffold_with(
-        &rule("open-cap", "count(!terminal) <= 4"),
+        &rule("open-cap", "tasks.filter(t => not t.terminal).len() <= 4"),
         &template("\"fix\""),
     );
     for index in 0..4 {
@@ -401,7 +401,7 @@ fn a_backlog_at_its_count_cap_does_not_fail_a_template() {
 #[test]
 fn a_count_cap_of_zero_is_not_a_template_breach() {
     let dir = scaffold_with(
-        &rule("none-open", "count(!terminal) <= 0"),
+        &rule("none-open", "tasks.filter(t => not t.terminal).len() <= 0"),
         &template("\"fix\""),
     );
     let (ok, text) = check(dir.path());
@@ -413,7 +413,7 @@ fn a_count_cap_of_zero_is_not_a_template_breach() {
 fn a_rule_that_reads_no_set_still_counts_beside_a_set_rule() {
     let config = format!(
         "{}[[tasks.rules]]\nname = \"no-fix\"\nassert = 'x-kind != \"fix\"'\nseverity = \"error\"\n",
-        rule("open-cap", "count(!terminal) <= 0")
+        rule("open-cap", "tasks.filter(t => not t.terminal).len() <= 0",)
     );
     assert_reports(
         "rules.no-fix",
@@ -433,12 +433,12 @@ fn a_path_rule_is_dropped_but_a_shape_rule_still_reports() {
 [[tasks.rules]]
 name = \"fixes-live-under-fixes\"
 when = 'x-kind == \"fix\"'
-assert = 'matches(path, \"^tasks/fixes/\")'
+assert = 'path.contains(regex(\"^tasks/fixes/\"))'
 severity = \"error\"
 
 [[tasks.rules]]
 name = \"titles-start-with-bug\"
-assert = 'starts_with(\"Bug\", title)'
+assert = 'lower(title).starts-with(\"bug\")'
 severity = \"error\"
 ";
     assert_reports(

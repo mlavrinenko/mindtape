@@ -15,12 +15,10 @@ use crate::model::Task;
 use crate::parse_config;
 
 #[test]
-fn miss_propagates_an_unknown_name_error() {
-    // `miss(...)` negates `has`, so its error path is separate from `has`.
-    // A native name Typst cannot bind reports its place in the author's text.
-    let got = err("miss(bogus) and true", &sample());
+fn unknown_name_inside_a_condition_keeps_its_place() {
+    let got = err("not (bogus == none)", &sample());
     assert!(
-        matches!(&got, FilterError::Expr(diag) if diag.message == "unknown variable: bogus" && (diag.line, diag.column) == (1, 6)),
+        matches!(&got, FilterError::Expr(diag) if diag.message == "unknown variable: bogus" && diag.line == 1 && diag.column == 6),
         "{got:?}"
     );
 }
@@ -33,8 +31,13 @@ fn default_haystack_matches_the_id_when_the_title_does_not() {
     let mut task = sample();
     task.id = "mod-001".to_owned();
     task.title = "Nothing To See".to_owned();
-    assert!(hit("contains(\"mod-0\")", &task));
-    assert!(!hit("contains(\"absent\")", &task));
+    let expr = |needle: &str| {
+        format!(
+            "lower(title).contains(\"{needle}\") or lower(id).contains(\"{needle}\") or lower(body).contains(\"{needle}\")"
+        )
+    };
+    assert!(hit(&expr("mod-0"), &task));
+    assert!(!hit(&expr("absent"), &task));
 }
 
 #[test]
@@ -92,22 +95,25 @@ fn task_without_reviewed_or_status_date_is_stale() {
 #[test]
 fn contains_reads_numeric_fields_and_rejects_missing_ones() {
     let task = sample(); // topo 8, start None
-    assert!(hit("contains(\"8\", topo) and true", &task));
-    assert!(!hit("contains(\"9\", topo) and true", &task));
-    assert!(!hit("contains(\"2026\", start) and true", &task));
+    assert!(hit("str(topo).contains(\"8\") and true", &task));
+    assert!(!hit("str(topo).contains(\"9\") and true", &task));
+    assert!(!hit(
+        "start != none and str(start).contains(\"2026\")",
+        &task
+    ));
 }
 
 #[test]
 fn path_field_contains_matches_nested_dir_not_flat_sibling() {
     // `sample()` is flat (tasks/add-auth.typ) — no "sub/" segment, so a
-    // subdirectory task must match `contains("sub/", path)` and its flat
+    // subdirectory task must match `path.contains("sub/")` and its flat
     // sibling must not.
     let mut nested = sample();
     nested.file = "tasks/sub/add-auth.typ".into();
-    assert!(hit("contains(\"sub/\", path) and true", &nested));
+    assert!(hit("path.contains(\"sub/\")", &nested));
 
     let flat = sample();
-    assert!(!hit("contains(\"sub/\", path) and true", &flat));
+    assert!(!hit("path.contains(\"sub/\")", &flat));
 }
 
 #[test]
@@ -136,9 +142,9 @@ fn the_file_field_is_an_unknown_field() {
 
 #[test]
 fn the_file_field_is_an_unknown_field_inside_contains() {
-    let got = err("contains(\"sub/\", file) and true", &sample());
+    let got = err("path.contains(file) and true", &sample());
     assert!(
-        matches!(&got, FilterError::Expr(diag) if diag.message == "unknown variable: file" && (diag.line, diag.column) == (1, 18)),
+        matches!(&got, FilterError::Expr(diag) if diag.message == "unknown variable: file" && diag.line == 1),
         "{got:?}"
     );
 }
@@ -179,7 +185,7 @@ fn names_term_covers_language_words_fields_and_config_names() {
     let config =
         parse_config("[views.triage]\nfilter = \"ready\"\n\n[dicts.verbs]\nvalues = [\"fix\"]\n")
             .unwrap();
-    for word in ["ready", "has", "start", "triage", "verbs", "done"] {
+    for word in ["ready", "stale", "start", "triage", "verbs", "done"] {
         assert!(Filter::names_term(word, &config), "{word}");
     }
     for word in ["k3x", "alpha", "@triage"] {
@@ -208,12 +214,12 @@ fn bare_words_follow_the_registry_arity() {
     assert!(unknown.is_err_and(|got| got.to_string().contains("unknown function")));
 }
 
-/// The registry carries every name the language documents, including the
-/// two-argument `has` and the bare `exists`.
+/// The registry carries every name the language documents, including the bare
+/// `exists` and `stale`.
 #[test]
 fn the_registry_names_each_word_once() {
     let names: Vec<&str> = crate::filter::functions().iter().map(|f| f.name).collect();
-    for word in ["has", "exists", "ready", "stale", "in_dict"] {
+    for word in ["exists", "ready", "stale", "terminal", "in_view"] {
         assert!(names.contains(&word), "{word}");
     }
     let unique: std::collections::BTreeSet<_> = names.iter().collect();

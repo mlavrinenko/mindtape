@@ -65,7 +65,7 @@ fn into_terminal_follows_a_status_added_to_the_legend() {
 fn into_terminal_composes_with_into_and_the_filter_language() {
     let config = config_with(
         "[[on.flip]]\nwhen = 'into_terminal() && into(\"done\")'\nbefore = [{ show = \"x\" }]\n\
-         [[on.flip]]\nwhen = 'into_terminal() && has_tag(\"api\")'\nbefore = [{ show = \"y\" }]\n",
+         [[on.flip]]\nwhen = 'into_terminal() and \"api\" in tags'\nbefore = [{ show = \"y\" }]\n",
     );
     let mut tagged = task_at("t", "wip");
     tagged.tags = vec!["api".to_owned()];
@@ -76,7 +76,14 @@ fn into_terminal_composes_with_into_and_the_filter_language() {
 
     let cancelled = matching_flip_hooks(&config, &tagged, "cancelled", &ready).unwrap();
     assert_eq!(cancelled.len(), 1, "only the tag hook matches cancelled");
-    assert!(cancelled.first().unwrap().1.when.contains("has_tag"));
+    assert!(
+        cancelled
+            .first()
+            .unwrap()
+            .1
+            .when
+            .contains("\"api\" in tags")
+    );
 }
 
 /// A legend with no terminal status gives the predicate nothing to match. The
@@ -148,7 +155,7 @@ fn into_terminal_skips_string_literals_and_longer_identifiers() {
     let config = config_with("");
     let legend = &config.tasks.status;
     for expr in [
-        r#"contains("into_terminal()", title)"#,
+        r#"title.contains("into_terminal()")"#,
         "zinto_terminal()",
         "into_terminal",
     ] {

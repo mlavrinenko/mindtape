@@ -146,12 +146,32 @@ fn status_property_paths_reach_the_filter_helpers() {
     let cfg = legend();
     let mut task = sample();
     task.status.as_mut().unwrap().note = Some("waiting on review".to_owned());
-    assert!(hit_with("has(status.note)", &task, &cfg));
-    assert!(hit_with("contains(\"review\", status.note)", &task, &cfg));
-    assert!(hit_with("matches(status.note, \"^wait\")", &task, &cfg));
+    assert!(hit_with(
+        "status != none and status.note != none",
+        &task,
+        &cfg
+    ));
+    assert!(hit_with(
+        "status != none and status.note.contains(\"review\")",
+        &task,
+        &cfg
+    ));
+    assert!(hit_with(
+        "status != none and status.note.contains(regex(\"^wait\"))",
+        &task,
+        &cfg
+    ));
     task.status.as_mut().unwrap().note = None;
-    assert!(hit_with("miss(status.note)", &task, &cfg));
-    assert!(!hit_with("has(status.note)", &task, &cfg));
+    assert!(hit_with(
+        "status != none and status.note == none",
+        &task,
+        &cfg
+    ));
+    assert!(!hit_with(
+        "status != none and status.note != none",
+        &task,
+        &cfg
+    ));
 }
 
 #[test]
@@ -173,65 +193,44 @@ fn date_string_comparison() {
     ));
 }
 
-/// A task's edges read two ways: one kind at a time, through `has_link`, and
-/// as the whole list, through `len` and presence.
+/// A task's edges read two ways: one kind at a time, through `.any(...)`, and
+/// as the whole list, through `.len()`.
 #[test]
 fn the_edge_list_reads_by_kind_and_by_count() {
     let task = sample();
     for (expr, expected) in [
-        ("has_link(\"related\")", true),
-        ("has_link(\"depends-on\")", false),
-        ("len(links) == 1", true),
-        ("has(links)", true),
-        ("miss(links)", false),
+        ("links.any(l => l.kind == \"related\")", true),
+        ("links.any(l => l.kind == \"depends-on\")", false),
+        ("links.len() == 1", true),
+        ("links.len() > 0", true),
+        ("links.len() == 0", false),
     ] {
         assert_eq!(hit(expr, &task), expected, "{expr}");
     }
     let bare = edgeless();
-    for (expr, expected) in [
-        ("len(links) == 0", true),
-        ("has(links)", false),
-        ("miss(links)", true),
-    ] {
+    for (expr, expected) in [("links.len() == 0", true), ("links.len() > 0", false)] {
         assert_eq!(hit(expr, &bare), expected, "{expr}");
     }
 }
 
 #[test]
-fn the_retired_underscore_link_names_are_unknown_fields() {
-    // `has(depends_on)` etc. used to be sugar for `has_link("depends-on")`; a
-    // caller now reaches for `has_link("kind")` instead, and the underscore
-    // spelling fails as any other unknown field would.
-    let mut task = sample();
-    task.links = vec![crate::test_support::dep_edge("dep.typ")];
-    let err = Filter::parse("has(depends_on)")
-        .unwrap()
-        .matches(&task, &Config::default())
-        .unwrap_err();
-    assert!(
-        matches!(&err, super::FilterError::UnknownField(name) if name == "depends_on"),
-        "{err:?}"
-    );
-}
-
-#[test]
 fn tag_and_text_functions() {
     let task = sample();
-    assert!(hit("has_tag(\"backend\")", &task));
-    assert!(!hit("has_tag(\"frontend\")", &task));
-    assert!(hit("contains(\"auth\", title)", &task)); // case-insensitive
-    assert!(hit("contains(\"AUTH\")", &task)); // default haystack
+    assert!(hit("\"backend\" in tags", &task));
+    assert!(!hit("\"frontend\" in tags", &task));
+    assert!(hit("lower(title).contains(\"auth\")", &task)); // case-insensitive
+    assert!(hit(
+        "lower(title).contains(\"auth\") or lower(id).contains(\"auth\") or lower(body).contains(\"auth\")",
+        &task
+    )); // default haystack
 }
 
 #[test]
 fn boolean_combinators() {
     let task = sample();
     assert!(hit("topo >= 7 and status.name != \"done\"", &task));
-    assert!(hit(
-        "status.name == \"done\" or has_tag(\"backend\")",
-        &task
-    ));
-    assert!(hit("not has(start)", &task));
+    assert!(hit("status.name == \"done\" or \"backend\" in tags", &task));
+    assert!(hit("not (start != none)", &task));
 }
 
 #[test]
@@ -282,8 +281,8 @@ fn reviewed_field_comparable() {
         "reviewed > datetime(year: 2026, month: 6, day: 1)",
         &task
     ));
-    assert!(hit("has(reviewed)", &task));
-    assert!(!hit("miss(reviewed)", &task));
+    assert!(hit("reviewed != none", &task));
+    assert!(!hit("reviewed == none", &task));
 }
 
 #[test]
@@ -381,9 +380,9 @@ fn now_in_comparison() {
     assert!(hit("start != now()", &future));
 
     // Intended default-filter shape: no-start tasks are always shown.
-    assert!(hit("miss(start) or start <= date(now())", &past));
-    assert!(!hit("miss(start) or start <= date(now())", &future));
-    assert!(hit("miss(start) or start <= date(now())", &sample())); // start is None
+    assert!(hit("start == none or start <= date(now())", &past));
+    assert!(!hit("start == none or start <= date(now())", &future));
+    assert!(hit("start == none or start <= date(now())", &sample())); // start is None
 }
 
 // --- Boundary regression tests ---
@@ -477,7 +476,7 @@ fn a_rule_reading_changed_loads_outside_a_repository() {
 #[test]
 fn reads_set_for_a_count_call_or_a_set_field_only() {
     let reads = |expr: &str| Filter::parse(expr).unwrap().reads_set();
-    assert!(reads("count(t => t.status != none) <= 4"));
+    assert!(reads("tasks.filter(t => t.status != none).len() <= 4"));
     assert!(reads("title == \"x\" and topo > 1"));
     for field in ["ready", "blocked", "blocks", "children", "progress"] {
         assert!(reads(&format!("{field} == 1")), "{field}");

@@ -45,7 +45,7 @@ fn sole_breach(tasks: &[Task], config: &Config) -> Violation {
 const IMPERATIVE: &str = "\
 [[tasks.rules]]
 name = \"start-title-with-verb\"
-assert = 'in_dict(\"mindtape-dev-verbs\", word(title, 1))'
+assert = 'lower(title.split().first(default: \"\").trim(regex(\"[^\\\\p{L}\\\\p{N}]\"))) in mindtape-dev-verbs'
 message = \"start the title with an imperative verb\"
 severity = \"error\"
 ";
@@ -236,7 +236,7 @@ fn an_unusable_assert_is_one_load_problem_naming_its_path() {
 
 #[test]
 fn an_unusable_when_is_reported_at_its_own_path() {
-    let toml = format!("{IMPERATIVE}when = 'in_dict(\"ghost\", title)'\n");
+    let toml = format!("{IMPERATIVE}when = 'ghost == \"x\"'\n");
     let problems = validate_rules(&config(&toml));
     assert_eq!(problems.len(), 1, "{problems:?}");
     assert!(
@@ -353,7 +353,7 @@ fn a_when_reading_changed_outside_git_skips_the_rule_too() {
 [[tasks.rules]]
 name = \"busy\"
 when = 'changed(\"worktree\") > 0'
-assert = 'has(title)'
+assert = 'title != none'
 ",
     );
     config.git.set_root(dir.path());
@@ -371,10 +371,10 @@ fn labels_names_by_name_then_by_index() {
         "\
 [[tasks.rules]]
 name = \"named\"
-assert = 'has(title)'
+assert = 'title != none'
 
 [[tasks.rules]]
-assert = 'has(title)'
+assert = 'title != none'
 ",
     );
     let names = labels(&config);
@@ -452,19 +452,19 @@ fn set_labels_names_only_the_rules_that_read_the_whole_set() {
         "\
 [[tasks.rules]]
 name = \"cap\"
-assert = 'count(!terminal) <= 4'
+assert = 'tasks.filter(t => not t.terminal).len() <= 4'
 
 [[tasks.rules]]
 name = \"gated\"
 when = 'blocked'
-assert = 'has(title)'
+assert = 'title != none'
 
 [[tasks.rules]]
 name = \"ready-call\"
 assert = 'ready()'
 
 [[tasks.rules]]
-assert = 'has(title)'
+assert = 'title != none'
 
 [[tasks.rules]]
 name = \"plain\"
@@ -485,7 +485,7 @@ fn set_labels_follows_a_view_that_reads_the_whole_set() {
     let config = config(
         "\
 [views.none-terminal]
-filter = 'count(!terminal) <= 0'
+filter = 'tasks.filter(t => not t.terminal).len() <= 0'
 
 [[tasks.rules]]
 name = \"no-terminal\"

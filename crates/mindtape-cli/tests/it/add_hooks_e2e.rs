@@ -317,7 +317,7 @@ type = "string"
         "{config}
 [[on.add]]
 name = \"root-tag\"
-when = 'has_tag(\"sandbox\")'
+when = '\"sandbox\" in tags'
 before = [{{ set = {{ x-kind = \"bug\" }} }}]
 "
     );

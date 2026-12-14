@@ -51,7 +51,10 @@ query = { typst = "lib.typ", function = "body", field = "body" }
 returns = "string"
 "#,
     );
-    let listing = json(&stdout(dir.path(), &["ls", "has(derived.title)", "--json"]));
+    let listing = json(&stdout(
+        dir.path(),
+        &["ls", "derived.title != none", "--json"],
+    ));
     assert_eq!(
         listing["tasks"][0]["derived"]["title"], "A typed task",
         "{listing}"

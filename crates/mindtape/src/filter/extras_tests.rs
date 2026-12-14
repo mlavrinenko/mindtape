@@ -67,9 +67,9 @@ fn a_scalar_extra_compares_like_a_core_field() {
     assert!(!hit_with(r#"x-machine != "alpha""#, &task, &cfg));
     assert!(!hit_with(r#"x-machine == "gamma""#, &task, &cfg));
     assert!(hit_with(r#"x-machine < "z""#, &task, &cfg));
-    assert!(hit_with(r#"matches(x-machine, "^al")"#, &task, &cfg));
-    assert!(hit_with(r#"has(x-machine, "alpha")"#, &task, &cfg));
-    assert!(!hit_with(r#"has(x-machine, "gamma")"#, &task, &cfg));
+    assert!(hit_with(r#"x-machine.contains(regex("^al"))"#, &task, &cfg));
+    assert!(hit_with(r#"x-machine == "alpha""#, &task, &cfg));
+    assert!(!hit_with(r#"x-machine == "gamma""#, &task, &cfg));
     let numeric = with_extra("x-points", HVal::Int(3));
     assert!(hit_with("x-points > 2", &numeric, &cfg));
     assert!(!hit_with("x-points > 3", &numeric, &cfg));
@@ -81,9 +81,9 @@ fn a_scalar_extra_compares_like_a_core_field() {
 fn a_list_extra_answers_membership_and_never_equals() {
     let cfg = list_field("x-machine");
     let task = with_extra("x-machine", machines(&["alpha", "gamma"]));
-    assert!(hit_with(r#"has(x-machine, "alpha")"#, &task, &cfg));
-    assert!(hit_with(r#"has(x-machine, "gamma")"#, &task, &cfg));
-    assert!(!hit_with(r#"has(x-machine, "other")"#, &task, &cfg));
+    assert!(hit_with(r#""alpha" in x-machine"#, &task, &cfg));
+    assert!(hit_with(r#""gamma" in x-machine"#, &task, &cfg));
+    assert!(!hit_with(r#""other" in x-machine"#, &task, &cfg));
     assert!(!hit_with(r#"x-machine == "alpha""#, &task, &cfg));
     assert!(hit_with(r#"x-machine != "alpha""#, &task, &cfg));
     for expr in [
@@ -92,7 +92,7 @@ fn a_list_extra_answers_membership_and_never_equals() {
     ] {
         assert!(!hit_with(expr, &task, &cfg), "{expr}");
     }
-    assert!(!hit_with(r#"matches(x-machine, "alpha")"#, &task, &cfg));
+    assert!(hit_with(r#"x-machine.contains("alpha")"#, &task, &cfg));
 }
 
 #[test]
@@ -102,7 +102,11 @@ fn a_missing_extra_is_unequal_to_every_value() {
     assert!(hit_with(r#"x-machine != "alpha""#, &task, &cfg));
     assert!(!hit_with(r#"x-machine == "alpha""#, &task, &cfg));
     assert!(!hit_with(r#"x-machine < "z""#, &task, &cfg));
-    assert!(!hit_with(r#"has(x-machine, "alpha")"#, &task, &cfg));
+    assert!(!hit_with(
+        r#"x-machine != none and "alpha" in x-machine"#,
+        &task,
+        &cfg
+    ));
 }
 
 /// A slot written `none` reads as unset on every surface: `has()` and `miss()`
@@ -111,9 +115,13 @@ fn a_missing_extra_is_unequal_to_every_value() {
 fn an_extra_written_none_reads_as_unset() {
     let cfg = strings(&["x-machine"]);
     let task = with_extra("x-machine", HVal::Null);
-    assert!(!hit_with("has(x-machine)", &task, &cfg));
-    assert!(hit_with("miss(x-machine)", &task, &cfg));
-    assert!(!hit_with(r#"has(x-machine, "alpha")"#, &task, &cfg));
+    assert!(!hit_with("x-machine != none", &task, &cfg));
+    assert!(hit_with("x-machine == none", &task, &cfg));
+    assert!(!hit_with(
+        r#"x-machine != none and "alpha" in x-machine"#,
+        &task,
+        &cfg
+    ));
     assert!(!hit_with(r#"x-machine == "alpha""#, &task, &cfg));
     assert!(hit_with(r#"x-machine != "alpha""#, &task, &cfg));
 }
@@ -130,15 +138,15 @@ fn a_record_leaf_written_none_reads_as_unset() {
             HVal::Dict(BTreeMap::from([("effect".to_owned(), HVal::Null)])),
         )])),
     );
-    assert!(!hit_with("has(x-goals.product.effect)", &task, &cfg));
-    assert!(hit_with("miss(x-goals.product.effect)", &task, &cfg));
+    assert!(!hit_with("x-goals.product.effect != none", &task, &cfg));
+    assert!(hit_with("x-goals.product.effect == none", &task, &cfg));
     assert!(hit_with(
         r#"x-goals.product.effect != "helps""#,
         &task,
         &cfg
     ));
     // The record itself still reads present.
-    assert!(hit_with("has(x-goals.product)", &task, &cfg));
+    assert!(hit_with("x-goals.product != none", &task, &cfg));
 }
 
 #[test]
@@ -146,17 +154,14 @@ fn a_dict_extra_stays_presence_only() {
     let cfg = goals_config();
     let goals = HVal::Dict(BTreeMap::from([("product".to_owned(), text("helps"))]));
     let task = with_extra("x-goals", goals);
-    assert!(hit_with("has(x-goals)", &task, &cfg));
-    assert!(hit_with(r#"has(x-goals, "product")"#, &task, &cfg));
-    assert!(!hit_with(r#"has(x-goals, "process")"#, &task, &cfg));
+    assert!(hit_with("x-goals != none", &task, &cfg));
+    assert!(hit_with(r#""product" in x-goals"#, &task, &cfg));
+    assert!(!hit_with(r#""process" in x-goals"#, &task, &cfg));
     let err = Filter::parse(r#"x-goals == "product""#)
         .unwrap()
         .matches(&task, &cfg)
         .unwrap_err();
-    assert!(
-        err.to_string().contains("has(), as in has(x-goals"),
-        "{err}"
-    );
+    assert!(err.to_string().contains("test a key with"), "{err}");
 }
 
 /// An `x-` name no `[tasks.fields]` entry declares never reaches a task, and a
@@ -167,10 +172,8 @@ fn an_undeclared_extra_is_refused() {
     let cfg = Config::default();
     for expr in [
         r#"x-machine == "alpha""#,
-        "has(x-machine)",
-        r#"has(x-machine, "alpha")"#,
-        "len(x-machine) > 0",
         "x-machine != none",
+        "x-machine.contains(\"alpha\")",
     ] {
         let err = Filter::parse(expr)
             .unwrap()
@@ -276,48 +279,26 @@ fn an_open_record_accepts_a_path_a_closed_one_refuses() {
 }
 
 #[test]
-fn has_with_a_value_reads_a_core_field_by_equality() {
+fn equality_reads_a_core_field() {
     let cfg = strings(&["x-kind"]);
     let task = sample();
-    assert!(hit_with(r#"has(x-kind, "feature")"#, &task, &cfg));
-    assert!(!hit_with(r#"has(x-kind, "bug")"#, &task, &cfg));
-    assert!(!hit_with(r#"has(title, "Other")"#, &task, &cfg));
+    assert!(hit_with(r#"x-kind == "feature""#, &task, &cfg));
+    assert!(!hit_with(r#"x-kind == "bug""#, &task, &cfg));
+    assert!(!hit_with(r#"title == "Other""#, &task, &cfg));
 }
 
 #[test]
-fn has_refuses_a_third_argument() {
-    let cfg = strings(&["x-machine"]);
-    let err = Filter::parse(r#"has(x-machine, "alpha", "other") and true"#)
-        .unwrap()
-        .matches(&sample(), &cfg)
-        .unwrap_err();
-    assert!(err.to_string().contains("has("), "{err}");
-}
-
-#[test]
-fn has_reads_the_core_list_and_dict_fields() {
+fn membership_reads_the_core_list_and_dict_fields() {
     let mut task = sample();
     task.tags = vec!["frontend".to_owned()];
     task.derived_tags = vec!["web".to_owned()];
     task.estimate = BTreeMap::from([("days".to_owned(), 2.0)]);
-    assert!(hit_with(
-        r#"has(tags, "frontend")"#,
-        &task,
-        &Config::default()
-    ));
-    assert!(hit_with(r#"has(tags, "web")"#, &task, &Config::default()));
+    assert!(hit_with(r#""frontend" in tags"#, &task, &Config::default()));
+    assert!(hit_with(r#""web" in tags"#, &task, &Config::default()));
+    assert!(!hit_with(r#""backend" in tags"#, &task, &Config::default()));
+    assert!(hit_with(r#""days" in estimate"#, &task, &Config::default()));
     assert!(!hit_with(
-        r#"has(tags, "backend")"#,
-        &task,
-        &Config::default()
-    ));
-    assert!(hit_with(
-        r#"has(estimate, "days")"#,
-        &task,
-        &Config::default()
-    ));
-    assert!(!hit_with(
-        r#"has(estimate, "hours")"#,
+        r#""hours" in estimate"#,
         &task,
         &Config::default()
     ));
@@ -380,19 +361,19 @@ fn a_dotted_path_reads_a_record_leaf() {
         &task,
         &config
     ));
-    assert!(hit_with(r"has(x-goals.product)", &task, &config));
+    assert!(hit_with("x-goals.product != none", &task, &config));
     assert!(hit_with(
-        r#"has(x-goals.product, "effect")"#,
+        "x-goals.product != none and \"effect\" in x-goals.product",
         &task,
         &config
     ));
     assert!(!hit_with(
-        r#"has(x-goals.at("process", default: none)) and true"#,
+        r#"x-goals.at("process", default: none) != none and true"#,
         &task,
         &config
     ));
     assert!(hit_with(
-        r#"miss(x-goals.at("process", default: none)) and true"#,
+        r#"x-goals.at("process", default: none) == none"#,
         &task,
         &config
     ));
@@ -455,13 +436,6 @@ fn a_boolean_reads_a_literal_that_spells_it() {
     assert!(!hits(true, "repr(x-approved) == \"yes\" and true"));
     assert!(hits(true, "repr(x-approved) != \"yes\" and true"));
     assert!(!hits(true, "x-approved == 1 and true"));
-}
-
-/// `has()` reads a boolean by the same rule as `==`.
-#[test]
-fn has_reads_a_boolean_against_true() {
-    assert!(hits(true, "has(x-approved, true)"));
-    assert!(!hits(true, "has(x-approved, false)"));
 }
 
 /// A boolean against a value that is not one follows one rule whichever side

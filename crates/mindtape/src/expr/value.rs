@@ -51,9 +51,11 @@
 //!
 //! # What is not here
 //!
-//! `ready`, `terminal` and `blocked` are predicates the filter swap brings, not
-//! values a record holds. A task's file, its waits, its recurrence and its body
-//! markers stay out, since no filter reads them today.
+//! `ready` and `blocked` are predicates the filter prelude binds, not values a
+//! record holds. `terminal` is a record boolean read off the configured status
+//! legend, so both `terminal` and `task.terminal` work. A task's file, its waits,
+//! its recurrence and its body markers stay out, since no filter reads them
+//! today.
 
 use typst::foundations::{Array, Datetime, Dict, Value};
 use typst_harvest::HVal;
@@ -65,9 +67,9 @@ use crate::model::collection::{self, COLLECTIONS};
 use crate::model::derived::derived_hval;
 use crate::model::fields::{self, FIELDS, FieldDef, FieldValue};
 
-/// The estimate dict, the two prose fields, and the dict holding each declared
-/// collector's value sit outside every registry.
-const OWN_KEYS: [&str; 4] = ["estimate", "body", "note", "derived"];
+/// The terminal boolean, the estimate dict, the two prose fields, and the dict
+/// holding each declared collector's value sit outside every registry.
+const OWN_KEYS: [&str; 5] = ["estimate", "body", "note", "derived", "terminal"];
 
 /// One task as the record a query reads.
 #[must_use]
@@ -84,6 +86,10 @@ pub fn task_value(task: &Task, config: &Config) -> Value {
     record.insert("body".into(), prose_value(task, fields::BODY_FIELD));
     record.insert("note".into(), prose_value(task, fields::NOTE_FIELD));
     record.insert("derived".into(), Value::Dict(derived_value(task, config)));
+    record.insert(
+        "terminal".into(),
+        Value::Bool(task.is_terminal(&config.tasks.status.terminal())),
+    );
     for name in extra_keys(config) {
         record.insert(name.into(), extra_value(task, name, config));
     }

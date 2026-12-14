@@ -14,7 +14,7 @@ const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
      [[tasks.status]]\nvalue = \"done\"\nterminal = true\n\n\
      [[tasks.rules]]\nname = \"wip-cap\"\n\
      when = 'status == \"wip\"'\n\
-     assert = 'count(status == \"wip\") <= 1'\n\
+     assert = 'tasks.filter(t => t.status != none and t.status.name == \"wip\").len() <= 1'\n\
      severity = \"error\"\n";
 
 fn task(title: &str, status: &str) -> String {
@@ -39,7 +39,7 @@ fn stderr_of(dir: &Path, args: &[&str]) -> String {
     String::from_utf8(out.stderr).unwrap()
 }
 
-const BREACH: &str = "rules.wip-cap: must satisfy `count(status == \"wip\") <= 1`";
+const BREACH: &str = "rules.wip-cap: must satisfy `tasks.filter(t => t.status != none and t.status.name == \"wip\").len() <= 1`";
 
 #[test]
 fn the_breach_on_another_task_is_one_note_for_the_whole_batch() {

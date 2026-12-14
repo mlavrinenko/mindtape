@@ -9,12 +9,12 @@ use super::add_hooks_support::{add_pinned, project, read};
 const POLICY: &str = r#"
 [[on.add]]
 name = "file-by-month"
-when = '!has_tag("swept")'
+when = 'not ("swept" in tags)'
 before = [{ dir = "tasks/{date:YYYY}-{date:MM}" }]
 
 [[on.add]]
 name = "sweeps"
-when = 'has_tag("swept")'
+when = '"swept" in tags'
 before = [{ dir = "tasks/swept" }]
 "#;
 

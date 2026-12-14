@@ -16,7 +16,7 @@ roots = ["tasks"]
 
 [[tasks.collectors]]
 name = "priority"
-when = "has(x-priority)"
+when = "x-priority != none"
 query = { formula = "round(impact * confidence * ease * 0.09)", field = "x-priority" }
 returns = { type = "integer", minimum = 0, maximum = 9 }
 
@@ -58,7 +58,7 @@ examples = [{ impact = 3, confidence = 0.9, ease = 6 }]
 [[tasks.rules]]
 name = "imperative-title"
 when = "not terminal"
-assert = 'in_dict("verbs", word(title, 1))'
+assert = 'lower(title.split().first(default: "").trim(regex("[^\\p{L}\\p{N}]"))) in verbs'
 message = "start the title with a verb"
 severity = "error"
 # docs:end

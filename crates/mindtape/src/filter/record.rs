@@ -90,6 +90,7 @@ pub(crate) fn answer(
         dry: false,
         exists: None,
         old,
+        legacy: false,
     };
     answer_ctx(filter, &ctx)
 }
@@ -331,13 +332,6 @@ impl Query {
             Dyn::CountPaths(node) => Ok(Value::Float(
                 crate::filter::predicates::count_paths_value(node.children(), ctx)?,
             )),
-            Dyn::Count(node) => {
-                let total = ctx.readiness.set().count(&node, ctx.task, |counted| {
-                    crate::filter::eval_bool(&node, &ctx.over(counted))
-                })?;
-                #[allow(clippy::cast_precision_loss)]
-                Ok(Value::Float(total as f64))
-            }
             Dyn::DaysAgo(days) => Ok(Value::Str(crate::date::days_ago_iso(days).into())),
             Dyn::Ago(spec) => Ok(Value::Str(
                 crate::date::ago_iso(&spec)
@@ -415,16 +409,13 @@ fn type_error(err: crate::expr::ExprError) -> FilterError {
     // one.
     if let Some(reason) = message.strip_prefix("panicked with: ") {
         let examples = [
-            ("starts_with() reads text", "starts_with(\"fix\", title)"),
             (
                 "date() reads a date or a timestamp",
                 "date(modified) == status.date",
             ),
-            ("len() reads a list field", "len(derived.changes) <= 5"),
             ("old() reads the draft", "old(\"kind\") == \"feat\""),
             ("'exists' reads a commit state", "head(exists)"),
             ("stale() takes a whole number", "stale(30)"),
-            ("has() takes a field", "has(x-machine, \"alpha\")"),
         ];
         if let Some((_, example)) = examples
             .into_iter()
@@ -434,14 +425,7 @@ fn type_error(err: crate::expr::ExprError) -> FilterError {
         }
         return FilterError::Invalid(reason.to_owned());
     }
-    let mismatch = message.contains("; word(), matches() and in_dict() read text fields")
-        || message.contains("old() reads a number here")
-        || message.contains("old() reads a boolean here");
-    if mismatch {
-        FilterError::Invalid(message.to_owned())
-    } else {
-        FilterError::Expr(err)
-    }
+    FilterError::Expr(err)
 }
 
 /// The translator's own tests, and the translator the record tests read.

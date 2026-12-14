@@ -70,7 +70,7 @@ default-filter = "terminal"
 # it declares its own `[views.default]` or points `[ls] default-view` elsewhere;
 # it can also carry sort and columns.
 [views.default]
-filter = "!terminal && (miss(start) || start <= now())"
+filter = "not terminal and (start == none or start <= now())"
 
 # When each column renders. One boolean expression per column, in the condition
 # language, evaluated against the rows the listing would show: `nonempty()` (any

@@ -2,25 +2,25 @@
 [[tasks.body.headers.rules]]
 path = ["Summary"]
 action = "unique"
-when = "!terminal"
+when = "not terminal"
 message = "keep exactly one Summary section, stating the problem once"
 
 [[tasks.body.headers.rules]]
 path = ["Acceptance criteria"]
 action = "unique"
-when = "!terminal"
+when = "not terminal"
 message = "add an Acceptance criteria section of checkable conditions"
 
 [[tasks.body.headers.rules]]
 path = ["Non-goals"]
 action = "require"
-when = "!terminal"
+when = "not terminal"
 message = "add a Non-goals section naming what the task will not touch"
 
 [[tasks.body.headers.rules]]
 path = ["Files"]
 action = "require"
-when = "!terminal"
+when = "not terminal"
 message = "add a Files section listing the paths the task expects to touch"
 
 [[tasks.body.headers.rules]]

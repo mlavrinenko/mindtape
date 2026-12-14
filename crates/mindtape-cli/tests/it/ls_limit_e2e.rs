@@ -157,7 +157,9 @@ fn find_forwards_the_limit_and_its_footer() {
     let dir = scaffold();
     let text = stdout(dir.path(), &["find", "a", "-n", "1"]);
     assert!(
-        text.contains("2 more not shown · next page: mt ls 'contains(\"a\")' -n 1 --skip 1"),
+        text.contains(
+            "2 more not shown · next page: mt ls '(lower(title).contains(\"a\") or lower(id).contains(\"a\") or lower(body).contains(\"a\"))' -n 1 --skip 1"
+        ),
         "got: {text}"
     );
 }

@@ -64,9 +64,9 @@ chunks=
 capture_scratch chunks
 mkdir -p "$chunks/.mindtape/config.d"
 printf 'extends = ["./.mindtape/config.d"]\n' >"$chunks/.mindtape/config.toml"
-printf '[tasks.fields.x-due]\ntype = "date"\n\n[[tasks.rules]]\nname = "has-due"\nassert = "has(x-due)"\n' \
+printf '[tasks.fields.x-due]\ntype = "date"\n\n[[tasks.rules]]\nname = "has-due"\nassert = "x-due != none"\n' \
   >"$chunks/.mindtape/config.d/a.toml"
-printf '[[tasks.rules]]\nname = "has-title"\nassert = "has(title)"\n' \
+printf '[[tasks.rules]]\nname = "has-title"\nassert = "title != none"\n' \
   >"$chunks/.mindtape/config.d/b.toml"
 capture packs-dir-chunks "$chunks" 'find .mindtape/config.d -type f | sort'
 capture packs-dir-chunks "$chunks" \
@@ -109,16 +109,16 @@ refused packs-unknown 'unknown pack' 'cat .mindtape/config.toml' \
   $'.mindtape/config.toml=extends = ["mindtape:task"]\n'
 refused packs-shape 'may not declare' 'head .mindtape/config.toml team.toml' \
   $'.mindtape/config.toml=extends = ["./team.toml"]\n' \
-  $'team.toml=extends = ["mindtape:tasks"]\n\n[[tasks.rules]]\nname = "has-due"\nassert = "has(x-due)"\nmessage = "name a due date"\n'
+  $'team.toml=extends = ["mindtape:tasks"]\n\n[[tasks.rules]]\nname = "has-due"\nassert = "x-due != none"\nmessage = "name a due date"\n'
 refused packs-conflict 'set different values' 'head .mindtape/config.toml team.toml ops.toml' \
   $'.mindtape/config.toml=extends = ["./team.toml", "./ops.toml"]\n' \
   $'team.toml=[tasks.fields.x-priority]\nrequired = "not terminal"\n' \
   $'ops.toml=[tasks.fields.x-priority]\nrequired = true\n'
 refused packs-typo 'unknown field' 'head .mindtape/config.toml team.toml' \
   $'.mindtape/config.toml=extends = ["./team.toml"]\n' \
-  $'team.toml=[views.board]\nfilter = "has(title)"\n\n[projet]\nname = "app"\n'
+  $'team.toml=[views.board]\nfilter = "title != none"\n\n[projet]\nname = "app"\n'
 refused packs-bad-value 'views.board.filter' 'head .mindtape/config.toml team.toml' \
-  $'.mindtape/config.toml=extends = ["./team.toml"]\n\n[views.mine]\nfilter = "has(title)"\n' \
+  $'.mindtape/config.toml=extends = ["./team.toml"]\n\n[views.mine]\nfilter = "title != none"\n' \
   $'team.toml=[views.board]\nfilter = "(("\n'
 refused packs-stale 'lock is stale' 'head .mindtape/config.toml .mindtape/packs.lock' \
   $'.mindtape/config.toml=[pack-sources.acme]\ngit = "https://github.com/acme/mindtape-packs"\nref = "v2"\n' \
@@ -170,7 +170,7 @@ name = "close-gate"
 when = 'into("done")'
 before = [{ run = "just check", gate = true, message = "the checks must pass" }]
 TOML
-printf '[[tasks.rules]]\nname = "has-due"\nassert = "has(x-due)"\n' >"$work/ops.toml"
+printf '[[tasks.rules]]\nname = "has-due"\nassert = "x-due != none"\n' >"$work/ops.toml"
 git -C "$work" add -A
 git -C "$work" commit -qm "Gate a close on the checks, add the ops pack"
 git -C "$work" tag -a -m v2 v2

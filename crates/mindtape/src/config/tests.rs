@@ -27,7 +27,7 @@ fn defaults_when_empty() {
     // The default `mt ls` listing is the floor's `[views.default]` view.
     assert_eq!(
         config.ls_default_view().map(|view| view.filter.as_str()),
-        Some("!terminal && (miss(start) || start <= now())")
+        Some("not terminal and (start == none or start <= now())")
     );
 }
 
@@ -272,7 +272,7 @@ fn an_undeclared_extra_fails_load_with_no_declared_fields() {
 #[test]
 fn a_view_and_a_required_filter_fail_load_too() {
     let toml = format!(
-        "{MACHINE}required = 'x-machnie == \"alpha\"'\n[views.mine]\nfilter = 'has(x-machnie)'\n"
+        "{MACHINE}required = 'x-machnie == \"alpha\"'\n[views.mine]\nfilter = 'x-machnie != none'\n"
     );
     let problem = parse_config(&toml).unwrap().validate().unwrap_err();
     for path in ["tasks.fields.x-machine.required", "views.mine.filter"] {
@@ -378,7 +378,7 @@ fn a_filter_naming_a_property_without_a_dictionary_fails_the_load() {
 #[test]
 fn a_rule_naming_an_undeclared_derived_field_fails_once() {
     assert_eq!(
-        parse_config("[[tasks.rules]]\nname = \"r\"\nassert = 'len(derived.nope) > 0'\n")
+        parse_config("[[tasks.rules]]\nname = \"r\"\nassert = 'derived.nope == \"x\"'\n")
             .unwrap()
             .validate()
             .unwrap_err()

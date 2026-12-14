@@ -11,7 +11,7 @@ use evalexpr::{DefaultNumericTypes, Node};
 use crate::config::Config;
 use crate::filter::Filter;
 use crate::filter::FilterError;
-use crate::filter::expr::{collect_tag_reads, restore_name};
+use crate::filter::expr::restore_name;
 use crate::filter::views::collect_view_refs;
 use crate::model::fields;
 
@@ -112,7 +112,7 @@ pub(crate) const SET_FIELDS: [&str; 6] =
 /// The functions whose answer depends on the set, not just the task. A bare
 /// `ready` is a set field above, and `ready()` is a call the name walk cannot
 /// see.
-pub(crate) const SET_FUNCTIONS: [&str; 3] = ["ready", "blocked", "count"];
+pub(crate) const SET_FUNCTIONS: [&str; 2] = ["ready", "blocked"];
 
 /// Whether `name` calls a function whose answer depends on the entire task set.
 pub(crate) fn is_set_function(name: &str) -> bool {
@@ -237,15 +237,14 @@ impl Filter {
         calls
     }
 
-    /// Every tag the filter reads through `has_tag("name")` or
-    /// `has(tags, "name")`, whatever the spacing of either call, in sorted
-    /// order. Empty for the match-all filter.
+    /// Every tag the filter reads through `"x" in tags` or
+    /// `tags.contains("x")`, in sorted order. Empty for the match-all filter.
     #[must_use]
     pub fn tag_reads(&self) -> BTreeSet<String> {
         if let Some(scan) = self.scan() {
             return scan.tags.clone();
         }
-        self.collect_with(collect_tag_reads)
+        BTreeSet::new()
     }
 
     /// Fill a fresh collection with whatever `walk` gathers from this filter's

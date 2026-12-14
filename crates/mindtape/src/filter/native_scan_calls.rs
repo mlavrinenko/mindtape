@@ -6,7 +6,7 @@
 use typst_syntax::ast::{self, AstNode};
 use typst_syntax::{SyntaxKind, SyntaxNode};
 
-use super::native_scan::{Scan, chain, is_tags, string_of};
+use super::native_scan::{Scan, chain, string_of};
 
 /// One call whose value a native query cannot compute in Typst. The caller
 /// injects that value as a parameter from the author's literals.
@@ -54,21 +54,6 @@ pub(super) fn special_call(
     scan: &mut Scan,
 ) {
     match name {
-        "has_tag" => {
-            if let [tag] = positional
-                && let Some(tag) = string_of(tag)
-            {
-                scan.tags.insert(tag);
-            }
-        }
-        "has" => {
-            if let [field, tag] = positional
-                && chain(field).is_some_and(is_tags)
-                && let Some(tag) = string_of(tag)
-            {
-                scan.tags.insert(tag);
-            }
-        }
         "in_view" => match positional {
             [view] => match string_of(view) {
                 Some(view) => scan.views.push(view),
@@ -76,7 +61,6 @@ pub(super) fn special_call(
             },
             _ => scan.view_error = true,
         },
-        "count" => scan.mark_count(),
         "changed" => changed(positional, positional_only, scan),
         "touches" => touches(positional, positional_only, scan),
         "count_paths" => count_paths(positional, positional_only, scan),
