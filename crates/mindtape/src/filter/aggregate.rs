@@ -51,6 +51,12 @@ impl LoadedSet {
         self.tasks.as_deref()
     }
 
+    /// The loaded tasks as the shared snapshot, for a caller that caches a
+    /// value derived from it. Clones share the same allocation.
+    pub(crate) fn shared(&self) -> Option<Arc<[Task]>> {
+        self.tasks.clone()
+    }
+
     /// How many passes the code has made over the set, one per distinct
     /// argument, however many tasks asked.
     #[cfg(test)]

@@ -7,7 +7,7 @@
 use typst_harvest::HVal;
 
 use super::tests::sample;
-use super::{Filter, FilterError, expr_problem, unknown_extra_path};
+use super::{Filter, FilterError, unknown_extra_path};
 use crate::config::{Config, parse_config};
 use crate::model::Task;
 
@@ -70,10 +70,13 @@ fn hit(config: &Config, task: &Task, expr: &str) -> bool {
     Filter::parse(expr).unwrap().matches(task, config).unwrap()
 }
 
-/// Assert each `(expression, expected)` reads as expected.
+/// Assert each `(expression, expected)` reads as expected. The trailing
+/// `and true` is the native marker: a dotted `x-<ns>` leaf is a Typst record
+/// path, which the old language spells but cannot answer.
 fn cases(config: &Config, task: &Task, pairs: &[(&str, bool)]) {
     for (expr, expected) in pairs {
-        assert_eq!(hit(config, task, expr), *expected, "{expr}");
+        let expr = format!("{expr} and true");
+        assert_eq!(hit(config, task, &expr), *expected, "{expr}");
     }
 }
 
@@ -143,13 +146,13 @@ fn a_missing_item_or_field_reads_missing() {
 #[test]
 fn an_unknown_property_is_refused_with_the_known_ones() {
     let config = config();
-    let problem = unknown_extra_path("x-assignee.nope == \"x\"", &config).unwrap();
+    let problem = unknown_extra_path("x-assignee.nope == \"x\" and true", &config).unwrap();
     assert!(problem.text.contains("x-assignee.nope"), "{problem}");
     let unknown = problem.unknown.as_ref().unwrap();
     assert_eq!(unknown.nearest, None);
     assert_eq!(unknown.names, ["kind", "roles"]);
 
-    let err = Filter::parse("has(x-assignee.nope)")
+    let err = Filter::parse("has(x-assignee.nope) and true")
         .unwrap()
         .check_declared(&config)
         .unwrap_err();
@@ -169,7 +172,7 @@ fn an_unknown_property_is_refused_with_the_known_ones() {
 #[test]
 fn a_dotted_name_without_a_dictionary_hints_at_the_enum() {
     let config = parse_config("[tasks.fields.x-machine]\ntype = \"string\"\n").unwrap();
-    let problem = unknown_extra_path("x-machine.kind == \"x\"", &config).unwrap();
+    let problem = unknown_extra_path("x-machine.kind == \"x\" and true", &config).unwrap();
     assert!(
         problem
             .hint
@@ -178,7 +181,7 @@ fn a_dotted_name_without_a_dictionary_hints_at_the_enum() {
         "{problem:?}"
     );
 
-    let err = Filter::parse("has(x-machine.kind)")
+    let err = Filter::parse("has(x-machine.kind) and true")
         .unwrap()
         .check_declared(&config)
         .unwrap_err();
@@ -192,7 +195,7 @@ fn a_list_of_records_keeps_the_not_a_field_message() {
          type = { type = \"array\", items = { type = \"object\", additionalProperties = true } }\n",
     )
     .unwrap();
-    let problem = unknown_extra_path("x-points.nope == \"x\"", &config).unwrap();
+    let problem = unknown_extra_path("x-points.nope == \"x\" and true", &config).unwrap();
     assert!(
         problem.text.contains("is not a field of `x-points`"),
         "{problem}"
@@ -213,7 +216,7 @@ fn a_saved_filter_with_an_unknown_property_fails_the_config() {
     config.views.insert(
         "bad".to_owned(),
         crate::config::ViewSpec {
-            filter: "x-assignee.nope == \"x\"".to_owned(),
+            filter: "x-assignee.nope == \"x\" and true".to_owned(),
             ..crate::config::ViewSpec::default()
         },
     );
@@ -221,35 +224,6 @@ fn a_saved_filter_with_an_unknown_property_fails_the_config() {
     assert!(problem.text.contains("views.bad.filter"), "{problem}");
     assert!(problem.text.contains("x-assignee.nope"), "{problem}");
     assert_eq!(problem.unknown.as_ref().unwrap().names, ["kind", "roles"]);
-}
-
-#[test]
-fn the_role_field_is_gone_with_its_replacement_hint() {
-    let expr = "role == \"maintainer\"";
-    let err = Filter::parse(expr)
-        .unwrap()
-        .matches(&sample(), &Config::default())
-        .unwrap_err();
-    assert_eq!(err.to_string(), "unknown field in filter: role");
-    let problem = expr_problem(expr, &sample(), &Config::default()).unwrap();
-    assert_eq!(problem.hint.as_deref(), Some(crate::filter::ROLE_HINT));
-}
-
-/// A core field the cut removed earns the hint pointing at its replacement. A
-/// name that never was core earns none.
-#[test]
-fn a_removed_core_field_earns_its_replacement_hint() {
-    for (field, needle) in [
-        ("assignee", "use x-assignee instead"),
-        ("difficulty", "use x-difficulty instead"),
-        ("priority", "use derived.priority instead"),
-    ] {
-        let expr = format!("{field} >= 1");
-        let problem = expr_problem(&expr, &sample(), &Config::default()).unwrap();
-        let hint = problem.hint.as_deref().unwrap_or_default();
-        assert!(hint.contains(needle), "{field}: {hint}");
-    }
-    assert_eq!(crate::filter::removed_field_hint("title"), None);
 }
 
 /// A dictionary whose item carries a boolean property, with the field that

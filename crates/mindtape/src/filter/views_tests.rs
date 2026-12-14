@@ -8,12 +8,12 @@ fn rewrites_bare_ref() {
 #[test]
 fn rewrites_composed_refs() {
     assert_eq!(
-        desugar_view_refs("@summer || @broken"),
-        "in_view(\"summer\") || in_view(\"broken\")"
+        desugar_view_refs("@summer or @broken"),
+        "in_view(\"summer\") or in_view(\"broken\")"
     );
     assert_eq!(
-        desugar_view_refs("@summer && !@broken"),
-        "in_view(\"summer\") && !in_view(\"broken\")"
+        desugar_view_refs("@summer and not @broken"),
+        "in_view(\"summer\") and not in_view(\"broken\")"
     );
 }
 
@@ -28,15 +28,17 @@ fn hyphen_and_underscore_in_name() {
 #[test]
 fn skips_at_inside_string_literal() {
     assert_eq!(
-        desugar_view_refs("contains(\"a@b.com\")"),
-        "contains(\"a@b.com\")"
+        desugar_view_refs("title.contains(\"a@b.com\")"),
+        "title.contains(\"a@b.com\")"
     );
     assert_eq!(
-        desugar_view_refs("@x && contains(\"a@b\")"),
-        "in_view(\"x\") && contains(\"a@b\")"
+        desugar_view_refs("@x and title.contains(\"a@b\")"),
+        "in_view(\"x\") and title.contains(\"a@b\")"
     );
 }
 
+/// A bare `@` with no name is not a view reference. This is a lexical fixture,
+/// not an expression the engine evaluates.
 #[test]
 fn bare_at_without_name_passes_through() {
     assert_eq!(desugar_view_refs("a @ b"), "a @ b");
@@ -44,9 +46,9 @@ fn bare_at_without_name_passes_through() {
 
 #[test]
 fn escaped_quote_inside_string_does_not_end_it() {
-    // `contains("a\"@b")` — the escaped quote must not close the string, so
-    // the following `@b` stays literal rather than being rewritten.
-    let input = "contains(\"a\\\"@b\")";
+    // `title.contains("a\"@b")` — the escaped quote must not close the string,
+    // so the following `@b` stays literal rather than being rewritten.
+    let input = "title.contains(\"a\\\"@b\")";
     assert_eq!(desugar_view_refs(input), input);
 }
 
@@ -55,12 +57,15 @@ fn string_end_before_view_ref() {
     // A closing `"` must restore the scanning context so that a following @ref
     // is desugared.  The mutant "ch != '\\'" eats the closing quote as an
     // "escaped" char, keeping in_str=true and suppressing the desugar.
-    assert_eq!(desugar_view_refs("\"a\"@b"), "\"a\"in_view(\"b\")");
+    assert_eq!(
+        desugar_view_refs("title == \"a\" or @b"),
+        "title == \"a\" or in_view(\"b\")"
+    );
 }
 
 #[test]
 fn empty_and_plain_expressions_unchanged() {
-    for expr in ["", "ready && priority > 5"] {
+    for expr in ["", "ready and topo > 5"] {
         assert_eq!(desugar_view_refs(expr), expr);
     }
 }
@@ -78,5 +83,5 @@ fn a_rewrite_records_both_ranges() {
 
 #[test]
 fn a_plain_source_records_no_shift() {
-    assert!(desugar_with_map("ready && topo > 5").shifts.is_empty());
+    assert!(desugar_with_map("ready and topo > 5").shifts.is_empty());
 }

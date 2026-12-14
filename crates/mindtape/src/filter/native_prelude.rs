@@ -11,7 +11,9 @@
 //! `changed()`, `touches()` and `count_paths()` need git or a derived field
 //! name, which pure Typst cannot read. [`dynamics`] collects their literal
 //! arguments into [`Dyn`] values. [`dynamic_dispatch`] writes a function that
-//! picks the value matching the author's call.
+//! picks the value matching the author's call. It also writes `__mt_extra`,
+//! which picks the dictionary property or record leaf the rewriter spelled
+//! there from an `x-<ns>` path.
 
 use std::collections::BTreeMap;
 
@@ -209,60 +211,88 @@ pub(crate) fn values(calls: &[DynCall]) -> Vec<Dyn> {
                 field: field.clone(),
                 sets: sets.clone(),
             },
+            DynCall::DictField { name } => Dyn::DictField(name.clone()),
         })
         .collect()
 }
 
-/// The `changed`, `touches` and `count_paths` functions, each picking the
-/// value `base + index` that the author's same literal call names.
+/// The `changed`, `touches`, `count_paths` and `__mt_extra` functions, each
+/// picking the value `base + index` that the author's same literal call names.
 pub(crate) fn dynamic_dispatch(calls: &[DynCall], base: usize) -> String {
     let mut out = String::new();
-    push_dispatch(
-        &mut out,
-        Dispatcher {
-            signature: "changed(states, ..globs)",
-            refusal: "changed() reads arguments this query did not precompute",
-        },
-        calls,
-        base,
-        |call, _| match call {
-            DynCall::Changed { states, globs } => {
-                let mut condition = format!("states == {}", quoted(states));
-                condition.push_str(" and globs.pos() == ");
-                condition.push_str(&tuple(globs));
-                Some(condition)
-            }
-            _ => None,
-        },
-    );
-    push_dispatch(
-        &mut out,
-        Dispatcher {
-            signature: "touches(path)",
-            refusal: "touches() reads a path this query did not precompute",
-        },
-        calls,
-        base,
-        |call, _| match call {
-            DynCall::Touches { path } => Some(format!("path == {}", quoted(path))),
-            _ => None,
-        },
-    );
-    push_dispatch(
-        &mut out,
-        Dispatcher {
-            signature: "count_paths(value, ..sets)",
-            refusal: "count_paths() reads path sets this query did not precompute",
-        },
-        calls,
-        base,
-        |call, _| match call {
-            DynCall::CountPaths { sets, .. } => Some(format!("sets.pos() == {}", tuple(sets))),
-            _ => None,
-        },
-    );
+    let specs: [(Dispatcher<'_>, Condition); 4] = [
+        (
+            Dispatcher {
+                signature: "changed(states, ..globs)",
+                refusal: "changed() reads arguments this query did not precompute",
+            },
+            changed_condition,
+        ),
+        (
+            Dispatcher {
+                signature: "touches(path)",
+                refusal: "touches() reads a path this query did not precompute",
+            },
+            touches_condition,
+        ),
+        (
+            Dispatcher {
+                signature: "count_paths(value, ..sets)",
+                refusal: "count_paths() reads path sets this query did not precompute",
+            },
+            count_paths_condition,
+        ),
+        (
+            Dispatcher {
+                signature: "__mt_extra(name)",
+                refusal: "a dictionary leaf this query did not precompute",
+            },
+            extra_condition,
+        ),
+    ];
+    for (spec, condition) in specs {
+        push_dispatch(&mut out, spec, calls, base, condition);
+    }
     out
 }
+
+/// The branch `changed()` takes for one precomputed call.
+fn changed_condition(call: &DynCall) -> Option<String> {
+    let DynCall::Changed { states, globs } = call else {
+        return None;
+    };
+    let mut condition = format!("states == {}", quoted(states));
+    condition.push_str(" and globs.pos() == ");
+    condition.push_str(&tuple(globs));
+    Some(condition)
+}
+
+/// The branch `touches()` takes for one precomputed call.
+fn touches_condition(call: &DynCall) -> Option<String> {
+    let DynCall::Touches { path } = call else {
+        return None;
+    };
+    Some(format!("path == {}", quoted(path)))
+}
+
+/// The branch `count_paths()` takes for one precomputed call.
+fn count_paths_condition(call: &DynCall) -> Option<String> {
+    let DynCall::CountPaths { sets, .. } = call else {
+        return None;
+    };
+    Some(format!("sets.pos() == {}", tuple(sets)))
+}
+
+/// The branch `__mt_extra()` takes for one `x-<ns>` path.
+fn extra_condition(call: &DynCall) -> Option<String> {
+    let DynCall::DictField { name } = call else {
+        return None;
+    };
+    Some(format!("name == {}", quoted(name)))
+}
+
+/// A condition that picks one precomputed call's branch.
+type Condition = fn(&DynCall) -> Option<String>;
 
 /// The name and refusal of one dispatcher function.
 #[derive(Clone, Copy)]
@@ -277,14 +307,14 @@ fn push_dispatch(
     spec: Dispatcher<'_>,
     calls: &[DynCall],
     base: usize,
-    condition: impl Fn(&DynCall, usize) -> Option<String>,
+    condition: fn(&DynCall) -> Option<String>,
 ) {
     out.push_str("let ");
     out.push_str(spec.signature);
     out.push_str(" = ");
     let mut branched = false;
     for (index, call) in calls.iter().enumerate() {
-        let Some(condition) = condition(call, index) else {
+        let Some(condition) = condition(call) else {
             continue;
         };
         if branched {

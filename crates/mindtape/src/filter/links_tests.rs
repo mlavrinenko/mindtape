@@ -1,58 +1,40 @@
+//! The `links` list reads as an array of edge records. A test checks one kind
+//! with `.any(l => l.kind == ...)` and counts with `.len()`. The old walk's
+//! refusals over an edge list stay in `links_old_tests.rs` until
+//! `delete-evalexpr`.
 #![allow(clippy::unwrap_used)]
 
-use super::has_kind;
+use super::edge;
 use crate::config::Config;
 use crate::filter::Filter;
 use crate::filter::tests::sample;
-use crate::link::Link;
+use crate::model::Task;
 use crate::test_support::linked_task;
 
-fn edge(target: &str, kind: &str) -> Link {
-    Link {
-        task: target.to_owned(),
-        kind: kind.to_owned(),
-        note: None,
-    }
-}
-
-/// The message `expr` fails with on the sample task.
-fn rejects(expr: &str) -> String {
+fn hit(expr: &str, task: &Task) -> bool {
     Filter::parse(expr)
         .unwrap()
-        .matches(&sample(), &Config::default())
-        .unwrap_err()
-        .to_string()
+        .matches(task, &Config::default())
+        .unwrap()
 }
 
 #[test]
-fn has_kind_checks_presence() {
+fn links_any_checks_the_edge_kind() {
     let task = linked_task("a", vec![edge("b.typ", "depends-on")]);
-    assert!(has_kind(&task, "depends-on"));
-    assert!(!has_kind(&task, "related"));
+    assert!(hit(r#"links.any(l => l.kind == "depends-on")"#, &task));
+    assert!(!hit(r#"links.any(l => l.kind == "related")"#, &task));
 }
 
-/// `has(field, value)` cannot read a record list: no text equals an edge, so it
-/// refuses rather than answering false for every edge, and the hint points at
-/// the call that does answer.
 #[test]
-fn has_with_a_value_refuses_an_edge_record() {
-    let err = rejects("has(links, \"related\")");
-    assert!(err.contains("a list of edge records"), "{err}");
-    assert!(err.contains("has_link(\"depends-on\")"), "{err}");
-}
-
-/// Every text call and every comparison refuses an edge list too. A quiet
-/// answer would read as "no edge matches", which is a claim about edges the
-/// call never made.
-#[test]
-fn a_text_call_and_a_comparison_refuse_an_edge_list() {
-    for expr in [
-        "matches(links, \"^dep\")",
-        "in_dict(\"mindtape-verbs\", word(links, 1))",
-        "links == \"depends-on\"",
-        "links != \"depends-on\"",
-    ] {
-        let err = rejects(expr);
-        assert!(err.contains("a list of edge records"), "{expr}: {err}");
-    }
+fn links_len_counts_edges_and_an_empty_list_reads_zero() {
+    let task = linked_task(
+        "a",
+        vec![edge("b.typ", "depends-on"), edge("c.typ", "related")],
+    );
+    assert!(hit("links.len() == 2", &task));
+    let bare = sample();
+    assert!(hit("links.len() == 1", &bare));
+    let empty = linked_task("a", Vec::new());
+    assert!(hit("links.len() == 0", &empty));
+    assert!(!hit(r#"links.any(l => l.kind == "depends-on")"#, &empty));
 }

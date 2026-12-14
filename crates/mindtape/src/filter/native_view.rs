@@ -32,6 +32,8 @@ pub(crate) struct ViewPlan {
     pub(crate) call: String,
     /// Whether a reached native view reads `tasks` or calls `count`.
     pub(crate) reads_tasks: bool,
+    /// Whether a reached native view reads the bare `tasks` array.
+    pub(crate) uses_tasks: bool,
     /// The native views' scans, for the computed-call collection.
     pub(crate) native_scans: Vec<Scan>,
 }
@@ -58,6 +60,7 @@ pub(crate) fn view_functions(
         done: BTreeSet::new(),
         visiting: BTreeSet::new(),
         reads_tasks: false,
+        uses_tasks: false,
         native_scans: Vec::new(),
     };
     for name in filter.view_refs() {
@@ -75,6 +78,7 @@ struct ViewBuilder<'a> {
     done: BTreeSet<String>,
     visiting: BTreeSet<String>,
     reads_tasks: bool,
+    uses_tasks: bool,
     native_scans: Vec<Scan>,
 }
 
@@ -107,7 +111,8 @@ impl ViewBuilder<'_> {
             if native.scan.view_error {
                 return Err(view_call_error());
             }
-            self.reads_tasks |= native.scan.reads_tasks;
+            self.reads_tasks |= native.scan.reads_tasks();
+            self.uses_tasks |= native.scan.uses_tasks();
             self.native_scans.push(native.scan.clone());
             rewrite_view_calls(&native.source, self.config)
         } else {
@@ -152,6 +157,7 @@ impl ViewBuilder<'_> {
         ViewPlan {
             call,
             reads_tasks: self.reads_tasks,
+            uses_tasks: self.uses_tasks,
             native_scans: self.native_scans,
         }
     }

@@ -76,7 +76,7 @@ fn count_paths_call(field: &str) -> DynCall {
 #[test]
 fn a_bare_field_reads_its_name() {
     assert!(names("topo > 5").contains("topo"));
-    assert!(!scan("topo > 5").reads_tasks);
+    assert!(!scan("topo > 5").reads_tasks());
 }
 
 #[test]
@@ -85,7 +85,7 @@ fn a_record_prefix_and_a_closure_parameter_come_off() {
     assert!(facts.names.contains("status.name"), "{:?}", facts.names);
     assert!(facts.names.contains("tags"), "{:?}", facts.names);
     assert!(!facts.names.iter().any(|name| name == "t" || name == "task"));
-    assert!(facts.reads_tasks);
+    assert!(facts.reads_tasks());
 }
 
 #[test]
@@ -241,7 +241,7 @@ fn a_field_off_a_call_reads_its_target() {
 
 #[test]
 fn a_field_chain_off_tasks_marks_the_set_read() {
-    assert!(scan("tasks.len == none").reads_tasks);
+    assert!(scan("tasks.len == none").reads_tasks());
 }
 
 #[test]
@@ -324,4 +324,24 @@ fn read_chain_names_a_bare_root() {
     let mut facts = Scan::default();
     read_chain("tags", &[], &mut facts, &BTreeSet::new());
     assert!(facts.names.contains("tags"), "{:?}", facts.names);
+}
+
+/// A `task.` read of an `x-<ns>` path is one computed leaf, and its name is the
+/// path without the record prefix.
+#[test]
+fn read_chain_reads_a_task_prefixed_extra_path() {
+    let mut facts = Scan::default();
+    read_chain(
+        "task",
+        &["x-assignee".to_owned(), "kind".to_owned()],
+        &mut facts,
+        &BTreeSet::new(),
+    );
+    assert_eq!(
+        facts.dyn_calls,
+        vec![DynCall::DictField {
+            name: "x-assignee.kind".to_owned()
+        }]
+    );
+    assert!(facts.names.contains("x-assignee.kind"), "{:?}", facts.names);
 }

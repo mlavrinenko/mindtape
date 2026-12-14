@@ -266,9 +266,42 @@ fn a_view_cycle_is_refused_before_a_task_runs() {
     assert!(err.to_string().contains("cycle"), "{err}");
 }
 
+/// The declared `x-goals` record and a task carrying `product.effect =\n/// "helps"`, shared by the leaf-read and diagnostic tests.
+fn goals() -> (Config, Task) {
+    let config = parse_config(
+        "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = { type = \"object\", properties = { effect = \"string\" } } } }\n",
+    )
+    .unwrap();
+    let mut task = sample();
+    task.extras.insert(
+        "x-goals".to_owned(),
+        HVal::Dict(BTreeMap::from([(
+            "product".to_owned(),
+            HVal::Dict(BTreeMap::from([(
+                "effect".to_owned(),
+                HVal::Str("helps".to_owned()),
+            )])),
+        )])),
+    );
+    (config, task)
+}
+
 #[test]
 fn a_misspelled_native_name_carries_its_line_and_column() {
     let (message, place) = expr_error(failed("(status.name == \"wip\"\nand stauts == none)"));
+    assert_eq!(message, "unknown variable: stauts");
+    assert_eq!(place, (2, 5));
+}
+
+/// An `x-<ns>` path becomes a call before the query compiles. The diagnostic
+/// still reports the author's own line and column, past the longer spelling.
+#[test]
+fn an_extra_path_rewrite_keeps_the_authors_line_and_column() {
+    let (config, task) = goals();
+    let filter =
+        Filter::parse("(x-goals.product.effect == \"helps\"\nand stauts == none)").unwrap();
+    let err = filter.matches(&task, &config).unwrap_err();
+    let (message, place) = expr_error(err);
     assert_eq!(message, "unknown variable: stauts");
     assert_eq!(place, (2, 5));
 }
@@ -298,24 +331,16 @@ fn a_declared_kebab_extra_reads_its_value() {
 
 #[test]
 fn a_dotted_record_path_reads_a_leaf() {
-    let config = parse_config(
-        "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = { type = \"object\", properties = { effect = \"string\" } } } }\n",
-    )
-    .unwrap();
-    let mut task = sample();
-    task.extras.insert(
-        "x-goals".to_owned(),
-        HVal::Dict(BTreeMap::from([(
-            "product".to_owned(),
-            HVal::Dict(BTreeMap::from([(
-                "effect".to_owned(),
-                HVal::Str("helps".to_owned()),
-            )])),
-        )])),
-    );
+    let (config, task) = goals();
     assert!(matched(
         "x-goals.product.effect == \"helps\" and true",
         &task,
+        &config
+    ));
+    assert!(matched("has(x-goals.product) and true", &task, &config));
+    assert!(!matched(
+        "has(x-goals.product) and true",
+        &sample(),
         &config
     ));
     assert!(matched(

@@ -128,8 +128,8 @@ use std::collections::BTreeSet;
 use evalexpr::{DefaultNumericTypes, Node, build_operator_tree};
 
 use crate::config::Config;
-use crate::filter::expr::{collect_tag_reads, join_kebab_names, restore_name};
-use crate::filter::views::{collect_view_refs, desugar_with_map};
+use crate::filter::expr::join_kebab_names;
+use crate::filter::views::desugar_with_map;
 use crate::graph::ready::Readiness;
 use crate::model::Task;
 
@@ -218,96 +218,6 @@ impl Filter {
     /// The native source and its static facts, when this filter is Typst.
     pub(crate) fn native(&self) -> Option<&native::Native> {
         self.native.as_deref()
-    }
-
-    /// The static facts of a native filter.
-    fn scan(&self) -> Option<&native_scan::Scan> {
-        self.native.as_ref().map(|native| &native.scan)
-    }
-
-    /// Refuse an `x-` name `[tasks.fields]` does not declare, and a dotted path
-    /// its type does not carry, before the filter evaluates any task.
-    /// [`crate::select`] calls it, so a filter over an empty set still refuses
-    /// the name.
-    ///
-    /// # Errors
-    /// [`FilterError::UndeclaredXField`] or [`FilterError::UnknownPath`].
-    pub fn check_declared(&self, config: &Config) -> Result<(), FilterError> {
-        problems::check_declared(&self.names(), config)
-    }
-
-    /// Refuse a string compared with `status` that the legend does not
-    /// declare. An empty legend accepts any status.
-    ///
-    /// # Errors
-    /// [`FilterError::UnknownStatus`] for the first such comparison.
-    pub(crate) fn check_statuses(&self, legend: &crate::config::Legend) -> Result<(), FilterError> {
-        if let Some(scan) = self.scan() {
-            return native::check_statuses(scan, legend);
-        }
-        self.tree
-            .as_ref()
-            .map_or(Ok(()), |tree| compare::check_statuses(tree, legend))
-    }
-
-    /// The names of the views this filter references through `in_view` / `@`,
-    /// in traversal order (may contain duplicates). Empty for the match-all
-    /// filter.
-    #[must_use]
-    pub fn view_refs(&self) -> Vec<String> {
-        if let Some(scan) = self.scan() {
-            return scan.views.clone();
-        }
-        self.collect_with(collect_view_refs)
-    }
-
-    /// Every bare name the filter reads (a field, or a predicate written bare
-    /// such as `ready`), as written. Empty for the match-all filter.
-    #[must_use]
-    pub fn names(&self) -> std::collections::BTreeSet<String> {
-        if let Some(scan) = self.scan() {
-            return scan.names.clone();
-        }
-        self.tree
-            .iter()
-            .flat_map(Node::iter_variable_identifiers)
-            .map(|name| restore_name(name).into_owned())
-            .collect()
-    }
-
-    /// Every function the filter calls, as written. Empty for the match-all
-    /// filter. A call is not a bare name, so [`Self::names`] misses it.
-    #[must_use]
-    pub fn calls(&self) -> BTreeSet<String> {
-        if let Some(scan) = self.scan() {
-            return scan.calls.clone();
-        }
-        let mut calls = BTreeSet::new();
-        for name in self.tree.iter().flat_map(Node::iter_function_identifiers) {
-            calls.insert(restore_name(name).into_owned());
-        }
-        calls
-    }
-
-    /// Every tag the filter reads through `has_tag("name")` or
-    /// `has(tags, "name")`, whatever the spacing of either call, in sorted
-    /// order. Empty for the match-all filter.
-    #[must_use]
-    pub fn tag_reads(&self) -> BTreeSet<String> {
-        if let Some(scan) = self.scan() {
-            return scan.tags.clone();
-        }
-        self.collect_with(collect_tag_reads)
-    }
-
-    /// Fill a fresh collection with whatever `walk` gathers from this filter's
-    /// parsed tree. Empty for the match-all filter.
-    fn collect_with<T: Default>(&self, walk: fn(&Node<DefaultNumericTypes>, &mut T)) -> T {
-        let mut out = T::default();
-        if let Some(tree) = &self.tree {
-            walk(tree, &mut out);
-        }
-        out
     }
 
     /// Whether `task` satisfies the filter, resolving framework scores against
@@ -457,12 +367,27 @@ mod tests;
 mod derived_tests;
 
 #[cfg(test)]
+#[path = "derived_old_tests.rs"]
+#[allow(clippy::unwrap_used)]
+mod derived_old_tests;
+
+#[cfg(test)]
 #[path = "modified_tests.rs"]
 mod modified_tests;
 
 #[cfg(test)]
+#[path = "modified_old_tests.rs"]
+#[allow(clippy::unwrap_used)]
+mod modified_old_tests;
+
+#[cfg(test)]
 #[path = "date_tests.rs"]
 mod date_tests;
+
+#[cfg(test)]
+#[path = "date_old_tests.rs"]
+#[allow(clippy::unwrap_used)]
+mod date_old_tests;
 
 #[cfg(test)]
 #[path = "datetime_tests.rs"]
@@ -471,6 +396,11 @@ mod datetime_tests;
 #[cfg(test)]
 #[path = "dict_field_tests.rs"]
 mod dict_field_tests;
+
+#[cfg(test)]
+#[path = "dict_field_old_tests.rs"]
+#[allow(clippy::unwrap_used)]
+mod dict_field_old_tests;
 
 #[cfg(test)]
 #[path = "record_tests.rs"]

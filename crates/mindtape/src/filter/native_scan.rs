@@ -20,7 +20,8 @@
 //! - whether the source reads `tasks` or calls `count(...)`, which decides
 //!   whether the caller must pass the loaded set
 //! - the `changed()`, `touches()` and `count_paths()` calls whose literal
-//!   arguments the caller computes ahead of time
+//!   arguments the caller computes ahead of time, and each `x-<ns>` property
+//!   or record leaf the source reads, which the caller computes per task
 //!
 //! # Limits
 //!
@@ -52,7 +53,7 @@ pub(crate) struct Scan {
     /// String literals compared with `status` or `status.name`.
     pub(crate) status_literals: Vec<String>,
     /// Whether the source reads `tasks` or calls `count(...)`.
-    pub(crate) reads_tasks: bool,
+    set: SetRead,
     /// Whether the source reads the bare `exists` predicate.
     pub(crate) reads_exists: bool,
     /// The literal calls, in source order, duplicates kept.
@@ -62,6 +63,37 @@ pub(crate) struct Scan {
     pub(crate) dyn_error: Option<(String, &'static str)>,
     /// Whether an `in_view(...)` argument is not a string literal.
     pub(crate) view_error: bool,
+}
+
+/// How a source reads the loaded set. `Named` implies `Count`.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum SetRead {
+    #[default]
+    None,
+    Count,
+    Named,
+}
+
+impl Scan {
+    /// Whether the source reads the loaded set through `tasks` or `count`.
+    pub(crate) fn reads_tasks(&self) -> bool {
+        self.set != SetRead::None
+    }
+
+    /// Whether the source reads the bare `tasks` array.
+    pub(crate) fn uses_tasks(&self) -> bool {
+        self.set == SetRead::Named
+    }
+
+    /// Note a `count(...)` call.
+    pub(super) fn mark_count(&mut self) {
+        self.set = self.set.max(SetRead::Count);
+    }
+
+    /// Note a bare `tasks` read.
+    fn mark_tasks(&mut self) {
+        self.set = SetRead::Named;
+    }
 }
 
 /// Read `source` as the facts above.
@@ -291,7 +323,7 @@ fn reads_old_status(expr: &ast::Expr<'_>) -> bool {
 /// parameter.
 fn read_ident(name: &str, scan: &mut Scan, bound: &BTreeSet<String>) {
     if name == "tasks" {
-        scan.reads_tasks = true;
+        scan.mark_tasks();
         return;
     }
     if name == "task" || bound.contains(name) {
@@ -307,13 +339,29 @@ fn read_ident(name: &str, scan: &mut Scan, bound: &BTreeSet<String>) {
 /// A field then keeps the spelling a rule and a sort spec write.
 fn read_chain(root: &str, path: &[String], scan: &mut Scan, bound: &BTreeSet<String>) {
     if root == "tasks" {
-        scan.reads_tasks = true;
+        scan.mark_tasks();
         return;
     }
-    if root == "task" || bound.contains(root) {
+    if root == "task" {
+        if let Some(name) = extra_path(path) {
+            scan.dyn_calls.push(DynCall::DictField { name });
+        }
         if !path.is_empty() {
             scan.names.insert(path.join("."));
         }
+        return;
+    }
+    if bound.contains(root) {
+        if !path.is_empty() {
+            scan.names.insert(path.join("."));
+        }
+        return;
+    }
+    if root.starts_with("x-") && !path.is_empty() {
+        let name = format!("{root}.{}", path.join("."));
+        scan.dyn_calls
+            .push(DynCall::DictField { name: name.clone() });
+        scan.names.insert(name);
         return;
     }
     let name = if path.is_empty() {
@@ -322,6 +370,12 @@ fn read_chain(root: &str, path: &[String], scan: &mut Scan, bound: &BTreeSet<Str
         format!("{root}.{}", path.join("."))
     };
     scan.names.insert(name);
+}
+
+/// The `x-<ns>` path a `task.` read specifies, when the read specifies one.
+fn extra_path(path: &[String]) -> Option<String> {
+    let root = path.first()?;
+    (path.len() > 1 && root.starts_with("x-")).then(|| path.join("."))
 }
 
 /// A field-access chain as its root and the names after it, or `None` when the

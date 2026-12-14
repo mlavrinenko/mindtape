@@ -50,12 +50,40 @@ fn hit(expr: &str, task: &Task) -> bool {
 #[test]
 fn a_date_time_field_orders_as_an_instant() {
     let task = task("2026-12-09", "2026-12-09T08:00:00");
-    assert!(hit("x-reviewed.at > \"2026-12-09\"", &task));
-    assert!(hit("x-reviewed.at < \"2026-12-09T09:00:00\"", &task));
-    assert!(hit("x-reviewed.at == \"2026-12-09T08:00:00\"", &task));
-    // A bare date reads as its start of day, so the same day is not before it.
-    assert!(!hit("x-reviewed.at < \"2026-12-09\"", &task));
-    assert!(!hit("x-reviewed.at <= \"2026-12-09\"", &task));
+    assert!(hit(
+        "x-reviewed.at > datetime(year: 2026, month: 12, day: 9, hour: 0, minute: 0, second: 0)",
+        &task
+    ));
+    assert!(hit(
+        "x-reviewed.at < datetime(year: 2026, month: 12, day: 9, hour: 9, minute: 0, second: 0)",
+        &task
+    ));
+    assert!(hit(
+        "x-reviewed.at == datetime(year: 2026, month: 12, day: 9, hour: 8, minute: 0, second: 0)",
+        &task
+    ));
+    // A literal at midnight reads as the start of the day, so the same day
+    // is not before it.
+    assert!(hit(
+        "x-reviewed.at >= datetime(year: 2026, month: 12, day: 9, hour: 0, minute: 0, second: 0)",
+        &task
+    ));
+    assert!(!hit(
+        "x-reviewed.at < datetime(year: 2026, month: 12, day: 9, hour: 0, minute: 0, second: 0)",
+        &task
+    ));
+}
+
+/// An instant and a bare date are different `datetime` kinds, so Typst refuses
+/// to order them rather than reading the date as midnight.
+#[test]
+fn a_bare_date_does_not_order_against_an_instant() {
+    let task = task("2026-12-09", "2026-12-09T08:00:00");
+    let err = Filter::parse("x-reviewed.at < datetime(year: 2026, month: 12, day: 9)")
+        .unwrap()
+        .matches(&task, &config())
+        .unwrap_err();
+    assert!(err.to_string().contains("cannot compare"), "{err}");
 }
 
 /// `now()` is an instant too, so a timestamp long past is before it. The case
@@ -64,40 +92,50 @@ fn a_date_time_field_orders_as_an_instant() {
 #[test]
 fn now_reads_as_an_instant_against_a_date_time_field() {
     let task = task("2026-12-09", "2000-01-01T08:00:00");
-    assert!(hit("x-reviewed.at < now()", &task));
-    assert!(!hit("x-reviewed.at > now()", &task));
+    assert!(hit("x-reviewed.at < now() and true", &task));
+    assert!(!hit("x-reviewed.at > now() and true", &task));
 }
 
-/// A `date` field truncates a `date-time` literal to its date, so `x-due ==
-/// now()` holds on the due day and `x-due < now()` still means overdue.
+/// A `date` field compares the day both sides name, so `x-due ==
+/// datetime.today()` holds on the due day and `x-due < datetime.today()`
+/// still means overdue.
 #[test]
-fn a_date_field_truncates_a_date_time_literal() {
+fn a_date_field_compares_the_day() {
     let today = crate::date::today_iso();
     let due_today = task(&today, "2000-01-01T08:00:00");
-    assert!(hit("x-due == now()", &due_today));
-    assert!(hit("x-due <= now()", &due_today));
-    assert!(!hit("x-due < now()", &due_today));
+    assert!(hit("x-due == datetime.today()", &due_today));
+    assert!(hit("x-due <= datetime.today()", &due_today));
+    assert!(!hit("x-due < datetime.today()", &due_today));
 
     let overdue = task("2000-01-01", "2000-01-01T08:00:00");
-    assert!(hit("x-due < now()", &overdue));
-    assert!(!hit("x-due == now()", &overdue));
+    assert!(hit("x-due < datetime.today()", &overdue));
+    assert!(!hit("x-due == datetime.today()", &overdue));
 }
 
-/// The truncation reads any `date-time` literal, not just `now()`.
+/// A `date` field compares any day literal, not just today.
 #[test]
-fn a_date_field_truncates_an_explicit_timestamp() {
+fn a_date_field_compares_a_day_literal() {
     let task = task("2026-12-09", "2000-01-01T08:00:00");
-    assert!(hit("x-due == \"2026-12-09T08:00:00\"", &task));
-    assert!(hit("x-due <= \"2026-12-09T08:00:00\"", &task));
-    assert!(!hit("x-due < \"2026-12-09T08:00:00\"", &task));
+    assert!(hit(
+        "x-due == datetime(year: 2026, month: 12, day: 9)",
+        &task
+    ));
+    assert!(hit(
+        "x-due <= datetime(year: 2026, month: 12, day: 9)",
+        &task
+    ));
+    assert!(!hit(
+        "x-due < datetime(year: 2026, month: 12, day: 9)",
+        &task
+    ));
 }
 
-/// A number on the right side is text, and the field's atom still applies. A
-/// `date-time` field orders against a count as its own text.
+/// A `date-time` field orders against a number as its own text, which is the
+/// one place the old and new spellings still agree on a coercion.
 #[test]
 fn a_date_time_field_orders_against_a_number_as_text() {
     let task = task("2026-12-09", "2026-12-09T08:00:00");
-    assert!(hit("x-reviewed.at < topo", &task));
+    assert!(hit("x-reviewed.at.display() < str(topo)", &task));
 }
 
 /// A field with no date format keeps comparing as text, so a timestamp literal
@@ -105,6 +143,6 @@ fn a_date_time_field_orders_against_a_number_as_text() {
 #[test]
 fn a_plain_string_field_keeps_comparing_as_text() {
     let task = task("2026-12-09", "2000-01-01T08:00:00");
-    assert!(!hit("title == \"Add AuthT00:00:00\"", &task));
-    assert!(hit("title < \"Add AuthT00:00:00\"", &task));
+    assert!(!hit("title == \"Add AuthT00:00:00\" and true", &task));
+    assert!(hit("title < \"Add AuthT00:00:00\" and true", &task));
 }

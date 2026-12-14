@@ -35,6 +35,8 @@ pub(super) struct Prepared {
     pub(super) dyns: Vec<Dyn>,
     /// Whether the query reads the loaded set. A call passes it when set.
     pub(super) reads_tasks: bool,
+    /// Whether the query or a native view reads the bare `tasks` array.
+    pub(super) uses_tasks: bool,
     /// Whether the query or a native view reads `exists`.
     pub(super) reads_exists: bool,
 }
@@ -91,7 +93,8 @@ pub(super) fn prepare(
         source,
         call,
         dyns,
-        reads_tasks: main.is_some_and(|native| native.scan.reads_tasks) || views.reads_tasks,
+        reads_tasks: main.is_some_and(|native| native.scan.reads_tasks()) || views.reads_tasks,
+        uses_tasks: main.is_some_and(|native| native.scan.uses_tasks()) || views.uses_tasks,
         reads_exists,
     })
 }

@@ -31,8 +31,10 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
+use std::sync::{Arc, Weak};
 
 use typst::foundations::{Array, Datetime, Value};
+use typst_harvest::HVal;
 
 use crate::config::Config;
 use crate::expr::{Compiled, task_value, tasks_value, timestamp};
@@ -124,6 +126,17 @@ pub(crate) struct Query {
     dyns: Vec<Dyn>,
     /// Whether the query reads the loaded set. A call passes it when set.
     reads_tasks: bool,
+    /// Whether the query reads the bare `tasks` array, which has no answer
+    /// without a loaded set.
+    uses_tasks: bool,
+    /// The query builds this Typst array once per snapshot and reuses it for
+    /// every task call. The `Weak` names the snapshot the value came from, so
+    /// a later set never reads the old one's array.
+    tasks_cache: Option<(Weak<[Task]>, Value)>,
+    #[cfg(test)]
+    tasks_builds: usize,
+    #[cfg(test)]
+    compiles: usize,
     /// Whether the query or a native view reads `exists`, which only a commit
     /// state can answer.
     reads_exists: bool,
@@ -148,6 +161,11 @@ impl Query {
         ctx: &crate::filter::Ctx<'_>,
     ) -> Result<bool, FilterError> {
         self.prepare(filter, ctx.config)?;
+        if self.uses_tasks && ctx.readiness.set().tasks().is_none() {
+            return Err(FilterError::Invalid(
+                "tasks reads every task, and this expression sees only one".to_owned(),
+            ));
+        }
         if self.reads_exists {
             // The prelude binds `exists` to a boolean for an ordinary listing,
             // but an ordinary listing has no commit state for the predicate to
@@ -164,10 +182,7 @@ impl Query {
         // make a listing quadratic, so pass the empty set until a native
         // source names `tasks` or calls `count(...)`.
         let tasks = if self.reads_tasks {
-            ctx.readiness
-                .set()
-                .tasks()
-                .map_or(Value::None, |tasks| tasks_value(tasks, ctx.config))
+            self.tasks_argument(ctx)
         } else {
             Value::Array(Array::new())
         };
@@ -232,12 +247,54 @@ impl Query {
         let compiled =
             Compiled::with_preludes(&prepared.source, &refs, &prelude.module, &prepared.call)?;
         self.changed = vec![None; prepared.dyns.len()];
+        self.tasks_cache = None;
         self.reads_tasks = prepared.reads_tasks;
+        self.uses_tasks = prepared.uses_tasks;
         self.reads_exists = prepared.reads_exists;
         self.dyns = prepared.dyns;
         self.compiled = Some(compiled);
         self.key = Some(key);
+        #[cfg(test)]
+        {
+            self.compiles += 1;
+        }
         Ok(())
+    }
+
+    /// The loaded set as the Typst array the call passes. The query builds it
+    /// once per snapshot. A listing over `n` tasks pays `n` records rather
+    /// than `n²`.
+    fn tasks_argument(&mut self, ctx: &crate::filter::Ctx<'_>) -> Value {
+        let Some(tasks) = ctx.readiness.set().shared() else {
+            return Value::None;
+        };
+        if let Some((known, value)) = &self.tasks_cache
+            && known
+                .upgrade()
+                .is_some_and(|known| Arc::ptr_eq(&known, &tasks))
+        {
+            return value.clone();
+        }
+        let value = tasks_value(&tasks, ctx.config);
+        self.tasks_cache = Some((Arc::downgrade(&tasks), value.clone()));
+        #[cfg(test)]
+        {
+            self.tasks_builds += 1;
+        }
+        value
+    }
+
+    /// [`Self::tasks_argument`] builds one array per snapshot. The tests read
+    /// the count to pin the 1,269-task budget.
+    #[cfg(test)]
+    pub(crate) fn tasks_builds(&self) -> usize {
+        self.tasks_builds
+    }
+
+    /// How many times the query compiled.
+    #[cfg(test)]
+    pub(crate) fn compiles(&self) -> usize {
+        self.compiles
     }
 
     /// The value behind one `__mt_dyn_<index>` parameter.
@@ -288,6 +345,9 @@ impl Query {
                     .into(),
             )),
             Dyn::DictField(name) => {
+                if !crate::model::dict_field::is_property(ctx.config, &name) {
+                    return Ok(extra_record_value(ctx.task, &name, ctx.config));
+                }
                 let value = crate::filter::field_value(ctx.task, &name, ctx.config)?;
                 let atom = crate::model::fields::atom_of(ctx.config, &name);
                 Ok(crate::expr::resolved(value, atom))
@@ -314,6 +374,22 @@ fn today_value() -> Value {
 /// The local instant, as the `datetime` a native `now()` and `ago()` read.
 fn stamp_value() -> Value {
     timestamp(&crate::date::now_iso()).map_or(Value::None, Value::Datetime)
+}
+
+/// A declared `x-<ns>` record path as Typst reads it. A dict leaf arrives
+/// whole, and a scalar leaf reads through its declared atom, so a `date` or
+/// `date-time` leaf is a real `datetime`.
+fn extra_record_value(task: &Task, name: &str, config: &Config) -> Value {
+    let Some(raw) = crate::model::fields::walk(task, name) else {
+        return Value::None;
+    };
+    match raw {
+        HVal::Dict(_) | HVal::Array(_) => raw.to_value(),
+        scalar => crate::expr::resolved(
+            crate::model::fields::from_hval(scalar),
+            crate::model::fields::atom_of(config, name),
+        ),
+    }
 }
 
 /// A compiled query must answer a condition. Any other value is a defect in

@@ -1,6 +1,6 @@
 //! Unit tests for the native dialect's detection and view naming.
 
-use super::{Native, looks_native, remap, view_function_name};
+use super::{Native, looks_native, remap, rewrite, view_function_name};
 use crate::config::Config;
 use crate::expr::ExprError;
 use crate::filter::views::desugar_with_map;
@@ -41,6 +41,7 @@ fn markers_opt_in() {
         "task.status.name == \"wip\"",
         "tasks.len() > 0",
         "task . status == none",
+        "datetime.today() > none",
         "title == \"x\" /* outer /* inner */ and */ or true",
     ]);
 }
@@ -117,4 +118,81 @@ fn a_view_function_is_named_by_the_config_order() {
     config.views.insert("b".to_owned(), Default::default());
     assert_eq!(view_function_name(&config, "a"), "__mt_view_0");
     assert_eq!(view_function_name(&config, "b"), "__mt_view_1");
+}
+
+fn rewritten(source: &str) -> String {
+    rewrite(source).0
+}
+
+#[test]
+fn a_property_and_a_record_leaf_become_the_extra_call() {
+    assert_eq!(
+        rewritten("x-assignee.kind == \"human\""),
+        "__mt_extra(\"x-assignee.kind\") == \"human\""
+    );
+    assert_eq!(
+        rewritten("x-goals.product.effect == \"helps\""),
+        "__mt_extra(\"x-goals.product.effect\") == \"helps\""
+    );
+}
+
+#[test]
+fn the_record_prefix_and_spacing_are_dropped() {
+    assert_eq!(
+        rewritten("task . x-assignee . roles == none"),
+        "__mt_extra(\"x-assignee.roles\") == none"
+    );
+}
+
+#[test]
+fn a_method_call_ends_the_chain() {
+    assert_eq!(
+        rewritten("x-assignee.roles.contains(\"maintainer\")"),
+        "__mt_extra(\"x-assignee.roles\").contains(\"maintainer\")"
+    );
+    assert_eq!(
+        rewritten("x-goals.at(\"product\", default: (:))"),
+        "x-goals.at(\"product\", default: (:))"
+    );
+}
+
+#[test]
+fn a_bare_slot_and_a_non_extra_chain_stay_as_written() {
+    for source in [
+        "x-assignee == \"max\"",
+        "x-kind == \"fix\"",
+        "task.x-assignee",
+        "task == none",
+        "x-assignee. == none",
+    ] {
+        assert_eq!(rewritten(source), source, "{source}");
+    }
+}
+
+#[test]
+fn a_string_and_a_comment_keep_their_text() {
+    for source in [
+        "title.contains(\"x-assignee.kind\")",
+        "title == \"x\" // x-assignee.kind",
+        "/* x-assignee.kind */ title != none",
+    ] {
+        assert_eq!(rewritten(source), source, "{source}");
+    }
+}
+
+#[test]
+fn a_rewrite_records_the_author_range_and_the_call() {
+    let (text, shifts) = rewrite("x-assignee.kind and true");
+    assert_eq!(text, "__mt_extra(\"x-assignee.kind\") and true");
+    let [shift] = shifts.as_slice() else {
+        panic!("expected one shift, got {shifts:?}");
+    };
+    assert_eq!(
+        &"x-assignee.kind and true"[shift.original.clone()],
+        "x-assignee.kind"
+    );
+    assert_eq!(
+        &text[shift.rewritten.clone()],
+        "__mt_extra(\"x-assignee.kind\")"
+    );
 }

@@ -399,11 +399,11 @@ groups:
       docs/src/contributing/generated-docs.typ: b2662692a466ca6b1111e62e1e056a6594b8656d93425098c950bb2b7dacbbd9
   filter-docs:
     source:
-      crates/mindtape/src/filter/aggregate.rs: 0ea9e56f5018a073064effec60d77dee11680bb697be79cdf793f1ace9cdbab5
+      crates/mindtape/src/filter/aggregate.rs: 09905700d17c600a3a15afe356476717aa650e1e0859df71d7e9e0d10a5fc8ef
       crates/mindtape/src/filter/compare.rs: e828af5d7082b4ba07feaba2312d599f4c444eacffc9d221dfae189a438b7013
       crates/mindtape/src/filter/eval.rs: 3378196e80c721a9ecf81fa3d1ccc773c25e0a29afd75101d4da8437bad6a1cd
-      crates/mindtape/src/filter/links.rs: 4e2cf35e9075e4581f1b38f7be1432200d9b2652df2d983286c1b970ff11e096
-      crates/mindtape/src/filter/mod.rs: ec86ae20d7bc63327240e11b63b92c753a6134b80aeeb48404a568327d4029d3
+      crates/mindtape/src/filter/links.rs: c8beb11608daee2c0cba28416f21a26e277702699e59ef40485c5a63396ba575
+      crates/mindtape/src/filter/mod.rs: 0445462c943df9d2c88f7f36dd6e014ddd4ea8b960f803032b73c8770fdbf0a0
       crates/mindtape/src/filter/predicates.rs: e00b1895528adb509b979d25c3d72585bb072ed76c65d9f31a60b80a4c3dd675
       crates/mindtape/src/filter/strings.rs: f042cce0b653dc8463163f036a04187caa897eb721db02843722730ecf6b46c8
       crates/mindtape/src/filter/views.rs: 59d93f0dcadec648ef65c9b909c92271b5492e066d423b14d53d2b6c02e6eb19

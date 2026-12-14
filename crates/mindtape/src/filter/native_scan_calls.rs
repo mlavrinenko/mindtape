@@ -31,6 +31,11 @@ pub(crate) enum DynCall {
         /// The path sets to count in.
         sets: Vec<String>,
     },
+    /// One `x-<ns>` property or record leaf.
+    DictField {
+        /// The dotted field name, as written.
+        name: String,
+    },
 }
 
 /// Whether every argument is positional. This engine cannot read a named or
@@ -71,7 +76,7 @@ pub(super) fn special_call(
             },
             _ => scan.view_error = true,
         },
-        "count" => scan.reads_tasks = true,
+        "count" => scan.mark_count(),
         "changed" => changed(positional, positional_only, scan),
         "touches" => touches(positional, positional_only, scan),
         "count_paths" => count_paths(positional, positional_only, scan),

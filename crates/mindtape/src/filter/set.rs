@@ -1,12 +1,22 @@
-//! The names a task takes from the tasks around it. Split out of `mod.rs` for
+//! The names a task takes from the tasks around it, and a filter's static
+//! facts. Those facts are the names, calls, tags, views, declared names and
+//! status legend, plus the query's build counters. Split out of `mod.rs` for
 //! the line cap. [`Filter::reads_set`](crate::filter::Filter::reads_set) reads
-//! it.
+//! the set fields.
 
 use std::collections::BTreeSet;
 
+use evalexpr::{DefaultNumericTypes, Node};
+
 use crate::config::Config;
 use crate::filter::Filter;
+use crate::filter::FilterError;
+use crate::filter::expr::{collect_tag_reads, restore_name};
+use crate::filter::views::collect_view_refs;
 use crate::model::fields;
+
+use super::native;
+use super::native_scan::Scan;
 
 impl Filter {
     /// Whether `word` names a filter term on its own: a predicate or function
@@ -36,7 +46,10 @@ impl Filter {
     /// same task as the set around it changes.
     #[must_use]
     pub fn reads_set(&self) -> bool {
-        if self.native().is_some_and(|native| native.scan.reads_tasks) {
+        if self
+            .native()
+            .is_some_and(|native| native.scan.reads_tasks())
+        {
             return true;
         }
         self.names()
@@ -143,5 +156,105 @@ fn collect_reads(
         if let Some(spec) = config.views.get(&view) {
             collect_reads(&spec.filter, config, read, reads, seen);
         }
+    }
+}
+
+impl Filter {
+    /// The static facts of a native filter.
+    fn scan(&self) -> Option<&Scan> {
+        self.native.as_ref().map(|native| &native.scan)
+    }
+
+    /// How many loaded-set arrays the query builds, and how many times it
+    /// compiles. A listing pays one build, not one per task.
+    #[cfg(test)]
+    pub(crate) fn query_builds(&self) -> (usize, usize) {
+        let query = self.query.borrow();
+        (query.tasks_builds(), query.compiles())
+    }
+
+    /// Refuse an `x-` name `[tasks.fields]` does not declare, and a dotted path
+    /// its type does not carry, before the filter evaluates any task.
+    /// [`crate::select`] calls it, so a filter over an empty set still refuses
+    /// the name.
+    ///
+    /// # Errors
+    /// [`FilterError::UndeclaredXField`] or [`FilterError::UnknownPath`].
+    pub fn check_declared(&self, config: &Config) -> Result<(), FilterError> {
+        super::problems::check_declared(&self.names(), config)
+    }
+
+    /// Refuse a string compared with `status` that the legend does not
+    /// declare. An empty legend accepts any status.
+    ///
+    /// # Errors
+    /// [`FilterError::UnknownStatus`] for the first such comparison.
+    pub(crate) fn check_statuses(&self, legend: &crate::config::Legend) -> Result<(), FilterError> {
+        if let Some(scan) = self.scan() {
+            return native::check_statuses(scan, legend);
+        }
+        self.tree
+            .as_ref()
+            .map_or(Ok(()), |tree| super::compare::check_statuses(tree, legend))
+    }
+
+    /// The names of the views this filter references through `in_view` / `@`,
+    /// in traversal order (may contain duplicates). Empty for the match-all
+    /// filter.
+    #[must_use]
+    pub fn view_refs(&self) -> Vec<String> {
+        if let Some(scan) = self.scan() {
+            return scan.views.clone();
+        }
+        self.collect_with(collect_view_refs)
+    }
+
+    /// Every bare name the filter reads (a field, or a predicate written bare
+    /// such as `ready`), as written. Empty for the match-all filter.
+    #[must_use]
+    pub fn names(&self) -> BTreeSet<String> {
+        if let Some(scan) = self.scan() {
+            return scan.names.clone();
+        }
+        self.tree
+            .iter()
+            .flat_map(Node::iter_variable_identifiers)
+            .map(|name| restore_name(name).into_owned())
+            .collect()
+    }
+
+    /// Every function the filter calls, as written. Empty for the match-all
+    /// filter. A call is not a bare name, so [`Self::names`] misses it.
+    #[must_use]
+    pub fn calls(&self) -> BTreeSet<String> {
+        if let Some(scan) = self.scan() {
+            return scan.calls.clone();
+        }
+        let mut calls = BTreeSet::new();
+        for name in self.tree.iter().flat_map(Node::iter_function_identifiers) {
+            calls.insert(restore_name(name).into_owned());
+        }
+        calls
+    }
+
+    /// Every tag the filter reads through `has_tag("name")` or
+    /// `has(tags, "name")`, whatever the spacing of either call, in sorted
+    /// order. Empty for the match-all filter.
+    #[must_use]
+    pub fn tag_reads(&self) -> BTreeSet<String> {
+        if let Some(scan) = self.scan() {
+            return scan.tags.clone();
+        }
+        self.collect_with(collect_tag_reads)
+    }
+
+    /// Fill a fresh collection with whatever `walk` gathers from this filter's
+    /// parsed tree. Empty for the match-all filter.
+    fn collect_with<T: Default>(&self, walk: fn(&Node<DefaultNumericTypes>, &mut T)) -> T {
+        let mut out = T::default();
+        if let Some(tree) = &self.tree {
+            walk(tree, &mut out);
+        }
+        out
     }
 }

@@ -8,7 +8,8 @@ use crate::config::{Atom, CollectorSpec, Config, RegexQuery, SectionSpec, Shape}
 use crate::filter::Filter;
 use crate::model::Task;
 
-fn config() -> Config {
+/// A derived list and a derived record, the two shapes a collector returns.
+pub(super) fn config() -> Config {
     let mut config = Config::default();
     config.tasks.collectors.push(CollectorSpec {
         name: "changes".to_owned(),
@@ -40,7 +41,7 @@ fn config() -> Config {
     config
 }
 
-fn subject_with(derived: BTreeMap<String, HVal>) -> Task {
+pub(super) fn subject_with(derived: BTreeMap<String, HVal>) -> Task {
     Task {
         id: "t".to_owned(),
         derived,
@@ -48,7 +49,7 @@ fn subject_with(derived: BTreeMap<String, HVal>) -> Task {
     }
 }
 
-fn changes(paths: &[&str]) -> BTreeMap<String, HVal> {
+pub(super) fn changes(paths: &[&str]) -> BTreeMap<String, HVal> {
     BTreeMap::from([(
         "changes".to_owned(),
         HVal::Array(
@@ -60,7 +61,16 @@ fn changes(paths: &[&str]) -> BTreeMap<String, HVal> {
     )])
 }
 
-fn matches(filter: &str, task: &Task, config: &Config) -> Result<bool, crate::FilterError> {
+/// A task carrying one collected path, the fixture the refusal tests share.
+fn one_change() -> Task {
+    subject_with(changes(&["src/a.rs"]))
+}
+
+pub(super) fn matches(
+    filter: &str,
+    task: &Task,
+    config: &Config,
+) -> Result<bool, crate::FilterError> {
     Filter::parse(filter).unwrap().matches(task, config)
 }
 
@@ -69,19 +79,29 @@ fn len_reads_tags_a_derived_list_and_a_missing_field() {
     let config = config();
     let mut subject = subject_with(changes(&["src/a.rs", "src/b.rs"]));
     subject.tags = vec!["backend".to_owned()];
-    assert!(matches("len(tags) == 1", &subject, &config).unwrap());
-    assert!(matches("len(derived.changes) == 2", &subject, &config).unwrap());
+    assert!(matches("tags.len() == 1", &subject, &config).unwrap());
+    assert!(matches("derived.changes.len() == 2", &subject, &config).unwrap());
     let empty = subject_with(BTreeMap::new());
-    assert!(matches("len(derived.changes) == 0", &empty, &config).unwrap());
+    assert!(matches("derived.changes == none", &empty, &config).unwrap());
+    assert!(matches("not has(derived.changes)", &empty, &config).unwrap());
 }
 
 #[test]
-fn len_refuses_a_non_list_and_a_wrong_arity() {
+fn the_len_word_refuses_a_non_list_and_a_wrong_arity() {
     let config = config();
-    let subject = subject_with(changes(&["src/a.rs"]));
-    assert!(matches("len(title) == 0", &subject, &config).is_err());
-    assert!(matches("len(\"x\") == 0", &subject, &config).is_err());
-    assert!(matches("len() == 0", &subject, &config).is_err());
+    let subject = one_change();
+    assert!(matches("len(title) == 0 and true", &subject, &config).is_err());
+    assert!(matches("len(\"x\") == 0 and true", &subject, &config).is_err());
+    assert!(matches("len() == 0 and true", &subject, &config).is_err());
+}
+
+/// Typst's own `.len()` reads a string. The refusal above belongs to the
+/// prelude's `len()` word rather than to every `.len()`.
+#[test]
+fn a_string_len_is_typst_not_the_len_word() {
+    let config = config();
+    let subject = one_change();
+    assert!(matches("title.len() == 0", &subject, &config).unwrap());
 }
 
 #[test]
@@ -106,10 +126,9 @@ values = ["src/**"]
         "docs/c.md",
         "../src/d.rs",
     ]));
-    assert!(matches("count_paths(derived.changes) == 4", &subject, &config).unwrap());
     assert!(
         matches(
-            "count_paths(derived.changes, \"@source\") == 2",
+            "count_paths(derived.changes) == 4 and true",
             &subject,
             &config
         )
@@ -117,7 +136,15 @@ values = ["src/**"]
     );
     assert!(
         matches(
-            "count_paths(derived.changes, \"docs/**\") == 1",
+            "count_paths(derived.changes, \"@source\") == 2 and true",
+            &subject,
+            &config
+        )
+        .unwrap()
+    );
+    assert!(
+        matches(
+            "count_paths(derived.changes, \"docs/**\") == 1 and true",
             &subject,
             &config
         )
@@ -129,20 +156,34 @@ values = ["src/**"]
 fn count_paths_reads_zero_for_a_missing_field() {
     let config = config();
     let subject = subject_with(BTreeMap::new());
-    assert!(matches("count_paths(derived.changes) == 0", &subject, &config).unwrap());
+    assert!(
+        matches(
+            "count_paths(derived.changes) == 0 and true",
+            &subject,
+            &config
+        )
+        .unwrap()
+    );
 }
 
 #[test]
 fn count_paths_refuses_a_non_path_field_and_a_bad_argument() {
     let config = config();
-    let subject = subject_with(changes(&["src/a.rs"]));
-    assert!(matches("count_paths(derived.summary) == 0", &subject, &config).is_err());
-    assert!(matches("count_paths(derived.nope) == 0", &subject, &config).is_err());
-    assert!(matches("count_paths(\"x\") == 0", &subject, &config).is_err());
-    assert!(matches("count_paths() == 0", &subject, &config).is_err());
+    let subject = one_change();
     assert!(
         matches(
-            "count_paths(derived.changes, other) == 0",
+            "count_paths(derived.summary) == 0 and true",
+            &subject,
+            &config
+        )
+        .is_err()
+    );
+    assert!(matches("count_paths(derived.nope) == 0 and true", &subject, &config).is_err());
+    assert!(matches("count_paths(\"x\") == 0 and true", &subject, &config).is_err());
+    assert!(matches("count_paths() == 0 and true", &subject, &config).is_err());
+    assert!(
+        matches(
+            "count_paths(derived.changes, other) == 0 and true",
             &subject,
             &config
         )
@@ -153,7 +194,7 @@ fn count_paths_refuses_a_non_path_field_and_a_bad_argument() {
 #[test]
 fn has_reads_a_list_a_record_a_scalar_and_a_missing_field() {
     let config = config();
-    let mut subject = subject_with(changes(&["src/a.rs"]));
+    let mut subject = one_change();
     subject.derived.insert(
         "summary".to_owned(),
         HVal::Dict(BTreeMap::from([
@@ -161,26 +202,35 @@ fn has_reads_a_list_a_record_a_scalar_and_a_missing_field() {
             ("name".to_owned(), HVal::Str("x".to_owned())),
         ])),
     );
-    assert!(matches("has(derived.changes, \"src/a.rs\")", &subject, &config).unwrap());
-    assert!(matches("has(derived.summary, \"count\")", &subject, &config).unwrap());
-    assert!(matches("has(derived.summary.count)", &subject, &config).unwrap());
-    assert!(matches("has(derived.missing)", &subject, &config).is_err());
+    assert!(
+        matches(
+            "has(derived.changes, \"src/a.rs\") and true",
+            &subject,
+            &config
+        )
+        .unwrap()
+    );
+    assert!(
+        matches(
+            "has(derived.summary, \"count\") and true",
+            &subject,
+            &config
+        )
+        .unwrap()
+    );
+    assert!(matches("has(derived.summary.count) and true", &subject, &config).unwrap());
+    assert!(matches("has(derived.missing) and true", &subject, &config).is_err());
     let gated = subject_with(BTreeMap::new());
-    assert!(!matches("has(derived.changes)", &gated, &config).unwrap());
+    assert!(!matches("has(derived.changes) and true", &gated, &config).unwrap());
 }
 
+/// A collector name the record binds reads the same entry as `derived.<name>`.
 #[test]
-fn comparing_a_record_fails() {
+fn a_bare_collector_name_reads_the_derived_entry() {
     let config = config();
-    let mut subject = subject_with(BTreeMap::new());
-    subject.derived.insert(
-        "summary".to_owned(),
-        HVal::Dict(BTreeMap::from([("count".to_owned(), HVal::Int(2))])),
-    );
-    let err = matches("derived.summary == \"x\"", &subject, &config).unwrap_err();
-    assert!(err.to_string().contains("use len()"), "{err}");
-    assert!(matches("derived.summary.count == 2", &subject, &config).unwrap());
-    assert!(matches("has(derived.summary.count, \"2\")", &subject, &config).unwrap());
+    let subject = one_change();
+    assert!(matches("changes.len() == 1", &subject, &config).unwrap());
+    assert!(matches("has(changes, \"src/a.rs\") and true", &subject, &config).unwrap());
 }
 
 #[test]
@@ -188,26 +238,4 @@ fn a_derived_name_is_a_term() {
     let config = config();
     assert!(Filter::names_term("derived.changes", &config));
     assert!(!Filter::names_term("derived.nope", &config));
-}
-
-#[test]
-fn has_with_a_value_refuses_an_undeclared_derived_field() {
-    let config = config();
-    let subject = subject_with(BTreeMap::new());
-    let err = matches("has(derived.nope, \"x\")", &subject, &config).unwrap_err();
-    assert!(err.to_string().contains("derived.nope"), "{err}");
-}
-
-#[test]
-fn a_required_filter_naming_an_undeclared_derived_field_fails_once() {
-    let config =
-        crate::parse_config("[tasks.fields.x-team]\nrequired = 'len(derived.nope) > 0'\n").unwrap();
-    let problem = config.validate().unwrap_err();
-    assert_eq!(problem.text.lines().count(), 1, "{problem}");
-    assert!(
-        problem
-            .text
-            .starts_with("tasks.fields.x-team.required: unknown derived field: derived.nope"),
-        "{problem}"
-    );
 }
