@@ -102,7 +102,24 @@ impl Compiled {
     /// does not evaluate fails the compile, and one whose names are not
     /// identifiers fails it as a syntax error.
     pub fn with_prelude(source: &str, params: &[&str], prelude: &str) -> Result<Self, ExprError> {
-        let wrapper = Wrapper::around(source, params, prelude);
+        Self::with_preludes(source, params, "", prelude)
+    }
+
+    /// [`Compiled::with_prelude`] split into source the module evaluates once
+    /// (`module`, before the function) and source the function runs on every
+    /// call (`call`, after the per-call bindings). A filter keeps its
+    /// dictionaries, regexes and pure helpers in the module prelude, so no
+    /// task call rebuilds them.
+    ///
+    /// # Errors
+    /// Returns [`ExprError`] under [`Compiled::with_prelude`]'s rules.
+    pub fn with_preludes(
+        source: &str,
+        params: &[&str],
+        module: &str,
+        call: &str,
+    ) -> Result<Self, ExprError> {
+        let wrapper = Wrapper::around(source, params, module, call);
         let world = synthetic_world(wrapper.text)?;
         let library = world.library().clone();
         let module_source = world
@@ -162,12 +179,17 @@ struct Wrapper {
 }
 
 impl Wrapper {
-    /// Wrap `source` as a function of `params`, with `prelude` running before
-    /// it and the source starting on its own line after the head that `head`
-    /// measures.
-    fn around(source: &str, params: &[&str], prelude: &str) -> Self {
-        let mut text = format!("#let {QUERY}({}) = {{\n", params.join(", "));
-        text.push_str(prelude);
+    /// Wrap `source` as a function of `params`, with `module` evaluated before
+    /// it, `call` inside it and the source starting on its own line after the
+    /// head that `head` measures.
+    fn around(source: &str, params: &[&str], module: &str, call: &str) -> Self {
+        let mut text = String::with_capacity(module.len() + call.len() + source.len() + 64);
+        text.push_str(module);
+        if !module.is_empty() && !module.ends_with('\n') {
+            text.push('\n');
+        }
+        text.push_str(&format!("#let {QUERY}({}) = {{\n", params.join(", ")));
+        text.push_str(call);
         let head = text.len();
         text.push_str(source);
         text.push_str("\n}");

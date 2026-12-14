@@ -24,11 +24,10 @@ mod date;
 pub mod emit;
 pub mod error_text;
 pub mod estimate_queries;
-// The Typst expression engine. Nothing outside its tests reads it until the
-// filter swap lands, so its items and its re-export are unused in the binary
-// that ships.
+// The Typst expression engine behind the record-native filter.
 #[allow(dead_code, unused_imports)]
 mod expr;
+pub use expr::ExprError;
 pub mod filter;
 pub mod format;
 pub mod fs_atomic;

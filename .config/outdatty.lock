@@ -315,15 +315,15 @@ groups:
       www/content/templates.typ: 3f51c703fa942f87a4d7dec604911e663105dd628e66d2eda796d65f0cb8584b
   coverage-test-re:
     source:
-      .just/scripts/cover.sh: d2594a71218ba6fe1ba8597846ae756196054625796eb90c4d4bf4c2dd93575d
+      .just/scripts/cover.sh: 94a80ef25d39650d881f4d7181d0ea00d5f162be6dc14e49f2619d91468dfe26
     dependents:
-      contrib/ask-refactoring/undertested.sh: 1dc143c3a2bfd709cf0c4481a445c85dc2a3f748dd76205d26d2204c119d8405
+      contrib/ask-refactoring/undertested.sh: 05d8991c1bad08452f0a6bb7292deefed4f07b46f4f3b2247f639143a8813ef2
   crap-scripts-docs:
     source:
       .just/scripts/_crap-ratchet-control.sh: 2a5e1fb290a23bb54980c9454c22901f426f4d2f9250511e6f2e4c6456e060c6
       .just/scripts/_crap-ratchet-lib.sh: 036f97530e29528b525bac18393fa81616cb2c64be2f67799bec4ba61ee03b96
       .just/scripts/_lcov-stale-reason.sh: 192149aef8f91a98d4712271b183ed848a55969c1f6fb6d6ea3eb9b37ff3074a
-      .just/scripts/cover.sh: d2594a71218ba6fe1ba8597846ae756196054625796eb90c4d4bf4c2dd93575d
+      .just/scripts/cover.sh: 94a80ef25d39650d881f4d7181d0ea00d5f162be6dc14e49f2619d91468dfe26
       .just/scripts/crap-baseline-check.sh: ea6321bc606a0e732f86542254bc88f8d6c6d4e2d9c22a53cae846f8dafb1495
       .just/scripts/crap-baseline.sh: af4d16895a6d5211e7f380ea04098c8670d650cad5b6e555306343ab565e35b8
       .just/scripts/crap.sh: 039a500468a1fbecfec6214212645739f99cc02fdf5e14aeec5af61b7d73e52f
@@ -336,7 +336,7 @@ groups:
       .config/wt.toml: 42ef5556bc09dbab09afa42cbf04d8d090bd6519e1e22fcb34bf700e67591004
       .just/advisory.just: aba945d5469a9c6241742b71cc5dc883f3d746c62015347a7f3c501433220574
       .just/bench.just: 8bf02fd6de39d38f667c455904d5681dea4dc9d677ac9bdaa25589b0c3faabf6
-      .just/crap.just: 76f4c1401a351afd26d0745916906ff602dc14dbb2d41ac7c107ae5a63889ec8
+      .just/crap.just: f5f44f7726178eab59bfdf0cf20368d81b96ecb8f18602f2c0a17b66703476e4
       .just/docs.just: 260b543d7af5bbd668bff78ff1b586a7f66693a12bad56163e865826bde6a6ed
       .just/install.just: d5b6fa1381014bf12de6551f5356a832667bd0d107998cbe86c03ce7eee16989
       .just/lint.just: b315dd52021a01a0708153b30fa1d34db134db2ceb4df1a5dfb90cca80d022a0
@@ -356,7 +356,7 @@ groups:
       nix/dev/vale-grammars.nix: 85993191fcba292d43062397720bc1990089d62a986529daa3bd9936e1166738
       nix/dev/vale.nix: 86aa6e042b719684294a2533b6f2f7dcd0b1bdd53906e58ebacbe6bf0f285bac
     dependents:
-      docs/src/agents.typ: 9bd0cf8db94535812b31fa39f3904bcf0a03f174d049fcb1c186f168e0ed66da
+      docs/src/agents.typ: f35099a6dd705954926c6c32bfb7cd4baac65c6055971a9892f89ef213787563
       docs/src/contributing.typ: b2437330b499e3e6e18f916b74639ad9b144733ecee7f9d700a9adf7b495b572
       docs/src/contributing/coverage-crap.typ: 65539e3bdc7d0041c4f7376ae5cab0040d59ddebc915104d88a803cee96c06a2
       docs/src/contributing/crap-baseline.typ: 07406188acce4909e9a893d47453e4b54547f0a98035e8ec37955420be958c61
@@ -403,8 +403,8 @@ groups:
       crates/mindtape/src/filter/compare.rs: e828af5d7082b4ba07feaba2312d599f4c444eacffc9d221dfae189a438b7013
       crates/mindtape/src/filter/eval.rs: 3378196e80c721a9ecf81fa3d1ccc773c25e0a29afd75101d4da8437bad6a1cd
       crates/mindtape/src/filter/links.rs: 4e2cf35e9075e4581f1b38f7be1432200d9b2652df2d983286c1b970ff11e096
-      crates/mindtape/src/filter/mod.rs: c71a6b8cc8a747d4535d4d6edc5ab3a0d949af79a8663f5b573fbf521406b016
-      crates/mindtape/src/filter/predicates.rs: 4297e1235675635c9b563f390c80b345f8d2e31940b357c8ed4c4bf56adeca96
+      crates/mindtape/src/filter/mod.rs: df313dab40816ae5fdfa724a27e4df7c6521866671c3d9dce369028279d5ee36
+      crates/mindtape/src/filter/predicates.rs: 52e9cb561edb17dc3852283264f0c80241fbec6fa5a2758853814c5cc9417ae6
       crates/mindtape/src/filter/strings.rs: 64aebe332a4c3ec18a57ec0ce4032bd9a80be950e7336b120ab02aa200664485
       crates/mindtape/src/filter/views.rs: 0ea8fb660b977206e584c56bd0ef810d4ad5068f12e3831a3b727d011e22aab6
     dependents:

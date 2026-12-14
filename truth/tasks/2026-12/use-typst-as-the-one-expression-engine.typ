@@ -38,7 +38,7 @@ An expression is `evalexpr`'s: a tree this crate walks itself, with one hand-wri
 ```text
 compile-a-typst-query-once-and-call-it-per-task   done
 read-a-task-as-a-typst-record                     done
-swap-every-filter-to-the-typst-record
+swap-every-filter-to-the-typst-record               done
 rewrite-the-filter-tests-on-the-record
 rewrite-the-string-filter-tests-on-typst
 rewrite-the-set-and-view-filter-tests-on-typst

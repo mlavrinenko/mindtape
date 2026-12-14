@@ -391,6 +391,13 @@ impl DictCache {
     pub fn dicts(&self) -> &Dicts {
         &self.0
     }
+
+    /// The shared compiled dictionaries, for a caller that caches work by
+    /// identity rather than rebuilding it per call.
+    #[must_use]
+    pub(crate) fn shared(&self) -> Arc<Dicts> {
+        Arc::clone(&self.0)
+    }
 }
 
 /// The checks that don't touch the filesystem: the reserved prefix, a dict with

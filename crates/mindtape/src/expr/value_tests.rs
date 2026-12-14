@@ -149,8 +149,12 @@ fn a_task_reads_its_text_dates_and_numbers() {
             ("dir", Value::Str("truth/tasks/2026-12".into())),
             // A date is the real `datetime`, never the text the file writes.
             ("start", date(2026, 12, 1)),
-            // `modified` is a timestamp on the task and a date to the registry.
-            ("modified", date(2026, 12, 10)),
+            // `modified` is a timestamp on the task; a `date` field keeps the
+            // time its text carries, so an instant comparison still measures it.
+            (
+                "modified",
+                Value::Datetime(Datetime::from_ymd_hms(2026, 12, 10, 9, 30, 0).unwrap()),
+            ),
             // An absent optional is `none`, not an empty text.
             ("reviewed", Value::None),
             // A number is a float, the shape a comparison reads it as.
@@ -328,4 +332,29 @@ fn a_query_reads_a_bare_name_the_record_and_the_set() {
         .call(&[task_value(&task, &config), tasks_value(&tasks, &config)])
         .unwrap();
     assert_eq!(answer, Value::Str("all three".into()));
+}
+
+#[test]
+fn a_date_slot_reads_its_text_as_the_declared_shape() {
+    let day = Datetime::from_ymd(2026, 12, 9).unwrap();
+    let cases = [
+        (
+            "2026-12-09",
+            Some(crate::config::Atom::DateTime),
+            Value::Str("2026-12-09".into()),
+        ),
+        (
+            "2026-12-09",
+            Some(crate::config::Atom::Date),
+            Value::Datetime(day),
+        ),
+        (
+            "soon",
+            Some(crate::config::Atom::Date),
+            Value::Str("soon".into()),
+        ),
+    ];
+    for (text, atom, want) in cases {
+        assert_eq!(super::text_value(text, atom), want, "{text}");
+    }
 }

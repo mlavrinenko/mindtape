@@ -278,7 +278,7 @@ const DEFAULT_CONTAINS_FIELDS: [&str; 3] = ["title", "id", fields::BODY_FIELD];
 /// validated a configured list against [`crate::model::fields::is_contains_field`]
 /// (`crate::config::ls::deserialize_contains_fields`), so every name here
 /// passes that check.
-fn default_contains_fields(config: &Config) -> Vec<String> {
+pub(crate) fn default_contains_fields(config: &Config) -> Vec<String> {
     if config.ls.contains_fields.is_empty() {
         DEFAULT_CONTAINS_FIELDS
             .iter()

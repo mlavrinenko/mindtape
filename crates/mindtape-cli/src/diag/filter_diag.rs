@@ -19,6 +19,7 @@ pub(crate) fn filter(err: FilterError, expr: Option<&str>) -> Diag {
             of_filter(Diag::usage("unsupported in filter")).reason(reason)
         }
         FilterError::Invalid(reason) => of_filter(Diag::usage("invalid filter")).reason(reason),
+        FilterError::Expr(err) => expr_filter(&err, expr),
         FilterError::Call { problem, example } => of_filter(Diag::usage("invalid filter"))
             .reason(problem)
             .hint(Hint::example(example)),
@@ -70,6 +71,23 @@ pub(crate) fn filter(err: FilterError, expr: Option<&str>) -> Diag {
         FilterError::Git { call, reason } => {
             Diag::failed("can't read git").reason(format!("{call}(): {reason}"))
         }
+    }
+}
+
+/// A Typst query failure: its own message, place and hint under the filter
+/// the user wrote.
+fn expr_filter(err: &mindtape::ExprError, expr: Option<&str>) -> Diag {
+    let diag = match expr {
+        Some(expr) => Diag::usage("invalid filter").value(expr),
+        None => Diag::usage("invalid filter"),
+    }
+    .reason(format!(
+        "line {}, column {}: {}",
+        err.line, err.column, err.message
+    ));
+    match &err.hint {
+        Some(hint) => diag.hint(Hint::library(hint)),
+        None => diag,
     }
 }
 

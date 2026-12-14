@@ -11,7 +11,7 @@
   x-difficulty: 3,
   tags: ("mt", "stateless"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 11),
+  status: done(2026, 12, 14),
   links: depends-on(
     "read-a-task-as-a-typst-record.typ",
   ),
@@ -38,6 +38,7 @@ A filter is an `evalexpr` tree that `filter/eval.rs` walks with a word list this
 - `crates/mindtape/src/filter/context.rs`: the task record and the set, built once per `select()` rather than per task.
 - `crates/mindtape/src/filter/tests.rs`: the match-all filter, an empty source and a failed compile keep their current answers.
 - `crates/mindtape/src/filter/eval.rs` and `predicates.rs`: keep only what the prelude cannot express. The rest goes with `evalexpr` in the last task.
+- The compile runs on the first match, not inside `parse`: the prelude needs the config, which `parse` does not take. `check-a-query-when-the-config-loads` moves the compile to load.
 
 
 == Out of scope

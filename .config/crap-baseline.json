@@ -8338,17 +8338,26 @@
     },
     {
       "file": "crates/mindtape-cli/src/diag/filter_diag.rs",
+      "function": "expr_filter",
+      "line": 79,
+      "cyclomatic": 5.0,
+      "coverage": 100.0,
+      "crap": 5.0,
+      "crate": "mindtape-cli"
+    },
+    {
+      "file": "crates/mindtape-cli/src/diag/filter_diag.rs",
       "function": "filter",
       "line": 11,
-      "cyclomatic": 18.0,
-      "coverage": 98.11320754716981,
-      "crap": 18.00217629318162,
+      "cyclomatic": 19.0,
+      "coverage": 98.14814814814815,
+      "crap": 19.002292587512066,
       "crate": "mindtape-cli"
     },
     {
       "file": "crates/mindtape-cli/src/diag/filter_diag.rs",
       "function": "in_filter",
-      "line": 77,
+      "line": 95,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -8357,7 +8366,7 @@
     {
       "file": "crates/mindtape-cli/src/diag/filter_diag.rs",
       "function": "no_dictionary",
-      "line": 118,
+      "line": 136,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -8366,7 +8375,7 @@
     {
       "file": "crates/mindtape-cli/src/diag/filter_diag.rs",
       "function": "quote_hint",
-      "line": 131,
+      "line": 149,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -8375,7 +8384,7 @@
     {
       "file": "crates/mindtape-cli/src/diag/filter_diag.rs",
       "function": "unknown_field",
-      "line": 87,
+      "line": 105,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -8384,7 +8393,7 @@
     {
       "file": "crates/mindtape-cli/src/diag/filter_diag.rs",
       "function": "unknown_property",
-      "line": 100,
+      "line": 118,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -15403,6 +15412,15 @@
     },
     {
       "file": "crates/mindtape/src/config/dicts.rs",
+      "function": "DictCache::shared",
+      "line": 398,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/config/dicts.rs",
       "function": "DictItem::is_plain",
       "line": 179,
       "cyclomatic": 1.0,
@@ -15494,7 +15512,7 @@
     {
       "file": "crates/mindtape/src/config/dicts.rs",
       "function": "validate_dicts",
-      "line": 404,
+      "line": 411,
       "cyclomatic": 9.0,
       "coverage": 100.0,
       "crap": 9.0,
@@ -21587,7 +21605,7 @@
     {
       "file": "crates/mindtape/src/expr/compiled.rs",
       "function": "Compiled::call",
-      "line": 130,
+      "line": 147,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -21606,6 +21624,15 @@
       "file": "crates/mindtape/src/expr/compiled.rs",
       "function": "Compiled::with_prelude",
       "line": 104,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/expr/compiled.rs",
+      "function": "Compiled::with_preludes",
+      "line": 116,
       "cyclomatic": 5.0,
       "coverage": 100.0,
       "crap": 5.0,
@@ -21614,16 +21641,16 @@
     {
       "file": "crates/mindtape/src/expr/compiled.rs",
       "function": "Wrapper::around",
-      "line": 168,
-      "cyclomatic": 1.0,
+      "line": 185,
+      "cyclomatic": 3.0,
       "coverage": 100.0,
-      "crap": 1.0,
+      "crap": 3.0,
       "crate": "mindtape"
     },
     {
       "file": "crates/mindtape/src/expr/compiled.rs",
       "function": "evaluate",
-      "line": 179,
+      "line": 201,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -21632,7 +21659,7 @@
     {
       "file": "crates/mindtape/src/expr/compiled.rs",
       "function": "function",
-      "line": 198,
+      "line": 220,
       "cyclomatic": 4.0,
       "coverage": 69.23076923076923,
       "crap": 4.466090122894856,
@@ -21641,7 +21668,7 @@
     {
       "file": "crates/mindtape/src/expr/compiled.rs",
       "function": "line_column",
-      "line": 250,
+      "line": 272,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -21650,7 +21677,7 @@
     {
       "file": "crates/mindtape/src/expr/compiled.rs",
       "function": "placed",
-      "line": 215,
+      "line": 237,
       "cyclomatic": 1.0,
       "coverage": 93.75,
       "crap": 1.000244140625,
@@ -21659,7 +21686,7 @@
     {
       "file": "crates/mindtape/src/expr/compiled.rs",
       "function": "spot",
-      "line": 237,
+      "line": 259,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -21668,7 +21695,7 @@
     {
       "file": "crates/mindtape/src/expr/compiled.rs",
       "function": "synthetic_world",
-      "line": 152,
+      "line": 169,
       "cyclomatic": 2.0,
       "coverage": 100.0,
       "crap": 2.0,
@@ -21723,9 +21750,9 @@
       "file": "crates/mindtape/src/expr/value.rs",
       "function": "extra_value",
       "line": 204,
-      "cyclomatic": 3.0,
+      "cyclomatic": 4.0,
       "coverage": 100.0,
-      "crap": 3.0,
+      "crap": 4.0,
       "crate": "mindtape"
     },
     {
@@ -21735,6 +21762,15 @@
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/expr/value.rs",
+      "function": "padded_day",
+      "line": 268,
+      "cyclomatic": 2.0,
+      "coverage": 100.0,
+      "crap": 2.0,
       "crate": "mindtape"
     },
     {
@@ -21749,7 +21785,7 @@
     {
       "file": "crates/mindtape/src/expr/value.rs",
       "function": "record",
-      "line": 229,
+      "line": 240,
       "cyclomatic": 2.0,
       "coverage": 100.0,
       "crap": 2.0,
@@ -21767,7 +21803,7 @@
     {
       "file": "crates/mindtape/src/expr/value.rs",
       "function": "resolved",
-      "line": 215,
+      "line": 226,
       "cyclomatic": 7.0,
       "coverage": 100.0,
       "crap": 7.0,
@@ -21803,7 +21839,7 @@
     {
       "file": "crates/mindtape/src/expr/value.rs",
       "function": "text_value",
-      "line": 240,
+      "line": 251,
       "cyclomatic": 4.0,
       "coverage": 100.0,
       "crap": 4.0,
@@ -21812,7 +21848,7 @@
     {
       "file": "crates/mindtape/src/expr/value.rs",
       "function": "timestamp",
-      "line": 254,
+      "line": 274,
       "cyclomatic": 8.0,
       "coverage": 100.0,
       "crap": 8.0,
@@ -21873,129 +21909,480 @@
       "crate": "mindtape"
     },
     {
-      "file": "crates/mindtape/src/filter/compare.rs",
-      "function": "align_literal",
-      "line": 321,
-      "cyclomatic": 4.0,
-      "coverage": 100.0,
-      "crap": 4.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/compare.rs",
-      "function": "check_status",
-      "line": 49,
-      "cyclomatic": 4.0,
-      "coverage": 100.0,
-      "crap": 4.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/compare.rs",
-      "function": "check_statuses",
-      "line": 86,
-      "cyclomatic": 4.0,
-      "coverage": 100.0,
-      "crap": 4.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/compare.rs",
-      "function": "compare",
-      "line": 246,
-      "cyclomatic": 7.0,
-      "coverage": 100.0,
-      "crap": 7.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/compare.rs",
-      "function": "compare_values",
-      "line": 286,
-      "cyclomatic": 8.0,
-      "coverage": 100.0,
-      "crap": 8.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/compare.rs",
-      "function": "comparison",
-      "line": 23,
-      "cyclomatic": 9.0,
-      "coverage": 100.0,
-      "crap": 9.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/compare.rs",
-      "function": "comparison_field",
-      "line": 73,
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::bare_bool",
+      "line": 39,
       "cyclomatic": 5.0,
       "coverage": 100.0,
       "crap": 5.0,
       "crate": "mindtape"
     },
     {
-      "file": "crates/mindtape/src/filter/compare.rs",
-      "function": "count",
-      "line": 196,
-      "cyclomatic": 2.0,
-      "coverage": 69.23076923076923,
-      "crap": 2.116522530723714,
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::call_bool",
+      "line": 57,
+      "cyclomatic": 23.0,
+      "coverage": 90.38461538461539,
+      "crap": 23.470279073736915,
       "crate": "mindtape"
     },
     {
-      "file": "crates/mindtape/src/filter/compare.rs",
-      "function": "counted",
-      "line": 152,
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::contains",
+      "line": 177,
+      "cyclomatic": 7.0,
+      "coverage": 100.0,
+      "crap": 7.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::date_value",
+      "line": 328,
+      "cyclomatic": 5.0,
+      "coverage": 100.0,
+      "crap": 5.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::field_atom",
+      "line": 482,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
       "crate": "mindtape"
     },
     {
-      "file": "crates/mindtape/src/filter/compare.rs",
-      "function": "date_value",
-      "line": 161,
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::has",
+      "line": 145,
+      "cyclomatic": 9.0,
+      "coverage": 100.0,
+      "crap": 9.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::in_dict",
+      "line": 279,
+      "cyclomatic": 4.0,
+      "coverage": 100.0,
+      "crap": 4.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::len_value",
+      "line": 386,
+      "cyclomatic": 2.0,
+      "coverage": 100.0,
+      "crap": 2.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::matches",
+      "line": 249,
+      "cyclomatic": 4.0,
+      "coverage": 92.0,
+      "crap": 4.008192,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::old_name",
+      "line": 365,
+      "cyclomatic": 3.0,
+      "coverage": 100.0,
+      "crap": 3.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::old_text",
+      "line": 358,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::old_value",
+      "line": 351,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::present",
+      "line": 129,
+      "cyclomatic": 5.0,
+      "coverage": 100.0,
+      "crap": 5.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::push_dyn",
+      "line": 486,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::resolve_literal",
+      "line": 457,
+      "cyclomatic": 8.0,
+      "coverage": 84.21052631578947,
+      "crap": 8.25193176847937,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::stale",
+      "line": 308,
+      "cyclomatic": 5.0,
+      "coverage": 100.0,
+      "crap": 5.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::starts_with",
+      "line": 211,
+      "cyclomatic": 5.0,
+      "coverage": 100.0,
+      "crap": 5.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::string_arg",
+      "line": 419,
+      "cyclomatic": 13.0,
+      "coverage": 100.0,
+      "crap": 13.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::text_field",
+      "line": 122,
+      "cyclomatic": 2.0,
+      "coverage": 100.0,
+      "crap": 2.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::validate_calls",
+      "line": 21,
+      "cyclomatic": 4.0,
+      "coverage": 100.0,
+      "crap": 4.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/functions.rs",
+      "function": "Emitter::word_value",
+      "line": 395,
+      "cyclomatic": 4.0,
+      "coverage": 100.0,
+      "crap": 4.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "ago_spec",
+      "line": 122,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "arity_error",
+      "line": 95,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "atom_literal",
+      "line": 171,
+      "cyclomatic": 4.0,
+      "coverage": 100.0,
+      "crap": 4.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "check_arity",
+      "line": 83,
+      "cyclomatic": 3.0,
+      "coverage": 90.0,
+      "crap": 3.009,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "check_unit",
+      "line": 183,
+      "cyclomatic": 3.0,
+      "coverage": 100.0,
+      "crap": 3.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "children",
+      "line": 12,
+      "cyclomatic": 3.0,
+      "coverage": 100.0,
+      "crap": 3.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "comparison_field",
+      "line": 155,
+      "cyclomatic": 5.0,
+      "coverage": 100.0,
+      "crap": 5.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "comparison_symbol",
+      "line": 132,
+      "cyclomatic": 8.0,
+      "coverage": 90.0,
+      "crap": 8.064,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "exists_error",
+      "line": 37,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "incomplete",
+      "line": 21,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "is_derived_bare",
+      "line": 179,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "is_operand",
+      "line": 144,
+      "cyclomatic": 4.0,
+      "coverage": 100.0,
+      "crap": 4.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "is_predicate",
+      "line": 25,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "key_list",
+      "line": 191,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "non_boolean_error",
+      "line": 44,
       "cyclomatic": 8.0,
       "coverage": 100.0,
       "crap": 8.0,
       "crate": "mindtape"
     },
     {
-      "file": "crates/mindtape/src/filter/compare.rs",
-      "function": "field_atom",
-      "line": 42,
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "predicate_param",
+      "line": 29,
+      "cyclomatic": 4.0,
+      "coverage": 100.0,
+      "crap": 4.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "quoted",
+      "line": 199,
+      "cyclomatic": 8.0,
+      "coverage": 78.57142857142857,
+      "crap": 8.629737609329446,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "registry",
+      "line": 77,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
       "crate": "mindtape"
     },
     {
-      "file": "crates/mindtape/src/filter/compare.rs",
-      "function": "left_operand",
-      "line": 216,
-      "cyclomatic": 4.0,
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "side_name",
+      "line": 167,
+      "cyclomatic": 1.0,
       "coverage": 100.0,
-      "crap": 4.0,
+      "crap": 1.0,
       "crate": "mindtape"
     },
     {
-      "file": "crates/mindtape/src/filter/compare.rs",
-      "function": "operand",
-      "line": 113,
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "single_identifier",
+      "line": 112,
+      "cyclomatic": 3.0,
+      "coverage": 100.0,
+      "crap": 3.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/helpers.rs",
+      "function": "single_literal",
+      "line": 102,
+      "cyclomatic": 3.0,
+      "coverage": 100.0,
+      "crap": 3.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/mod.rs",
+      "function": "Emitter::bool",
+      "line": 121,
+      "cyclomatic": 16.0,
+      "coverage": 87.5,
+      "crap": 16.5,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/mod.rs",
+      "function": "Emitter::check_unit",
+      "line": 319,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/mod.rs",
+      "function": "Emitter::comparison",
+      "line": 180,
       "cyclomatic": 11.0,
       "coverage": 100.0,
       "crap": 11.0,
       "crate": "mindtape"
     },
     {
-      "file": "crates/mindtape/src/filter/compare.rs",
-      "function": "parse_bool",
-      "line": 272,
+      "file": "crates/mindtape/src/filter/codegen/mod.rs",
+      "function": "Emitter::field",
+      "line": 262,
+      "cyclomatic": 20.0,
+      "coverage": 100.0,
+      "crap": 20.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/mod.rs",
+      "function": "Emitter::in_view",
+      "line": 323,
+      "cyclomatic": 8.0,
+      "coverage": 100.0,
+      "crap": 8.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/mod.rs",
+      "function": "Emitter::operand",
+      "line": 211,
+      "cyclomatic": 11.0,
+      "coverage": 86.66666666666667,
+      "crap": 11.286814814814814,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/mod.rs",
+      "function": "Emitter::operand_field",
+      "line": 247,
       "cyclomatic": 4.0,
       "coverage": 100.0,
       "crap": 4.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/mod.rs",
+      "function": "Emitter::validate_old_field",
+      "line": 393,
+      "cyclomatic": 8.0,
+      "coverage": 96.15384615384616,
+      "crap": 8.003641329085116,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/mod.rs",
+      "function": "Emitter::validate_old_tree",
+      "line": 353,
+      "cyclomatic": 17.0,
+      "coverage": 74.19354838709677,
+      "crap": 21.96686918868115,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/mod.rs",
+      "function": "generate",
+      "line": 72,
+      "cyclomatic": 5.0,
+      "coverage": 93.33333333333333,
+      "crap": 5.007407407407407,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/codegen/mod.rs",
+      "function": "validate_old_fields",
+      "line": 99,
+      "cyclomatic": 3.0,
+      "coverage": 91.66666666666666,
+      "crap": 3.0052083333333335,
       "crate": "mindtape"
     },
     {
@@ -22226,7 +22613,7 @@
     {
       "file": "crates/mindtape/src/filter/error.rs",
       "function": "FilterError::call",
-      "line": 156,
+      "line": 162,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -22235,7 +22622,7 @@
     {
       "file": "crates/mindtape/src/filter/error.rs",
       "function": "FilterError::from_refusal",
-      "line": 166,
+      "line": 172,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -22260,129 +22647,12 @@
       "crate": "mindtape"
     },
     {
-      "file": "crates/mindtape/src/filter/eval.rs",
-      "function": "binary",
-      "line": 253,
-      "cyclomatic": 5.0,
-      "coverage": 100.0,
-      "crap": 5.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/eval.rs",
-      "function": "eval_bool",
-      "line": 202,
-      "cyclomatic": 16.0,
-      "coverage": 92.0,
-      "crap": 16.131072,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/eval.rs",
-      "function": "exactly",
-      "line": 30,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/eval.rs",
-      "function": "function",
-      "line": 264,
-      "cyclomatic": 2.0,
-      "coverage": 100.0,
-      "crap": 2.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/eval.rs",
-      "function": "in_view",
-      "line": 272,
-      "cyclomatic": 6.0,
-      "coverage": 100.0,
-      "crap": 6.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/eval.rs",
-      "function": "incomplete",
-      "line": 179,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/eval.rs",
-      "function": "is_word",
-      "line": 198,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/eval.rs",
-      "function": "lookup",
-      "line": 193,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/eval.rs",
-      "function": "nullary",
-      "line": 240,
-      "cyclomatic": 4.0,
-      "coverage": 100.0,
-      "crap": 4.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/eval.rs",
-      "function": "single_identifier",
-      "line": 292,
-      "cyclomatic": 3.0,
-      "coverage": 87.5,
-      "crap": 3.017578125,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/eval.rs",
-      "function": "single_literal",
-      "line": 302,
-      "cyclomatic": 3.0,
-      "coverage": 87.5,
-      "crap": 3.017578125,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/eval.rs",
-      "function": "unknown_function",
-      "line": 185,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/eval.rs",
-      "function": "word",
-      "line": 46,
-      "cyclomatic": 1.0,
-      "coverage": 0.0,
-      "crap": 2.0,
-      "crate": "mindtape"
-    },
-    {
       "file": "crates/mindtape/src/filter/expr.rs",
       "function": "ago",
       "line": 321,
       "cyclomatic": 2.0,
-      "coverage": 100.0,
-      "crap": 2.0,
+      "coverage": 83.33333333333334,
+      "crap": 2.0185185185185186,
       "crate": "mindtape"
     },
     {
@@ -22426,8 +22696,8 @@
       "function": "describe",
       "line": 115,
       "cyclomatic": 7.0,
-      "coverage": 100.0,
-      "crap": 7.0,
+      "coverage": 92.85714285714286,
+      "crap": 7.017857142857143,
       "crate": "mindtape"
     },
     {
@@ -22498,8 +22768,8 @@
       "function": "one_field",
       "line": 363,
       "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
+      "coverage": 88.88888888888889,
+      "crap": 1.0013717421124828,
       "crate": "mindtape"
     },
     {
@@ -22543,8 +22813,8 @@
       "function": "two_args",
       "line": 222,
       "cyclomatic": 3.0,
-      "coverage": 100.0,
-      "crap": 3.0,
+      "coverage": 85.71428571428571,
+      "crap": 3.0262390670553936,
       "crate": "mindtape"
     },
     {
@@ -22561,8 +22831,8 @@
       "function": "len_value",
       "line": 15,
       "cyclomatic": 6.0,
-      "coverage": 100.0,
-      "crap": 6.0,
+      "coverage": 69.23076923076923,
+      "crap": 7.048702776513427,
       "crate": "mindtape"
     },
     {
@@ -22577,7 +22847,7 @@
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "Filter::any_through",
-      "line": 311,
+      "line": 309,
       "cyclomatic": 6.0,
       "coverage": 100.0,
       "crap": 6.0,
@@ -22586,7 +22856,7 @@
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "Filter::calls",
-      "line": 249,
+      "line": 247,
       "cyclomatic": 2.0,
       "coverage": 100.0,
       "crap": 2.0,
@@ -22595,7 +22865,7 @@
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "Filter::check_declared",
-      "line": 212,
+      "line": 210,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -22604,7 +22874,7 @@
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "Filter::check_statuses",
-      "line": 221,
+      "line": 219,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -22613,7 +22883,7 @@
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "Filter::collect_with",
-      "line": 267,
+      "line": 265,
       "cyclomatic": 2.0,
       "coverage": 100.0,
       "crap": 2.0,
@@ -22622,7 +22892,7 @@
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "Filter::dict_miss",
-      "line": 389,
+      "line": 384,
       "cyclomatic": 2.0,
       "coverage": 100.0,
       "crap": 2.0,
@@ -22631,7 +22901,7 @@
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "Filter::eval",
-      "line": 395,
+      "line": 390,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -22640,7 +22910,7 @@
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "Filter::eval_with_old",
-      "line": 412,
+      "line": 407,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -22667,7 +22937,7 @@
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "Filter::matches",
-      "line": 340,
+      "line": 338,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -22676,25 +22946,25 @@
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "Filter::matches_add",
-      "line": 369,
-      "cyclomatic": 1.0,
+      "line": 367,
+      "cyclomatic": 2.0,
       "coverage": 100.0,
-      "crap": 1.0,
+      "crap": 2.0,
       "crate": "mindtape"
     },
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "Filter::matches_with",
-      "line": 350,
-      "cyclomatic": 3.0,
+      "line": 348,
+      "cyclomatic": 2.0,
       "coverage": 100.0,
-      "crap": 3.0,
+      "crap": 2.0,
       "crate": "mindtape"
     },
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "Filter::names",
-      "line": 238,
+      "line": 236,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -22703,7 +22973,7 @@
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "Filter::names_term",
-      "line": 190,
+      "line": 188,
       "cyclomatic": 8.0,
       "coverage": 100.0,
       "crap": 8.0,
@@ -22712,7 +22982,7 @@
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "Filter::parse",
-      "line": 169,
+      "line": 168,
       "cyclomatic": 4.0,
       "coverage": 100.0,
       "crap": 4.0,
@@ -22721,7 +22991,7 @@
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "Filter::reads_path",
-      "line": 294,
+      "line": 292,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -22730,7 +23000,7 @@
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "Filter::reads_set",
-      "line": 280,
+      "line": 278,
       "cyclomatic": 2.0,
       "coverage": 100.0,
       "crap": 2.0,
@@ -22739,7 +23009,7 @@
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "Filter::reads_set_in",
-      "line": 304,
+      "line": 302,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -22748,7 +23018,7 @@
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "Filter::tag_reads",
-      "line": 261,
+      "line": 259,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -22757,7 +23027,7 @@
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "Filter::view_refs",
-      "line": 231,
+      "line": 229,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -22766,7 +23036,7 @@
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "functions",
-      "line": 452,
+      "line": 447,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -22775,7 +23045,7 @@
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "is_set_function",
-      "line": 458,
+      "line": 453,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -22784,7 +23054,7 @@
     {
       "file": "crates/mindtape/src/filter/mod.rs",
       "function": "names_in",
-      "line": 434,
+      "line": 429,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -22827,192 +23097,48 @@
       "crate": "mindtape"
     },
     {
-      "file": "crates/mindtape/src/filter/predicates.rs",
-      "function": "changed_count",
-      "line": 165,
-      "cyclomatic": 7.0,
-      "coverage": 100.0,
-      "crap": 7.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/predicates.rs",
-      "function": "contains_call",
-      "line": 301,
-      "cyclomatic": 5.0,
-      "coverage": 100.0,
-      "crap": 5.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/predicates.rs",
-      "function": "contains_ci",
-      "line": 251,
-      "cyclomatic": 4.0,
-      "coverage": 100.0,
-      "crap": 4.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/predicates.rs",
-      "function": "contains_value",
-      "line": 334,
-      "cyclomatic": 4.0,
-      "coverage": 100.0,
-      "crap": 4.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/predicates.rs",
-      "function": "count_paths_value",
-      "line": 390,
-      "cyclomatic": 7.0,
-      "coverage": 97.5609756097561,
-      "crap": 7.000710958923985,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/predicates.rs",
-      "function": "default_contains_fields",
-      "line": 281,
-      "cyclomatic": 2.0,
-      "coverage": 100.0,
-      "crap": 2.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/predicates.rs",
-      "function": "estimate_unit",
-      "line": 144,
-      "cyclomatic": 4.0,
-      "coverage": 100.0,
-      "crap": 4.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/predicates.rs",
-      "function": "exists",
-      "line": 231,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/predicates.rs",
-      "function": "extra_value",
-      "line": 124,
-      "cyclomatic": 2.0,
-      "coverage": 100.0,
-      "crap": 2.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/predicates.rs",
-      "function": "fold_case",
-      "line": 262,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/predicates.rs",
-      "function": "has_call",
-      "line": 47,
-      "cyclomatic": 7.0,
-      "coverage": 100.0,
-      "crap": 7.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/predicates.rs",
-      "function": "holds",
-      "line": 70,
-      "cyclomatic": 21.0,
-      "coverage": 92.85714285714286,
-      "crap": 21.160714285714285,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/predicates.rs",
-      "function": "is_stale",
-      "line": 240,
-      "cyclomatic": 3.0,
-      "coverage": 100.0,
-      "crap": 3.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/predicates.rs",
-      "function": "joined_notes",
-      "line": 363,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/predicates.rs",
-      "function": "normalize_path",
-      "line": 461,
-      "cyclomatic": 6.0,
-      "coverage": 93.33333333333333,
-      "crap": 6.010666666666666,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/predicates.rs",
-      "function": "path_set_error",
-      "line": 372,
-      "cyclomatic": 3.0,
-      "coverage": 100.0,
-      "crap": 3.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/predicates.rs",
-      "function": "present",
-      "line": 24,
+      "file": "crates/mindtape/src/filter/prelude.rs",
+      "function": "Cache::source",
+      "line": 45,
       "cyclomatic": 6.0,
       "coverage": 100.0,
       "crap": 6.0,
       "crate": "mindtape"
     },
     {
-      "file": "crates/mindtape/src/filter/predicates.rs",
-      "function": "refuse_derived_collection",
-      "line": 437,
-      "cyclomatic": 3.0,
+      "file": "crates/mindtape/src/filter/prelude.rs",
+      "function": "call_source",
+      "line": 107,
+      "cyclomatic": 1.0,
       "coverage": 100.0,
-      "crap": 3.0,
+      "crap": 1.0,
       "crate": "mindtape"
     },
     {
-      "file": "crates/mindtape/src/filter/predicates.rs",
-      "function": "text_only_value",
-      "line": 352,
+      "file": "crates/mindtape/src/filter/prelude.rs",
+      "function": "dictionaries",
+      "line": 121,
       "cyclomatic": 5.0,
       "coverage": 100.0,
       "crap": 5.0,
       "crate": "mindtape"
     },
     {
-      "file": "crates/mindtape/src/filter/predicates.rs",
-      "function": "touches",
-      "line": 200,
-      "cyclomatic": 4.0,
+      "file": "crates/mindtape/src/filter/prelude.rs",
+      "function": "module_source",
+      "line": 86,
+      "cyclomatic": 3.0,
       "coverage": 100.0,
-      "crap": 4.0,
+      "crap": 3.0,
       "crate": "mindtape"
     },
     {
-      "file": "crates/mindtape/src/filter/prefix.rs",
-      "function": "starts_with_call",
-      "line": 32,
-      "cyclomatic": 9.0,
-      "coverage": 100.0,
-      "crap": 9.0,
+      "file": "crates/mindtape/src/filter/prelude.rs",
+      "function": "quoted",
+      "line": 442,
+      "cyclomatic": 8.0,
+      "coverage": 64.28571428571429,
+      "crap": 10.91545189504373,
       "crate": "mindtape"
     },
     {
@@ -23117,7 +23243,25 @@
     {
       "file": "crates/mindtape/src/filter/record.rs",
       "function": "Query::answer",
-      "line": 66,
+      "line": 107,
+      "cyclomatic": 9.0,
+      "coverage": 100.0,
+      "crap": 9.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/record.rs",
+      "function": "Query::dynamic",
+      "line": 185,
+      "cyclomatic": 18.0,
+      "coverage": 100.0,
+      "crap": 18.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/record.rs",
+      "function": "Query::prepare",
+      "line": 154,
       "cyclomatic": 5.0,
       "coverage": 100.0,
       "crap": 5.0,
@@ -23125,62 +23269,26 @@
     },
     {
       "file": "crates/mindtape/src/filter/record.rs",
-      "function": "allowed",
-      "line": 146,
-      "cyclomatic": 10.0,
+      "function": "answer",
+      "line": 68,
+      "cyclomatic": 1.0,
       "coverage": 100.0,
-      "crap": 10.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/filter/record.rs",
+      "function": "bool_answer",
+      "line": 246,
+      "cyclomatic": 3.0,
+      "coverage": 100.0,
+      "crap": 3.0,
       "crate": "mindtape"
     },
     {
       "file": "crates/mindtape/src/filter/record.rs",
       "function": "cache",
-      "line": 48,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/record.rs",
-      "function": "can_compile",
-      "line": 121,
-      "cyclomatic": 2.0,
-      "coverage": 100.0,
-      "crap": 2.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/record.rs",
-      "function": "comparisons_are_safe",
-      "line": 219,
-      "cyclomatic": 5.0,
-      "coverage": 100.0,
-      "crap": 5.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/record.rs",
-      "function": "derived_number",
-      "line": 279,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/record.rs",
-      "function": "derived_scalar",
-      "line": 174,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/record.rs",
-      "function": "is_comparison",
-      "line": 239,
+      "line": 59,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -23189,7 +23297,7 @@
     {
       "file": "crates/mindtape/src/filter/record.rs",
       "function": "is_ident_continue",
-      "line": 419,
+      "line": 385,
       "cyclomatic": 2.0,
       "coverage": 100.0,
       "crap": 2.0,
@@ -23198,7 +23306,7 @@
     {
       "file": "crates/mindtape/src/filter/record.rs",
       "function": "is_ident_start",
-      "line": 413,
+      "line": 380,
       "cyclomatic": 2.0,
       "coverage": 100.0,
       "crap": 2.0,
@@ -23207,34 +23315,7 @@
     {
       "file": "crates/mindtape/src/filter/record.rs",
       "function": "is_nullary",
-      "line": 397,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/record.rs",
-      "function": "is_predicate",
-      "line": 295,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/record.rs",
-      "function": "is_scalar",
-      "line": 191,
-      "cyclomatic": 3.0,
-      "coverage": 100.0,
-      "crap": 3.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/record.rs",
-      "function": "is_text_literal",
-      "line": 247,
+      "line": 364,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -23243,52 +23324,16 @@
     {
       "file": "crates/mindtape/src/filter/record.rs",
       "function": "map_name",
-      "line": 402,
+      "line": 369,
       "cyclomatic": 6.0,
       "coverage": 100.0,
       "crap": 6.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/record.rs",
-      "function": "needs_walk",
-      "line": 287,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/record.rs",
-      "function": "numeric",
-      "line": 258,
-      "cyclomatic": 6.0,
-      "coverage": 100.0,
-      "crap": 6.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/record.rs",
-      "function": "prelude",
-      "line": 302,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/record.rs",
-      "function": "safe_comparisons",
-      "line": 212,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
       "crate": "mindtape"
     },
     {
       "file": "crates/mindtape/src/filter/record.rs",
       "function": "translate",
-      "line": 334,
+      "line": 301,
       "cyclomatic": 17.0,
       "coverage": 100.0,
       "crap": 17.0,
@@ -23296,20 +23341,11 @@
     },
     {
       "file": "crates/mindtape/src/filter/record.rs",
-      "function": "typst_answer",
-      "line": 98,
-      "cyclomatic": 4.0,
+      "function": "type_error",
+      "line": 259,
+      "cyclomatic": 10.0,
       "coverage": 100.0,
-      "crap": 4.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/record.rs",
-      "function": "walkable_atom",
-      "line": 184,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
+      "crap": 10.0,
       "crate": "mindtape"
     },
     {
@@ -23343,150 +23379,6 @@
       "file": "crates/mindtape/src/filter/set.rs",
       "function": "reads_in",
       "line": 29,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/strings.rs",
-      "function": "arity",
-      "line": 383,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/strings.rs",
-      "function": "call_pair",
-      "line": 390,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/strings.rs",
-      "function": "dict_miss",
-      "line": 351,
-      "cyclomatic": 6.0,
-      "coverage": 100.0,
-      "crap": 6.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/strings.rs",
-      "function": "in_dict_call",
-      "line": 319,
-      "cyclomatic": 2.0,
-      "coverage": 100.0,
-      "crap": 2.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/strings.rs",
-      "function": "in_dict_lookup",
-      "line": 293,
-      "cyclomatic": 5.0,
-      "coverage": 100.0,
-      "crap": 5.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/strings.rs",
-      "function": "matches_call",
-      "line": 260,
-      "cyclomatic": 5.0,
-      "coverage": 88.23529411764706,
-      "crap": 5.0407083248524325,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/strings.rs",
-      "function": "nth_word",
-      "line": 231,
-      "cyclomatic": 2.0,
-      "coverage": 100.0,
-      "crap": 2.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/strings.rs",
-      "function": "old_string",
-      "line": 138,
-      "cyclomatic": 6.0,
-      "coverage": 100.0,
-      "crap": 6.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/strings.rs",
-      "function": "old_value",
-      "line": 165,
-      "cyclomatic": 10.0,
-      "coverage": 100.0,
-      "crap": 10.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/strings.rs",
-      "function": "refuses_records",
-      "line": 80,
-      "cyclomatic": 3.0,
-      "coverage": 100.0,
-      "crap": 3.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/strings.rs",
-      "function": "string_call",
-      "line": 116,
-      "cyclomatic": 4.0,
-      "coverage": 100.0,
-      "crap": 4.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/strings.rs",
-      "function": "string_field",
-      "line": 96,
-      "cyclomatic": 8.0,
-      "coverage": 100.0,
-      "crap": 8.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/strings.rs",
-      "function": "string_value",
-      "line": 48,
-      "cyclomatic": 5.0,
-      "coverage": 100.0,
-      "crap": 5.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/strings.rs",
-      "function": "word_call",
-      "line": 214,
-      "cyclomatic": 4.0,
-      "coverage": 100.0,
-      "crap": 4.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/strings.rs",
-      "function": "word_index",
-      "line": 241,
-      "cyclomatic": 4.0,
-      "coverage": 100.0,
-      "crap": 4.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/filter/strings.rs",
-      "function": "word_is_not_boolean",
-      "line": 376,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -23594,7 +23486,16 @@
     {
       "file": "crates/mindtape/src/git/state.rs",
       "function": "GitCache::retired_refs",
-      "line": 364,
+      "line": 372,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/git/state.rs",
+      "function": "GitCache::root",
+      "line": 332,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -23612,15 +23513,6 @@
     {
       "file": "crates/mindtape/src/git/state.rs",
       "function": "GitCache::set_status",
-      "line": 331,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape"
-    },
-    {
-      "file": "crates/mindtape/src/git/state.rs",
-      "function": "GitCache::status",
       "line": 339,
       "cyclomatic": 1.0,
       "coverage": 100.0,
@@ -23629,8 +23521,17 @@
     },
     {
       "file": "crates/mindtape/src/git/state.rs",
+      "function": "GitCache::status",
+      "line": 347,
+      "cyclomatic": 1.0,
+      "coverage": 100.0,
+      "crap": 1.0,
+      "crate": "mindtape"
+    },
+    {
+      "file": "crates/mindtape/src/git/state.rs",
       "function": "GitCache::touching",
-      "line": 352,
+      "line": 360,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -23756,7 +23657,7 @@
     {
       "file": "crates/mindtape/src/git/state.rs",
       "function": "git",
-      "line": 373,
+      "line": 381,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -23765,7 +23666,7 @@
     {
       "file": "crates/mindtape/src/git/state.rs",
       "function": "git_bytes",
-      "line": 382,
+      "line": 390,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -24305,7 +24206,7 @@
     {
       "file": "crates/mindtape/src/lib.rs",
       "function": "select",
-      "line": 183,
+      "line": 182,
       "cyclomatic": 5.0,
       "coverage": 100.0,
       "crap": 5.0,
@@ -26467,8 +26368,8 @@
       "function": "from_hval",
       "line": 432,
       "cyclomatic": 8.0,
-      "coverage": 80.0,
-      "crap": 8.512,
+      "coverage": 70.0,
+      "crap": 9.728000000000002,
       "crate": "mindtape"
     },
     {
@@ -26485,8 +26386,8 @@
       "function": "held",
       "line": 452,
       "cyclomatic": 5.0,
-      "coverage": 100.0,
-      "crap": 5.0,
+      "coverage": 92.3076923076923,
+      "crap": 5.011379153390988,
       "crate": "mindtape"
     },
     {

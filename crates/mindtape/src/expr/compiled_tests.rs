@@ -13,6 +13,14 @@ fn error_of(source: &str) -> ExprError {
     query.call(&[]).unwrap_err()
 }
 
+/// A module prelude without a trailing newline gets one before the wrapper's
+/// function, so the two do not share a line.
+#[test]
+fn a_module_prelude_without_a_newline_still_compiles() {
+    let mut query = Compiled::with_preludes("base * 2", &["base"], "let factor = 2", "").unwrap();
+    assert_eq!(query.call(&[Value::Int(21)]).unwrap(), Value::Int(42));
+}
+
 /// One compile answers two different arguments. The test calls the function
 /// value that compile kept twice, and parses the source once.
 #[test]

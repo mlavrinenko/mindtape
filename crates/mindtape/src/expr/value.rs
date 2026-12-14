@@ -206,13 +206,24 @@ fn extra_value(task: &Task, name: &str, config: &Config) -> Value {
         return Value::None;
     };
     match (raw, fields::atom_of(config, name)) {
-        (HVal::Str(text), Some(atom)) => text_value(text, Some(atom)),
+        // A declared scalar reads the way `fields::extra` reads it: text the
+        // declared atom refuses is absent, not a string. The record keeps the
+        // native `datetime` a valid date names.
+        (HVal::Str(text), Some(atom)) => {
+            let accepted = fields::from_extra(raw, fields::extra_type(config, name))
+                .is_some_and(|value| !matches!(value, FieldValue::Missing));
+            if accepted {
+                text_value(text, Some(atom))
+            } else {
+                Value::None
+            }
+        }
         _ => raw.to_value(),
     }
 }
 
 /// A field value as Typst reads it, `atom` being the format its text carries.
-fn resolved(value: FieldValue, atom: Option<Atom>) -> Value {
+pub(crate) fn resolved(value: FieldValue, atom: Option<Atom>) -> Value {
     match value {
         FieldValue::Str(text) => text_value(&text, atom),
         FieldValue::Num(num) => Value::Float(num),
@@ -239,15 +250,24 @@ fn record(entries: Vec<(String, FieldValue)>) -> Dict {
 /// neither stays the text, the fallback [`HVal::to_value`] takes.
 fn text_value(text: &str, atom: Option<Atom>) -> Value {
     match atom {
-        Some(Atom::Date) => crate::date::date_part(text)
-            .and_then(|day| crate::date::parse_ymd(&day))
-            .and_then(|(year, month, day)| Datetime::from_ymd(year, month, day))
+        // A `date` field is the day its text names, padded as the declared
+        // type reads it. Text that also carries a time keeps it, so
+        // `modified >= ago("3 hours")` still measures an instant; a
+        // comparison reads the whole spelling either way.
+        Some(Atom::Date) => timestamp(text)
+            .or_else(|| padded_day(text))
             .map_or_else(|| Value::Str(text.into()), Value::Datetime),
         Some(Atom::DateTime) => {
             timestamp(text).map_or_else(|| Value::Str(text.into()), Value::Datetime)
         }
         _ => Value::Str(text.into()),
     }
+}
+
+/// A date's text padded to `YYYY-MM-DD` and read as a `datetime`.
+fn padded_day(text: &str) -> Option<Datetime> {
+    let (year, month, day) = crate::date::parse_ymd(text)?;
+    Datetime::from_ymd(year, month, day)
 }
 
 /// The `datetime` a `YYYY-MM-DDTHH:MM:SS` local timestamp names.

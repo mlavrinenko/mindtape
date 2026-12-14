@@ -325,6 +325,14 @@ impl GitCache {
         self.refs = crate::commit::refs::RefsCache::default();
     }
 
+    /// The directory this cache reads, empty for the process's working
+    /// directory. A filter includes it in its compiled-query key, because
+    /// `changed()` answers from this root.
+    #[must_use]
+    pub(crate) fn root(&self) -> &std::path::Path {
+        &self.root
+    }
+
     /// Answer every later [`Self::status`] with `status`, without running git.
     /// A caller holding an evaluation to a change set other than the working
     /// tree's builds it here.

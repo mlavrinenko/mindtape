@@ -3,8 +3,8 @@
 
 use mindtape::recur::dates::RecurError;
 use mindtape::{
-    ConditionError, DateOverrideError, FilterError, Location, RefError, Severity, Unknown,
-    Violation, ViolationKind,
+    ConditionError, DateOverrideError, ExprError, FilterError, Location, RefError, Severity,
+    Unknown, Violation, ViolationKind,
 };
 
 use super::render::render;
@@ -100,6 +100,41 @@ fn an_unknown_path_set_says_how_to_declare_it() {
         plain(&Diag::from(err)),
         "error: unknown path set: '@verb': declare it as [dicts.verb]\n\
          hint: did you mean verbs?\nhint: use one of: verbs\n"
+    );
+}
+
+/// A Typst query failure keeps Typst's own message, place and hint, under the
+/// filter the user wrote.
+#[test]
+fn an_expr_error_carries_its_place_and_hint() {
+    let diag = filter(
+        FilterError::Expr(ExprError {
+            message: "unknown variable: rate".to_owned(),
+            hint: Some("did you mean radius?".to_owned()),
+            line: 2,
+            column: 7,
+        }),
+        Some("status == rate"),
+    );
+    assert_eq!(diag.kind(), Kind::Usage);
+    assert_eq!(
+        plain(&diag),
+        "error: invalid filter: 'status == rate': line 2, column 7: unknown variable: rate\n\
+         hint: did you mean radius?\n"
+    );
+
+    let bare = filter(
+        FilterError::Expr(ExprError {
+            message: "syntax error".to_owned(),
+            hint: None,
+            line: 1,
+            column: 3,
+        }),
+        None,
+    );
+    assert_eq!(
+        plain(&bare),
+        "error: invalid filter: line 1, column 3: syntax error\n"
     );
 }
 

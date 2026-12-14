@@ -1,12 +1,13 @@
 //! The record-native Typst query. A test shows one compile matching many
-//! tasks. Another keeps the bare `status` comparison. A date field stays on
-//! the walk's text comparison, and `has_tag` runs through the record.
+//! tasks. Another keeps the bare `status` comparison. A date field keeps the
+//! walk's text alignment, and `has_tag` runs through the record.
 
 #![allow(clippy::unwrap_used)]
 
 use super::Filter;
 use super::tests::sample;
 use crate::config::Config;
+use crate::graph::ready::Readiness;
 use crate::model::Status;
 
 /// Whether `expr` matches the sample task under the default config.
@@ -54,8 +55,8 @@ fn bare_status_compares_the_lifecycle_name() {
     );
 }
 
-/// `status.date` is a `date` field, so this wave keeps the `evalexpr` walk and
-/// its text comparison, which the existing view filters rely on.
+/// `status.date` keeps the walk's text comparison. A date literal compares to
+/// the day the status records.
 #[test]
 fn status_date_keeps_the_text_comparison() {
     assert!(holds("status.date == \"2026-06-14\""));
@@ -128,38 +129,39 @@ fn translate_rewrites_words_but_not_strings() {
     // jscpd:ignore-end
 }
 
-/// Assert `expr` keeps the walk instead of answering through the record.
-fn stays_on_walk(expr: &str) {
-    let filter = Filter::parse(expr).unwrap();
+/// A comparison whose left side is a call or a predicate is not a field the
+/// language compares, so it keeps the walk's refusal.
+#[test]
+fn a_non_field_comparison_is_refused() {
+    for expr in [
+        "has_tag(\"backend\") == true",
+        "true == false",
+        "terminal == false",
+        "terminal != true",
+        "ready == true",
+    ] {
+        assert!(
+            Filter::parse(expr)
+                .unwrap()
+                .matches(&sample(), &Config::default())
+                .is_err(),
+            "{expr}"
+        );
+    }
+}
+
+/// A query compiled by `matches_with` answers a later `matches_add` on the
+/// same filter. The draft parameter is per call, not part of the cache.
+#[test]
+fn matches_add_reuses_a_query_compiled_by_matches_with() {
+    let filter = Filter::parse("status == \"wip\"").unwrap();
+    let task = sample();
+    assert!(filter.matches(&task, &Config::default()).unwrap());
     assert!(
-        super::record::typst_answer(
-            &filter,
-            &sample(),
-            &Config::default(),
-            &crate::graph::ready::Readiness::empty()
-        )
-        .unwrap()
-        .is_none(),
-        "{expr}"
+        filter
+            .matches_add(&task, &task, &Config::default(), &Readiness::empty())
+            .unwrap()
     );
-}
-
-/// A comparison whose left side is a call or a literal is not the subset the
-/// Typst query answers, so it keeps the walk.
-#[test]
-fn a_non_field_comparison_stays_on_the_walk() {
-    for expr in ["has_tag(\"backend\") == true", "true == false"] {
-        stays_on_walk(expr);
-    }
-}
-
-/// A comparison of a bare predicate is a Typst value but a walk refusal, so it
-/// keeps the walk.
-#[test]
-fn predicate_comparisons_stay_on_the_walk() {
-    for expr in ["terminal == false", "terminal != true", "ready == true"] {
-        stays_on_walk(expr);
-    }
 }
 
 /// A clone shares the one compiled query, and a config with a different

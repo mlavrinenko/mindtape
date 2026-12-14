@@ -139,6 +139,12 @@ pub enum FilterError {
     /// A structurally invalid expression.
     #[error("invalid filter: {0}")]
     Invalid(String),
+    /// The compiled Typst query refused the source: a name Typst cannot bind
+    /// or a source it cannot compile. The language's own value refusals are
+    /// [`Self::Invalid`] or [`Self::Call`]. The message carries Typst's
+    /// diagnosis and its place in the generated query.
+    #[error("{0}")]
+    Expr(#[from] crate::expr::ExprError),
     /// `changed()` or `touches()` asked git and git could not answer: outside
     /// a repository, or git missing. The code skips a `[[tasks.rules]]` entry
     /// that reads it rather than failing it ([`crate::rules`]).

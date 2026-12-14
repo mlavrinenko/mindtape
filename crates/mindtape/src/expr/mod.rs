@@ -35,5 +35,6 @@ mod value;
 pub use self::bindings::bindings;
 pub use self::compiled::Compiled;
 pub use self::error::ExprError;
+pub(crate) use self::value::resolved;
 pub(crate) use self::value::{derived_keys, record_keys};
 pub use self::value::{task_value, tasks_value};

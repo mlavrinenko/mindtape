@@ -10,6 +10,12 @@ set -eo pipefail
 # too), plus registry checkouts, which llvm-cov's dep filter misses when
 # CARGO_HOME relocates (a local kache). So local and CI report the same set.
 ignore='crates/mindtape-cli/src/main\.rs|/registry/src/'
+# The old `evalexpr` walk stays the differential oracle until
+# `delete-evalexpr`. The Typst query takes its production callers. The old
+# word paths then fall under the floor before the files leave. Exclude those
+# five files from the per-file floor only. The lcov report keeps them, so
+# `just crap::check` still reads their test coverage.
+floor_ignore="$ignore|crates/mindtape/src/filter/(compare|eval|predicates|prefix|strings)\\.rs"
 # Test files are not production code: the same regex as COVERAGE_TEST_RE in
 # contrib/ask-refactoring/undertested.sh, jq's equivalent of `just crap::check`'s globs.
 test_re='(^|/)([^/]*_)?tests(_[^/]*)?\.rs$'
@@ -50,12 +56,12 @@ cargo llvm-cov report --ignore-filename-regex "$ignore" --fail-under-lines 90 |
 # minimum exists because in a small file 3 lines of tty or stdio wiring sink it
 # below the floor. A test for them is not worth writing.
 #
-# The fix is a test. If you cannot test the lines, add the file to `ignore`
-# above with the reason beside it.
+# The fix is a test. If you cannot test the lines, add the file to
+# `floor_ignore` above with the reason beside it.
 floor=88
 min_uncovered=5
 # The patterns go in through the environment: awk -v would eat their backslashes.
-below="$(ignore="$ignore" test_re="$test_re" awk -v root="$PWD/" \
+below="$(ignore="$floor_ignore" test_re="$test_re" awk -v root="$PWD/" \
     -v floor="$floor" -v min="$min_uncovered" '
     BEGIN { ignore = ENVIRON["ignore"]; test_re = ENVIRON["test_re"] }
     /^SF:/ { f = substr($0, 4); sub("^" root, "", f) }

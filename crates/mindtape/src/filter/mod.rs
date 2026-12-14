@@ -86,6 +86,7 @@
 //! Errors: `error.rs`.
 
 pub(crate) mod aggregate;
+mod codegen;
 pub(crate) mod compare;
 mod context;
 pub(crate) use context::{Ctx, declared_extra, field_value};
@@ -103,6 +104,7 @@ pub(crate) use problems::{
     unknown_derived, unknown_extra_path,
 };
 pub mod paths;
+mod prelude;
 mod record;
 pub use paths::path_dependent_fields;
 pub(crate) mod predicates;
@@ -138,9 +140,7 @@ pub(crate) struct Eval<'a> {
 #[derive(Clone)]
 pub struct Filter {
     tree: Option<Node<DefaultNumericTypes>>,
-    /// The source rewritten into Typst, `None` for the match-all filter.
-    typst: Option<String>,
-    /// The compiled Typst query, built on the first record-native match.
+    /// The compiled Typst query, built on the first match.
     query: record::Cache,
 }
 
@@ -155,7 +155,6 @@ impl Filter {
     fn match_all() -> Self {
         Self {
             tree: None,
-            typst: None,
             query: record::cache(),
         }
     }
@@ -176,7 +175,6 @@ impl Filter {
             .map_err(|err| FilterError::Parse(parse_error::plain_parse_error(&err)))?;
         Ok(Self {
             tree: Some(tree),
-            typst: Some(record::translate(expr)),
             query: record::cache(),
         })
     }
@@ -353,10 +351,10 @@ impl Filter {
         config: &Config,
         readiness: &Readiness,
     ) -> Result<bool, FilterError> {
-        if let Some(answer) = record::typst_answer(self, task, config, readiness)? {
-            return Ok(answer);
+        if self.tree.is_none() {
+            return Ok(true);
         }
-        self.eval(task, config, readiness, false)
+        record::answer(self, task, None, config, readiness)
     }
 
     /// Whether `task` satisfies the filter, with `old` answering the `old()`
@@ -373,13 +371,10 @@ impl Filter {
         config: &Config,
         readiness: &Readiness,
     ) -> Result<bool, FilterError> {
-        self.eval_with_old(Eval {
-            task,
-            old: Some(old),
-            config,
-            readiness,
-            dry: false,
-        })
+        if self.tree.is_none() {
+            return Ok(true);
+        }
+        record::answer(self, task, Some(old), config, readiness)
     }
 
     /// Why the filter read false for `task`: the first `in_dict()` call
@@ -489,3 +484,11 @@ mod record_tests;
 #[cfg(test)]
 #[path = "record_diff_tests.rs"]
 mod record_diff_tests;
+
+#[cfg(test)]
+#[path = "record_regression_tests.rs"]
+mod record_regression_tests;
+
+#[cfg(test)]
+#[path = "record_config_tests.rs"]
+mod record_config_tests;

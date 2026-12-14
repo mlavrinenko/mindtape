@@ -3,43 +3,54 @@
 //!
 //! A filter such as `status == "wip"` or `has_tag("found") && !terminal`
 //! reaches a task as the Typst record [`crate::expr::task_value`] builds.
-//! [`translate`] rewrites the words the author writes into Typst. It turns
-//! `&&`, `||` and `!` into `and`, `or` and `not`, drops the `()` of a
-//! no-argument call, and renames the dotted `status.*` parts. [`prelude`] binds
-//! every field to its bare name and defines the few words a record can answer.
-//! [`Query`] holds the compiled function, so the `select` loop pays one compile
-//! and one call per task.
+//! [`codegen`] writes the parsed tree as Typst over that record, and
+//! [`crate::filter::prelude`] defines every word the language documents. The
+//! query compiles once with [`Compiled::with_preludes`], keyed by the module
+//! and call preludes, the generated source and the git root. Every task call
+//! reuses it.
 //!
-//! # What stays on `evalexpr` this wave
+//! # Values the caller injects
 //!
-//! The set and string words (`count`, `len`, `old`, `changed`, `touches`,
-//! `in_dict`, `word`, `matches`, `date`, `stale`) keep the `evalexpr` walk
-//! ([`crate::filter::Filter::eval_with_old`]). So do `contains`, `has`, `miss`,
-//! `has_link`, `starts_with`, `in_view` and `exists`. An expression that reads
-//! a `date` or `date-time` field keeps it too. [`can_compile`] decides, from
-//! the names and calls the parsed tree already exposes, whether a source is
-//! record-native. A source outside that subset falls back. This wave then
-//! changes the engine without changing a project's config or a helper word's
-//! answer.
+//! The wrapper takes the task record, the loaded set, the pre-hook `old` draft,
+//! `now()`, and the three predicates [`Readiness`] and the status legend answer.
+//! A word that reads something a pure Typst prelude cannot (`changed()`,
+//! `touches()`, `count_paths()` and `count()` over the loaded set's cache) gets
+//! one `__mt_dyn_<n>` parameter per computed value, filled per call by
+//! [`Query::answer`].
+//!
+//! # Failure
+//!
+//! A name Typst cannot compile is a [`FilterError::Expr`] carrying Typst's
+//! message and place. Every refusal the language states itself, including a
+//! value the prelude rejects at call time (`starts_with("x", depth)`,
+//! `len(topo)`, a missing `old()` draft), stays a [`FilterError::Invalid`] or
+//! [`FilterError::Call`] with the example the walk carried. There is no silent
+//! fall back to the old walk: the walk survives as the differential oracle in
+//! tests and as the loader's dry-run checks.
 
 use std::cell::RefCell;
-use std::collections::BTreeSet;
 use std::rc::Rc;
 
-use evalexpr::{DefaultNumericTypes, Node, Operator, Value as EvalValue};
-use typst::foundations::Value;
+use typst::foundations::{Array, Value};
 
-use crate::config::{Atom, Config, Shape};
-use crate::expr::{Compiled, bindings, derived_keys, record_keys, task_value};
-use crate::filter::expr::{identifier_of, unwrap_root};
+use crate::config::Config;
+use crate::expr::{Compiled, task_value};
+use crate::filter::codegen::{self, Dyn, Generated};
 use crate::filter::{Filter, FilterError};
 use crate::graph::ready::Readiness;
 use crate::model::Task;
-use crate::model::fields;
 
-/// The parameters a compiled query takes, in order: the task record and the
-/// three predicates the caller computes once per task.
-const PARAMS: [&str; 4] = ["task", "__mt_terminal", "__mt_ready", "__mt_blocked"];
+/// The parameters every compiled query takes, in order. One parameter per
+/// computed value follows them.
+const PARAMS: [&str; 7] = [
+    "task",
+    "__mt_tasks",
+    "__mt_old",
+    "__mt_now",
+    "__mt_terminal",
+    "__mt_ready",
+    "__mt_blocked",
+];
 
 /// The per-filter compiled-query cache, shared by a clone.
 pub(crate) type Cache = Rc<RefCell<Query>>;
@@ -49,288 +60,244 @@ pub(crate) fn cache() -> Cache {
     Rc::new(RefCell::new(Query::default()))
 }
 
-/// The one compiled function a filter keeps, keyed by the prelude (which
-/// carries the config's field names). A later call with the same key reuses it.
-/// A different config rebuilds it.
+/// The Typst answer to `filter` on `task`, with `old` answering `old()` when
+/// the caller is an add hook.
+///
+/// # Errors
+/// Whatever [`Query::answer`] refuses.
+pub(crate) fn answer(
+    filter: &Filter,
+    task: &Task,
+    old: Option<&Task>,
+    config: &Config,
+    readiness: &Readiness,
+) -> Result<bool, FilterError> {
+    let ctx = crate::filter::Ctx {
+        task,
+        config,
+        readiness,
+        depth: 0,
+        dry: false,
+        exists: None,
+        old,
+    };
+    filter.query.borrow_mut().answer(filter, &ctx)
+}
+
+/// The one compiled function a filter keeps, keyed by the prelude, the
+/// generated source and the git root. A later call with the same key reuses
+/// it. A different config rebuilds it.
 #[derive(Default)]
 pub(crate) struct Query {
     key: Option<String>,
     compiled: Option<Compiled>,
+    generated: Option<Generated>,
+    /// The config-dependent prelude sections, built once per config.
+    prelude: crate::filter::prelude::Cache,
+    /// `changed()` gives one value per run. The first answer stays.
+    changed: Vec<Option<Value>>,
 }
 
 impl Query {
-    /// The query's answer on `task`, or `None` when it cannot answer: a compile
-    /// failed, the source does not evaluate to a boolean, or a value raised a
-    /// type error. `None` sends the caller to the `evalexpr` walk, which keeps
-    /// the answer a project already expects.
+    /// The query's answer on `task`, or the reason it could not answer.
+    ///
+    /// # Errors
+    /// [`FilterError::Expr`] for a Typst compile or runtime error, and the
+    /// walk's own refusals for the words the language rejects from the tree.
     pub(crate) fn answer(
         &mut self,
-        source: &str,
-        task: &Task,
-        config: &Config,
-        readiness: &Readiness,
-    ) -> Option<bool> {
-        let prelude = prelude(config);
-        if self.key.as_deref() != Some(prelude.as_str()) {
-            self.compiled = Compiled::with_prelude(source, &PARAMS, &prelude).ok();
-            self.key = Some(prelude);
+        filter: &Filter,
+        ctx: &crate::filter::Ctx<'_>,
+    ) -> Result<bool, FilterError> {
+        filter.check_statuses(&ctx.config.tasks.status)?;
+        self.prepare(filter, ctx.config)?;
+        if ctx.old.is_some() {
+            codegen::validate_old_fields(filter, ctx.config)?;
         }
-        let args = [
-            task_value(task, config),
-            Value::Bool(task.is_terminal(&config.tasks.status.terminal())),
-            Value::Bool(readiness.is_ready(task)),
-            Value::Bool(readiness.is_blocked(task)),
+        // `tasks` is the loaded set only for a query that reads it. The
+        // generated old-language sources do not: a set-wide `count(...)` is a
+        // precomputed value. Building one record per task on every call would
+        // make a listing quadratic, so pass the empty set until a generated
+        // source names `tasks`.
+        let mut args = vec![
+            task_value(ctx.task, ctx.config),
+            Value::Array(Array::new()),
+            ctx.old
+                .map_or(Value::None, |old| task_value(old, ctx.config)),
+            Value::Str(crate::date::now_iso().into()),
+            Value::Bool(ctx.task.is_terminal(&ctx.config.tasks.status.terminal())),
+            Value::Bool(ctx.readiness.is_ready(ctx.task)),
+            Value::Bool(ctx.readiness.is_blocked(ctx.task)),
         ];
-        match self.compiled.as_mut()?.call(&args) {
-            Ok(Value::Bool(flag)) => Some(flag),
-            _ => None,
+        let count = self
+            .generated
+            .as_ref()
+            .map_or(0, |generated| generated.dyns.len());
+        for index in 0..count {
+            args.push(self.dynamic(index, ctx)?);
         }
+        let compiled = self
+            .compiled
+            .as_mut()
+            .ok_or_else(|| FilterError::Invalid("the filter did not compile".to_owned()))?;
+        let value = compiled.call(&args).map_err(type_error)?;
+        bool_answer(value)
     }
-}
 
-/// The Typst answer for a record-native source, or `None` for the walk. A
-/// helper word, a date field, or a compile or runtime error keeps the
-/// `evalexpr` walk, which answers it as a project expects.
-///
-/// # Errors
-/// Returns [`FilterError::UnknownStatus`] for a status the legend does not
-/// declare, the same refusal the walk gives.
-pub(crate) fn typst_answer(
-    filter: &Filter,
-    task: &Task,
-    config: &Config,
-    readiness: &Readiness,
-) -> Result<Option<bool>, FilterError> {
-    let Some(source) = filter.typst.as_deref() else {
-        return Ok(None);
-    };
-    if !can_compile(&filter.names(), &filter.calls(), config) || !safe_comparisons(filter, config) {
-        return Ok(None);
-    }
-    filter.check_statuses(&config.tasks.status)?;
-    Ok(filter
-        .query
-        .borrow_mut()
-        .answer(source, task, config, readiness))
-}
-
-/// Whether a filter reading `names` and `calls` is record-native enough for
-/// [`Query`]. Every call must be a word the prelude defines. Every name must
-/// be a field the record binds or one of the three predicates. A `date`,
-/// `date-time`, boolean or non-scalar name sends the source to the old walk.
-pub(crate) fn can_compile(
-    names: &BTreeSet<String>,
-    calls: &BTreeSet<String>,
-    config: &Config,
-) -> bool {
-    const OK_CALLS: [&str; 4] = ["has_tag", "ready", "blocked", "terminal"];
-    if calls.iter().any(|call| !OK_CALLS.contains(&call.as_str())) {
-        return false;
-    }
-    let keys = record_keys(config);
-    let derived: Vec<&str> = derived_keys(config).collect();
-    names
-        .iter()
-        .all(|name| allowed(name, &keys, &derived, config))
-}
-
-/// Whether one name is a record key (or a status part or predicate) the
-/// prelude binds and the record answers without a date or non-scalar
-/// comparison. A list or a dict keeps the old walk. It refuses comparing one,
-/// where a quiet `false` would be a different answer.
-///
-/// A derived name arrives dotted (`derived.<collector>` or a path inside it) or
-/// bare (a collector name, which `bindings` binds), and reads the leaf the
-/// collector's `returns` type declares. A bare name whose leaf a date or a
-/// boolean keeps on the walk, which reads it as text.
-fn allowed(name: &str, keys: &[&str], derived: &[&str], config: &Config) -> bool {
-    if name == "status.date" {
-        return false;
-    }
-    if matches!(
-        name,
-        "status" | "status.name" | "status.note" | "status.index"
-    ) {
-        return true;
-    }
-    if is_predicate(name) {
-        return true;
-    }
-    if fields::is_extra(name) {
-        return config.tasks.declares(name)
-            && fields::atom_of(config, name).is_some_and(walkable_atom);
-    }
-    if keys.contains(&name) {
-        return is_scalar(name, config) && !needs_walk(name, config);
-    }
-    if fields::is_derived(name) {
-        return derived_scalar(name, config);
-    }
-    derived.contains(&name) && derived_scalar(&format!("derived.{name}"), config)
-}
-
-/// Whether a derived name's declared leaf is a scalar a Typst comparison reads
-/// without coercion: not a list, a record, a union, a date or a boolean.
-fn derived_scalar(name: &str, config: &Config) -> bool {
-    fields::derived_type(config, name)
-        .and_then(Shape::single_atom)
-        .is_some_and(walkable_atom)
-}
-
-/// Whether a scalar atom compares the same in Typst and in the walk this wave.
-/// A date compares as text in the walk and as a `datetime` in the record. A
-/// boolean reads a text literal `true` or `false` in the walk, which a Typst
-/// comparison against a string does not.
-fn walkable_atom(atom: Atom) -> bool {
-    !matches!(atom, Atom::Date | Atom::DateTime | Atom::Bool)
-}
-
-/// Whether `name`'s record value is a scalar a comparison reads, not a list, a
-/// dict, or a prose field only `contains()` searches. The leaf its declared
-/// type carries settles an `x-` name before this runs.
-fn is_scalar(name: &str, config: &Config) -> bool {
-    if matches!(name, "body" | "note" | "estimate" | "derived") {
-        return false;
-    }
-    if crate::model::collection::collection(name).is_some() {
-        return false;
-    }
-    fields::extra_type(config, name).is_none_or(|shape| shape.single_atom().is_some())
-}
-
-/// Whether every comparison in the parsed tree reads the field on the left and
-/// a literal on the right, and never compares a number to text. Both limits
-/// keep a Typst answer from disagreeing with the walk this wave.
-///
-/// A comparison between two values (not a field and a literal) reads `none` as
-/// missing in the walk. Typst reads it as equal to itself. So `x == y` with
-/// both unset answers `false` there and `true` here.
-///
-/// A numeric field compared with a text literal reads its text as a number in
-/// the walk, so `7` reads `"7"`. Typst refuses that comparison, and
-/// `priority == "7"` answers `true` there and `false` here.
-fn safe_comparisons(filter: &Filter, config: &Config) -> bool {
-    filter
-        .tree
-        .as_ref()
-        .is_none_or(|tree| comparisons_are_safe(tree, config))
-}
-
-fn comparisons_are_safe(node: &Node<DefaultNumericTypes>, config: &Config) -> bool {
-    if is_comparison(node.operator()) {
-        let [lhs, rhs] = node.children() else {
-            return false;
-        };
-        let Some(name) = identifier_of(lhs) else {
-            return false;
-        };
-        // A predicate is a value only in Typst; the walk reads a bare
-        // `terminal` in boolean position and refuses it in a comparison.
-        if is_predicate(name.as_ref()) || identifier_of(rhs).is_some() {
-            return false;
-        }
-        return !(numeric(&name, config) && is_text_literal(rhs));
-    }
-    node.children()
-        .iter()
-        .all(|child| comparisons_are_safe(child, config))
-}
-
-fn is_comparison(op: &Operator<DefaultNumericTypes>) -> bool {
-    matches!(
-        op,
-        Operator::Eq | Operator::Neq | Operator::Lt | Operator::Gt | Operator::Leq | Operator::Geq
-    )
-}
-
-/// Whether `node` is a string constant, the literal a number must not meet.
-fn is_text_literal(node: &Node<DefaultNumericTypes>) -> bool {
-    matches!(
-        unwrap_root(node).operator(),
-        Operator::Const {
-            value: EvalValue::String(_)
-        }
-    )
-}
-
-/// Whether `name` answers a number, which the walk also compares to a numeric
-/// text literal and Typst does not.
-fn numeric(name: &str, config: &Config) -> bool {
-    if fields::is_derived(name) {
-        return derived_number(name, config);
-    }
-    if fields::is_extra(name) {
-        return matches!(
-            fields::atom_of(config, name),
-            Some(Atom::Int | Atom::Number)
+    /// Compile `filter` against `config` when the generated source differs.
+    ///
+    /// The key carries the module and call preludes, the generated source and
+    /// the git root. The preludes cover the declared fields and dictionaries.
+    /// The source covers everything generation reads from the config: views,
+    /// the `contains()` defaults, the estimate units and a field's date atom.
+    /// The root covers `changed()`.
+    fn prepare(&mut self, filter: &Filter, config: &Config) -> Result<(), FilterError> {
+        let prelude = self.prelude.source(config);
+        let generated = codegen::generate(filter, config)?;
+        let mut key = String::with_capacity(
+            prelude.module.len() + prelude.call.len() + generated.source.len() + 64,
         );
+        key.push_str(&prelude.module);
+        key.push('\0');
+        key.push_str(&prelude.call);
+        key.push('\0');
+        key.push_str(&generated.source);
+        key.push('\0');
+        key.push_str(&crate::slash_path(config.git.root()));
+        if self.key.as_deref() == Some(key.as_str()) {
+            return Ok(());
+        }
+        let mut params: Vec<String> = PARAMS.iter().map(|name| (*name).to_owned()).collect();
+        for index in 0..generated.dyns.len() {
+            params.push(format!("__mt_dyn_{index}"));
+        }
+        let refs: Vec<&str> = params.iter().map(String::as_str).collect();
+        let compiled =
+            Compiled::with_preludes(&generated.source, &refs, &prelude.module, &prelude.call)?;
+        self.changed = vec![None; generated.dyns.len()];
+        self.generated = Some(generated);
+        self.compiled = Some(compiled);
+        self.key = Some(key);
+        Ok(())
     }
-    if fields::get(name).is_some() || crate::model::collection::collection(name).is_some() {
-        return matches!(
-            name,
-            "status.index" | "depth" | "topo" | "blocks" | "children" | "progress"
-        );
+
+    /// The value behind one `__mt_dyn_<index>` parameter.
+    fn dynamic(
+        &mut self,
+        index: usize,
+        ctx: &crate::filter::Ctx<'_>,
+    ) -> Result<Value, FilterError> {
+        let slot = match self
+            .generated
+            .as_ref()
+            .and_then(|generated| generated.dyns.get(index))
+        {
+            Some(entry) => entry.clone(),
+            None => {
+                return Err(FilterError::Invalid(
+                    "the filter lost its precomputed values".to_owned(),
+                ));
+            }
+        };
+        match slot {
+            Dyn::Changed(node) => {
+                if let Some(value) = self.changed.get(index).and_then(Clone::clone) {
+                    return Ok(value);
+                }
+                let count =
+                    crate::filter::predicates::changed_count(node.children(), ctx.config, false)?;
+                let value = Value::Float(count);
+                if let Some(slot) = self.changed.get_mut(index) {
+                    *slot = Some(value.clone());
+                }
+                Ok(value)
+            }
+            Dyn::Touches(node) => Ok(Value::Bool(crate::filter::predicates::touches(
+                node.children(),
+                ctx,
+            )?)),
+            Dyn::CountPaths(node) => Ok(Value::Float(
+                crate::filter::predicates::count_paths_value(node.children(), ctx)?,
+            )),
+            Dyn::Count(node) => {
+                let total = ctx.readiness.set().count(&node, ctx.task, |counted| {
+                    crate::filter::eval_bool(&node, &ctx.over(counted))
+                })?;
+                #[allow(clippy::cast_precision_loss)]
+                Ok(Value::Float(total as f64))
+            }
+            Dyn::DaysAgo(days) => Ok(Value::Str(crate::date::days_ago_iso(days).into())),
+            Dyn::Ago(spec) => Ok(Value::Str(
+                crate::date::ago_iso(&spec)
+                    .map_err(FilterError::Invalid)?
+                    .into(),
+            )),
+            Dyn::DictField(name) => {
+                let value = crate::filter::field_value(ctx.task, &name, ctx.config)?;
+                let atom = crate::model::fields::atom_of(ctx.config, &name);
+                Ok(crate::expr::resolved(value, atom))
+            }
+        }
     }
-    derived_keys(config).any(|collector| collector == name)
-        && derived_number(&format!("derived.{name}"), config)
 }
 
-/// Whether the collector behind a `derived.` name returns a number.
-fn derived_number(name: &str, config: &Config) -> bool {
-    let atom = fields::derived_type(config, name).and_then(Shape::single_atom);
-    matches!(atom, Some(Atom::Int | Atom::Number))
+/// A compiled query must answer a condition. Any other value is a defect in
+/// generation, reported with the type it gave.
+fn bool_answer(value: Value) -> Result<bool, FilterError> {
+    match value {
+        Value::Bool(flag) => Ok(flag),
+        other => Err(FilterError::Invalid(format!(
+            "the filter answered {}, not a condition",
+            other.ty()
+        ))),
+    }
 }
 
-/// Whether a `date`, `date-time` or `boolean` field keeps the old walk. A date
-/// compares as text this wave. A boolean reads a text literal that spells
-/// `true` or `false`, which a Typst comparison does not.
-fn needs_walk(name: &str, config: &Config) -> bool {
-    matches!(
-        fields::atom_of(config, name),
-        Some(Atom::Date | Atom::DateTime | Atom::Bool)
-    )
+/// A `panic()` the prelude raises is a value-type refusal the language states
+/// itself, so it becomes the same `Invalid` or `Call` the walk reported. A
+/// Typst diagnostic keeps its message and place.
+fn type_error(err: crate::expr::ExprError) -> FilterError {
+    let message = err.message.as_str();
+    // Every `panic()` a filter reaches is the prelude's: the language has no
+    // panic of its own. Strip Typst's prefix and report it as the language
+    // error it is, with the example the walk's `Call` carried where it had
+    // one.
+    if let Some(reason) = message.strip_prefix("panicked with: ") {
+        if reason.starts_with("starts_with() reads text") {
+            return FilterError::call(reason, "starts_with(\"fix\", title)");
+        }
+        if reason.starts_with("date() reads a date or a timestamp") {
+            return FilterError::call(reason, "date(modified) == status.date");
+        }
+        if reason.starts_with("len() reads a list field") {
+            return FilterError::call(reason, "len(derived.changes) <= 5");
+        }
+        if reason.starts_with("old() reads the draft") {
+            return FilterError::call(reason, "old(\"kind\") == \"feat\"");
+        }
+        if reason.starts_with("'exists' reads a commit state") {
+            return FilterError::call(reason, "head(exists)");
+        }
+        return FilterError::Invalid(reason.to_owned());
+    }
+    let mismatch = message.contains("; word(), matches() and in_dict() read text fields")
+        || message.contains("old() reads a number here")
+        || message.contains("old() reads a boolean here");
+    if mismatch {
+        FilterError::Invalid(message.to_owned())
+    } else {
+        FilterError::Expr(err)
+    }
 }
-
-/// Whether `name` is one of the predicates the caller injects, not a field.
-fn is_predicate(name: &str) -> bool {
-    matches!(name, "terminal" | "ready" | "blocked")
-}
-
-/// The `let` lines a record-native query runs before the author's source.
-/// Every field gets its bare name. `status` splits into the lifecycle name and
-/// its dotted parts. The three predicates and `has_tag` follow.
-fn prelude(config: &Config) -> String {
-    let mut text = bindings(config);
-    text.push_str(STATUS);
-    text.push_str(NULLARY);
-    text.push_str(HAS_TAG);
-    text
-}
-
-/// `status` reads its lifecycle name, so a bare `status == "wip"` still holds,
-/// and each dotted part keeps a name of its own (`status.note` reaches
-/// `status_note`). A missing status answers `none` for every one.
-const STATUS: &str = "\
-let __status = task.at(\"status\", default: none)\n\
-let status = if __status == none { none } else { __status.at(\"name\", default: none) }\n\
-let status_date = if __status == none { none } else { __status.at(\"date\", default: none) }\n\
-let status_note = if __status == none { none } else { __status.at(\"note\", default: none) }\n\
-let status_index = if __status == none { none } else { __status.at(\"index\", default: none) }\n";
-
-/// The three predicates the caller computes per task and passes in.
-const NULLARY: &str = "\
-let terminal = __mt_terminal\n\
-let ready = __mt_ready\n\
-let blocked = __mt_blocked\n";
-
-/// `has_tag("name")` reads the `tags` array, which already folds the task's
-/// derived tags in (`Task::all_tags`).
-const HAS_TAG: &str = "let has_tag(tag) = tags.contains(tag)\n";
 
 /// Rewrite the words a project writes into their Typst spelling, outside string
-/// literals. `&&`, `||` and `!` become `and`, `or` and `not`. A no-argument
-/// call drops its `()`. The dotted `status` parts take the names the prelude
-/// binds.
+/// literals. The translator's own tests read this. The engine generates its
+/// Typst from the parsed tree.
+#[cfg(test)]
+#[path = "record_internal_tests.rs"]
+mod internal_tests;
+
+#[cfg(test)]
 pub(crate) fn translate(source: &str) -> String {
     let chars: Vec<char> = source.chars().collect();
     let mut out = String::with_capacity(source.len() + 16);
@@ -393,12 +360,12 @@ pub(crate) fn translate(source: &str) -> String {
     out
 }
 
-/// Whether `name` is a predicate written either bare or as a call.
+#[cfg(test)]
 fn is_nullary(name: &str) -> bool {
     matches!(name, "terminal" | "ready" | "blocked")
 }
 
-/// A dotted `status` part's prelude name, or the token unchanged.
+#[cfg(test)]
 fn map_name(token: &str) -> &str {
     match token {
         "status.name" => "status",
@@ -409,13 +376,12 @@ fn map_name(token: &str) -> &str {
     }
 }
 
-/// Whether `ch` starts an identifier Typst would lex: a letter or `_`.
+#[cfg(test)]
 fn is_ident_start(ch: char) -> bool {
     ch.is_alphabetic() || ch == '_'
 }
 
-/// Whether `ch` continues an identifier: either of the above, a digit, or the
-/// `-` and `.` a kebab or dotted field name carries.
+#[cfg(test)]
 fn is_ident_continue(ch: char) -> bool {
     ch.is_alphanumeric() || matches!(ch, '_' | '-' | '.')
 }
