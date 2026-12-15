@@ -6,104 +6,135 @@
   route: "/filters/functions/",
   label: "Functions in depth",
   title: "Functions in depth",
-  summary: "The filter functions that read more than a task's own fields: text, the dependency graph and git.",
+  summary: "The filter words and Typst built-ins that read more than a task's own fields: text, time, the dependency graph and git.",
 )
 #metadata(meta) <page-meta>
 
 #show: page.with(..meta)
 
-#link(u("/filters/"))[Filter language] lists every function in one table. These
-four read more than the task's own fields, and each gets its own section. The
-examples ran in `examples/api-service`.
+#link(u("/filters/"))[Filter language] lists every field and name. This page
+covers text, time, the dependency graph and git, with examples from
+`examples/api-service`.
 
-= Text functions
+= Text
 
-Three functions read text, and each takes a field, `word(...)` or an add
-hook's `old("field")` as its text. `word(value, n)` is the n-th word of a text
-value, counting from 1, with punctuation trimmed from both ends, so
-`"Fix: the slug"` has `Fix` as its first word. It returns text, so it only
-appears as an argument. `matches(value, "regex")` matches a Rust `regex`
-pattern anywhere in the text. `in_dict("name", text)` matches when the text
-is in the named #link(u("/named-sets/"))[dictionary]. Like `contains()`,
-`matches()` and `in_dict()` also read `body`, `note` and `tags`. The last
-example then finds a task that still has a template's placeholder line:
+Text fields are Typst strings, with all string methods.
+`lower(title).contains("login")` searches ignoring case,
+`lower(title).starts-with("fix")` tests a prefix, and
+`title.contains(regex("^Add "))` tests a regex. `split()`,
+`trim(regex("[^\\p{L}\\p{N}]"))`, `first(default: "")`, `upper()` and `len()`
+work as Typst defines them. `body` is prose, `note` joins link notes, and
+`tags` is an array: `"auth" in tags` tests an exact item, while
+`tags.join(" ").contains("auth")` searches joined text.
+
+`mt find login` builds this filter. Each term is a case-insensitive substring
+test over `[ls] contains-fields`, joined with `or`. Terms join with `and`. The
+default haystack is `title`, `id` and `body`, and a hand-written filter ignores
+that key.
+
+#terminal("filters-find")
+
+A dictionary binds as an array of entries. A `fold` dictionary lowercases each
+entry. `lower(word) in verbs` matches it ignoring case. An `exact` dictionary
+keeps its spelling. `word in strict` matches it exactly.
 
 #commands("filters-strings")
 
-`api-service` extends the #link(u("/packs/"))[`mindtape:tasks`] pack,
-which declares the `verbs` dictionary. Without the pack, use the built-in
+`api-service` extends the #link(u("/packs/"))[`mindtape:tasks`] pack, which
+declares the `verbs` dictionary. Without the pack, use the built-in
 `mindtape-verbs`, or declare your own `[dicts.verbs]`.
 
-`word()` splits on whitespace and ignores Typst markup. A title
-that opens with a code span, such as #raw("`mt ls` prints paths"), has `mt`
-as its first word, so the last example above lets `matches()` accept it.
+`split()` splits on whitespace, and `trim(regex("[^\\p{L}\\p{N}]"))` strips
+edge punctuation. A title that opens with a code span, such as
+#raw("`mt ls` prints paths"), leaves `mt` as its first word. The regex test
+#raw("title.contains(regex(\"^`\"))") accepts that title.
 
-`matches()` and `in_dict()` don't match a value that isn't there, such as a
-missing field or a word past the end of the title. That's how `==` reads one,
-so `!matches(...)` does match it. Anything else wrong is an error that states
-the problem, such as an unknown dictionary, a pattern `regex` refuses, a
-number where text belongs, or a wrong argument count. `mt ls` exits
-#exit-code("filters-unknown-dict"):
+Typst reports a wrong name or value before a task runs, with its line and
+column. A missing value is `none`. Guard a text call on it with `!= none`. A
+misspelled dictionary name fails as an unknown variable, as `verb` does below.
+`mt ls` exits #exit-code("filters-unknown-dict"):
 
 #terminal("filters-unknown-dict")
 
-`mt` also runs each filter saved in config once when it loads the config, so
-a view or rule with a bad expression fails by name before any listing. A
-status that no `[[tasks.status]]` entry declares is a bad expression too:
-`status == "wpi"` fails and suggests `wip`, rather than returning an empty result.
+`mt` compiles saved filters when the config loads. A bad view or rule fails by
+name before any listing. An undeclared status name fails too.
+`status.name == "wpi"` suggests `wip`.
 
 = Dependencies and counts
 
-`ready` matches an open task whose dependencies are all in a
-#link(u("/statuses/#the-default-legend"))[terminal] status. Its
-#link(u("/wait-on-upstream/"))[`waits-on` checkers] must all say the wait is over.
-`blocked` matches an open task with at least one dependency that isn't,
-including a missing one, or with a checker that says it still waits or can't
-tell. A task in a terminal status is neither, and `terminal`
-matches it. `mt ls` lists ready tasks first.
+`ready`, `blocked` and `terminal` are bare booleans. `ready` matches an open
+task whose blocking dependencies are terminal and whose
+#link(u("/wait-on-upstream/"))[`waits-on` checkers] pass. `blocked` matches an
+open task with an unfinished dependency, including a missing one, or a checker
+that waits or can't tell. A terminal task is neither, and `terminal` matches
+it. `task.terminal` reads the same boolean on a record, and
+`tasks.filter(t => t.terminal)` reads it across the set. `mt ls` lists ready
+tasks first.
 
 The `why` column lists what each blocked task waits on:
 
 #terminal("filters-blocked")
 
-`count(expr)` is how many loaded tasks match `expr`. It's a number, so it
-appears in a comparison. It counts every loaded task, whatever the rest of
-the filter selects, so a rule such as a
-#link(u("/rules/"))[work-in-progress cap] can compare it on every task.
-`count()` works where `mt` loads the full set: `mt ls`, `mt rm`, views,
-`[[tasks.rules]]`, `[[on.flip]]` and `[[on.rm]]`. A `required` filter can't use it, and
-`mt` refuses one that does when it loads the config.
+`tasks` is the loaded set as an array of task records.
+`tasks.filter(t => t.status != none and t.status.name == "wip").len()` counts
+matches, and `.any`, `.all` and `.map` read the set too. A count is a number
+and appears in a comparison, as in a #link(u("/rules/"))[work-in-progress cap].
+`tasks` works in `mt ls`, `mt rm`, views, `[[tasks.rules]]`, `[[on.flip]]` and
+`[[on.rm]]`. A `required` filter sees one task and refuses `tasks` at config
+load.
 
-`topo` is a task's level in the dependency graph. A task with no dependency
-in the loaded set is at level 0, and any other task is one level above its
-deepest dependency. `topo` ignores status, so ascending `topo` is an order in
-which every task comes after what it depends on. Unrelated tasks share a
-level.
+`topo` is a task's dependency-graph level. A task with no dependency in the
+loaded set is level 0, and every other task is one level above its deepest
+dependency. `topo` ignores status. Ascending `topo` puts every task after what
+it depends on, and unrelated tasks share a level.
 
-`blocks` counts the open tasks that wait on this one, directly or through
-other tasks. A collector scores each task on its own, so a cheap
-decision that five tasks wait on can score low. `blocks` shows what finishing
-it unblocks. A finished task doesn't block anything, and `blocks` falls as
-work closes.
+`blocks` counts the open tasks that wait on this one, directly or through other
+tasks. A collector scores each task alone. A cheap decision that five tasks
+wait on can still score low. `blocks` shows what finishing it unblocks, and
+falls as work closes.
 
 A dependency is a `depends-on` edge, or an edge of a
 #link(u("/links/"))[custom kind] marked `blocking = true`. `ready`, `blocked`,
-`topo` and `blocks` all read them. An edge to a task that isn't loaded counts
+`topo` and `blocks` read them. An edge to a task outside the loaded set counts
 as unmet for `blocked`, and `topo` and `blocks` ignore it. `mt check` refuses
-a dependency cycle, and neither rank loops on one.
+cycles, and neither rank loops on one.
 
 #commands("filters-graph")
 
+= Time and staleness
+
+`now()` reads the pinned local instant, and `date(now())` its day.
+`datetime.today()` reads the same day. `ago("N unit")` subtracts a duration:
+`"3 hours"` returns an instant, and `"1 day"` or `"1 week"` returns midnight
+of that earlier day. Typst dates compare with dates, as in
+`x-due != none and x-due <= date(now())`,
+`start == none or start <= datetime.today()` and
+`date(modified) == status.date`.
+
+`stale()` is a filter prelude word, not a Typst builtin, because the filter
+fixes one policy. It takes a whole number of days, compares the pinned day
+against `reviewed`, falls back to `status.date`, and treats a missing date as
+stale. It tests dates only, so terminal tasks match too. Typst supplies the
+date comparisons. `stale(7)` matches tasks more than seven days past their
+latest review or status date; the capture adds `and not terminal`:
+
+#terminal("filters-stale")
+
 = Changed files
 
-`changed("states", "glob", ...)` counts the distinct paths git reports
-changed, so it appears in a comparison, such as
+`changed("states", "glob", ...)` counts the distinct paths git reports changed.
+It appears in a comparison, such as
 `changed("staged+worktree", "@source") <= count_paths(derived.changes, "@source")`.
 #link(u("/split-oversized-tasks/"))[Split oversized tasks] shows that rule, and
 #link(u("/estimates/"))[Estimates] compares the same count with a filed
-estimate. A rename counts once, at its new path. A glob written `"@name"` stands for the entries of the
-`[dicts.name]` set, which must declare `case = "exact"`, so a rule and a
-commit rule can share one path list.
+estimate. A rename counts once at its new path. A glob written `"@name"` stands
+for the entries of `[dicts.name]`, which must declare `case = "exact"`. A rule
+and a commit rule can share one path list.
+
+`changed()` is not a Typst function because Typst cannot read git's working
+tree or index. `mt` reads git status once per command and computes the count
+from the literal arguments. Every argument is a positional quoted string, and a
+computed argument fails with a message showing the literal form.
 
 #table(
   columns: 2,
@@ -115,32 +146,41 @@ commit rule can share one path list.
   [`staged+worktree`], [is in either. A path in both counts once.],
 )
 
-Globs match paths from the repository root, and `**` crosses folders. With
-no glob, every path counts. A glob starting with `!` excludes paths another
-glob admits.
+Globs match paths from the repository root, and `**` crosses folders. With no
+glob, every path counts. A glob starting with `!` excludes paths another glob
+admits.
+
+`count_paths(derived.changes, "@source")` counts distinct, normalized paths a
+`{ type = "array", items = "path" }` field holds inside the path sets. It takes
+a field name and quoted sets. `mt` counts each task's derived paths, and a
+missing field counts zero.
 
 = Commits that touched a file
 
-`touches("path")` matches the tasks named by the
+`touches("path")` matches the tasks named in the
 #link(u("/commit-rules/"))[`[commits] trailer`] of any commit that changed the
 path. The path is relative to the repository root:
 
 #terminal("filters-touches")
 
-A trailer may refer to a task by #link(u("/concepts/#identity"))[stem]
-(`Refs: parser`) or by path (`Refs: tasks/parser.typ`). A task `mt mv` renamed
-still matches its old stem, through the renames git records. A stem outside the
-loaded set belongs to a retired task. It doesn't match anything, and
-`mt ls --json` lists it under `retired`. A ref that only matches
-#link(u("/commit-rules/#the-trailer"))[`[commits] external-refs`] identifies no
-task, so `touches()` ignores it.
+A trailer refers to a task by #link(u("/concepts/#identity"))[stem]
+(`Refs: parser`) or path (`Refs: tasks/parser.typ`). A renamed task matches its
+old stem through git's renames. A stem outside the loaded set belongs to a
+retired task. It matches nothing, and `mt ls --json` lists it under `retired`.
+A ref that only matches #link(u("/commit-rules/#the-trailer"))[`[commits]
+external-refs`] identifies no task, and `touches()` ignores it.
 
-The first `touches()` in a command reads the history with one `git log`. `mt`
-caches the result in `.mindtape/cache/` until `HEAD` or the trailer key
-changes. A command that skips `touches()` doesn't run git.
+`touches()` is not a Typst function because Typst cannot read git history or
+commit trailers. It takes one positional quoted path, and `mt` answers from the
+history index for that path.
 
-`changed()` and `touches()` need a git repository. Outside one, a filter typed
-on the command line fails and prints git's reason, and `mt` reports a rule that
-reads git once as skipped. Loading a config never runs git. Git runs
-read-only (`--no-optional-locks`) and at most once per command.
+The first `touches()` in a command asks git for the repository prefix and
+`HEAD`, then reads `.mindtape/cache/` when it matches. On a cache miss it runs
+one `git log` and writes the index. `HEAD` or a changed trailer key invalidates
+the cache, and later calls reuse it. A command whose filters call neither
+`changed()` nor `touches()` runs no git.
 
+`changed()` and `touches()` need a git repository. Outside one, a command-line
+filter fails and prints git's reason, and `mt` reports a rule that reads git
+once as skipped. Loading a config never runs git. Every git read is read-only
+(`--no-optional-locks`).

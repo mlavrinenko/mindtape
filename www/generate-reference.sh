@@ -54,6 +54,8 @@ mt ls 'lower(title.split().first(default: "").trim(regex("[^\\p{L}\\p{N}]"))) in
 mt ls 'body.contains(regex("(?m)^- TODO:"))'
 EOF
 capture --exit 2 --expect "unknown variable: verb" filters-unknown-dict "$API" "mt ls 'lower(title.split().first(default: \"\").trim(regex(\"[^\\\\p{L}\\\\p{N}]\"))) in verb'"
+capture filters-find "$API" 'mt find login'
+capture filters-stale "$API" "mt ls 'stale(7) and not terminal'"
 capture filters-blocked "$API" 'mt ls blocked --columns title,why'
 capture_lines filters-graph "$API" <<'EOF'
 mt ls ready

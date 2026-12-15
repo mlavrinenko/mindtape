@@ -145,7 +145,7 @@ hand_written_schema!(
         json_schema!({
             "description": "Whether a field is required. `false` means never and \
                 `true` means always. A filter expression matches exactly the tasks \
-                that must carry it, such as `\"!terminal\"` for every task not yet in \
+                that must carry it, such as `\"not terminal\"` for every task not yet in \
                 a terminal status.",
             "oneOf": [
                 { "type": "boolean" },

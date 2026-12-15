@@ -107,7 +107,7 @@ groups:
       crates/mindtape-cli/src/cmd/dicts.rs: 58f00c83fd1f1e166deece7630797b1f9234d5f9c7d9055d5ff2c46b0cdc623d
     dependents:
       docs/src/skill.typ: ec987418aed29834a8a1a68f64d26563a7ccc1f5008abff6fd18edd40c2ee51d
-      skills/mindtape/references/filters.md: 9799df6d019ab5feaa3da05fae432e763474ddb44325db4b1d25fdaba473529d
+      skills/mindtape/references/filters.md: 00ea7fd8e76e06abc338aeb8a08c99b970324997fd94a7bd5a280bcf885c3d37
       www/content/agents.typ: cffdfb91aa063873ec7b19caa7b70515944a4a9b2a4afdc0372310e079314b3f
       www/content/cli/dicts.typ: aaa2ccbfc059b78d3c6c5529b9df60cb3c75dcb95bd009b641952b3d705c7cdd
       www/content/named-sets.typ: 8eedddd32d84464394d9635d69e5e7e205677b53e575c4d59ec9db618917252d
@@ -215,10 +215,10 @@ groups:
       docs/src/skill.typ: 0126b4b0b9d1a22f10ecd5b103bf79eb3b962ae97234f3b1cf1461c4168ce1c5
       skills/mindtape/evals/README.md: 0cc869c85e3c4d7d30cf32b951e061a7a9fe83a5f173bd2f8429046afa236760
       skills/mindtape/evals/evals.json: 5424cf52ac0b0fee8769f60fee77414845b5981d3c76b88039bcf402ce56169f
-      skills/mindtape/references/filters.md: 3098d0c194f7aa7b5ae86c0fcc7af63dc08e5809056b62c3aabe98b4b48ba327
+      skills/mindtape/references/filters.md: 00ea7fd8e76e06abc338aeb8a08c99b970324997fd94a7bd5a280bcf885c3d37
       www/content/agents.typ: 86e21336a5c7a8e9e9bece79ba0118eac927ff5d8e148dc950c757e9d5c80cab
       www/content/cli/ls.typ: ed1842c5642a8d8fc45a3b164983cf774f62da4bcfd8366b8b1f91a27633a633
-      www/content/filters.typ: 443a926b4e2dce12ba033c4d3426b7c06beb573735ec30d48c1e2166911c93bb
+      www/content/filters.typ: 1289d640c3a48ff18268d362ebebcfccab38ed95e78655455000cf227a6aa604
       www/content/named-sets.typ: 7e59e29090924b6c44e75966fe9f2364d5511708ac432ca0b0ddf106980d1fd1
       www/content/schema.typ: 896aebdc2b84a2142e56b2f808a8578a39caa0e7f8902c9a3bbac7db25ad215b
   cli-mv-docs:
@@ -270,7 +270,7 @@ groups:
       docs/src/skill.typ: 0126b4b0b9d1a22f10ecd5b103bf79eb3b962ae97234f3b1cf1461c4168ce1c5
       www/content/cli/ls.typ: ed1842c5642a8d8fc45a3b164983cf774f62da4bcfd8366b8b1f91a27633a633
       www/content/cli/rm.typ: fd8489384cf3e6c06ee6287f41d0932aee4b4c7fe32d7fce6e9f85783dce4bc6
-      www/content/filters.typ: fafb2659313ee5e2e10ac339c07316dbe7a39fe5150f8f38437e764c43769d01
+      www/content/filters.typ: 1289d640c3a48ff18268d362ebebcfccab38ed95e78655455000cf227a6aa604
       www/content/statuses.typ: ab5b2a12c2d30b794cb52f5caba4ddd74e5de02a0feee989ad4be5f62c5f72ea
       www/utils/cli-notes.typ: a743c686d220e4157486852639091f0ca9e9aefa24a6eff5d766c3724d003772
   cli-schema-docs:
@@ -308,7 +308,7 @@ groups:
     dependents:
       www/content/cli/ls.typ: ed1842c5642a8d8fc45a3b164983cf774f62da4bcfd8366b8b1f91a27633a633
       www/content/config.typ: be3703e485b0cb0b483e0ea1ba9c5b2148e7a2738661cd9df263d69f10713f81
-      www/content/filters.typ: 443a926b4e2dce12ba033c4d3426b7c06beb573735ec30d48c1e2166911c93bb
+      www/content/filters.typ: 1289d640c3a48ff18268d362ebebcfccab38ed95e78655455000cf227a6aa604
       www/content/import-export.typ: bcee6bfd85b4d8150569c100478d0498614f74ac9065f486de16f923a78a33cc
       www/content/quickstart.typ: e5ba00283aae770cd0c781c2dbfab55cb21aef5e8d609adc9a23e365f0bfdec1
       www/content/statuses.typ: ab5b2a12c2d30b794cb52f5caba4ddd74e5de02a0feee989ad4be5f62c5f72ea
@@ -375,8 +375,8 @@ groups:
       crates/mindtape/src/dicts/verbs.txt: 7c9d5759ba342228e958c3cfb20f0e1ab7ca64b2610c3efaeb766f9eb85a9162
     dependents:
       nix/dev/vale-styles.nix: 29e99a1a3a59dbb1d7629fe039249566a9f9da0641fdfb7b4bb7ff4faf7826d8
-      skills/mindtape/references/filters.md: 31c69237f43a06d27bac796594d5aaadd6cd3e2494f168676b58351641363c52
-      www/content/filters.typ: c920033437fc600cd3c71fbf9890284e2e42e5f36b294e23ce02b62023557c60
+      skills/mindtape/references/filters.md: 00ea7fd8e76e06abc338aeb8a08c99b970324997fd94a7bd5a280bcf885c3d37
+      www/content/filters.typ: 1289d640c3a48ff18268d362ebebcfccab38ed95e78655455000cf227a6aa604
       www/content/named-sets.typ: 8eedddd32d84464394d9635d69e5e7e205677b53e575c4d59ec9db618917252d
       www/content/packs.typ: 7280addebca5947000cc134ff3afc8fc75d31753f37ede5d8859cb9a8f3f63de
       www/content/start-titles-with-a-verb.typ: c55ba88ff5645a2eb6c99b9957f6908cf5389e807b89693e1e844dfba70cd802
@@ -408,15 +408,15 @@ groups:
       crates/mindtape/src/filter/strings.rs: 835556afcbb2b447e75c721da7215d4636f6a8a94ba1d6060061337297e7314c
       crates/mindtape/src/filter/views.rs: 59d93f0dcadec648ef65c9b909c92271b5492e066d423b14d53d2b6c02e6eb19
     dependents:
-      skills/mindtape/references/filters.md: 3098d0c194f7aa7b5ae86c0fcc7af63dc08e5809056b62c3aabe98b4b48ba327
-      www/content/filters.typ: 443a926b4e2dce12ba033c4d3426b7c06beb573735ec30d48c1e2166911c93bb
+      skills/mindtape/references/filters.md: 00ea7fd8e76e06abc338aeb8a08c99b970324997fd94a7bd5a280bcf885c3d37
+      www/content/filters.typ: 1289d640c3a48ff18268d362ebebcfccab38ed95e78655455000cf227a6aa604
   filter-fields-docs:
     source:
       crates/mindtape/src/model/fields.rs: 1961cb911ac0008f107275d28339e9cf9117b0033c5b3ad25f6ff379590fa97d
     dependents:
-      skills/mindtape/references/filters.md: 02ddd6f875986f83dc59e83a5a632dc428a6dc48caed8e5a7c963dc824b85442
+      skills/mindtape/references/filters.md: 00ea7fd8e76e06abc338aeb8a08c99b970324997fd94a7bd5a280bcf885c3d37
       www/content/cli/ls.typ: ed1842c5642a8d8fc45a3b164983cf774f62da4bcfd8366b8b1f91a27633a633
-      www/utils/filter-field-notes.typ: 140ed8a515262c9bf3b3ae2bbc1a306df44843ea2e545422371d3a2c65dc3500
+      www/utils/filter-field-notes.typ: fee4c140f5f009c4440bec7bebce5e4d7df6de76bcd27e2f7e17da193d4785ce
   flow-preset-docs:
     source:
       crates/mindtape-cli/src/cmd/init/presets/flow/config.toml: 1a77ed26065cfd4053e8946af8ba2747002196693798ceca76e477cf4bd5cada
@@ -725,6 +725,6 @@ groups:
       crates/mindtape/src/waits.rs: a0d4b20e9859f7fd116e8decbc5f5eac3285478064906b43979e30485de07801
     dependents:
       docs/src/skill.typ: f8bb51218dbcf18f257cc8cd43a10eeccd621d92443b412df72de54b3687f341
-      skills/mindtape/references/filters.md: 4039b152297309de0885d0d98be0a1a0e573a56f5b5de825ac39d73420e555e8
-      www/content/filters.typ: 6beb20ef5c8bca82a1eef5f494c922fb16097fc72085db4971d1ed40a04f8fad
+      skills/mindtape/references/filters.md: 00ea7fd8e76e06abc338aeb8a08c99b970324997fd94a7bd5a280bcf885c3d37
+      www/content/filters.typ: 1289d640c3a48ff18268d362ebebcfccab38ed95e78655455000cf227a6aa604
       www/content/wait-on-upstream.typ: 7ca6183faaa31d78c2885276ac4c27ad15dba8336a59e4d74c122cd41e6f0d8e

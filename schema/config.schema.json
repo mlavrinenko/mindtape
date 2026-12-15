@@ -1504,7 +1504,7 @@
         },
         "contains-fields": {
           "default": [],
-          "description": "Fields that `contains()` searches when a call names none, in order.\nTakes any filter field name, plus `body`, `note` and `tags`. Empty (the\ndefault) searches `title`, `id` and `body`. A call that specifies its\nfield, such as `contains(\"x\", note)`, ignores this key. An unknown name\nis a config error.",
+          "description": "Fields `mt find` searches, in order, as the haystack each term expands\nover. Takes any filter field name, plus `body`, `note` and `tags`. Empty\n(the default) searches `title`, `id` and `body`. A hand-written filter\nreads its own fields and ignores this key. An unknown name is a config\nerror.",
           "items": {
             "type": "string"
           },
@@ -1922,7 +1922,7 @@
       "type": "object"
     },
     "Requirement": {
-      "description": "Whether a field is required. `false` means never and `true` means always. A filter expression matches exactly the tasks that must carry it, such as `\"!terminal\"` for every task not yet in a terminal status.",
+      "description": "Whether a field is required. `false` means never and `true` means always. A filter expression matches exactly the tasks that must carry it, such as `\"not terminal\"` for every task not yet in a terminal status.",
       "oneOf": [
         {
           "type": "boolean"
@@ -2188,7 +2188,7 @@
           "type": "array"
         },
         "values-when": {
-          "description": "A filter that selects the tasks held to `allowed`. Absent means\n`!terminal`, and a closed task then keeps a tag dropped from the list.",
+          "description": "A filter that selects the tasks held to `allowed`. Absent means\n`not terminal`, and a closed task then keeps a tag dropped from the list.",
           "type": [
             "string",
             "null"

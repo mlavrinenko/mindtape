@@ -158,8 +158,9 @@ jq '{kinds: .slot_kinds}' "$OUT/cli.json" | emit slot-kinds.json
 
 # filter-fields.json
 # The core fields a filter compares plus every `[tasks.fields]` declaration,
-# each marked sortable. Both inputs are `mt` outputs www/generate.sh writes
-# first. www/filter-fields.jq argues the merge and checks no declaration drops.
+# each marked sortable from the core registry or its declared type. Both inputs
+# are `mt` outputs www/generate.sh writes first. www/filter-fields.jq argues
+# the merge and checks no declaration drops.
 jq -s -f "$SCRIPT_DIR/filter-fields.jq" "$OUT/cli.json" "$OUT/config-resolved.json" \
   | emit filter-fields.json
 

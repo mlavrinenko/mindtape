@@ -95,11 +95,11 @@ pub struct LsConfig {
     /// such as an editor's URI handler, to open the task there.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hyperlink_target: Option<String>,
-    /// Fields that `contains()` searches when a call names none, in order.
-    /// Takes any filter field name, plus `body`, `note` and `tags`. Empty (the
-    /// default) searches `title`, `id` and `body`. A call that specifies its
-    /// field, such as `contains("x", note)`, ignores this key. An unknown name
-    /// is a config error.
+    /// Fields `mt find` searches, in order, as the haystack each term expands
+    /// over. Takes any filter field name, plus `body`, `note` and `tags`. Empty
+    /// (the default) searches `title`, `id` and `body`. A hand-written filter
+    /// reads its own fields and ignores this key. An unknown name is a config
+    /// error.
     // `deserialize_contains_fields` checks each name against
     // `crate::model::fields::is_contains_field` at config load.
     #[serde(deserialize_with = "deserialize_contains_fields")]
@@ -107,8 +107,7 @@ pub struct LsConfig {
 }
 
 /// Deserialize `[ls] contains-fields`, rejecting any name outside
-/// `crate::model::fields::is_contains_field`'s vocabulary, the same one an
-/// explicit `contains("x", field)` call validates against. It runs only when
+/// `crate::model::fields::is_contains_field`'s vocabulary. It runs only when
 /// the key is present. A missing key keeps the struct-level `#[serde(default)]`
 /// empty vec, which is silently valid. A bad name surfaces as a config parse
 /// error at load, naming the field and the valid set, rather than a silently

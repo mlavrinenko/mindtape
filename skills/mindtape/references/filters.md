@@ -1,173 +1,200 @@
 # Filter language
 
-Reference for the mindtape skill. Read this when you write a filter for
-`mt ls`, `mt rm`, a view or a config rule. Try a filter with `mt ls` before you
-save it in config, because `mt ls` shows what it selects.
+Write filters for `mt ls`, `mt rm`, a view or a config rule in Typst. Try a
+filter with `mt ls` before saving it in config, because `mt ls` shows what it
+selects.
 
 ## In a listing
 
 With no filter, `mt ls` applies the first `[[ls.rules]]` entry whose condition
-holds; if none matches, it applies the project's default view. The line under
-the table leads with the rows shown, then says which one ran and the filter it
-applied, as in
-`3 of 12 tasks · default view (!terminal && (miss(start) || start <= now()))`,
-or the view's `description` when it has one. A filter argument replaces only the
-filter; that rule's or view's sort and columns still apply. `-n N` keeps the
-first N rows after the sort, and `mt ls @view` uses one of the views that
-`mt config show --resolved` prints.
+holds, else the project's default view. The line under the table leads with
+the rows shown, then says which one ran and the filter it applied, as in
+`3 of 12 tasks · default view (not terminal and (start == none or start <= date(now())))`,
+or the view's `description` when it has one. A filter argument replaces only
+the filter, so that rule's or view's sort and columns still apply. `-n N`
+keeps the first N rows after the sort, and `mt ls @view` uses one view printed
+by `mt config show --resolved`.
+
+`mt find TERM…` expands each term to `lower(field).contains("term")` arms over
+`[ls] contains-fields` joined with `or`, and joins terms with `and`. With no
+`[ls] contains-fields`, the haystack is `title`, `id` and `body`. To search
+one field, write the filter: `mt ls 'lower(title).contains("bug")'`.
 
 ## Fields
 
-- `status`, `x-kind`, `x-assignee`, `title` and `id` are strings. A `status`
-  value the legend does not declare is an error, with the nearest status named.
-- A declared numeric field such as `x-difficulty` is a number. A collector's
-  score such as `derived.priority` is a number too, and compares as the value
-  the formula returns.
-- `start`, `reviewed` and `status.date` are ISO dates. `now()` on the right
-  side is the current instant, and a date field reads its date, so
-  `start < now()` is today. A declared date field such as `x-due` compares the
-  same way, and a declared `format = "date-time"` field compares as an
-  instant: `x-reviewed.at < now()` holds for a review at 08:00 today.
-- `modified` is the task file's mtime as a local timestamp,
-  `YYYY-MM-DDTHH:MM:SS`, compared as a date. `modified >= now()` is today, and
-  `modified >= ago("1 day") && modified < now()` is yesterday. `ago("...")`
-  reads a calendar interval (`"1 month"`) as a date and a clock interval
-  (`"3 hours"`) as a timestamp. `date(modified)` is its date part, so
-  `date(modified) == status.date` matches a task closed on the day its file
-  changed.
-- `status.name` is the same value as `status`. `status.date`, `status.note`
-  and `status.index` are the status date, note and 0-based legend position;
-  the bare prelude bindings `status_date`, `status_note` and `status_index`
-  read the same parts. `tasks` is the whole loaded set as an array.
+Every field is a bare Typst name: `status`, `title`, `id`, `start`, `reviewed`,
+`modified`, `path`, `dir`, `depth`, `topo`, `blocks`, `children`, `progress`,
+`tags`, `links`, `estimate`, `body`, `note`, `derived`, `terminal`,
+`status_date`, `status_note` and `status_index`. `task` is the current task
+record: it carries the `status` dict, task fields, collections, `estimate`,
+`body`, `note`, `derived`, declared `x-` roots and `terminal`. It omits the
+bare `status_*` aliases, `tasks`, `ready`, `blocked` and `exists`. `tasks` is
+the loaded set as an array of task records.
+
+- `status` is a dict, or `none` without a status stamp. Read `status.name`,
+  `status.date`, `status.note` and `status.index`. `status.name == "wip"`
+  compares the lifecycle name, while `status == "wip"` compares the dict and
+  is false. `status_date`, `status_note` and `status_index` bind the same
+  three parts. An undeclared status name fails, with the nearest suggested.
+- A declared numeric field such as `x-difficulty` is a number, and a
+  collector's score such as `derived.priority` compares as its formula's
+  value. A declared boolean reads `true` or `false` and orders false first.
+- `start`, `reviewed`, `status.date` and a declared date such as `x-due` hold
+  a day, a `datetime` without a time. Compare them with another date value:
+  `x-due != none and x-due <= date(now())`,
+  `start == none or start <= datetime.today()`,
+  `datetime(year: 2026, month: 10, day: 1)` or `status.date`. A date field
+  does not order against `now()`, which carries a time.
+- `modified` is the task file's local modification timestamp, or `none`. It
+  compares as an instant with `now()` and clock-unit `ago()`, as in
+  `modified >= ago("3 hours")`. `date(modified)` reads its day, so
+  `date(modified) == status.date` matches a file changed the day status
+  records.
+- `now()` is the current local instant, `date(now())` its day and
+  `datetime.today()` the same pinned day. `ago("N unit")` subtracts a duration
+  from the pinned clock: seconds, minutes, hours, days or weeks. A clock unit
+  such as `"3 hours"` returns an instant, a calendar unit such as `"1 day"`
+  or `"1 week"` returns midnight of that earlier day. `MINDTAPE_NOW` pins it.
+- `stale(N)` takes a whole number of days and matches a task whose `reviewed`,
+  else `status.date`, is over N days before the pinned day; neither date is
+  stale. It tests dates only, so terminal tasks match too. A non-integer fails.
 - `path` is the task file's path from the project root, with `/` separators.
   `dir` is its folder part, empty in a root itself. `file` is a column only,
-  and a filter on it is an error.
-- `depth` is the folder depth under the root, 0 for a task in the root itself.
-- `topo` is 0 for a task with no blocking dependency in the loaded set, else
-  one more than its deepest dependency. Ascending `topo` is a valid working
-  order.
-- `blocks` counts the unfinished tasks that wait on this one, directly or
-  through other tasks.
-- `children` counts the task's `parent`-edge children. `progress` is the
-  finished share of them, from 0 to 1, and a task with no children has no
-  `progress` value.
-- A field whose `enum` references a dictionary reads one item property through
-  a dotted name. `x-assignee.kind == "human"` compares a scalar, and
-  `has(x-assignee.roles, "maintainer")` tests a list property. A list property
-  never equals a literal, and a list field reads each item, so
-  `has(x-reviewers.roles, "maintainer")` matches when any item holds the role.
-  An unknown property fails the config load and lists the dictionary's
-  properties.
-- `estimate.<unit>` is one unit of the `estimate` dict, as a number.
-- `estimate` takes `has()` and `miss()` only: `has(estimate, "days")`.
-- `tags` is the written and derived tags as a list of text: `has(tags, "frontend")`,
-  `len(tags)` and `--sort tags`.
-- `links` is the task's edges as a list of records, each carrying `task`, `kind`
-  and `note`. `len(links)` counts them and `has(links)` tests that there are
-  any. No expression reads one field of an edge yet, and a text call, a
-  comparison and `has(links, …)` all refuse it. A kind stays
-  `has_link("kind")`.
-- `derived.<name>` is a field a `[[tasks.collectors]]` entry computes. A
-  scalar compares and sorts; a list or record does not. `derived.<name>.<field>`
-  reads one record field.
-- An `x-<ns>` slot reads only while `[tasks.fields]` declares it. Text, a
-  number or a boolean compares like any field: `x-machine == "alpha"`, and the
-  declared `type` decides which of the three it reads as. A boolean is `true` or
-  `false` and orders false before true. A list never equals a
-  literal, so `has(x-machine, "alpha")` tests membership, and it sorts by its
-  joined text. A dict such as `x-goals` or `x-priority` takes `has()` and
-  `miss()` only. A dotted name reads a leaf of a declared record, as in
-  `x-goals.product.effect` or `x-priority.impact`. An undeclared name in a
-  saved filter fails the config load, with the `[tasks.fields]` entry to add;
-  an ad-hoc filter refuses it the same way.
-
-A name keeps its hyphens, as in the task file: `x-goals`,
-`estimate.src-files`.
-
-A field the task lacks never equals a literal, so
-`x-kind != "bug"` matches a task with no `x-kind`. Use `miss(x-kind)` to match tasks
-that lack the field.
-
-`--sort` takes every field above except `estimate.<unit>`, `estimate`, `links`
-and a list or record `derived.<name>`. A list of text sorts by its joined text,
-`tags` included. A declared record root has no order, so `--sort x-goals` draws
-a leaf to name instead, as `--columns` does. A list of records has no order
-either, so `--sort links` says so. It also takes `ready`, which sorts ready
-tasks before blocked ones and finished ones last. Bare `status` sorts by legend
-position.
+  and a filter on it is an error. `depth` counts folders under the root, 0 in
+  the root itself.
+- `topo` is 0 with no blocking dependency in the loaded set, else one more
+  than its deepest; ascending `topo` is a valid working order. `blocks` counts
+  the unfinished tasks waiting on this one, directly or through others.
+- `children` counts `parent`-edge children, and `progress` is their finished
+  share from 0 to 1, `none` with no children. `body` is the prose after the
+  `task.with(...)` marker, and `note` joins the link notes as one text.
+- `tags` is the written and derived tags as an array of text: `"frontend" in
+  tags`, `tags.len()`, `tags.contains("front")`, and `--sort tags`.
+- `links` is an array of edge dicts with `task`, `kind` and `note`:
+  `links.len()`, `links.any(l => l.kind == "depends-on")` and
+  `links.filter(l => l.kind == "related")`. `--sort links` fails because the
+  list holds records.
+- `estimate` is a dict of unit to quantity, empty when none. Read a unit with
+  `estimate.at("files", default: 0)` or `estimate.at("files", default: none)`,
+  test it with `"files" in estimate`, and count units with `estimate.len()`.
+  `[tasks.estimate] units` lists the units a task may carry.
+- `derived` is a dict of collector values. `derived.<name>` reads one: a
+  scalar compares and sorts, a list or record does not. Read a list's length
+  with `.len()`, its paths with `count_paths(derived.changes, "@source")`, a
+  dict key with `derived.<name> != none and "key" in derived.<name>`, and a
+  record field as `derived.<name>.<field>`. A collector whose `when` excluded
+  the task reads `none`.
+- A field such as `x-assignee` whose `enum` references a dictionary reads one
+  item property through a dotted name. `x-assignee.kind == "human"` compares a
+  scalar, and `x-assignee != none and "maintainer" in x-assignee.roles` tests
+  a list property, which never equals a literal. A list field reads every
+  item's property, so `x-reviewers != none and "maintainer" in
+  x-reviewers.roles` matches when any item holds the role. An unknown property
+  fails config load and lists the dictionary's.
+- An `x-<ns>` field reads only while `[tasks.fields]` declares it. Its type
+  decides the value: text, number, boolean, list or dict. A list tests
+  membership with `in`, as in `x-machine != none and "alpha" in x-machine`,
+  and never equals a scalar. A dict tests keys with `in`, as in
+  `x-goals != none and "product" in x-goals`. Declared records such as
+  `x-goals` and `x-priority` read a leaf with a dotted name, as in
+  `x-goals.product.effect` or `x-priority.impact`. An undeclared name fails
+  config load with the `[tasks.fields]` entry to add, and an ad-hoc filter
+  refuses it. `x-kind != "bug"` matches a task with no `x-kind`, and
+  `x-kind == none` selects tasks without it.
+- `terminal` matches a task whose status the legend marks terminal. The same
+  boolean is `task.terminal`, and `tasks.filter(t => t.terminal)` reads it on
+  each loaded task. `ready` and `blocked` are bare values, not record keys.
 
 ## Operators
 
-`==`, `!=`, `<`, `>`, `<=`, `>=`, `&&`, `||`, `!` and parentheses.
+Use Typst operators: `==`, `!=`, `<`, `>`, `<=`, `>=`, `and`, `or`, `not`,
+`in` and parentheses. `and` binds before `or`, and `not` binds before `and`.
 
-## Predicates
+- An absent optional scalar, `status`, unset `x-` field or excluded
+  `derived.<name>` reads `none`. `tags` and `links` are empty arrays,
+  `estimate` an empty dict, and `body` and `note` text, empty when unset.
+  `x-kind == "bug"` matches no task without `x-kind`, while `x-kind != "bug"`
+  matches it, and `x-kind == none` selects tasks without the field.
+- An ordering comparison against `none` fails. Guard it with
+  `x-kind != none and x-kind < "bug"`.
+- `not (field <= 2)` differs from `field > 2` when the field may be missing.
+  Use the guard or a default: `not (estimate.at("files", default: none) !=
+  none and estimate.at("files", default: none) <= 2)`.
+- `in` tests membership in an array or a dictionary key, and substring in
+  text. A list field never equals a scalar: use `x-machine != none and
+  "alpha" in x-machine`. On text, `"au" in title` tests a substring.
 
-- `ready` matches an open task whose `depends-on` targets are all finished and
-  whose `waits-on` checkers all exit 0. `blocked` matches an open task with an
-  unfinished target, or with a checker that exits anything else. A link kind
-  the config marks `blocking` counts as `depends-on` does.
-- `terminal` matches a task whose status the legend marks terminal.
-- `has(f)` and `miss(f)` test whether the task has field `f`.
-  `has(f, "v")` matches when `f`'s list holds `v`, its scalar equals `v`, or
-  its dict has the key `v`.
+## Words and functions
+
+- `ready` matches an open task whose blocking dependencies are terminal and
+  whose `waits-on` checkers all pass. `blocked` matches an open task with an
+  unfinished or missing dependency, or a checker that still waits or can't
+  tell. A link kind the config marks `blocking` counts as `depends-on` does.
 - `exists` matches inside `head(...)`, `staged(...)` or `worktree(...)` of a
   task-scope commit rule when that state holds the task's file. Any other
   filter refuses it.
-- `has_tag("t")` matches an authored or folder-derived tag.
-- `has_link("kind")` matches a task with at least one edge of that kind.
-- `contains("s")` is a case-insensitive substring search over `title`, `id`
-  and the body, or over the fields in `[ls] contains-fields` when the project
-  sets it. `contains("s", f, …)` searches the named fields: any field above,
-  `body`, `note` (the link notes) or `tags`.
-- `starts_with("s", f)` matches when field `f` starts with `s`, ignoring
-  case. It takes exactly one field, which may be any field `contains()`
-  searches, including `body`, `note` and `tags`. There is no default haystack.
-- `old("f")` reads field `f` from the task before any `[[on.add]]` hook ran.
-  It reads as a value, so `matches(old("title"), …)` works. It refuses every
-  field the draft cannot answer, such as `id`, `path`, `dir`, `file` and
-  `derived.<name>`. Only an add hook's `when` accepts it.
-  `template == "name"`, `template != "name"` and `from_template("name")` test
-  the template `mt add` used, also only in an add hook.
-- `stale(N)` matches a task whose `reviewed` date, or else status date, is
-  more than N days old. A task with neither date is stale too.
 - `in_view("v")`, written `@v` for short, matches when view `v`'s filter does.
-- `matches(f, "re")` matches when the text of field `f`, which may be `body`,
-  `note` or `tags`, matches the unanchored regular expression. `f` may also be
-  `word(...)` or an add hook's `old(...)`.
-- `in_dict("d", s)` matches when string `s` is in dictionary `d`, a
-  `[dicts.d]` section or a built-in. `word(f, n)` gives the n-th word of a
-  string field, counting from 1, and works only as an argument here or in
-  `matches`: `in_dict("verbs", word(title, 1))`. The `verbs` dictionary comes
-  from the `mindtape:tasks` pack. Without the pack, use the built-in
-  `mindtape-verbs` or declare `[dicts.verbs]`. `mt dicts d` lists the values
-  of `d`.
-- `len(f)` counts the items of a list field, and a missing field counts 0.
-- `touches("path")` matches the tasks named in the `Refs:` trailers of commits
-  that changed that file. `[commits] trailer` sets the trailer key. Run
-  `mt ls 'touches("<path>")'` before you edit a file.
-
-## Counts
-
-A count is a number, so it goes in a comparison.
-
-- `count(expr)` counts the loaded tasks that match `expr`, whatever the rest
-  of the filter selects: `count(status == "wip") <= 1`.
-- `count_paths(f, "@set", "!glob", …)` counts distinct, normalized paths a
-  `{ type = "array", items = "path" }` derived field holds inside the path
-  sets.
-- `changed("states", "glob", "!glob", …)` counts the paths git reports
-  changed. The states are `staged`, `worktree` or `staged+worktree`. Globs are
-  relative to the repository root, and a `!` glob excludes:
-  `changed("staged+worktree", "@source") <= count_paths(derived.changes, "@source")`.
-  A rename counts once, at its new path. A glob written `"@name"` stands for
-  the values of the `[dicts.name]` set, which declares `case = "exact"`.
+  `@v` inside a larger expression is just the view's filter.
+- `old("f")` reads field `f` from the task before any `[[on.add]]` hook ran:
+  `old("x-kind") == "feat"`, `old("title").contains(regex("^Add"))`.
+  `old("status")` reads the status name and `old("tags")` the tags joined as
+  text. It refuses fields the draft cannot answer (`id`, `path`, `dir`, `file`,
+  `derived.<name>`) and works only in an add hook's `when`. `template ==
+  "name"`, `template != "name"` and `from_template("name")` test the template
+  `mt add` used, also only in an add hook.
+- `date(value)` reads the day part of a date or timestamp value, or `none`
+  for `none`. Compare it with `datetime(year: 2026, month: 12, day: 31)`,
+  `date(now())` or `status.date`. A value that is neither is an error.
+- `changed("states", "glob", "!glob", ...)` counts the paths git reports
+  changed. States are `staged`, `worktree` or `staged+worktree`. Globs are
+  relative to the repository root, a `!` glob excludes, and a rename counts
+  once at its new path; no glob counts every path. A glob `"@name"` stands for
+  the values of `[dicts.name]`, which declares `case = "exact"`, and arguments
+  are positional quoted strings. `mt` reads git status once per command and
+  computes the count; outside git a command-line filter fails and a rule
+  reports once as skipped. Loading a config never reads git.
+- `count_paths(f, "@set", "!glob", ...)` counts distinct normalized paths in
+  a `{ type = "array", items = "path" }` derived field inside the path sets,
+  from positional literals. `mt` counts each task's paths; a missing field is 0.
+- `touches("path")` matches tasks named in the `Refs:` trailers of commits
+  that changed that file; `[commits] trailer` sets the key. A trailer names a
+  task by stem or path, a renamed task matches its old stem, a retired stem
+  matches nothing, and an external ref identifies no task. The first call asks
+  git for the repository prefix and `HEAD`, then reads the index from
+  `.mindtape/cache/` or runs one `git log` on a miss; later calls reuse it, and
+  `HEAD` or a changed key invalidates it. A command calling neither `changed()`
+  nor `touches()` runs no git, and every git read uses `--no-optional-locks`.
+  Run `mt ls 'touches("<path>")'` before editing a file.
+- `tasks.filter(t => ...).len()` counts loaded tasks. `tasks` works in
+  `mt ls`, `mt rm`, views, `[[tasks.rules]]`, `[[on.flip]]` and `[[on.rm]]`;
+  a `required` filter sees one task, and `mt` refuses a `tasks` query there.
 
 ## In config only
 
-`into("s")` matches when a flip stamps status `s`. It works in an
-`[[on.flip]]` `when` expression and in a `scope = "task"` commit rule.
+`into("s")` matches when a flip stamps status `s`, in an `[[on.flip]]` `when`
+expression or a `scope = "task"` commit rule.
 
-`into_terminal()` matches when a flip stamps any status the legend marks
-`terminal = true`. It works in an `[[on.flip]]` `when` expression, and a
-legend with no terminal status refuses it. A removal stamps no status, so an
-`[[on.rm]]` `when` refuses it too.
+`into_terminal()` matches when a flip stamps a status the legend marks
+`terminal = true`, in an `[[on.flip]]` `when` expression. A legend with no
+terminal status refuses it. A removal stamps no status, so `[[on.rm]]` does.
+
+## Sorting and loading
+
+`--sort` takes `field`, `field:asc` or `field:desc`, and repeats for tie
+breaks. It accepts `status`, `status.name`, `status.date`, `status.note`,
+`status.index`, `title`, `id`, `start`, `reviewed`, `modified`, `path`, `dir`,
+`depth`, `topo`, `blocks`, `children`, `progress`, `tags` and `ready`, a scalar
+`derived.<name>`, and a declared `x-<ns>` leaf whose type is scalar or a list.
+It rejects `x-goals`, `x-priority`, `estimate`, `links`, `body`, `note`,
+`terminal`, the `status_*` aliases, `tasks` and `exists`. A list sorts by its
+joined text. A record root has no order, and a scalar or list leaf sorts: a
+closed record suggests a leaf (`--sort x-priority` suggests
+`x-priority.confidence`), while an open record such as `x-goals` has none.
+`--sort links` fails because it holds records, and `--sort estimate` is an
+unknown field. `ready` sorts ready, blocked, then terminal last; `status`
+sorts by legend position and `status.name` alphabetically. Any other direction
+fails. `[ls] default-sort` takes the same specs.
+
+`mt` compiles every saved filter when it loads the config, so a view or rule
+with a bad expression fails by name before any listing. A status name outside
+the legend fails a saved filter with the nearest suggestion.

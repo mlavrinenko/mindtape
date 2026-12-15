@@ -119,13 +119,22 @@ fn filter_functions_carry_the_vocabulary() {
             .find(|entry| entry["name"] == name)
             .and_then(|entry| entry["kind"].as_str())
     };
-    assert_eq!(kind("status"), Some("field"));
-    assert_eq!(kind("changed"), Some("function"));
-    let status = entries
-        .iter()
-        .find(|entry| entry["name"] == "status")
-        .unwrap();
-    assert!(status["min_args"].is_null() && status["max_args"].is_null());
+    for (name, expected) in [
+        ("status", "field"),
+        ("ready", "value"),
+        ("blocked", "value"),
+        ("exists", "value"),
+        ("changed", "function"),
+    ] {
+        assert_eq!(kind(name), Some(expected));
+    }
+    for name in ["status", "ready", "blocked", "exists"] {
+        let entry = entries.iter().find(|entry| entry["name"] == name).unwrap();
+        assert!(
+            entry["min_args"].is_null() && entry["max_args"].is_null(),
+            "{entry}"
+        );
+    }
 }
 
 #[test]

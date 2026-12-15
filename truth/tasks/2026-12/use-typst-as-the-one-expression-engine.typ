@@ -45,7 +45,7 @@ rewrite-the-set-and-view-filter-tests-on-typst     done
 migrate-this-repos-own-filters-to-typst             done
 retire-the-helper-words-for-their-typst-spelling      done
 check-a-query-when-the-config-loads                       done
-rewrite-the-filters-page-for-typst
+rewrite-the-filters-page-for-typst                               done
 run-the-ls-conditions-on-typst                              done
 read-display-when-as-typst done
 read-a-commit-as-a-typst-record                         done

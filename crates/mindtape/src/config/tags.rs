@@ -12,7 +12,7 @@ pub struct TagsConfig {
     // `expand_dict_refs` expands the `@dicts.<name>` entries at config load.
     pub allowed: Vec<String>,
     /// A filter that selects the tasks held to `allowed`. Absent means
-    /// `!terminal`, and a closed task then keeps a tag dropped from the list.
+    /// `not terminal`, and a closed task then keeps a tag dropped from the list.
     #[schemars(extend("x-expression" = "filter"))]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub values_when: Option<String>,

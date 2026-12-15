@@ -11,7 +11,7 @@
   x-difficulty: 3,
   tags: ("mt", "stateless"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 11),
+  status: done(2026, 12, 14),
   links: depends-on(
     "check-a-query-when-the-config-loads.typ",
   ),
@@ -20,7 +20,7 @@
 
 The filters page documents operators, functions and defaults the binary does not have.
 
-+ Run `just docs::facts`. It requires a note for every function in `www/utils/filter-function-notes.typ`, 22 of them.
++ Run `just docs::facts`. It requires a note for every name in `filter-functions.json`.
 + Read `www/content/filters.typ`. It describes `&&`, `has` and the default search fields.
 + 🔴 A reader reads about a language the binary does not speak.
 
@@ -36,11 +36,15 @@ The filters page documents operators, functions and defaults the binary does not
 
 == Changes
 
-- `www/content/filters.typ` and `www/content/filters/functions.typ`: the prose and the operator table.
-- `www/utils/filter-function-notes.typ`: one note per surviving function, none for a retired word.
-- `www/generate-reference.sh` and `www/generate-cli.sh`: the typed expressions and the captures they record.
+- `www/content/filters.typ` and `www/content/filters/functions.typ`: the Typst fields, operators, text methods, dates, dependency words and git words. The functions page explains why `changed()`, `touches()` and `stale()` are not Typst.
+- `www/utils/filter-function-notes.typ` and `www/utils/filter-field-notes.typ`: one note per vocabulary name and field, with `estimate.at(...)`, `status.name` and `in` membership in place of the retired words.
+- `www/generate-reference.sh`: the `filters-find` and `filters-stale` captures, regenerated with `just docs::gen`. `www/generate-cli.sh` already records the `mt find` and Typst examples, and its captures regenerate unchanged.
 - `skills/mindtape/references/filters.md`: the same language for an agent reader.
-- `schema/config.schema.json` and the `schema/output/config-show/` files: the descriptions the docs copy, regenerated with `mt schema --write`.
+- `crates/mindtape/src/config/ls.rs`, `schema.rs` and `tags.rs`: the schema descriptions for `contains-fields`, required filters and tag filters, regenerated with `mt schema --write` and the config golden bless into `schema/config.schema.json` and `schema/output/config-show/13.schema.json`.
+- `.config/outdatty.lock`: the changed doc dependents recorded.
+- `www/filter-fields.jq`: a declared field's `sortable` follows its schema type, so record roots (`x-goals`, `x-priority`) carry `sortable: false`.
+- `crates/mindtape/src/filter/vocabulary.rs` and `crates/mindtape-cli/src/cli/tree_json.rs`: the fact generator emits `ready`, `blocked` and `exists` as `value` kinds, not zero-argument functions.
+- As built: `tasks` replaces `count()`, `status` is a status dict, date fields compare with `date(now())` or `datetime.today()`, `count_paths()` stays because the filter prelude exposes it, and every optional field example guards `none`.
 
 == Out of scope
 

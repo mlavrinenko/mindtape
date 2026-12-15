@@ -4,8 +4,8 @@
 #import "../utils/filter-function-notes.typ": filter-function-notes
 #import "../utils/filter-field-notes.typ": filter-field-notes
 
-// The fields and which of them sort come from `FIELDS`, `COLLECTIONS` and
-// `is_sort_field`, read back through filter-fields.json. A notes key that
+// The fields and which of them sort come from `FIELDS`, `COLLECTIONS` and the
+// declared field types, read back through filter-fields.json. A notes key that
 // isn't a field there is filter only.
 #let filter-fields = json("../generated/filter-fields.json").fields
 #for field in filter-fields {
@@ -38,7 +38,7 @@
   route: "/filters/",
   label: "Filter language",
   title: "Filter language",
-  summary: "The expression language `mt ls` and `mt rm` use to select tasks, with its fields, operators and functions.",
+  summary: "The Typst expression language `mt ls` and `mt rm` use to select tasks, with its fields, words and functions.",
 )
 #metadata(meta) <page-meta>
 
@@ -47,11 +47,10 @@
 // Every block is a capture www/generate-reference.sh makes in
 // examples/api-service, or in a git copy of it for touches().
 
-A filter is a boolean expression over task fields. You pass
-one to `mt ls` and `mt rm`, and write one in config for
-#link(u("/named-sets/#views"))[views], `[[tasks.rules]]`, `[[on.flip]]`,
-`[[on.rm]]` and `[[on.add]]` hooks. The examples on this page ran in `examples/api-service`, a
-sample backend project's backlog:
+Pass a Typst filter expression over task fields to `mt ls` and `mt rm`, or
+write one in config for #link(u("/named-sets/#views"))[views], `[[tasks.rules]]`,
+`[[on.flip]]`, `[[on.rm]]` and `[[on.add]]` hooks. Examples run in
+`examples/api-service`:
 
 #terminal-ansi("filters-open")
 
@@ -69,70 +68,92 @@ sample backend project's backlog:
 
   [`derived.<name>`],
   [A field a #link(u("/rules/collectors/"))[collector] computes. A scalar
-    compares and sorts. A list or record does not. Read a list's length with
-    `len()` or its paths with `count_paths()`, and read a record field as
-    `derived.<name>.<field>`.],
+    compares and sorts. A list or record does not. An excluded collector reads
+    `none`. Read a list's length with `.len()` or paths with `count_paths()`, a
+    dict key with `derived.<name> != none and "key" in derived.<name>`, and a
+    record field as `derived.<name>.<field>`.],
 
   [`x-<ns>`],
-  [An extension field `[tasks.fields]` declares. Text, a number or a boolean compares like any field, and the declared `type` decides which of the three it reads as. A boolean is `true` or `false`, orders false before true, and reads a literal that spells one of the two. A list equals nothing, so use `has(field, value)` to read it, and it sorts by its joined text. A dict takes only `has()` and `miss()`. A dotted name reads a leaf of a declared record, as in `x-goals.product.effect`. An undeclared `x-` name fails: the task file, a filter, a sort, a column and `mt set` all refuse it, and the message names `[tasks.fields]`.],
+  [An extension field `[tasks.fields]` declares. Its `type` decides how it
+    reads: text, number, boolean, list or dict. A boolean is `true` or `false`
+    and orders false first. A list tests membership with `in`, as in
+    `x-machine != none and "alpha" in x-machine`, and never equals a scalar. A
+    dict tests keys with `in`, as in
+    `x-goals != none and "product" in x-goals`. A dotted name reads a record
+    leaf, as in `x-goals.product.effect`. An undeclared `x-` name fails the
+    task file, a filter, a sort, a column and `mt set`, and the message points
+    at `[tasks.fields]`.],
 )
 
-When a field's `enum` references a dictionary, a dotted name reads one of the
-item's properties. `x-assignee.kind` is the `kind` property of the item the
-task's `x-assignee` names, and `x-assignee.kind == "human"` compares it. A list
-property takes `has()`. `has(x-assignee.roles, "maintainer")` matches when the
-item holds the role, and `x-assignee.roles == "maintainer"` is false. A list
-field reads the property of every item: `has(x-reviewers.roles, "maintainer")`
-matches when any item holds the role. An unknown property fails the config load
-and lists the dictionary's properties. A dotted name on a field whose `enum`
-references no dictionary fails with a hint to `enum = ["@dicts.<name>"]`.
+`status` is a dict, not the status name: compare `status.name == "wip"`.
+`status.date`, `status.note` and `status.index` read the stamp parts. The same
+three parts bind as `status_date`, `status_note` and `status_index`.
 
-A field name may contain `-` between two letters or digits, as in
-`estimate.src-files` and `x-goals`. Any other `-` is a minus sign. If you set
-`[tasks.estimate] units`, a filter may use only those units.
+`task` is the current task record: it carries the task fields, collections,
+`status` as a dict, `estimate`, `body`, `note`, `derived`, declared `x-<ns>`
+slots and `terminal`, but not `status_date`, `status_note`, `status_index`,
+`tasks`, `ready`, `blocked` or `exists`. `tasks` is the loaded set as an array
+of task records. `.filter`, `.map`, `.len`, `.any` and `.all` read it, as in
+`tasks.filter(t => t.terminal).len()`. `ready` and `blocked` are bare booleans,
+not record keys.
+
+When a field's `enum` references a dictionary, a dotted name reads one item
+property. `x-assignee.kind == "human"` compares `kind`. A list property
+reads with `x-assignee != none and "maintainer" in x-assignee.roles`, while
+`x-assignee.roles == "maintainer"` is false. A list field reads
+every item's property, so `x-reviewers != none and "maintainer" in
+x-reviewers.roles` matches when any item does. Unknown properties fail config
+load and list the dictionary's. A dotted name with no dictionary in its `enum`
+fails with a hint to `enum = ["@dicts.<name>"]`.
+
+A field name may contain `-` between letters or digits, as in `x-goals` and
+`x-kind`. `[tasks.estimate] units` lists the units a task may carry. Read one
+unit with `estimate.at("src-files", default: 0)`, or test it with
+`"src-files" in estimate`.
 
 `mt ls` shows a `file` column, but `file` isn't a field, and a filter that
-names it fails. Use `path`. `dir` is the folder part of `path`, from the
-project root with `/` on every platform. It is empty only for a task at the
-project root itself.
+uses it fails. Use `path`. `dir` is the folder part of `path`, with `/` on
+every platform, empty only for a task at the project root.
 
 = Operators
 
-`==`, `!=`, `<`, `>`, `<=` and `>=` compare. `&&`, `||` and `!` combine, and
+`==`, `!=`, `<`, `>`, `<=` and `>=` compare. `and`, `or` and `not` combine, and
 parentheses group:
 
 #terminal("filters-operators")
 
-The left side of a comparison is a field or a count. The right side is a
-literal, `now()`, `ago("...")`, another field or a count. Two numbers compare
-as numbers.
+Values compare as Typst values: numbers as numbers, dates as dates, text as
+text. `in` tests membership in a list or dictionary, and substring in text.
+`none` is missing. An optional scalar, `status`, unset `x-<ns>` or excluded
+`derived.<name>` reads `none`. `tags` and `links` are empty arrays, `estimate`
+an empty dict, and `body` and `note` text, empty when unset. `x-kind == "bug"`
+doesn't match a task with no `x-kind`, while `x-kind != "bug"` does, and
+`x-kind == none` selects tasks without it. An ordering comparison against
+`none` fails. Guard it with `x-kind != none and x-kind < "bug"`.
 
-A field the task doesn't have is unequal to every value and orders against
-none. `x-kind != "bug"` matches a task with no `x-kind`, while `x-kind == "bug"` and
-`x-kind < "bug"` don't, so `==` and `!=` split the backlog in two with nothing
-left over. `miss(field)` selects the tasks without the field.
-
-`!` flips the answer after the comparison, so `!(field <= 2)` isn't
-`field > 2`. The finished tasks here have no estimate, and only the second
-filter lets them through:
+`not` flips the answer after a comparison. `not (field <= 2)` and `field > 2`
+disagree when the field may be missing. The first filter below compares a
+default `0`. The second guards the missing value and flips the result. The
+Finished tasks have no estimate, and only the second filter lets them through:
 
 #terminal("filters-missing")
 
-`now()` is the current instant, `YYYY-MM-DDTHH:MM:SS`. `ago("1 day")` is the
-date one calendar day before today, so `modified >= ago("1 day") && modified <
-now()` is yesterday. A span with hours, minutes or seconds resolves to a
-timestamp instead, so `modified >= ago("3 hours")` is the last three hours.
-`stale()`, `now()`'s date part, `ago()`'s calendar part and a `display` rule's
-`datetime.today()` read the same date, which `MINDTAPE_NOW` pins (see
+`now()` is the current local instant, a Typst `datetime`. `date(now())` and
+`datetime.today()` read its day. `ago("N unit")` subtracts a duration from the
+pinned clock. Units are seconds, minutes, hours, days and weeks. `"3 hours"`
+returns an instant; `"1 day"` returns midnight of that earlier day.
+`modified >= ago("3 hours")` selects the last three hours, and
+`modified >= ago("1 day") and modified < now()` selects files changed since
+yesterday began. `MINDTAPE_NOW` pins the day and zeroes the time (see
 #link(u("/config/"))[Environment variables]).
 
-A `date` field compares as a day, so a `date-time` literal, `now()` included,
-truncates to its date: `x-due == now()` holds on the due day, and `x-due <
-now()` still means overdue. A clock-unit `ago()` is the exception: it stays an
-instant, so `modified >= ago("3 hours")` keeps its time of day. A `date-time`
-field compares as an instant, so `x-reviewed.at < now()` holds for a review at
-08:00 today, and a `date` literal reads as its start of day. A field with no
-date format compares as text.
+`start`, `reviewed`, `status.date` and `x-due` hold a day, a `datetime` without
+a time. Compare them with `datetime.today()`, `date(now())` or
+`datetime(year: 2026, month: 10, day: 1)`. They don't order against `now()`,
+which carries a time. The `modified` timestamp and a `format = "date-time"`
+field such as `x-reviewed.at` compare as instants with `now()` and clock-unit
+`ago()`. `date(modified)` reads the day part, as in
+`date(modified) == status.date`. A field with no date format compares as text.
 
 = Functions
 
@@ -145,9 +166,12 @@ date format compares as text.
     + " vs "
     + filter-function-notes.keys().sorted().join(", "),
 )
-// `0`, `1`, `2`, `1+` for a variadic one, or `field` for a field binding.
+// `0`, `1`, `2`, `1+` for a variadic one, `field` for a field binding, or
+// `value` for a bare value.
 #let arity(f) = if f.kind == "field" {
   "field"
+} else if f.kind == "value" {
+  "value"
 } else if f.max_args == none {
   str(f.min_args) + "+"
 } else if f.min_args == f.max_args {
@@ -157,7 +181,7 @@ date format compares as text.
 }
 #table(
   columns: (auto, auto, 1fr),
-  table.header([Function], [Arity], [Matches]),
+  table.header([Name], [Arity], [Matches]),
   ..functions
     .map(f => (raw(f.name), raw(arity(f)), filter-function-notes.at(f.name)))
     .flatten(),
@@ -165,25 +189,29 @@ date format compares as text.
 
 #commands("filters-functions")
 
-#link(u("/filters/functions/"))[Functions in depth] covers four of them.
+#link(u("/filters/functions/"))[Functions in depth] covers text, time, the
+dependency graph and git. Text fields read as Typst strings, so Typst string
+methods apply directly. `mt find login` builds a case-insensitive
+substring filter over `[ls] contains-fields`. The linked page shows the
+expansion and the default haystack.
 
 #terminal("filters-starts-with")
 
 Two more test forms exist only in an #link(u("/hooks/add/"))[add hook]'s
-`when`. `template == "name"` and `template != "name"` compare the template
-`mt add` used, `from_template("name")` is the same test as `==`, and
-`old("field")` reads the task before any add hook ran. The three template
-tests are config errors anywhere else. `old()` refuses outside an add `when`.
+`when`: `template == "name"`, `template != "name"` and `from_template("name")`
+compare the template `mt add` used, and `old("field")` reads the task before
+any add hook ran. The template tests are config errors anywhere else. `old()`
+refuses outside an add `when`. `old("status")` reads the status name, and
+`old("tags")` reads the tags joined as text.
 
-One field may have `"alpha"` on one task and `("alpha", "gamma")` on
-another. `x-machine == "alpha"` matches only the first, and
-`has(x-machine, "alpha")` matches both.
+`x-machine == "alpha"` compares a value; on a list it is false. To test a list
+item, use `x-machine != none and "alpha" in x-machine`. Text matches `in` as a
+substring.
 
 `into("status")` matches when a change moves the task into that status. It
-works only in an #link(u("/hooks/"))[`[[on.flip]]`] `when` and in a task-scope
-#link(u("/commit-rules/"))[`[[commits.rules]]`] entry, because those are the
-only places a status change exists. That page lists the other functions a
-task-scope commit rule reads.
+works only in an #link(u("/hooks/"))[`[[on.flip]]`] `when` and a task-scope
+#link(u("/commit-rules/"))[`[[commits.rules]]`] entry, the only places a status
+change exists. That page lists the task-scope commit functions.
 
 `into_terminal()` matches when a flip moves the task into any status the
 #link(u("/statuses/"))[legend] marks `terminal = true`. It works only in an
@@ -191,35 +219,37 @@ task-scope commit rule reads.
 
 = Sort and limit
 
-`--sort` takes `field`, `field:asc` or `field:desc`. Repeat it to add keys:
-the first key is primary, and each later key breaks a tie. Every field in the table sorts except
-#unsorted-fields.map(raw).join([, ], last: [ and ]). An `x-<ns>` list sorts by its joined
-text. A declared record root has no order, so `--sort x-goals` draws a leaf
-to name instead, as `--columns` does. A list of records has none either, so
-`--sort links` names what the field holds. `ready` sorts too: ready, then blocked,
-then terminal. Any other direction, such as `derived.priority:up`, is an error.
-`[ls] default-sort` takes the same specs.
+`--sort` takes `field`, `field:asc` or `field:desc`. Repeat it for tie breaks:
+the first key is primary. Every field in the table sorts except
+#unsorted-fields.map(raw).join([, ], last: [ and ]), and a derived list or
+record does not. `body`, `note`, `terminal`, `derived`, the `status_*` aliases,
+`tasks` and `exists` do not sort. An `x-<ns>` list sorts by joined text. A
+declared record root does not sort, while a scalar or list leaf inside it does:
+`--sort x-priority` suggests `x-priority.confidence`, and an open record has no
+known leaf to suggest. `--sort links` says what it holds. A list of records has
+no order. `ready` sorts ready, blocked, then terminal.
+`derived.priority:up` is an error. `[ls] default-sort` takes the same specs.
 
-`topo` and `blocks` produce ties, so a second `--sort` decides within each
-level. `-n` cuts the list after the filter and the sort, so it keeps the top
-of the order you asked for:
+`topo` and `blocks` produce ties, and a second `--sort` decides within each
+level. `-n` cuts the list after the filter and the sort, keeping the top of
+the order you asked for:
 
 #commands("filters-sort")
 
 = Without a filter
 
-A bare `mt ls` tries the project's
-#link(u("/conditions/"))[`[[ls.rules]]`] first. If none matches,
-it applies the default view: the view `[ls] default-view` names, or
-`[views.default]`. The built-in default view is
-`!terminal && (miss(start) || start <= now())`, the open tasks whose start
-date has passed or that have none. An empty filter, `mt ls ''`, matches every
-task. A bare `mt rm` applies `[rm] default-filter`, which is `terminal`.
+A bare `mt ls` tries the project's #link(u("/conditions/"))[`[[ls.rules]]`]
+first, else the default view: `[ls] default-view`, or `[views.default]`. The
+built-in default is `not terminal and (start == none or start <= date(now()))`.
+It selects open tasks whose start date has passed or that have none. An empty
+filter, `mt ls ''`, matches every task. A bare `mt rm` applies
+`[rm] default-filter`, which is `terminal`.
 
 Required fields use the same language. See
 #link(u("/rules/"))[Required fields].
 
 #callout("note")[
-  `mt` parses a filter and walks the parse tree itself. A filter never runs as
-  code.
+  `mt` compiles a filter once as a Typst query and calls it for each task. A
+  filter reads task fields and the prelude's words. An import fails because the
+  query has no project root.
 ]

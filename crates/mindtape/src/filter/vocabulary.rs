@@ -73,9 +73,10 @@ pub fn vocabulary_names() -> Vec<String> {
     vocabulary(&Config::default())
 }
 
-/// [`vocabulary_names`] beside whether each name is a field binding or a
-/// prelude function. The docs dump uses the kind so a field never prints with
-/// function arity.
+/// [`vocabulary_names`] beside whether each name is a field binding, a bare
+/// value the prelude binds, or a prelude function. The docs dump uses the kind
+/// so a field never prints with function arity and a bare boolean value never
+/// prints as a call.
 #[must_use]
 pub fn vocabulary_entries() -> Vec<(String, &'static str)> {
     let config = Config::default();
@@ -90,6 +91,8 @@ pub fn vocabulary_entries() -> Vec<(String, &'static str)> {
                     "tasks" | "status_date" | "status_note" | "status_index"
                 ) {
                 "field"
+            } else if matches!(name.as_str(), "ready" | "blocked" | "exists") {
+                "value"
             } else {
                 "function"
             };

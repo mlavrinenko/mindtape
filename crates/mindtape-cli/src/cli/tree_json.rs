@@ -188,13 +188,15 @@ fn header_examples() -> Vec<Value> {
 }
 
 /// The filter vocabulary holds the binding list `expr/bindings.rs` emits plus
-/// the prelude's spelled functions, each with its arity (`max` is null when
-/// variadic). The docs read this same list the load-time diagnostics use.
+/// the prelude's words. Each entry is a field binding, a bare value or a
+/// function with its arity (`max` is null when variadic). A non-function
+/// carries no arity. The docs read this same list the load-time diagnostics
+/// use.
 fn filter_functions() -> Vec<Value> {
     mindtape::filter::vocabulary_entries()
         .into_iter()
         .map(|(name, kind)| {
-            let arity = if kind == "field" {
+            let arity = if kind != "function" {
                 (None, None)
             } else {
                 match name.as_str() {
