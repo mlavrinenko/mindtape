@@ -1,4 +1,4 @@
-//! Unit tests for the native dialect's parsing details and view naming.
+//! Unit tests for filter parsing details and view naming.
 
 use super::{Native, remap, rewrite, view_function_name};
 use crate::config::Config;

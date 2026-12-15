@@ -48,11 +48,10 @@ fn a_view_reaches_another_view() {
     assert!(hit_views("@chain and @hot", &task, &cfg));
 }
 
-/// An old-language main source reaches a native view. The prelude binds the
-/// compiled dictionary because a native view is in the plan, even though the
-/// main source is old.
+/// A filter reaches a view that reads a compiled dictionary. The prelude binds
+/// each dictionary array so the view body can test membership.
 #[test]
-fn an_old_source_reaches_a_native_view_with_a_dictionary() {
+fn a_view_reaches_a_dictionary_through_the_prelude() {
     let cfg = parse_config(
         "[dicts.verbs]\nvalues = [\"add\", \"wire\"]\n\
          [views.verbs]\nfilter = 'lower(title.split().first(default: \"\").trim(regex(\"[^\\\\p{L}\\\\p{N}]\"))) in verbs and true'\n",

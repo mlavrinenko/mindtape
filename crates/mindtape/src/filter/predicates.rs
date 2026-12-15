@@ -1,16 +1,10 @@
-//! Presence and membership, extension-slot values, staleness, changed-path
-//! count, commit-state existence and substring-search arms of the filter
-//! language's function dispatch
-//! (`has`/`miss`/`contains`/`stale`/`changed`/`exists`), split out of
-//! `filter/mod.rs` (file-size gate). Each function here is pure over `Task`
-//! (plus `Config` where a field needs one to resolve, such as a framework
-//! priority). `exists` alone reads the `Ctx`, for the commit state it carries.
-//! The dispatcher itself (`filter::function`) stays put and calls into these.
-
-use evalexpr::{DefaultNumericTypes, Node};
+//! Value helpers the filter query reads: extension-slot values, estimate
+//! units, commit-state existence, the default `contains` haystack, text-only
+//! field values and path-set error mapping. `exists` alone reads the [`Ctx`],
+//! for the commit state it carries. Every other function here is pure over
+//! `Task` and `Config`.
 
 use crate::config::Config;
-use crate::filter::expr::{call_args, extract_identifier, extract_literal, identifier_of};
 use crate::filter::{Ctx, FilterError};
 use crate::git::state::PathSetError;
 use crate::model::Task;
@@ -19,7 +13,7 @@ use crate::model::fields::{self as fields, FieldValue};
 /// `x-<ns>`: an extension slot's value through [`crate::model::fields::extra`],
 /// read by the type `[tasks.fields]` declares and walking a dotted record path,
 /// declared or not. An unset slot is [`FieldValue::Missing`]. A dict has no
-/// value to compare, so reading one is an error that points at `has()`.
+/// value to compare, so reading one is an error that points at `in`.
 pub(crate) fn extra_value(
     task: &Task,
     name: &str,
@@ -58,49 +52,6 @@ pub(crate) fn estimate_unit(
         })))
 }
 
-/// `changed("<states>", "<glob>"…)`: how many distinct paths git reports
-/// changed in `states` that the globs admit. `dry` validates the arguments and
-/// counts zero without reading git, for the config-load dry run.
-pub(crate) fn changed_count(
-    children: &[Node<DefaultNumericTypes>],
-    config: &Config,
-    dry: bool,
-) -> Result<f64, FilterError> {
-    let args = call_args(children);
-    let Some((states_node, glob_nodes)) = args.split_first() else {
-        return Err(FilterError::call(
-            "changed() needs the git states to read",
-            "changed(\"staged+worktree\", \"src/**\")",
-        ));
-    };
-    let invalid = |err: String| FilterError::Invalid(format!("changed(): {err}"));
-    let states = extract_literal(states_node).map_err(invalid)?;
-    let globs = glob_nodes
-        .iter()
-        .map(|node| extract_literal(node).map_err(invalid))
-        .collect::<Result<Vec<_>, _>>()?;
-    super::predicates_literal::changed_literal(&states, &globs, config, dry)
-}
-
-/// `touches("<path>")`: whether a commit that changed the repository-relative
-/// `path` names the task in its trailer ([`crate::commit::refs`]). The dry run
-/// checks the argument and returns false without reading git.
-pub(crate) fn touches(
-    children: &[Node<DefaultNumericTypes>],
-    ctx: &Ctx,
-) -> Result<bool, FilterError> {
-    let args = call_args(children);
-    let [path] = args.as_slice() else {
-        return Err(FilterError::call(
-            "touches() takes one path",
-            "touches(\"src/lib.rs\")",
-        ));
-    };
-    let path =
-        extract_literal(path).map_err(|err| FilterError::Invalid(format!("touches() {err}")))?;
-    super::predicates_literal::touches_path(&path, ctx)
-}
-
 /// `exists`: whether the commit state the caller reads holds the task's file at
 /// all. Only a task-scope commit rule's state wrappers give it a meaning. An
 /// ordinary filter reads loaded tasks, which exist by construction, so it
@@ -114,29 +65,19 @@ pub(crate) fn exists(ctx: &Ctx) -> Result<bool, FilterError> {
     })
 }
 
-pub(crate) fn is_stale(task: &Task, days: u64) -> bool {
-    let threshold = crate::date::days_ago_iso(days);
-    if let Some(rev) = &task.reviewed {
-        rev.as_str() < threshold.as_str()
-    } else if let Some(ref_date) = task.status.as_ref().and_then(|s| s.date.as_deref()) {
-        ref_date < threshold.as_str()
-    } else {
-        true
-    }
-}
-
-/// Built-in default `contains()` haystack for a call with no field argument,
-/// absent a `[ls] contains-fields` key: the prose surface. Tags have
-/// `has_tag()` and every scalar field has a comparison operator, so neither
-/// belongs in an implicit text sweep. Deliberately narrow: a default applied
+/// Built-in default `contains` haystack for a call with no field argument,
+/// absent a `[ls] contains-fields` key: the prose surface. Tags have `in tags`
+/// and every scalar field has a comparison operator, so neither belongs in an
+/// implicit text sweep. Deliberately narrow: a default applied
 /// uniformly across every project inherits the strictest constraint of
 /// anything that could land in it. Widening this for everyone is the wrong
 /// move. A project opts in via `[ls] contains-fields` instead (see
 /// [`default_contains_fields`]).
 const DEFAULT_CONTAINS_FIELDS: [&str; 3] = ["title", "id", fields::BODY_FIELD];
 
-/// The default `contains()` haystack: the project's `[ls] contains-fields`
-/// when set, else [`DEFAULT_CONTAINS_FIELDS`] unchanged. Config load already
+/// The default substring-match haystack comes from the project's
+/// `[ls] contains-fields` when set, else [`DEFAULT_CONTAINS_FIELDS`] unchanged.
+/// Config load already
 /// validated a configured list against [`crate::model::fields::is_contains_field`]
 /// (`crate::config::ls::deserialize_contains_fields`), so every name here
 /// passes that check.
@@ -151,7 +92,7 @@ pub fn default_contains_fields(config: &Config) -> Vec<String> {
     }
 }
 
-/// The text of a text-only field, which `contains()` and `matches()` both
+/// The text of a text-only field, which `.contains()` and regex matching
 /// read: `body` is [`Task::body`] (marker-free), `note` joins every
 /// `links[].note` ([`joined_notes`]), and `tags` joins authored and derived
 /// tags ([`Task::all_tags`]). `None` for any other name.
@@ -189,53 +130,5 @@ mod changed_tests;
 #[cfg(test)]
 #[path = "predicates_touches_tests.rs"]
 mod touches_tests;
-
-/// `count_paths(field, ...sets)`: how many distinct, normalized paths a
-/// `[path]` derived field holds inside the path sets. A missing field counts
-/// zero.
-pub(crate) fn count_paths_value(
-    children: &[Node<DefaultNumericTypes>],
-    ctx: &Ctx,
-) -> Result<f64, FilterError> {
-    let args = call_args(children);
-    let Some((field, sets)) = args.split_first() else {
-        return Err(FilterError::call(
-            "count_paths() needs a path field",
-            "count_paths(derived.changes, \"@source\")",
-        ));
-    };
-    let name = extract_identifier(field)
-        .map_err(|err| FilterError::Invalid(format!("count_paths(): {err}")))?;
-    let globs = sets
-        .iter()
-        .map(|node| extract_literal(node))
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|err| FilterError::Invalid(format!("count_paths(): {err}")))?;
-    super::predicates_literal::count_paths_named(&name, &globs, ctx)
-}
-
-/// Refuse a comparison against a list or record derived field: only a scalar
-/// compares. `.len()`, `count_paths()` and `in` still read the collection.
-pub(crate) fn refuse_derived_collection(
-    node: &Node<DefaultNumericTypes>,
-    config: &Config,
-) -> Result<(), FilterError> {
-    let Some(name) = identifier_of(node) else {
-        return Ok(());
-    };
-    if !fields::is_derived(&name) {
-        return Ok(());
-    }
-    let Some(ty) = fields::derived_type(config, &name) else {
-        return Ok(());
-    };
-    if ty.is_scalar() {
-        return Ok(());
-    }
-    Err(FilterError::Invalid(format!(
-        "`{name}` is {}; use `.len()`, count_paths(), or `in` instead of comparing it",
-        ty.describe()
-    )))
-}
 
 pub(crate) use super::predicates_literal::{changed_literal, count_paths_named, touches_path};

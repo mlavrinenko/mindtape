@@ -104,7 +104,6 @@ regex = "1"
 toml = "0.8"
 toml_edit = "0.22"
 thiserror = "2"
-evalexpr = "12"
 uuid = { version = "1", features = ["v4", "v7"] }
 dirs = "5"
 # `canonical` (`src/fs_canonical.rs`): `std::fs::canonicalize` returns a

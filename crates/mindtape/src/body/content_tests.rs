@@ -156,7 +156,7 @@ message = "an open-question section states its question"
 [[tasks.body.content.rules]]
 path   = ["Scope"]
 assert = { must-not-match = "TODO" }
-when   = 'has_tag("bug")'
+when   = '"bug" in tags'
 "#;
     let config = parse_config(text).unwrap();
     let rules = &config.tasks.body.content.rules;
@@ -169,7 +169,7 @@ when   = 'has_tag("bug")'
         rules[1].assert,
         ContentAssert::MustNotMatch("TODO".to_owned())
     );
-    assert_eq!(rules[1].when.as_deref(), Some("has_tag(\"bug\")"));
+    assert_eq!(rules[1].when.as_deref(), Some("\"bug\" in tags"));
 }
 
 #[test]

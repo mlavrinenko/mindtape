@@ -3,17 +3,17 @@
 //!
 //! A filter such as `status.name == "wip"` or `"found" in tags`
 //! reaches a task as the Typst record [`crate::expr::task_value`] builds.
-//! `codegen` writes the parsed tree as Typst over that record, and
-//! [`crate::filter::prelude`] defines every word the language documents. The
-//! query compiles once with [`Compiled::with_preludes`], keyed by the module
-//! and call preludes, the generated source and the git root. Every task call
-//! reuses it.
+//! The author's source runs unchanged over that record, and
+//! [`crate::filter::prelude`] plus `native_prelude.rs` define every word the
+//! language documents. The query compiles once with
+//! [`Compiled::with_preludes`], keyed by the module and call preludes, the
+//! source and the git root. Every task call reuses it.
 //!
 //! # Values the caller injects
 //!
 //! The wrapper takes the task record, the loaded set, the pre-hook `old` draft,
-//! `now()`, and the three predicates [`Readiness`] and the status legend answer.
-//! A word that reads something a pure Typst prelude cannot (`changed()`,
+//! `now()`, and the predicates [`Readiness`] and the status legend answer. A
+//! word that reads something a pure Typst prelude cannot (`changed()`,
 //! `touches()`, `count_paths()` and the loaded set's array) gets one
 //! `__mt_dyn_<n>` parameter per computed value, filled per call by
 //! [`Query::answer_value`].
@@ -22,11 +22,9 @@
 //!
 //! A name Typst cannot compile is a [`FilterError::Expr`] carrying Typst's
 //! message and place. Every refusal the language states itself, including a
-//! value the prelude rejects at call time (`starts_with("x", depth)`,
-//! `len(topo)`, a missing `old()` draft), stays a [`FilterError::Invalid`] or
-//! [`FilterError::Call`] with the example the walk carried. There is no silent
-//! fall back to the old walk: the walk survives as the differential oracle in
-//! tests and as the loader's dry-run checks.
+//! value the prelude rejects at call time (`touches("a", "b")`, `stale("x")`,
+//! a missing `old()` draft), stays a [`FilterError::Invalid`] or
+//! [`FilterError::Call`] with its example.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -38,8 +36,8 @@ use typst_harvest::HVal;
 
 use crate::config::Config;
 use crate::expr::{Compiled, task_value, tasks_value, timestamp};
-use crate::filter::codegen::Dyn;
 use crate::filter::error_map::{enrich_compile_error, public_error};
+use crate::filter::record_native::Dyn;
 use crate::filter::{Filter, FilterError};
 use crate::graph::ready::Readiness;
 use crate::model::Task;
@@ -47,9 +45,8 @@ use crate::model::Task;
 /// The parameters every compiled query takes, in order. One parameter per
 /// computed value follows them.
 ///
-/// The last three are the native dialect's: whether a commit state exists, and
-/// the local day and instant `date()` / `now()` / `ago()` read. An old query
-/// ignores them.
+/// The last three carry whether a commit state exists and the local day and
+/// instant `date()` / `now()` / `ago()` read.
 const PARAMS: [&str; 10] = [
     "task",
     "__mt_tasks",
@@ -87,7 +84,6 @@ pub(crate) fn answer(
         task,
         config,
         readiness,
-        depth: 0,
         dry: false,
         exists: None,
         old,
@@ -137,9 +133,9 @@ pub(crate) fn compile(filter: &Filter, config: &Config) -> Result<(), FilterErro
     filter.query.borrow_mut().prepare(filter, config)
 }
 
-/// The one compiled function a filter keeps, keyed by the prelude, the
-/// generated source and the git root. A later call with the same key reuses
-/// it. A different config rebuilds it.
+/// The one compiled function a filter keeps, keyed by the prelude, the source
+/// and the git root. A later call with the same key reuses it. A different
+/// config rebuilds it.
 #[derive(Default)]
 pub(crate) struct Query {
     key: Option<String>,
@@ -166,8 +162,6 @@ pub(crate) struct Query {
     views: BTreeMap<String, Filter>,
     /// The config-dependent prelude sections, built once per config.
     prelude: crate::filter::prelude::Cache,
-    /// `changed()` gives one value per run. The first answer stays.
-    changed: Vec<Option<Value>>,
 }
 
 impl Query {
@@ -176,7 +170,7 @@ impl Query {
     ///
     /// # Errors
     /// [`FilterError::Expr`] for a Typst compile or runtime error, and the
-    /// walk's own refusals for the words the language rejects from the tree.
+    /// language's own refusals for values the prelude rejects.
     pub(crate) fn answer_value(
         &mut self,
         filter: &Filter,
@@ -191,18 +185,13 @@ impl Query {
         if self.reads_exists {
             // The prelude binds `exists` to a boolean for an ordinary listing,
             // but an ordinary listing has no commit state for the predicate to
-            // read. Refuse with the same message the old walk gives instead of
-            // answering every task false.
+            // read. Refuse instead of answering every task false.
             crate::filter::predicates::exists(ctx)?;
         }
-        if ctx.old.is_some() && filter.native().is_none() {
-            crate::filter::codegen::validate_old_fields(filter, ctx.config)?;
-        }
-        // `tasks` is the loaded set only for a query that reads it. A generated
-        // old-language source does not: a set-wide `count(...)` is a
-        // precomputed value. Building one record per task on every call would
-        // make a listing quadratic, so pass the empty set until a native
-        // source names `tasks` or calls `count(...)`.
+        // `tasks` is the loaded set only for a query that reads it. Building
+        // one record per task on every call would make a listing quadratic,
+        // so pass the empty set until the source names `tasks` or calls
+        // `count(...)`.
         let tasks = if self.reads_tasks {
             self.tasks_argument(ctx)
         } else {
@@ -232,13 +221,12 @@ impl Query {
         compiled.call(&args).map_err(type_error)
     }
 
-    /// Compile `filter` against `config` when the generated source differs.
+    /// Compile `filter` against `config` when the source or preludes differ.
     ///
-    /// The key carries the module and call preludes, the generated source and
-    /// the git root. The preludes cover the declared fields and dictionaries.
-    /// The source covers everything generation reads from the config: views,
-    /// the `contains()` defaults, the estimate units and a field's date atom.
-    /// The root covers `changed()`.
+    /// The key carries the module and call preludes, the source and the git
+    /// root. The preludes cover the declared fields and dictionaries. The
+    /// source covers the views and the config-dependent prelude facts. The
+    /// root covers `changed()`.
     fn prepare(&mut self, filter: &Filter, config: &Config) -> Result<(), FilterError> {
         use crate::filter::record_native;
 
@@ -264,10 +252,7 @@ impl Query {
         let refs: Vec<&str> = params.iter().map(String::as_str).collect();
         let compiled =
             Compiled::with_preludes(&prepared.source, &refs, &prelude.module, &prepared.call)?;
-        if filter.native().is_some() {
-            filter.check_declared(config)?;
-        }
-        self.changed = vec![None; prepared.dyns.len()];
+        filter.check_declared(config)?;
         self.tasks_cache = None;
         self.reads_tasks = prepared.reads_tasks;
         self.uses_tasks = prepared.uses_tasks;
@@ -333,31 +318,6 @@ impl Query {
             }
         };
         match slot {
-            Dyn::Changed(node) => {
-                if let Some(value) = self.changed.get(index).and_then(Clone::clone) {
-                    return Ok(value);
-                }
-                let count =
-                    crate::filter::predicates::changed_count(node.children(), ctx.config, false)?;
-                let value = Value::Float(count);
-                if let Some(slot) = self.changed.get_mut(index) {
-                    *slot = Some(value.clone());
-                }
-                Ok(value)
-            }
-            Dyn::Touches(node) => Ok(Value::Bool(crate::filter::predicates::touches(
-                node.children(),
-                ctx,
-            )?)),
-            Dyn::CountPaths(node) => Ok(Value::Float(
-                crate::filter::predicates::count_paths_value(node.children(), ctx)?,
-            )),
-            Dyn::DaysAgo(days) => Ok(Value::Str(crate::date::days_ago_iso(days).into())),
-            Dyn::Ago(spec) => Ok(Value::Str(
-                crate::date::ago_iso(&spec)
-                    .map_err(FilterError::Invalid)?
-                    .into(),
-            )),
             Dyn::DictField(name) => {
                 if !crate::model::dict_field::is_property(ctx.config, &name) {
                     return Ok(extra_record_value(ctx.task, &name, ctx.config));
@@ -419,14 +379,13 @@ fn bool_answer(value: Value) -> Result<bool, FilterError> {
 }
 
 /// A `panic()` the prelude raises is a value-type refusal the language states
-/// itself, so it becomes the same `Invalid` or `Call` the walk reported. A
-/// Typst diagnostic keeps its message and place.
+/// itself, so it becomes the language's own `Invalid` or `Call`. A Typst
+/// diagnostic keeps its message and place.
 fn type_error(err: crate::expr::ExprError) -> FilterError {
     let message = err.message.as_str();
     // Every `panic()` a filter reaches is the prelude's: the language has no
     // panic of its own. Strip Typst's prefix and report it as the language
-    // error it is, with the example the walk's `Call` carried where it had
-    // one.
+    // error it is, with the example its `Call` carries where it has one.
     if let Some(reason) = message.strip_prefix("panicked with: ") {
         let examples = [
             (
@@ -448,11 +407,8 @@ fn type_error(err: crate::expr::ExprError) -> FilterError {
     FilterError::Expr(err)
 }
 
-/// The translator's own tests, and the translator the record tests read.
-/// The module splits both out of this file for the line cap.
+/// The record engine's internal tests, split out of this file for the line
+/// cap.
 #[cfg(test)]
 #[path = "record_internal_tests.rs"]
 mod internal_tests;
-
-#[cfg(test)]
-pub(crate) use super::record_translate::translate;

@@ -1,17 +1,19 @@
 //! The Typst prelude a filter query runs before its own source.
 //!
-//! Every word a project writes is a Typst function here. The generated source
-//! reads the task record values: text as `str`, a number as `int` or `float`,
+//! The task record binds its fields as bare names. This prelude adds the
+//! helpers those bindings and the language's words read: text conversion, date
+//! parsing and staleness, comparison helpers, and the `old()` draft reader.
+//! Values keep their Typst shapes: text as `str`, a number as `int` or `float`,
 //! a date as `datetime`, a list as `array`, a record as `dict`, and an absent
-//! optional as `none`. [`TEXT`] turns any of those back into the text the old
-//! walk compared. [`COMPARE`] keeps the old missing-field rule and coercions.
+//! optional as `none`. [`TEXT`] turns a value into the text a comparison reads.
+//! [`COMPARE`] supplies the ordering, coercion and missing-field rules.
 //!
 //! The prelude splits into a module section and a call section. The module
-//! section holds the dictionaries, the regexes, and the pure helpers. The call
-//! section holds the bare field bindings, `status`, and the helpers that read
-//! those bindings or `__mt_old`. The caller injects `__mt_old`, `__mt_now`,
-//! `__mt_terminal`, `__mt_ready`, `__mt_blocked`, and one `__mt_dyn_<n>` per
-//! precomputed value.
+//! section holds the regexes and the pure helpers. The call section holds the
+//! bare field bindings, the status helpers, `tasks`, and the helpers that read
+//! those bindings or `__mt_old`. The caller injects the task record, the loaded
+//! set, the pre-hook draft, `now()`, the readiness predicates, the commit state,
+//! the local day and instant, and one `__mt_dyn_<n>` per precomputed value.
 
 use std::sync::Arc;
 
@@ -102,8 +104,8 @@ fn module_source(_config: &Config) -> String {
     markup
 }
 
-/// The call prelude holds the bare field bindings, `status`, and the helpers
-/// that read them or `__mt_old`.
+/// The call prelude holds the bare field bindings, the status helpers, `tasks`,
+/// and the helpers that read them or `__mt_old`.
 fn call_source(config: &Config) -> String {
     let bindings = crate::expr::bindings(config);
     let mut call = String::with_capacity(bindings.len() + STATUS.len() + LOCAL_OLD.len() + 64);
@@ -128,14 +130,11 @@ fn add_unsafe() -> String {
     text
 }
 
-/// The helper words retired with `__mt_in_dict`. The native dialect binds each
-/// dictionary as its own array.
-///
-/// `status` reads its lifecycle name, so a bare `status == "wip"` still holds,
-/// and each dotted part keeps a name of its own.
+/// The flat status-part bindings and the status helpers the prelude's words and
+/// the `old()` draft reader call. `native_prelude` binds `status` to the status
+/// record. A comparison spells `status.name == "wip"`.
 const STATUS: &str = "\
 let __status = task.at(\"status\", default: none)
-let status = if __status == none { none } else { __status.at(\"name\", default: none) }
 let status_date = if __status == none { none } else { __status.at(\"date\", default: none) }
 let status_note = if __status == none { none } else { __status.at(\"note\", default: none) }
 let status_index = if __status == none { none } else { __status.at(\"index\", default: none) }
@@ -155,7 +154,7 @@ let __mt_path(v, keys) = if keys.len() == 0 { v } else if v == none or type(v) !
 }
 ";
 
-/// Value-to-text and the presence helpers.
+/// Value-to-text, date parsing and the text a comparison reads.
 const TEXT: &str = r#"
 let __mt_and(a, b) = a and b
 let __mt_or(a, b) = a or b
@@ -214,7 +213,7 @@ let __mt_datetime_align(text) = {
 let __mt_tags_text_of(v) = v.at("tags", default: ()).join(" ")
 "#;
 
-/// The comparison helpers keep the walk's ordering, coercion and missing rule.
+/// The comparison helpers spell the ordering, coercion and missing-field rules.
 const COMPARE: &str = r#"
 let __mt_ord(op, a, b) = if op == "==" {
   a == b
@@ -291,7 +290,7 @@ let __mt_cmp_values_named(op, a, b, aname, bname) = if type(a) == dictionary {
 }
 "#;
 
-/// The date and staleness helpers the old walk keeps.
+/// The date and staleness helpers the prelude keeps.
 const WORDS: &str = r#"
 let __mt_date(v) = if v == none { none } else if type(v) == datetime {
   v.display("[year]-[month padding:zero]-[day padding:zero]")

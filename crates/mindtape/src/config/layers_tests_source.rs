@@ -95,7 +95,7 @@ fn a_wrong_typed_value_in_a_pack_names_the_pack() {
 
 #[test]
 fn a_bad_value_a_pack_sets_is_placed_in_the_pack_not_at_an_ancestor_key() {
-    let mine = "\n[views.mine]\nfilter = \"has(title)\"\n";
+    let mine = "\n[views.mine]\nfilter = \"title != none\"\n";
     let (file, line, message) = place(pack_failure(mine, "[views.board]\nfilter = \"((\"\n"));
     assert_eq!((file, line), (PathBuf::from("team.toml"), 2));
     assert!(message.starts_with("views.board.filter: "), "{message}");
@@ -105,7 +105,7 @@ fn a_bad_value_a_pack_sets_is_placed_in_the_pack_not_at_an_ancestor_key() {
 fn a_bad_value_an_ancestor_defaults_sets_is_placed_in_that_file() {
     let defaults = "\n[views.board]\nfilter = \"((\"\n";
     let err = failure(
-        "[views.mine]\nfilter = \"has(title)\"\n",
+        "[views.mine]\nfilter = \"title != none\"\n",
         &[("../.mindtape/defaults.toml", defaults)],
     );
     let (file, line, _) = place(err);

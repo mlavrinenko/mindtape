@@ -1,25 +1,22 @@
-//! The context threaded through the filter walk and the field resolver.
+//! The context threaded through filter answer and the field resolver.
 //!
 //! Split out of `filter/mod.rs` for the file-size gate. [`Ctx`] carries the
-//! task under test, the config, the readiness oracle, the `in_view` depth, the
-//! dry-run flag, and, for an `[[on.add]]` `when` only, the pre-hook draft
-//! `old("field")` reads.
+//! task under test, the config, the readiness oracle, the dry-run flag, and,
+//! for an `[[on.add]]` `when` only, the pre-hook draft `old("field")` reads.
 
 use crate::config::Config;
 use crate::filter::{FilterError, Readiness};
 use crate::model::Task;
 use crate::model::fields::{self, FieldValue};
 
-/// Shared context threaded through the filter walk. It holds the task under
-/// test, the config (framework scores, terminal set, view lookup), the
-/// readiness oracle (`ready` / `blocked`), and the current `in_view` recursion
-/// depth. It also records whether this is the load-time dry run, and the
-/// pre-hook draft when one exists.
+/// Shared context threaded through a filter answer. It holds the task under
+/// test, the config (framework scores, terminal set, view lookup), and the
+/// readiness oracle (`ready` / `blocked`). It also records whether this is the
+/// load-time dry run, and the pre-hook draft when one exists.
 pub(crate) struct Ctx<'a> {
     pub(crate) task: &'a Task,
     pub(crate) config: &'a Config,
     pub(crate) readiness: &'a Readiness,
-    pub(crate) depth: usize,
     pub(crate) dry: bool,
     /// Whether the task exists in the commit state the caller reads: `Some`
     /// only under a task-scope commit rule's `head(...)` / `staged(...)` /
@@ -46,23 +43,9 @@ impl<'a> Ctx<'a> {
             task,
             config,
             readiness,
-            depth: 0,
             dry,
             exists: Some(exists),
             old: None,
-        }
-    }
-
-    /// The same context one `in_view` level deeper.
-    pub(crate) fn deeper(&self) -> Ctx<'a> {
-        Ctx {
-            task: self.task,
-            config: self.config,
-            readiness: self.readiness,
-            depth: self.depth + 1,
-            dry: self.dry,
-            exists: self.exists,
-            old: self.old,
         }
     }
 }
@@ -72,8 +55,7 @@ impl<'a> Ctx<'a> {
 /// generically comparable field. A collection field (`tags`, `links`) reads
 /// from [`crate::model::collection`] first, since its value is a list of text
 /// or records rather than a scalar. A field usable here is usable in `--sort`
-/// too. `pub(crate)` so [`crate::filter::predicates`]'s
-/// `present`/`contains_value` can share it.
+/// too.
 pub(crate) fn field_value(
     task: &Task,
     name: &str,

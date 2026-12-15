@@ -34,12 +34,6 @@ pub fn removed_field_hint(name: &str) -> Option<&'static str> {
 /// Errors from parsing or evaluating a filter expression.
 #[derive(Debug, Error)]
 pub enum FilterError {
-    /// The expression failed to parse.
-    #[error("failed to parse filter: {0}")]
-    Parse(String),
-    /// An operator that the filter language does not support.
-    #[error("unsupported in filter: {0}")]
-    Unsupported(String),
     /// A call or operator used wrongly, with a correct example for the
     /// `hint:` line under the message.
     #[error("{problem} (for example {example})")]
@@ -107,18 +101,7 @@ pub enum FilterError {
     /// An `in_view` / `@` reference to an undeclared view.
     #[error("unknown view in filter: {0}")]
     UnknownView(String),
-    /// An `in_dict` reference to a dictionary the config never compiles,
-    /// neither a `[dicts.<name>]` section nor a built-in. `unknown` carries the
-    /// nearest match and every dictionary name, because a dictionary name is
-    /// invisible in the listing a wrong one produces.
-    #[error("unknown dict in filter: {name}")]
-    UnknownDict {
-        /// The name as written in the expression.
-        name: String,
-        /// The nearest dictionary and the dictionaries to choose from.
-        unknown: crate::suggest::Unknown,
-    },
-    /// A `@name` path set in `changed()` or `count(files, ...)` that the
+    /// A `@name` path set in `changed()` or `count_paths()` that the
     /// dictionaries don't cover.
     #[error("unknown path set '@{name}'; declare it as [dicts.{name}]")]
     UnknownPathSet {
@@ -127,22 +110,13 @@ pub enum FilterError {
         /// The nearest dictionary and the dictionaries to choose from.
         unknown: crate::suggest::Unknown,
     },
-    /// A function the filter language does not have. `nearest` is the closest
-    /// real one, when any is close.
-    #[error("unknown function in filter: {name}")]
-    UnknownFunction {
-        /// The name as written in the expression.
-        name: String,
-        /// The closest function of the language, if one is near.
-        nearest: Option<String>,
-    },
     /// A structurally invalid expression.
     #[error("invalid filter: {0}")]
     Invalid(String),
     /// The compiled Typst query refused the source: a name Typst cannot bind
     /// or a source it cannot compile. The language's own value refusals are
     /// [`Self::Invalid`] or [`Self::Call`]. The message carries Typst's
-    /// diagnosis and its place in the generated query.
+    /// diagnosis and its place in the filter source.
     #[error("{0}")]
     Expr(#[from] crate::expr::ExprError),
     /// `changed()` or `touches()` asked git and git could not answer: outside

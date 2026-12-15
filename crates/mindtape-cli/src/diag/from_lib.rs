@@ -6,8 +6,8 @@
 use mindtape::config::ConfigError;
 use mindtape::recur::dates::RecurError;
 use mindtape::{
-    ConditionError, DateOverrideError, DictMiss, FillError, FilterError, Location, RefError,
-    Severity, SlotKind, Unknown, Violation, WritableError,
+    ConditionError, DateOverrideError, FillError, FilterError, Location, RefError, Severity,
+    SlotKind, Unknown, Violation, WritableError,
 };
 
 use super::filter_diag::filter;
@@ -247,7 +247,6 @@ impl From<&Violation> for Diag {
             .rule(violation.field.clone())
             .reason(violation.message.clone())
             .unknown(violation.unknown.as_ref())
-            .dict_miss(violation.dict_miss.as_ref())
             .detail(violation.detail.as_deref())
             .library_hint(violation.hint.as_deref())
     }
@@ -269,27 +268,6 @@ impl Diag {
             Some(detail) => self.note(Note::line(detail)),
             None => self,
         }
-    }
-
-    /// The word a dictionary lacks with its nearest entries, and the command
-    /// that lists them all, as far as the two-hint limit leaves room.
-    pub(crate) fn dict_miss(self, miss: Option<&DictMiss>) -> Self {
-        let Some(miss) = miss else {
-            return self;
-        };
-        let list = Hint::run(
-            Command::mt().word("dicts").arg(&miss.dict),
-            "to see its entries",
-        );
-        [Hint::not_in_dict(miss.clone()), list]
-            .into_iter()
-            .fold(self, |diag, hint| {
-                if diag.has_hint_room() {
-                    diag.hint(hint)
-                } else {
-                    diag
-                }
-            })
     }
 
     /// The place a breach or a load failure sits at: a file and line, or the

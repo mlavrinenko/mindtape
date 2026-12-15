@@ -8,8 +8,7 @@
 //! reaches the merged config. A layer's own expressions have no parameters to
 //! read: [`refuse_param_calls`] refuses a `param()` there.
 //!
-//! The rewrite skips string literals, the way
-//! [`crate::filter::expr::join_kebab_names`] does, so `title ==
+//! The rewrite skips string literals, so `title ==
 //! "param(\"x\")"` stays as written. It reaches only the keys
 //! [`expression_keys`] reads from the config schema: a rule's `message` is
 //! prose, not an expression. In a language that joins kebab names, such as the
@@ -398,8 +397,7 @@ fn is_typst_name_char(ch: char) -> bool {
 }
 
 /// The byte length of the name `text` starts with. With `joins_kebab`, a
-/// hyphen joins two name characters as
-/// [`crate::filter::expr::join_kebab_names`] joins them.
+/// hyphen joins two name characters as Typst's identifier rule does.
 fn name_len(text: &str, joins_kebab: bool) -> usize {
     let mut chars = text.char_indices().peekable();
     while let Some((index, ch)) = chars.next() {

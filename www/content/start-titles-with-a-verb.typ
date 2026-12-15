@@ -41,11 +41,12 @@ start with a verb:
 
 = Rule details
 
-`word(title, 1)` is the title's first word, and `in_dict()` looks it up in
+`lower(title.split().first(default: "").trim(regex("[^\\p{L}\\p{N}]"))) in verbs`
+takes the title's first word, trims surrounding punctuation and looks it up in
 the `verbs` dictionary, ignoring case. A hyphenated word stays whole, so
-`rate-limit` is one word. `!terminal` runs the rule on open tasks only, so an
+`rate-limit` is one word. `not terminal` runs the rule on open tasks only, so an
 old done task with a noun for a title doesn't fail `mt check`.
-#link(u("/filters/"))[Filter language] covers both functions.
+#link(u("/filters/"))[Filter language] covers dictionary membership and `not`.
 
 `include` pulls in the two word lists `mt` provides. `mindtape-verbs` contains the
 500 most frequent English verbs, and `mindtape-dev-verbs` adds the ones

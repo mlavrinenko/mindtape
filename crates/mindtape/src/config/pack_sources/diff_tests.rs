@@ -28,20 +28,20 @@ fn entries(diff: &TreeDiff) -> Vec<(char, String, Vec<String>)> {
     pack.entries.iter().map(shown).collect()
 }
 
-const RULES: &str = "[[tasks.rules]]\nname = \"a\"\nassert = \"has(title)\"\n\n\
-    [[tasks.rules]]\nname = \"b\"\nassert = \"has(tags)\"\n";
+const RULES: &str = "[[tasks.rules]]\nname = \"a\"\nassert = \"title != none\"\n\n\
+    [[tasks.rules]]\nname = \"b\"\nassert = \"tags.len() > 0\"\n";
 
 #[test]
 fn a_reordered_or_reformatted_pack_is_unchanged() {
-    let swapped = "[[tasks.rules]]\nname = 'a'\nassert = 'has(title)'\n\n\
-        [[tasks.rules]]\nassert = \"has(tags)\"\nname = \"b\"\n";
+    let swapped = "[[tasks.rules]]\nname = 'a'\nassert = 'title != none'\n\n\
+        [[tasks.rules]]\nassert = \"tags.len() > 0\"\nname = \"b\"\n";
     let same = diff(&[("team.toml", RULES)], &[("team.toml", swapped)]);
     assert_eq!(same, TreeDiff::default());
 }
 
 #[test]
 fn a_rule_is_added_changed_or_removed_by_name() {
-    let next = "[[tasks.rules]]\nname = \"a\"\nassert = \"has(estimate)\"\n\n\
+    let next = "[[tasks.rules]]\nname = \"a\"\nassert = \"estimate.len() > 0\"\n\n\
         [[tasks.rules]]\nname = \"c\"\nassert = \"true\"\n";
     let shown = entries(&diff(&[("team.toml", RULES)], &[("team.toml", next)]));
     assert_eq!(

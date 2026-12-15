@@ -168,21 +168,6 @@ fn a_record_field_reads_as_a_scalar() {
     );
 }
 
-#[test]
-fn comparing_a_list_or_record_fails() {
-    let config = config(CHANGES);
-    let mut task = task("");
-    task.derived.insert(
-        "changes".to_owned(),
-        HVal::Array(vec![HVal::Str("src/a.rs".to_owned())]),
-    );
-    let err = Filter::parse_old("derived.changes == \"src/a.rs\"")
-        .unwrap()
-        .matches(&task, &config)
-        .unwrap_err();
-    assert!(err.to_string().contains("use `.len()`"), "{err}");
-}
-
 /// A task whose `changes` collector holds `count`.
 fn counted(id: &str, count: i64) -> Task {
     let mut task = task("");

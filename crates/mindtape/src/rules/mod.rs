@@ -10,7 +10,7 @@
 //!   ```toml
 //!   [[tasks.rules]]
 //!   name = "start-title-with-verb"
-//!   assert = 'in_dict("verbs", word(title, 1))'
+//!   assert = 'lower(title.split().first(default: "")) in verbs'
 //!   when = 'not terminal'
 //!   message = "start the title with an imperative verb"
 //!   severity = "error"

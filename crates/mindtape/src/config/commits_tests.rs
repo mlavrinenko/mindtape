@@ -178,10 +178,11 @@ fn a_tip_rule_reads_task_fields_and_is_dry_run_at_load() {
         .unwrap()
         .validate()
         .unwrap();
-    let problems = parse_config("[[commits.rules]]\nscope = \"tip\"\nassert = 'has(refs)'\n")
-        .unwrap()
-        .validate()
-        .unwrap_err();
+    let problems =
+        parse_config("[[commits.rules]]\nscope = \"tip\"\nassert = 'no_such_field == 1'\n")
+            .unwrap()
+            .validate()
+            .unwrap_err();
     assert!(problems.contains("commits.rules[0].assert"), "{problems}");
 }
 

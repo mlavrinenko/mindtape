@@ -21,7 +21,6 @@
   "541002542615e238": "a test function header, a `home_and_project` setup and a `write_file` of `lib.typ`; the config and assertion below differ, so a helper would only move them into arguments",
   "5d3bd860fba106d4": "a call to an existing helper; the repetition is the call site, not an implementation",
   "6c34cb7008ed64ca": "a test function header; the names differ, so no helper removes it",
-  "6f4c5276d61fd58b": "a test function header; the names differ, so no helper removes it",
   "72358152b02f2ef7": "a call and its assertion; the call and message differ, so a helper would only move them into arguments",
   "803a611540d5d8ac": "the load-check rule and config tests share the unknown-variable assertion around their own TOML fixture; the field, key and expected hint differ, so a helper would only move them into arguments",
   "85f86aa244414220": "a test function header; the names differ, so no helper removes it",

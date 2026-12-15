@@ -3,36 +3,28 @@
 //!
 //! `tags` and `links` are the two. Neither is a
 //! [`crate::model::fields::FieldDef`], because a comparison reads a scalar. A
-//! filter reaches them through `len()`, `has()` and a division of `--sort`, and
-//! each entry says which of those applies. The table holds one entry per
-//! collection, so a caller that resolves `links` and a sorter that refuses it
-//! read the same entry.
+//! filter reaches them by name, `len()` counts the entries, `in` tests
+//! membership, and a division of `--sort` joins text entries. Each entry says
+//! which of those applies. The table holds one entry per collection, so a
+//! caller that resolves `links` and a sorter that refuses it read the same
+//! entry.
 
 use crate::model::Task;
 use crate::model::fields::FieldValue;
 
 /// A task's value that is a list rather than a scalar. A filter reads it by
-/// name, `len()` counts its entries, `has(field)` tests that it holds any, and
-/// `--sort` orders it by its joined text when its entries are text.
+/// name, `len()` counts its entries, `in` tests membership, and `--sort`
+/// orders it by its joined text when its entries are text.
 pub struct Collection {
     /// The field's name, as a filter writes it.
     pub name: &'static str,
     /// The value on a task.
     pub get: fn(&Task) -> FieldValue,
-    /// What the list holds, which decides what `--sort` and `has()` make of
-    /// it.
+    /// What the list holds, which decides what `--sort` makes of it.
     pub entries: Entries,
 }
 
 impl Collection {
-    /// The refusal a reader of text earns on this field, or `None` when the
-    /// field holds text. A record list answers no text call.
-    #[must_use]
-    pub fn text_refusal(&self) -> Option<String> {
-        (!self.entries.is_text())
-            .then(|| format!("'{}' is {}, not text", self.name, self.entries.words()))
-    }
-
     /// The refusal a sort on this field earns, or `None` when it has an order
     /// to take.
     #[must_use]
@@ -50,11 +42,11 @@ impl Collection {
 /// What a collection field's list holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Entries {
-    /// Text: `--sort` joins the entries with a space, and `has()` tests
-    /// membership.
+    /// Text: `--sort` joins the entries with a space, and membership tests
+    /// read the entries.
     Text,
-    /// Records, named as a message calls the value. `has()` refuses one, and a
-    /// record list has no order `--sort` could take.
+    /// Records, named as a message calls the value. A record list has no order
+    /// `--sort` could take.
     Records(&'static str),
 }
 

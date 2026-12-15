@@ -1,22 +1,12 @@
 //! View-reference sugar for the filter language.
 //!
-//! Two lexical/structural helpers that keep the `@name` view sugar out of the
-//! evaluator proper:
-//!
-//! - [`desugar_with_map`] rewrites `@name` to `in_view("name")` at parse time,
-//!   skipping any `@` inside a string literal, so [`crate::filter::Filter`] and
-//!   evalexpr only ever see the `in_view(...)` form. It also records where each
-//!   rewrite landed, so a diagnostic in the rewritten source can report the
-//!   author's own column instead of the longer call's.
-//! - [`collect_view_refs`] walks a parsed tree and collects the view names that
-//!   its `in_view(...)` calls reference, for load-time resolution and cycle
-//!   checks.
+//! [`desugar_with_map`] rewrites `@name` to `in_view("name")` at parse time,
+//! skipping any `@` inside a string literal, so [`crate::filter::Filter`] only
+//! ever sees the `in_view(...)` form. It also records where each rewrite
+//! landed, so a diagnostic in the rewritten source can report the author's own
+//! column instead of the longer call's.
 
 use std::ops::Range;
-
-use evalexpr::{DefaultNumericTypes, Node, Operator};
-
-use crate::filter::expr::extract_literal;
 
 /// A source with every `@name` rewritten, and the byte ranges that rewrite
 /// moved.
@@ -98,21 +88,6 @@ pub(crate) fn desugar_with_map(expr: &str) -> Desugared {
         }
     }
     Desugared { text: out, shifts }
-}
-
-/// Collect the view names referenced by `in_view("name")` calls anywhere in
-/// `node`, appending to `out` in traversal order (may contain duplicates).
-pub(crate) fn collect_view_refs(node: &Node<DefaultNumericTypes>, out: &mut Vec<String>) {
-    if let Operator::FunctionIdentifier { identifier } = node.operator()
-        && identifier == "in_view"
-        && let [arg] = node.children()
-        && let Ok(name) = extract_literal(arg)
-    {
-        out.push(name);
-    }
-    for child in node.children() {
-        collect_view_refs(child, out);
-    }
 }
 
 #[cfg(test)]

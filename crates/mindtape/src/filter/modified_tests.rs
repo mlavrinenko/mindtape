@@ -52,8 +52,7 @@ fn modified_compares_against_today_and_ago() {
     ));
 }
 
-/// A date-only `modified` compares as a day, the spelling that replaces the
-/// old `ago("1 day")` boundary.
+/// A date-only `modified` compares as a day.
 #[test]
 fn a_date_threshold_reads_as_a_datetime() {
     let mut recent = sample();

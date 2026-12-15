@@ -1,6 +1,6 @@
 //! Reading an `x-<ns>` extension slot's value. A scalar compares like a core
-//! field, a list answers membership through `has(field, value)`, and a dict
-//! stays presence-only. A dotted name reads a leaf of a record. Only a field
+//! field, a list answers membership through `in`, and a dict reads as a
+//! dictionary. A dotted name reads a leaf of a record. Only a field
 //! `[tasks.fields]` declares is readable. The reader refuses an undeclared
 //! name.
 
@@ -113,8 +113,8 @@ fn a_missing_extra_is_unequal_to_every_value() {
     ));
 }
 
-/// A slot written `none` reads as unset on every surface: `has()` and `miss()`
-/// agree, and both agree with the value a comparison reads.
+/// A slot written `none` reads as unset on every surface: `== none` and
+/// `!= none` agree, and both agree with the value a comparison reads.
 #[test]
 fn an_extra_written_none_reads_as_unset() {
     let cfg = strings(&["x-machine"]);
@@ -161,11 +161,7 @@ fn a_dict_extra_stays_presence_only() {
     assert!(hit_with("x-goals != none", &task, &cfg));
     assert!(hit_with(r#""product" in x-goals"#, &task, &cfg));
     assert!(!hit_with(r#""process" in x-goals"#, &task, &cfg));
-    let err = Filter::parse_old(r#"x-goals == "product""#)
-        .unwrap()
-        .matches(&task, &cfg)
-        .unwrap_err();
-    assert!(err.to_string().contains("test a key with"), "{err}");
+    assert!(!hit_with(r#"x-goals == "product""#, &task, &cfg));
 }
 
 /// An `x-` name no `[tasks.fields]` entry declares never reaches a task, and a
@@ -438,8 +434,8 @@ fn a_boolean_extra_compares_with_true_and_false() {
 /// spells neither is incomparable, so only `!=` holds.
 #[test]
 fn a_boolean_reads_a_literal_that_spells_it() {
-    // The old engine coerced the literal to the field's type. Native Typst has
-    // no such coercion, so the text spelling asks for `repr()` explicitly.
+    // Typst compares a boolean only with a boolean, so the text spelling asks
+    // for `repr()` explicitly.
     assert!(hits(true, "repr(x-approved) == \"true\" and true"));
     assert!(!hits(true, "repr(x-approved) == \"yes\" and true"));
     assert!(hits(true, "repr(x-approved) != \"yes\" and true"));
@@ -459,7 +455,7 @@ fn a_boolean_against_another_value_follows_one_rule() {
     task.title = "true".to_owned();
     let reads = |filter: &str| hit_with(filter, &task, &cfg);
     // A number is not a boolean, so the pair is not ordered either way; a
-    // native comparison spells the type guard the old engine applied.
+    // comparison spells the type guard explicitly.
     assert!(!reads(
         "type(x-approved) == type(x-count) and x-approved > x-count"
     ));

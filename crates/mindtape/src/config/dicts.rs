@@ -29,9 +29,9 @@
 //!
 //! The loader checks everything once, at config load ([`compile_dicts`]), never
 //! per task. The whole section either compiles or fails as one message. The
-//! result rides on the config as a [`DictCache`]. The filter language's
-//! `in_dict()` runs wherever a filter runs, and none of those call sites has a
-//! project root to re-read the section with.
+//! result rides on the config as a [`DictCache`]. A filter's dictionary
+//! membership test runs wherever a filter runs, and none of those call sites
+//! has a project root to re-read the section with.
 //!
 //! [`dicts_parse.rs`]: crate::config::dicts_parse
 //! [`dicts_compile.rs`]: crate::config::dicts_compile
@@ -348,8 +348,8 @@ fn builtin_dicts() -> Dicts {
 }
 
 /// The compiled `[dicts]` section as [`crate::config::Config`] carries it, so
-/// the filter language's `in_dict()` has the values without a project root in
-/// hand.
+/// a filter's dictionary membership test has the values without a project
+/// root in hand.
 ///
 /// A cache, not a declaration, so [`PartialEq`] here is always `true`. Its
 /// contents are a function of the `[dicts]` section (which `Config` compares,
@@ -359,9 +359,9 @@ fn builtin_dicts() -> Dicts {
 /// different directories, a distinction `Config` equality has never claimed to
 /// draw.
 ///
-/// It defaults to the built-ins alone, so `in_dict("mindtape-verbs", ...)`
-/// resolves against any `Config`, including `Config::default()` and one
-/// deserialized without ever touching a filesystem.
+/// It defaults to the built-ins alone, so a filter testing membership in
+/// `mindtape-verbs` resolves against any `Config`, including `Config::default()`
+/// and one deserialized without ever touching a filesystem.
 #[derive(Debug, Clone)]
 pub struct DictCache(Arc<Dicts>);
 

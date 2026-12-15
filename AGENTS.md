@@ -57,8 +57,7 @@ The Typst plumbing comes from seven crates.io dependencies pinned in `Cargo.lock
 
 ## Architecture
 
-- Typst runs eval-only through `typst-eval`: Mindtape never lays out a document.
-- `evalexpr` parses the filter language, and Mindtape evaluates the parsed tree itself.
+- Typst runs eval-only through `typst-eval`: Mindtape never lays out a document, and a filter expression is Typst evaluated against the task record.
 - `clap` for the CLI, `serde` and `toml` for config, `serde_json` and `csv` for output, and a table renderer in `crates/mindtape-cli/src/render/`.
 
 `schema/output/` holds the schema of every `--json` output, generated from the Rust types. When an output changes shape, bump its version and run `mt schema --write`. The gates run `mt schema --check`.

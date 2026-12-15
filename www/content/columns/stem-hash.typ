@@ -57,4 +57,5 @@ can print the link as garbage.
 the tasks whose hash starts with it. `Enter` opens the first highlighted task
 with `mt go`, and `Ctrl+Enter` opens every listed task. `Space` reloads, and
 `Esc` or `Ctrl+C` quits. It needs a terminal and the table format.
-`mt find TERM…` is `mt ls` with each term turned into a `contains()` filter.
+`mt find TERM…` is `mt ls` with each term turned into a case-insensitive
+`lower(field).contains("term")` filter over `[ls] contains-fields`.

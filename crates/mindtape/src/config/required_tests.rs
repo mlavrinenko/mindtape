@@ -96,7 +96,7 @@ fn required_false_flags_nothing() {
     assert_eq!(estimate_violations(&config, task("a", "done")), 0);
 }
 
-// --- evaluation: `!terminal` is the idiom `"non-terminal"` used to spell ---
+// --- evaluation: `not terminal` is the idiom `"non-terminal"` used to spell ---
 
 #[test]
 fn not_terminal_flags_a_non_terminal_task() {

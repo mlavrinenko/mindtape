@@ -168,7 +168,6 @@ fn breach(home: TemplateHome<'_>, line: usize, message: String) -> Violation {
         reads: Some(std::collections::BTreeSet::new()),
         unknown: None,
         detail: None,
-        dict_miss: None,
         hint: None,
     }
 }

@@ -184,7 +184,7 @@ fn a_status_reads_as_a_dict_of_its_own_parts() {
 fn a_dict_a_list_and_an_edge_read_as_their_own_shapes() {
     let config = config();
     let record = task_value(&subject(), &config);
-    // `estimate` is the dict of units `has(estimate)` reads.
+    // `estimate` is the dict of units keyed by unit name.
     holds(&at(&record, "estimate"), &[("days", Value::Float(2.5))]);
     // A list is an array.
     assert_eq!(at(&record, "tags"), text_list(&["mt", "stateless"]));

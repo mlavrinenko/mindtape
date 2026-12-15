@@ -83,18 +83,6 @@ fn a_condition_expr_error_carries_its_place_and_hint() {
 }
 
 #[test]
-fn an_unknown_dict_lists_the_dicts_on_a_hint() {
-    let err = FilterError::UnknownDict {
-        name: "verb".to_owned(),
-        unknown: Unknown::among("verb", ["verbs", "tags"]),
-    };
-    assert_eq!(
-        plain(&Diag::from(err)),
-        "error: unknown dict: 'verb'\nhint: did you mean verbs?\nhint: use one of: verbs, tags\n"
-    );
-}
-
-#[test]
 fn an_unknown_path_set_says_how_to_declare_it() {
     let err = FilterError::UnknownPathSet {
         name: "verb".to_owned(),
@@ -161,10 +149,6 @@ fn a_library_error_is_converted_with_its_own_words() {
 
 #[test]
 fn a_filter_error_is_a_usage_error_naming_the_filter() {
-    let parse = filter(
-        FilterError::Parse("Unmatched '('.".to_owned()),
-        Some("foo("),
-    );
     let field = filter(
         FilterError::UnknownField("wip".to_owned()),
         Some("status == wip"),
@@ -176,11 +160,6 @@ fn a_filter_error_is_a_usage_error_naming_the_filter() {
             reason: "no repo".to_owned(),
         },
         Some("changed()"),
-    );
-    assert_eq!(parse.kind(), Kind::Usage);
-    assert_eq!(
-        plain(&parse),
-        "error: can't parse filter: 'foo(': Unmatched '('\n"
     );
     assert_eq!(
         plain(&field),
@@ -220,11 +199,11 @@ fn a_removed_field_and_a_property_refusal_name_the_next_step() {
             property: "nope".to_owned(),
             known: vec!["kind".to_owned(), "roles".to_owned()],
         },
-        Some("has(x-assignee.nope)"),
+        Some("x-assignee.nope == \"human\""),
     );
     assert_eq!(
         plain(&property),
-        "error: unknown field: 'x-assignee.nope' in filter 'has(x-assignee.nope)': \
+        "error: unknown field: 'x-assignee.nope' in filter 'x-assignee.nope == \"human\"': \
          `actors` has no such property\n\
          hint: use one of: kind, roles\n"
     );
@@ -233,11 +212,11 @@ fn a_removed_field_and_a_property_refusal_name_the_next_step() {
             name: "x-machine.kind".to_owned(),
             root: "x-machine".to_owned(),
         },
-        Some("has(x-machine.kind)"),
+        Some("x-machine.kind == \"human\""),
     );
     assert_eq!(
         plain(&no_dictionary),
-        "error: unknown field: 'x-machine.kind' in filter 'has(x-machine.kind)'\n\
+        "error: unknown field: 'x-machine.kind' in filter 'x-machine.kind == \"human\"'\n\
          hint: add `enum = [\"@dicts.<name>\"]` to [tasks.fields.x-machine]\n"
     );
 }
@@ -283,7 +262,7 @@ fn an_unknown_name_compared_with_a_field_gets_the_quoted_form() {
         None,
         "a string on the other side"
     );
-    assert_eq!(hint("has(wipe) && wip", "wip"), None, "no comparison");
+    assert_eq!(hint("tags.contains(wipe)", "wipe"), None, "no comparison");
 }
 
 #[test]
@@ -381,7 +360,6 @@ pub(super) fn breach() -> Violation {
         reads: None,
         unknown: None,
         detail: None,
-        dict_miss: None,
         hint: None,
     }
 }
@@ -427,10 +405,6 @@ fn the_other_filter_errors_keep_their_reason_and_kind() {
     let expr = Some("x");
     let cases = [
         (
-            FilterError::Unsupported("Const".to_owned()),
-            "error: unsupported in filter: 'x': Const\n",
-        ),
-        (
             FilterError::Invalid("bare field".to_owned()),
             "error: invalid filter: 'x': bare field\n",
         ),
@@ -439,25 +413,12 @@ fn the_other_filter_errors_keep_their_reason_and_kind() {
             "error: unknown view: 'v' in filter 'x'\n",
         ),
         (
-            FilterError::UnknownDict {
-                name: "d".to_owned(),
-                unknown: Unknown::among("d", ["a"]),
-            },
-            "error: unknown dict: 'd' in filter 'x'\nhint: use one of: a\n",
-        ),
-        (
             FilterError::Call {
-                problem: "has() takes a field".to_owned(),
-                example: "has(due)",
+                problem: "in_view() takes one view name in double quotes".to_owned(),
+                example: "in_view(\"ready\")",
             },
-            "error: invalid filter: 'x': has() takes a field\nhint: for example: has(due)\n",
-        ),
-        (
-            FilterError::UnknownFunction {
-                name: "hass".to_owned(),
-                nearest: Some("has".to_owned()),
-            },
-            "error: unknown function: 'hass' in filter 'x'\nhint: did you mean has()?\n",
+            "error: invalid filter: 'x': in_view() takes one view name in double quotes\n\
+             hint: for example: in_view(\"ready\")\n",
         ),
         (
             FilterError::UnknownStatus {

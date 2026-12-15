@@ -56,10 +56,25 @@ use typst::foundations::{Datetime, Dict, Value};
 
 use super::condition_names::{expr_at, name_hint, seed_env_literals, validate_names};
 use crate::expr::{Compiled, ExprError};
-use crate::filter::Arity;
 use crate::filter::condition_env::{ColumnFacts, ConditionEnv};
-use crate::filter::eval::exactly;
 use crate::problem::Problem;
+
+/// How many arguments a condition word takes: `max` is `None` when it is
+/// variadic.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Arity {
+    /// The fewest arguments the word accepts.
+    pub min: u8,
+    /// The most arguments the word accepts, or `None` when variadic.
+    pub max: Option<u8>,
+}
+
+pub(crate) const fn exactly(count: u8) -> Arity {
+    Arity {
+        min: count,
+        max: Some(count),
+    }
+}
 
 /// The parameters the compiled condition function takes, in order. One dict of
 /// precomputed `on_branch` answers follows the ambient record.

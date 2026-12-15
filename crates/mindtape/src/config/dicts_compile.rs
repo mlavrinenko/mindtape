@@ -161,7 +161,7 @@ pub fn compile_dicts(dicts: &BTreeMap<String, DictSpec>, root: &Path) -> Result<
 ///
 /// This is what [`crate::config::parse_config`] hydrates its [`DictCache`]
 /// with. It receives a string and never learns where the project lives, so a
-/// `Config` built from text alone still answers `in_dict()` for its inline and
+/// `Config` built from text alone still answers dictionary membership for its inline and
 /// `include`-sourced dictionaries. Config load re-compiles against the real
 /// root ([`crate::config::layers`]) and that result wins.
 ///

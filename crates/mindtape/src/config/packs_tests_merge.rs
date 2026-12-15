@@ -153,7 +153,9 @@ fn two_packs_setting_one_value_equally_agree() {
 #[test]
 fn two_packs_rules_sharing_a_name_still_replace_rather_than_conflict() {
     let rule = |message: &str| {
-        format!("[[tasks.rules]]\nname = \"r\"\nassert = 'has(title)'\nmessage = \"{message}\"\n")
+        format!(
+            "[[tasks.rules]]\nname = \"r\"\nassert = 'title != none'\nmessage = \"{message}\"\n"
+        )
     };
     let merged = merge_two_packs(&rule("from-a"), &rule("from-b")).unwrap();
     let messages: Vec<_> = read_array(&merged.table, &["tasks", "rules"])

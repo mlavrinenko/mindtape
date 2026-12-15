@@ -1,7 +1,5 @@
 //! The `links` list reads as an array of edge records. A test checks one kind
-//! with `.any(l => l.kind == ...)` and counts with `.len()`. The old walk's
-//! refusals over an edge list stay in `links_old_tests.rs` until
-//! `delete-evalexpr`.
+//! with `.any(l => l.kind == ...)` and counts with `.len()`.
 #![allow(clippy::unwrap_used)]
 
 use super::edge;

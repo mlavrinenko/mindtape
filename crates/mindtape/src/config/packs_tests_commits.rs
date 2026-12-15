@@ -82,7 +82,6 @@ fn flip_with_work_reads_the_decision_kind_not_a_tag() {
         "{}",
         rule.assertion
     );
-    assert!(!rule.assertion.contains("has_tag"), "{}", rule.assertion);
 }
 
 #[test]

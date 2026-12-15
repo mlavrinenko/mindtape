@@ -19,7 +19,7 @@ use crate::graph::ready::Readiness;
 use crate::model::{Status, Task};
 use crate::parse_config;
 
-/// `expr` parsed, or the old-language parse panic.
+/// `expr` parsed, or the panic the parser raises on a syntax error.
 pub(super) fn parsed(expr: &str) -> Filter {
     Filter::parse(expr).unwrap()
 }

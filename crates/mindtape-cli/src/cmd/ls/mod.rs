@@ -43,7 +43,7 @@ pub struct LsArgs {
 }
 
 /// Output-shaping flags shared verbatim between `ls` and `find`
-/// (`crate::cmd::find`, sugar over `contains()`): everything but the filter
+/// (`crate::cmd::find`, sugar that builds a filter): everything but the filter
 /// itself. Flattened into both so a flag can never exist on one and not the
 /// other. `crate::model::fields` exists to end that drift, after `filter/mod.rs`
 /// and `sort.rs` disagreed about which fields exist (see

@@ -55,7 +55,7 @@ If you don't declare `[[tasks.status]]`, you get this legend from the
     .flatten(),
 )
 
-A terminal status ends a task. A field required with `!terminal` stops
+A terminal status ends a task. A field required with `not terminal` stops
 applying there. `mt rm` with no filter retires every task in a terminal
 status.
 

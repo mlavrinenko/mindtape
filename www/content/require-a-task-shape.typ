@@ -4,7 +4,7 @@
 #import "../utils/recipes.typ": own-config, pack-excerpt, recipe-config
 #import "../utils/pack-tag-notes.typ": pack-tag-notes
 
-// Every tag a built-in pack's `when` or `assert` reads through `has_tag`, off
+// Every tag a built-in pack's `when` or `assert` reads from `tags`, off
 // `pack_tags()` in crates/mindtape/src/config/pack_registry.rs. The table
 // below takes the names from here and the meanings from pack-tag-notes.typ,
 // and the two must name the same set.

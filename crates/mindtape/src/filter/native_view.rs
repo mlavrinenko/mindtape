@@ -1,11 +1,10 @@
 //! One `let __mt_view_<n>()` per view a filter reaches, and the `in_view`
-//! dispatcher the native source calls.
+//! dispatcher the filter source calls.
 //!
-//! A view's filter may be old-language or native. An old one goes through
-//! [`crate::filter::codegen`], exactly as the old engine inlined it. A native
-//! one keeps its own text. Either way `in_view("x")` inside a view body
-//! becomes the function that holds `x`. That lets the definitions come
-//! dependencies-first, and a cycle fails instead of recursing.
+//! Every view's filter is Typst and keeps its own text. `in_view("x")` inside
+//! a view body becomes the function that holds `x`. That lets the definitions
+//! come dependencies-first, and a cycle fails instead of recursing. An empty
+//! view's body is `true`, matching the match-all filter.
 //!
 //! The rewrite touches config data, not the author's command-line source.
 //! A diagnostic in a stored view is load-time. The filter's own line and
@@ -16,7 +15,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::config::Config;
 use crate::filter::Filter;
 use crate::filter::FilterError;
-use crate::filter::codegen::{self, Dyn};
 use crate::filter::typst_source::quoted;
 
 use super::native::{
@@ -38,23 +36,20 @@ pub(crate) struct ViewPlan {
     pub(crate) native_scans: Vec<Scan>,
 }
 
-/// Build the view functions `filter` reaches. `dyns` grows with every value an
-/// old-language view's generated source reads. The caller's parameter list
-/// stays aligned. `parsed` caches each view source's parse, keyed by the text.
-/// A listing then scans a stored view once, not once per task.
+/// Build the view functions `filter` reaches. `parsed` caches each view
+/// source's parse, keyed by the text. A listing then scans a stored view once,
+/// not once per task.
 ///
 /// # Errors
-/// [`FilterError::UnknownView`] for an undeclared name, a malformed native
-/// view reference, a view that does not parse, and the cycle refusal.
+/// [`FilterError::UnknownView`] for an undeclared name, a malformed view
+/// reference, a view that does not parse, and the cycle refusal.
 pub(crate) fn view_functions(
     filter: &Filter,
     config: &Config,
-    dyns: &mut Vec<Dyn>,
     parsed: &mut BTreeMap<String, Filter>,
 ) -> Result<ViewPlan, FilterError> {
     let mut builder = ViewBuilder {
         config,
-        dyns,
         parsed,
         functions: Vec::new(),
         done: BTreeSet::new(),
@@ -72,7 +67,6 @@ pub(crate) fn view_functions(
 /// The state one depth-first walk of the view graph threads.
 struct ViewBuilder<'a> {
     config: &'a Config,
-    dyns: &'a mut Vec<Dyn>,
     parsed: &'a mut BTreeMap<String, Filter>,
     functions: Vec<(String, String, String)>,
     done: BTreeSet<String>,
@@ -116,10 +110,7 @@ impl ViewBuilder<'_> {
             self.native_scans.push(native.scan.clone());
             rewrite_view_calls(&native.source, self.config)
         } else {
-            let generated =
-                codegen::generate_with_dyns(&filter, self.config, std::mem::take(self.dyns))?;
-            *self.dyns = generated.dyns;
-            generated.source
+            "true".to_owned()
         };
         self.functions
             .push((name.to_owned(), view_function_name(self.config, name), body));
@@ -163,8 +154,7 @@ impl ViewBuilder<'_> {
     }
 }
 
-/// The refusal a view source's non-literal `in_view` earns, matching the old
-/// `single_literal` error.
+/// The refusal a view source's non-literal `in_view` earns.
 fn view_call_error() -> FilterError {
     FilterError::call(
         "in_view() takes one view name in double quotes",

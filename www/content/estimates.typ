@@ -139,7 +139,7 @@ is a shape error at `estimate.<unit>.queries[i]`, which `mt check` and
   block: true,
 )
 
-`!terminal` in each `when` leaves finished tasks alone. A breach at
+`not terminal` in each `when` leaves finished tasks alone. A breach at
 `severity = "error"` is a validation error, so every write command refuses it.
 Here `mt set` turns a mechanical task estimated at 12 files into judgment
 work, and the judgment cap of 5 refuses it. `mt` doesn't write the task file and exits
@@ -167,7 +167,7 @@ section names. This example keeps an estimate-based rule to document the field.
 
 A glob starting with `!` skips matching paths, so generated files don't use
 up a budget meant for the source that produces them. Globs match paths
-relative to the repository root. `has(estimate.files)` keeps the rule off a
+relative to the repository root. `"files" in estimate` keeps the rule off a
 task with no estimate.
 
 Git reports one set of changes, and nothing in it says which file belongs to

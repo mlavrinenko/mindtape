@@ -66,7 +66,7 @@ pub(crate) fn run_with(args: &GraphArgs, project: util::Project) -> Result<()> {
 ///
 /// The command computes readiness over the *full* loaded set before the filter
 /// narrows it. A terminal dependency hidden by the filter still counts as
-/// satisfied (a leaf under `!terminal` reads ready, not blocked). The filter
+/// satisfied (a leaf under `not terminal` reads ready, not blocked). The filter
 /// then selects the node set, `--no-terminal` optionally prunes settled tasks,
 /// and [`edges`] induces the edges among whatever nodes remain.
 ///

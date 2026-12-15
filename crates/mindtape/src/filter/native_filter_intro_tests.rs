@@ -1,4 +1,4 @@
-//! The native dialect's introspection, commit-state `exists`, `@`-span
+//! The filter's introspection, commit-state `exists`, `@`-span
 //! placement, computed-call refusals and declared-field checks. Split out of
 //! `native_filter_tests.rs` for the file-size gate.
 
@@ -103,20 +103,6 @@ fn native_set_reads_include_the_loaded_tasks() {
 }
 
 #[test]
-fn codegen_refuses_a_native_filter() {
-    let filter = parsed("status == none");
-    let Err(err) =
-        crate::filter::codegen::generate_with_dyns(&filter, &Config::default(), Vec::new())
-    else {
-        panic!("a native filter generated old-language source");
-    };
-    assert!(
-        matches!(&err, FilterError::Invalid(message) if message.contains("no generated source")),
-        "{err:?}"
-    );
-}
-
-#[test]
 fn a_named_or_spread_computed_argument_is_refused_not_ignored() {
     let config = Config::default();
     let task = sample();
@@ -217,7 +203,6 @@ fn native_introspection_names_calls_tags_views_and_set_reads() {
     assert_eq!(filter.view_refs(), ["v"]);
     assert!(filter.reads_set());
     assert!(!filter.reads_path());
-    assert!(filter.dict_miss(&sample(), &Config::default()).is_none());
 }
 
 #[test]

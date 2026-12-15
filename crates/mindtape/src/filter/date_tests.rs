@@ -120,8 +120,7 @@ fn date_refuses_what_it_cannot_read() {
     assert!(!refused("date() == \"2026-06-14\" and true").is_empty());
 }
 
-/// Typst reads an instant, so `date(now())` is today's date rather than the
-/// old walk's refusal.
+/// Typst reads an instant, so `date(now())` is today's date.
 #[test]
 fn date_of_now_is_today() {
     assert!(hit("date(now()) == datetime.today() and true", &sample()));

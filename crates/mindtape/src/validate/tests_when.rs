@@ -1,5 +1,5 @@
 //! `values-when`: the filter that selects the tasks whose field the check holds
-//! to its allowed values. Tags default to `!terminal`, and every other field to
+//! to its allowed values. Tags default to `not terminal`, and every other field to
 //! all tasks. Shares `validate/tests.rs`'s `config()`/`task()` fixtures.
 #![allow(clippy::unwrap_used)]
 

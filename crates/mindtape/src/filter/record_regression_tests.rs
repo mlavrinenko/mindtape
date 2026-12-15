@@ -1,7 +1,7 @@
-//! Regressions found reviewing the record-native engine. They cover the
-//! answers a project already expects from the `evalexpr` walk. They also cover
-//! the config changes that must rebuild the compiled query, and the errors the
-//! prelude must report as the language's own.
+//! Regressions found reviewing the Typst filter engine. They cover the
+//! answers a project expects, the config changes that must rebuild the
+//! compiled query, and the errors the prelude must report as the language's
+//! own.
 
 #![allow(clippy::unwrap_used)]
 
@@ -16,18 +16,6 @@ use crate::graph::ready::Readiness;
 use crate::model::Task;
 use crate::parse_config;
 use crate::test_support::{git_init, tempdir, tempdir_with_files, write_file};
-
-/// The walk and the record engine answer `expr` the same, both successfully.
-fn agree(expr: &str, task: &Task, config: &Config) {
-    let filter = Filter::parse_old(expr).unwrap();
-    let walk = filter
-        .eval(task, config, &Readiness::empty(), false)
-        .unwrap();
-    let typst = filter
-        .matches_with(task, config, &Readiness::empty())
-        .unwrap();
-    assert_eq!(walk, typst, "{expr}");
-}
 
 fn declared(source: &str) -> Config {
     parse_config(source).unwrap()
@@ -46,8 +34,7 @@ fn dated() -> (Task, Config) {
     (task, config)
 }
 
-/// A date field keeps its declared shape in comparisons, and `date()` reads
-/// the date part of a literal.
+/// `date()` reads the date part of a date or timestamp literal.
 #[test]
 fn date_fields_keep_their_declared_shapes() {
     let (task, config) = dated();
@@ -56,55 +43,15 @@ fn date_fields_keep_their_declared_shapes() {
         "date(\"2026-01-01T01:02:03.5\") == \"2026-01-01\"",
         "date(\"2026-01-01T01:02:03+01:00\") == \"2026-01-01\"",
         "date(\"2024-02-29\") == \"2024-02-29\"",
-        "start == \"2026-06-14foo\"",
-        "start < \"2026-06-14Tgarbage\"",
     ] {
-        agree(expr, &task, &config);
+        let filter = Filter::parse(expr).unwrap();
+        assert!(
+            filter
+                .matches_with(&task, &config, &Readiness::empty())
+                .unwrap(),
+            "{expr}"
+        );
     }
-    // The positive case above must hold, not merely agree on `false`.
-    let filter = Filter::parse_old("date(\"2024-02-29\") == \"2024-02-29\"").unwrap();
-    assert!(
-        filter
-            .matches_with(&task, &config, &Readiness::empty())
-            .unwrap()
-    );
-}
-
-/// A date and a number compare as text on either side, as the walk did, so a
-/// field-to-field ordering does not silently collapse to `!=`.
-#[test]
-fn a_date_compared_with_a_number_orders_as_text() {
-    let mut task = sample();
-    task.start = Some("2026-06-14".to_owned());
-    task.modified = Some("2026-06-14T09:30:00".to_owned());
-    task.extras
-        .insert("x-due".to_owned(), HVal::Str("2026-06-14".to_owned()));
-    let config = declared("[tasks.fields.x-due]\ntype = \"date\"\n");
-    for expr in [
-        "start < topo",
-        "start > topo",
-        "topo < start",
-        "topo > start",
-        "modified < topo",
-        "modified > topo",
-        "topo < modified",
-        "topo > modified",
-        "x-due < topo",
-        "x-due > topo",
-        "topo < x-due",
-        "topo > x-due",
-        "status.date < topo",
-        "topo > status.date",
-    ] {
-        agree(expr, &task, &config);
-    }
-    let filter = Filter::parse_old("start < topo").unwrap();
-    assert!(
-        filter
-            .matches_with(&task, &config, &Readiness::empty())
-            .unwrap(),
-        "a 2026 date orders before the text '8'"
-    );
 }
 
 /// A `fold` dictionary binds as an array of its lowercased entries. A source
@@ -172,54 +119,7 @@ fn the_changed_cache_is_keyed_by_the_git_root() {
     assert!(filter.matches(&task, &inside).unwrap());
 }
 
-/// With a draft in hand, `old()` checks the field name and refuses one the
-/// config does not declare. The walk did the same. Without a draft, the
-/// hook-context error comes first.
-#[test]
-fn old_field_names_are_checked_when_a_draft_exists() {
-    let config = Config::default();
-    let task = sample();
-    let err = Filter::parse_old("old(\"bogus\") == \"x\"")
-        .unwrap()
-        .matches_add(&task, &task, &config, &Readiness::empty())
-        .unwrap_err();
-    assert!(
-        matches!(err, FilterError::UnknownField(ref name) if name == "bogus"),
-        "{err:?}"
-    );
-
-    let err = Filter::parse_old("old(\"links\") != \"x\"")
-        .unwrap()
-        .matches_add(&task, &task, &config, &Readiness::empty())
-        .unwrap_err();
-    assert!(err.to_string().contains("edge records"), "{err}");
-
-    let err = Filter::parse_old("old(\"estimate\") != \"x\"")
-        .unwrap()
-        .matches_add(&task, &task, &config, &Readiness::empty())
-        .unwrap_err();
-    assert!(
-        matches!(err, FilterError::UnknownField(ref name) if name == "estimate"),
-        "{err:?}"
-    );
-
-    let err = Filter::parse_old("old(\"x-missing\") != \"x\"")
-        .unwrap()
-        .matches_add(&task, &task, &config, &Readiness::empty())
-        .unwrap_err();
-    assert!(
-        matches!(err, FilterError::UndeclaredXField { ref name, .. } if name == "x-missing"),
-        "{err:?}"
-    );
-
-    let err = Filter::parse_old("old(\"bogus\") == \"x\"")
-        .unwrap()
-        .matches(&task, &config)
-        .unwrap_err();
-    assert!(err.to_string().contains("on.add"), "{err}");
-}
-
-/// `old("tags")` reads authored and derived tags as one text, as the walk did.
+/// `old("tags")` reads authored and derived tags as one text.
 #[test]
 fn old_tags_include_derived_tags_in_text_position() {
     let config = Config::default();
@@ -264,23 +164,14 @@ fn native_word_spelling_trims_punctuation_and_unicode() {
 }
 
 /// A declared date slot holding text its type refuses reads as unset for a
-/// comparison, matching `fields::extra`. Presence is the one place the walk
-/// disagreed with itself: it read the raw value, so `has(x-due)` was true for
-/// text a comparison never saw. The record keeps one value, so presence follows
-/// the comparison and reads unset.
+/// comparison, matching `fields::extra`. Presence follows the comparison and
+/// reads unset too.
 #[test]
 fn a_malformed_declared_date_reads_as_unset() {
     let config = declared("[tasks.fields.x-due]\ntype = \"date\"\n");
     let mut task = sample();
     task.extras
         .insert("x-due".to_owned(), HVal::Str("not-a-date".to_owned()));
-    for expr in [
-        "x-due == \"not-a-date\"",
-        "x-due != \"not-a-date\"",
-        "x-due == \"2026-06-14\"",
-    ] {
-        agree(expr, &task, &config);
-    }
     let filter = Filter::parse("x-due == \"not-a-date\"").unwrap();
     assert!(
         !filter
@@ -308,8 +199,7 @@ fn a_malformed_declared_date_reads_as_unset() {
     );
 }
 
-/// An unknown call inside a view is still an unknown function, with the
-/// nearest name the registry carries.
+/// An unknown call inside a view is still a Typst diagnostic.
 #[test]
 fn an_unknown_call_inside_a_view_stays_unknown() {
     let config = parse_config("[views.v]\nfilter = \"no_such_func()\"\n").unwrap();
@@ -332,19 +222,6 @@ fn prelude_call(config: &Config, task: &Task, expr: &str, needle: &str) {
     assert!(
         matches!(&err, FilterError::Call { problem, example }
             if problem.contains(needle) && !example.is_empty()),
-        "{expr}: {err:?}"
-    );
-    assert!(!err.to_string().contains("panicked"), "{expr}: {err}");
-}
-
-/// A prelude panic reported as the language's `Invalid` message.
-fn prelude_invalid(config: &Config, task: &Task, expr: &str, needle: &str) {
-    let err = Filter::parse_old(expr)
-        .unwrap()
-        .matches(task, config)
-        .unwrap_err();
-    assert!(
-        matches!(&err, FilterError::Invalid(message) if message.contains(needle)),
         "{expr}: {err:?}"
     );
     assert!(!err.to_string().contains("panicked"), "{expr}: {err}");
@@ -391,32 +268,4 @@ fn prelude_panics_are_language_errors() {
         "date()",
     );
     prelude_call(&config, &task, "stale(\"soon\") and true", "stale()");
-    prelude_invalid(&config, &task, "x-goals == \"x\"", "holds a dict");
-}
-
-/// The record engine enforces the registry's arity where the walk ignored
-/// extra arguments to a zero-argument predicate. Pinned as the deliberate
-/// tightening it is.
-#[test]
-fn zero_argument_predicates_refuse_arguments() {
-    let config = Config::default();
-    for expr in ["terminal(1)", "ready(1)", "blocked(1)", "terminal(\"x\")"] {
-        let err = Filter::parse_old(expr)
-            .unwrap()
-            .matches(&sample(), &config)
-            .unwrap_err();
-        assert!(
-            matches!(&err, FilterError::Call { problem, .. } if problem.contains("wrong number")),
-            "{expr}: {err:?}"
-        );
-    }
-    for expr in ["terminal()", "ready()", "blocked()"] {
-        assert!(
-            Filter::parse_old(expr)
-                .unwrap()
-                .matches(&sample(), &config)
-                .is_ok(),
-            "{expr}"
-        );
-    }
 }

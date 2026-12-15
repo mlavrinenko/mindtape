@@ -100,7 +100,7 @@ pub use emit::status_value::{STATUS_SHORTCUTS, escape_markup, status_value};
 pub use emit::{emit_task, emit_task_with};
 pub use filter::condition::{Condition, ConditionError};
 pub use filter::condition_env::{ColumnFacts, ConditionEnv};
-pub use filter::{DictMiss, Filter, FilterError};
+pub use filter::{Filter, FilterError};
 pub use format::format_typst;
 pub use fs_atomic::write_atomic;
 pub use fs_canonical::{canonical, relative_to};

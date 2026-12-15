@@ -183,7 +183,7 @@ fn sections_list_in_config_show_origin_order() {
          [[commits.rules]]\nassert = 'refs.len() > 0'\n\
          [[tasks.body.content.rules]]\npath = [\"A\"]\nassert = \"non-empty\"\n\
          [[tasks.body.headers.rules]]\naction = \"require\"\npath = [\"A\"]\n\
-         [[tasks.rules]]\nassert = 'has(title)'\n",
+         [[tasks.rules]]\nassert = 'title != none'\n",
     );
 
     let sections: Vec<_> = listed.iter().map(|rule| rule.section).collect();

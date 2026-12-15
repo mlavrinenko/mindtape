@@ -1,5 +1,5 @@
-//! Text as a Typst string literal, escaped so the generated source spells the
-//! text it read. Every generator shares this one writer.
+//! Text as a Typst string literal, escaped so a prelude line spells the text it
+//! embeds.
 
 /// `text` as a Typst string literal.
 pub(crate) fn quoted(text: &str) -> String {

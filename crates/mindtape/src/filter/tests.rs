@@ -386,7 +386,7 @@ fn now_in_comparison() {
 
 // --- Boundary regression tests ---
 
-/// `compare` implements the missing-field comparison rule, and
+/// The filter's comparison implements the missing-field rule, and
 /// `[[tasks.limits]]` rests on it: an absent field is unequal to every literal
 /// and orders against none. `x-kind != "umbrella"` must count a task carrying
 /// no `x-kind`, so an `x-kind == "x"` / `x-kind != "x"` limit pair covers the
@@ -419,14 +419,12 @@ fn missing_field_is_unequal_to_every_literal() {
 #[path = "dispatch_tests.rs"]
 mod dispatch;
 
-// `contains()`'s unified needle-first grammar (default haystack, explicit
-// fields, the retired `search()` / field-first orders) likewise.
+// Substring matching over the default haystack and explicit fields alike.
 #[path = "contains_tests.rs"]
 mod contains;
 
-// Presence (`has`/`miss`), staleness (`stale`), and the `contains()`
-// default-haystack fold — the tests for what moved into `filter::predicates`
-// (file-size gate) — likewise.
+// Staleness (`stale`) and the default-haystack fold — the tests for what moved
+// into `filter::predicates` (file-size gate) — likewise.
 #[path = "predicates_tests.rs"]
 mod predicates;
 
@@ -452,7 +450,7 @@ mod extras;
 #[path = "extras_sort_tests.rs"]
 mod extras_sort;
 
-// The Typst-native dialect: the record, the set, views and its diagnostics.
+// The Typst filter: the record, the set, views and its diagnostics.
 #[path = "native_filter_tests.rs"]
 mod native_filter;
 

@@ -107,7 +107,7 @@ fn has_tags_distinguishes_each_negation() {
 
 #[test]
 fn stale_with_reviewed_at_exact_threshold_is_not_stale() {
-    // Guards against `<` → `<=` in the reviewed branch of `is_stale`.
+    // Guards against `<` → `<=` in the reviewed branch of `stale()`.
     // When reviewed equals days_ago_iso(days), real `<` returns false but
     // mutant `<=` returns true.
     let mut task = sample();
@@ -117,7 +117,7 @@ fn stale_with_reviewed_at_exact_threshold_is_not_stale() {
 
 #[test]
 fn stale_with_status_at_exact_threshold_is_not_stale() {
-    // Guards against `<` → `<=` in the status-date branch of `is_stale`.
+    // Guards against `<` → `<=` in the status-date branch of `stale()`.
     let mut task = sample();
     task.reviewed = None;
     if let Some(ref mut s) = task.status {
@@ -224,7 +224,7 @@ fn tag_reads_finds_both_spellings_and_not_other_in_tests() {
         ["api", "bug", "ui"]
     );
     assert!(reads(r#"("api" in x-machine and "bug" in kind) and true"#).is_empty());
-    assert!(reads(r#"title.contains("has_tag(\"bug\")")"#).is_empty());
+    assert!(reads(r#"title.contains("\"bug\" in tags")"#).is_empty());
     assert_eq!(
         names(r#"tags.contains("found") and true"#),
         ["found".to_owned()]

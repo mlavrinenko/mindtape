@@ -91,7 +91,7 @@ fn desugar(terms: &[String], fields: &[String]) -> String {
 
 /// One field of the haystack as a type-safe, case-insensitive contains arm.
 /// A missing optional field answers false instead of failing the query, and a
-/// date or number reads the text the old `contains()` compared.
+/// date or number reads the field's text form.
 fn field_arm(field: &str, needle: &str) -> String {
     match field {
         "title" | "id" | "path" | "dir" | "body" | "note" => {
@@ -121,8 +121,8 @@ fn field_arm(field: &str, needle: &str) -> String {
     }
 }
 
-/// A date or timestamp field's old text format, which includes the `T` between
-/// day and time. A date has no hour. A timestamp keeps its time.
+/// A date or timestamp field's text form, which includes the `T` between day
+/// and time. A date has no hour. A timestamp keeps its time.
 fn date_arm(guard: &str, value: &str, needle: &str) -> String {
     let day = "[year]-[month padding:zero]-[day padding:zero]";
     let stamp = "[year]-[month padding:zero]-[day padding:zero]T[hour padding:zero]:[minute padding:zero]:[second padding:zero]";

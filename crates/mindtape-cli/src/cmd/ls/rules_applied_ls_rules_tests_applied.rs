@@ -28,7 +28,7 @@ fn filtered(mut applied: Applied, value: &str, description: Option<&str>) -> App
 }
 
 /// The default view's filter, the long one the footer wraps.
-const DEFAULT_FILTER: &str = "!terminal && (miss(start) || start <= now())";
+const DEFAULT_FILTER: &str = "not terminal and (start == none or start <= date(now()))";
 
 /// The default view's `Applied`, carrying the filter it applied.
 fn default_view() -> Applied {
@@ -85,7 +85,7 @@ fn footer_names_the_filter_a_view_applied() {
         &default_view(),
         2,
         1013,
-        "2 of 1013 tasks · default view (!terminal && (miss(start) || start <= now()))",
+        "2 of 1013 tasks · default view (not terminal and (start == none or start <= date(now())))",
     );
 }
 
@@ -188,7 +188,7 @@ fn footer_leaves_a_view_with_no_filter_to_its_name() {
 fn footer_counts_the_broken_files_last() {
     assert_eq!(
         footer(&default_view(), 1, 2, 1, None),
-        "1 of 2 tasks · default view (!terminal && (miss(start) || start <= now())) · 1 broken"
+        "1 of 2 tasks · default view (not terminal and (start == none or start <= date(now()))) · 1 broken"
     );
     assert_eq!(
         footer(&Applied::match_all(), 0, 0, 3, None),
@@ -210,25 +210,25 @@ fn footer_wraps_at_the_terminal_width() {
     let cases = [
         // Wide enough for the whole line.
         (
-            80,
-            "2 of 1013 tasks · default view (!terminal && (miss(start) || start <= now()))",
+            100,
+            "2 of 1013 tasks · default view (not terminal and (start == none or start <= date(now())))",
         ),
         // The filter fits a line of its own, so the wrap lands on a separator
         // and the count keeps the line the table ends on.
         (
             70,
-            "2 of 1013 tasks\n  · default view (!terminal && (miss(start) || start <= now()))",
+            "2 of 1013 tasks · default view (not terminal and (start == none or\n  start <= date(now())))",
         ),
         // The filter no longer fits, so it breaks at a space. The count is the
         // shortest part and stays whole.
         (
             60,
-            "2 of 1013 tasks · default view (!terminal && (miss(start) ||\n  start <= now()))",
+            "2 of 1013 tasks · default view (not terminal and (start ==\n  none or start <= date(now())))",
         ),
         // Narrow enough that the filter needs two continuation lines.
         (
             40,
-            "2 of 1013 tasks · default view\n  (!terminal && (miss(start) || start <=\n  now()))",
+            "2 of 1013 tasks · default view (not\n  terminal and (start == none or start\n  <= date(now())))",
         ),
     ];
     for (width, expected) in cases {

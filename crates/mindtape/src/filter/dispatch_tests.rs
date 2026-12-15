@@ -1,10 +1,5 @@
-//! Coverage for the error and fall-through arms of the `function` dispatcher
-//! and its helpers, the paths a happy-path filter never walks.
-//!
-//! `function` is a flat match over filter-function names, so its cyclomatic
-//! complexity is dispatch breadth. Leaving the rare arms unexercised is what
-//! pushed it over the CRAP threshold (`just crap::check`). These tests walk
-//! them.
+//! Coverage for the edge cases of the Typst filter surface: diagnostics,
+//! field fallbacks and unusual shapes a happy-path filter never walks.
 
 #![allow(clippy::unwrap_used)]
 
@@ -162,24 +157,6 @@ fn depth_field_dispatches_as_a_number() {
     assert!(hit("depth != 0", &task));
 }
 
-/// Each listed word reaches a dispatch arm: called with no arguments it fails,
-/// if at all, on its arguments or its type, never as an unknown function.
-#[test]
-fn every_listed_word_is_a_function_the_dispatcher_knows() {
-    for entry in crate::filter::functions() {
-        let word = entry.name;
-        let result = Filter::parse(&format!("{word}()"))
-            .unwrap()
-            .matches(&sample(), &Config::default());
-        if let Err(got) = result {
-            assert!(
-                !got.to_string().contains("unknown function"),
-                "{word}: {got}"
-            );
-        }
-    }
-}
-
 #[test]
 fn names_term_covers_language_words_fields_and_config_names() {
     let config =
@@ -190,79 +167,6 @@ fn names_term_covers_language_words_fields_and_config_names() {
     }
     for word in ["k3x", "alpha", "@triage"] {
         assert!(!Filter::names_term(word, &config), "{word}");
-    }
-}
-
-/// A word with arity zero is a bare predicate. The code refuses every other
-/// registry word bare as a non-boolean field, and an unregistered one is
-/// unknown.
-#[test]
-fn bare_words_follow_the_registry_arity() {
-    for entry in crate::filter::functions() {
-        let result = Filter::parse_old(entry.name)
-            .unwrap()
-            .matches(&sample(), &Config::default());
-        let bare_predicate = entry.arity.max == Some(0);
-        let refused = result
-            .as_ref()
-            .is_err_and(|got| got.to_string().contains("not a condition"));
-        assert_eq!(refused, !bare_predicate, "{}: {result:?}", entry.name);
-    }
-    let unknown = Filter::parse_old("nope()")
-        .unwrap()
-        .matches(&sample(), &Config::default());
-    assert!(unknown.is_err_and(|got| got.to_string().contains("unknown function")));
-}
-
-/// The registry carries every name the language documents, including the bare
-/// `exists` and `stale`.
-#[test]
-fn the_registry_names_each_word_once() {
-    let names: Vec<&str> = crate::filter::functions().iter().map(|f| f.name).collect();
-    for word in ["exists", "ready", "stale", "terminal", "in_view"] {
-        assert!(names.contains(&word), "{word}");
-    }
-    let unique: std::collections::BTreeSet<_> = names.iter().collect();
-    assert_eq!(unique.len(), names.len());
-}
-
-/// Old-language errors that have no native equivalent, kept until
-/// `delete-evalexpr` removes the walk.
-#[test]
-fn binary_op_with_wrong_arity_is_invalid_at_match_time() {
-    // `evalexpr`'s parser always builds `&&`/`||` with exactly two operands,
-    // so the wrong-arity arm of `binary` is only reachable on a hand-built
-    // tree, the same route the match-time errors take that `parse` cannot see.
-    // Mutate a parsed tree: drop one of `And`'s operands.
-    let mut tree = evalexpr::build_operator_tree("true && true").unwrap();
-    let mut and = tree.children_mut().pop().unwrap();
-    and.children_mut().pop();
-    let filter = Filter {
-        tree: Some(and),
-        ..Filter::match_all()
-    };
-    let err = filter.matches(&sample(), &Config::default()).unwrap_err();
-    assert!(
-        matches!(&err, FilterError::Invalid(msg) if msg.contains("incomplete")),
-        "{err:?}"
-    );
-}
-
-#[test]
-fn an_operator_or_value_the_language_lacks_is_named_as_written() {
-    for (expr, expected) in [
-        ("\"wip\"", "'\"wip\"' on its own isn't a condition"),
-        ("title + 1", "'+' isn't an operator the filter language has"),
-        ("title = 1", "'=' isn't an operator the filter language has"),
-    ] {
-        let err = Filter::parse_old(expr)
-            .unwrap()
-            .matches(&sample(), &Config::default())
-            .unwrap_err();
-        assert!(
-            matches!(&err, FilterError::Unsupported(reason) if reason == expected),
-            "{expr}: {err:?}"
-        );
     }
 }
 

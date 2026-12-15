@@ -1018,12 +1018,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "evalexpr"
-version = "12.0.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ae893d2d5e908b78f151ed89de3bfc272cdf6d368c7ed866942f98e24dea208a"
-
-[[package]]
 name = "fancy-regex"
 version = "0.16.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2880,7 +2874,6 @@ dependencies = [
  "criterion",
  "dirs",
  "dunce",
- "evalexpr",
  "globset",
  "iai-callgrind",
  "jiff",

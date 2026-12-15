@@ -122,10 +122,6 @@ impl CompiledRule {
     ///
     /// Either one reading `changed()` where git cannot answer is neither: it is
     /// `Err`, and [`check_all`] skips the rule (see [`Self::skipped`]).
-    ///
-    /// An `assert` that reads false carries the `in_dict()` miss behind it,
-    /// if any ([`Filter::dict_miss`]), so the report can point at the
-    /// dictionary.
     fn breaches(
         &self,
         task: &Task,
@@ -150,7 +146,6 @@ impl CompiledRule {
                     Ok(true) => Vec::new(),
                     Ok(false) => vec![Violation {
                         detail: None,
-                        dict_miss: filter.dict_miss(task, config),
                         ..self.violation(task, advice.clone())
                     }],
                     Err(err @ FilterError::Git { .. }) => return Err(err),
@@ -201,7 +196,6 @@ impl CompiledRule {
             reads: self.reads.clone(),
             unknown: None,
             detail: None,
-            dict_miss: None,
             hint: None,
         }
     }

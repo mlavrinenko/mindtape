@@ -122,9 +122,8 @@ dependencies pinned in `Cargo.lock`. Every task field passes through `HVal` from
 = Architecture
 
 - Typst runs eval-only through #dep("typst-eval"): #mindtape never lays out a
-  document.
-- #dep("evalexpr") parses the filter language, and #mindtape evaluates the
-  parsed tree itself.
+  document, and a filter expression is Typst evaluated against the task
+  record.
 - #dep("clap") for the CLI, #dep("serde") and #dep("toml") for config,
   #dep("serde_json") and #dep("csv") for output, and a table renderer in
   `crates/mindtape-cli/src/render/`.

@@ -142,7 +142,7 @@ stays out of the report. A rule about the template's own fields still reports.
 
 = Work-in-progress caps
 
-`count(...)` counts the loaded tasks a filter matches (see
+`tasks.filter(...).len()` counts the loaded tasks a filter matches (see
 #link(u("/filters/"))[Filter language]). Compare it with a number to cap how
 many tasks can be in a set at once:
 

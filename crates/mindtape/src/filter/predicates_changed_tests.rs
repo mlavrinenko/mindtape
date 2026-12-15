@@ -27,7 +27,7 @@ fn task(files: f64) -> Task {
 }
 
 fn eval(expr: &str, config: &Config) -> Result<bool, FilterError> {
-    Filter::parse_old(expr).unwrap().matches(&task(2.0), config)
+    Filter::parse(expr).unwrap().matches(&task(2.0), config)
 }
 
 /// A repository with `src/lib.rs` staged and `src/lib_tests.rs` and
@@ -78,14 +78,6 @@ fn changed_compares_against_a_field_on_either_side() {
 }
 
 #[test]
-fn a_field_compared_to_an_absent_field_follows_the_missing_field_rule() {
-    let config = parse_config("").unwrap();
-    assert!(!eval("estimate.files == estimate.lines", &config).unwrap());
-    assert!(eval("estimate.files != estimate.lines", &config).unwrap());
-    assert!(eval("estimate.files == estimate.files", &config).unwrap());
-}
-
-#[test]
 fn outside_a_repository_changed_fails_naming_the_reason() {
     let dir = tempdir();
     let err = eval(r#"changed("worktree") == 0"#, &config_at(dir.path())).unwrap_err();
@@ -98,6 +90,46 @@ fn changed_is_a_count_not_a_predicate() {
     let dir = repo();
     let err = eval(r#"changed("worktree")"#, &config_at(dir.path())).unwrap_err();
     assert!(err.to_string().contains("not a condition"), "{err}");
+}
+
+/// A dotted estimate unit reads a dictionary key. The filter refuses a key the
+/// task does not carry instead of comparing it as an absent value. The explicit
+/// spelling keeps the absent unit comparable.
+#[test]
+fn an_absent_estimate_unit_is_refused_until_spelled_with_at() {
+    let dir = tempdir();
+    let config = config_at(dir.path());
+    for expr in [
+        r"estimate.files == estimate.lines",
+        r"estimate.files != estimate.lines",
+    ] {
+        let err = eval(expr, &config).unwrap_err();
+        assert!(
+            matches!(&err, FilterError::Expr(err) if err.message.contains("does not contain key")),
+            "{expr}: {err:?}"
+        );
+    }
+    assert!(
+        eval(
+            r#"estimate.files != estimate.at("lines", default: none)"#,
+            &config
+        )
+        .unwrap()
+    );
+    assert!(
+        !eval(
+            r#"estimate.files == estimate.at("lines", default: none)"#,
+            &config
+        )
+        .unwrap()
+    );
+    assert!(
+        eval(
+            r#"estimate.files == estimate.at("files", default: none)"#,
+            &config
+        )
+        .unwrap()
+    );
 }
 
 #[test]

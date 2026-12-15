@@ -110,7 +110,7 @@ counts:
 #terminal("links-progress")
 
 A filter, `--sort`, `--json` and `--format csv` read `progress` as a fraction
-from 0 to 1, so `mt ls 'progress == 1 && !terminal'` lists the parents ready
+from 0 to 1, so `mt ls 'progress == 1 and not terminal'` lists the parents ready
 to close. A task without children has no `progress`. It prints as `null` in
 JSON and an empty cell in the table, and a comparison such as `progress < 1`
 never matches it.

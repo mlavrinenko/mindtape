@@ -133,7 +133,7 @@ fn dot_renders_a_cycle() {
 
 #[test]
 fn filter_scopes_to_the_induced_subgraph() {
-    // `!terminal` drops the done task b; a's edge to it is not induced.
+    // `not terminal` drops the done task b; a's edge to it is not induced.
     let out = build(
         &args(GraphFormat::Dot, Some("not terminal"), false),
         stub_project(one_edge("depends-on", "done")),

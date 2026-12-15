@@ -57,7 +57,6 @@ pub(crate) fn body_violation(
         reads: reads_of(when),
         unknown: None,
         detail: None,
-        dict_miss: None,
         hint: None,
     }
 }

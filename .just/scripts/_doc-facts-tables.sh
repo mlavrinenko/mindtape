@@ -61,8 +61,8 @@ hook_env_arm() { # <root> <page> <fact>
         "has no row on $page" "is not in HOOK_ENV"
 }
 
-# The pack-tags arm checks every tag a pack's `when` or `assert` reads through
-# `has_tag`. The extractor is `pack_tags()` in
+# The pack-tags arm checks every tag a pack's `when` or `assert` reads from
+# `tags`. The extractor is `pack_tags()` in
 # crates/mindtape/src/config/pack_registry.rs. It reads each expression back
 # through pack-tags.json. Each tag needs a www/utils/pack-tag-notes.typ entry,
 # which says what it means.

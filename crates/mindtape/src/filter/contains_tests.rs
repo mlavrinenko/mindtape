@@ -12,9 +12,9 @@ use crate::model::Task;
 use crate::parse_config;
 use crate::test_support::{noted_edge, set_kind};
 
-/// `field` contains `needle`, folded the way the old `contains()` folded both
-/// sides. A text-only field keeps the shape its record binding has: `tags` is
-/// an array, so it joins first.
+/// `field` contains `needle`, folding both sides to lowercase. A text-only
+/// field keeps the shape its record binding has: `tags` is an array, so it
+/// joins first.
 fn contains_field(field: &str, needle: &str) -> String {
     let needle = quoted(&needle.to_lowercase());
     match field {
@@ -23,7 +23,7 @@ fn contains_field(field: &str, needle: &str) -> String {
     }
 }
 
-/// One `or` per field: the `||` fold the old default haystack used.
+/// One `or` per field: the chain a default haystack spells.
 fn any_contains(fields: &[&str], needle: &str) -> String {
     fields
         .iter()

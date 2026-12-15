@@ -304,7 +304,7 @@ carries none.
     .flatten(),
 )
 
-The field is `required = "!terminal"`, so every open task carries it. Its
+The field is `required = "not terminal"`, so every open task carries it. Its
 `examples` entry fills the leaf slots `mt add` splices into a template that
 writes none.
 
@@ -349,7 +349,7 @@ splices from its `examples` entry.
 `extends = ["mindtape:wsjf"]` scores priority with WSJF: `cost_of_delay` on
 0..10 over `job_size` on 1..10, normalized to 0..9. The `priority` collector
 scores the record with `round(cost_of_delay / job_size * 0.9)`, and the pack
-carries the same `required = "!terminal"` record as `mindtape:ice`.
+carries the same `required = "not terminal"` record as `mindtape:ice`.
 
 #framework-pack("wsjf")
 
@@ -359,7 +359,7 @@ carries the same `required = "!terminal"` record as `mindtape:ice`.
 matrix: `urgent` and `important`, two booleans. The `priority` collector
 scores the quadrants 9 for do, 6 for schedule, 3 for delegate and 0 for
 delete, and its `display` rules name them. The pack carries the same
-`required = "!terminal"` record as `mindtape:ice`.
+`required = "not terminal"` record as `mindtape:ice`.
 
 #framework-pack("eisenhower")
 
@@ -368,6 +368,6 @@ delete, and its `display` rules name them. The pack carries the same
 `extends = ["mindtape:moscow"]` scores priority with MoSCoW: `level`, one of
 `must`, `should`, `could` and `wont`. The `priority` collector scores the
 levels 9, 6, 3 and 0, and its `display` rules name them. The pack carries the
-same `required = "!terminal"` record as `mindtape:ice`.
+same `required = "not terminal"` record as `mindtape:ice`.
 
 #framework-pack("moscow")

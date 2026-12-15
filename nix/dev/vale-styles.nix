@@ -125,9 +125,10 @@ runCommandLocal "mindtape-vale-styles" { nativeBuildInputs = [ yq-go ]; } ''
   cp -r ${local}/Plain/. "$out/Plain/"
   cp -r ${local}/config/. "$out/config/"
 
-  # The imperative rule reads the same verbs as `word(title, 1)`. Tengo has no
-  # file reader, so the build writes the list into the script: one quoted entry
-  # per non-comment line of either dictionary, in declaration order.
+  # The imperative rule reads the same verbs as the `start-title-with-verb`
+  # rule. Tengo has no file reader, so the build writes the list into the
+  # script: one quoted entry per non-comment line of either dictionary, in
+  # declaration order.
   {
     printf 'verbs := [\n'
     awk '!/^#/ && NF {

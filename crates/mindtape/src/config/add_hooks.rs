@@ -307,7 +307,7 @@ impl Checker<'_> {
             }
         }
         // Read the source, not the rewrite: a template test desugars to
-        // `has(id)`/`miss(id)`, which would read as unsafe.
+        // `id == id` or `id != id`, and `id` is an unsafe field.
         self.add_unsafe(&hook.when, &when_at);
         if let Some(problem) = crate::filter::expr_problem_add(&desugared, &self.probe, self.config)
         {

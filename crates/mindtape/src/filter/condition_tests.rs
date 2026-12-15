@@ -192,7 +192,7 @@ fn task_field_identifier_is_load_time_error() {
 
 #[test]
 fn retired_predicate_is_load_time_error() {
-    // `nonempty()` and `ready()` were old predicates; Typst now reports the
+    // `nonempty()` and `ready()` are not condition words; Typst reports the
     // unknown variable at the place it is written.
     assert_parse_err!("nonempty()", ConditionError::Expr(err) if err.message.contains("nonempty"));
     assert_parse_err!("ready()", ConditionError::Expr(err) if err.message.contains("ready"));

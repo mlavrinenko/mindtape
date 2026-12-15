@@ -82,7 +82,6 @@ fn check_collector_problems(task: &Task, out: &mut Vec<Violation>) {
             reads: Some(crate::validate::violation::reads_of_field(&field)),
             unknown: problem.unknown.clone(),
             detail: None,
-            dict_miss: None,
             hint: None,
         });
     }
@@ -234,7 +233,6 @@ pub(crate) fn violation(task: &Task, field: &str, message: String) -> Violation 
         reads: Some(crate::validate::violation::reads_of_field(field)),
         unknown: None,
         detail: None,
-        dict_miss: None,
         hint: None,
     }
 }

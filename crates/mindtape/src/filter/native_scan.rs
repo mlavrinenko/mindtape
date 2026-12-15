@@ -1,10 +1,8 @@
 //! A Typst source read without evaluating it: the names, calls, tags and view
 //! references a filter shows the rest of the crate.
 //!
-//! The old `evalexpr` tree answered [`crate::filter::Filter::names`] and its
-//! neighbours. A native filter has no such tree. This module parses the
-//! author's text with `typst-syntax` and walks the syntax tree, never
-//! `evalexpr`. It reports:
+//! This module parses the author's text with `typst-syntax` and walks the
+//! syntax tree. It reports:
 //!
 //! - every field-ish name, with a record prefix (`task.`, `tasks.`) or a
 //!   closure parameter (`t => t.status`) removed: `status.name`,
@@ -211,7 +209,7 @@ fn walk_field(node: &SyntaxNode, scan: &mut Scan, bound: &BTreeSet<String>) {
         read_chain(&root, &path, scan, bound);
         return;
     }
-    // A field off a call result (`word(title, 1).len`) reads only its target.
+    // A field off a call result (`title.split().len`) reads only its target.
     if let Some(target) = node.children().next() {
         walk(target, scan, bound);
     }

@@ -385,10 +385,10 @@ fn a_canonical_field_is_refused() {
     );
 }
 
-/// Old evalexpr syntax is not Typst, so config load refuses it rather than
-/// failing on every task.
+/// A syntax that is not Typst fails config load rather than failing on every
+/// task.
 #[test]
-fn old_formula_syntaxes_are_config_errors() {
+fn non_typst_formula_syntaxes_are_config_errors() {
     for formula in [
         "if(urgent && important, 9, 0)",
         "urgent && important",

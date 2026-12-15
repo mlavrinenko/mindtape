@@ -28,7 +28,7 @@
 //!   table listing what an edge holds: `task` as written, `kind`, and `note`.
 //! - `estimate` is [`fields::held`], a dict of unit to quantity.
 //! - `body` and `note` are [`predicates::text_only_value`], the text a
-//!   `contains()` search reads. `body` is the task's prose after the
+//!   substring search reads. `body` is the task's prose after the
 //!   `#show: task.with(…)` marker, verbatim and marker-free. `note` is every
 //!   `links[].note`, space-joined.
 //! - `derived` is one entry per collector the config declares, read through

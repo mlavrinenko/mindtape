@@ -33,11 +33,7 @@ exclude_re = [
   # `blobs.resize(count, None)` then discards, so the returned Vec is
   # identical for every input.
   "replace < with <= in parse_batch",
-  # no-public-constructor: evalexpr's `!` node is always unary (one child),
-  # so the arm above claims every reachable `Not`; only a hand-built
-  # two-child node could reach the wrong-arity arm, and evalexpr's `Node`
-  # has no public constructor for one.
-  "delete match arm .Operator::Not, _. in connective",
+
   # aliased-input: an empty `path.parent()` and `Path::new(".")` both name
   # the process's current directory, and `Path::new("").join(name)` and
   # `Path::new(".").join(name)` resolve to the same file, so the mutated

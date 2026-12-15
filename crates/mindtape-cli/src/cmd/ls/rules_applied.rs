@@ -1,6 +1,6 @@
 //! `mt ls` attribution: [`Applied`], which source won each facet of a resolved
 //! listing, and the dim footer it renders as under the table:
-//! `3 of 12 tasks · default view (!terminal && (miss(start) || start <= now()))`,
+//! `3 of 12 tasks · default view (not terminal and (start == none or start <= date(now())))`,
 //! with `· 1 broken` when a file failed to load.
 //!
 //! Attribution is per facet because selection and presentation come from
@@ -183,7 +183,7 @@ fn source_label(applied: &Applied) -> Option<String> {
 }
 
 /// [`source_label`] with what the source applied: the view's description when
-/// it has one, else the filter itself. `default view (!terminal && ...)`,
+/// it has one, else the filter itself. `default view (not terminal and ...)`,
 /// `agent view (Open tasks an agent can take)`. A source with no filter to
 /// show stays bare, and so does a filter the user typed.
 fn filter_part(applied: &Applied) -> Option<String> {

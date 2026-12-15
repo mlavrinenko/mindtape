@@ -162,7 +162,7 @@ fn status_index_is_missing_outside_the_legend() {
 
 #[test]
 fn note_and_tags_are_contains_fields_but_not_sortable_fields() {
-    // `note`/`tags` extend the text-only `contains()` tier alongside `body`;
+    // `note`/`tags` extend the text-only substring tier alongside `body`;
     // they must never enter `FIELDS`, which backs comparison and `--sort`.
     for name in [BODY_FIELD, NOTE_FIELD, TAGS_FIELD] {
         assert!(is_contains_field(name), "{name} must be a contains field");
@@ -188,7 +188,7 @@ fn contains_field_names_lists_fields_then_the_text_only_tier() {
 fn path_resolves_the_root_relative_key_and_file_is_gone() {
     // The whole point of the rename: `file` names the ls column (a
     // working-directory-relative display) and nothing else, so it must not
-    // resolve as a comparable field at all — including through `contains()`,
+    // resolve as a comparable field at all — including through substring match,
     // whose vocabulary is derived from this registry.
     let cfg = config();
     let mut task = bare_task("t");
@@ -330,8 +330,8 @@ fn from_extra_reads_nothing_without_an_atom() {
     );
 }
 
-/// A dict reads as a record with no field to read: no expression can address
-/// one yet, so `has()` and `miss()` are its only readers.
+/// A dict reads as a record with no fields: declared slots read their leaves
+/// through their field type.
 #[test]
 fn from_hval_reads_a_dict_as_a_record_without_fields() {
     assert_eq!(

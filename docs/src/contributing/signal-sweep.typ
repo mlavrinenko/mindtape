@@ -110,7 +110,7 @@ The sweep isn't an mmz arm or part of #just.check(). It has to read the tree
 fresh on every run, so it never uses a cached result.
 
 `[views.ask-refactoring]` in `.mindtape/config.toml`
-(`has_tag("swept") && !terminal`) is the re-run guard. While a task the sweep
+(`"swept" in tags and not terminal`) is the re-run guard. While a task the sweep
 filed is still open, the sweep refuses and prints the count. Finish one batch
 of mechanical work before it files the next. The sweep files into
 `truth/tasks/swept/`. Once you close every task in a batch, remove it with

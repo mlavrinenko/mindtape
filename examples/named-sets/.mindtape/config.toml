@@ -3,7 +3,7 @@
 # reads back as data.
 #
 # Its one job is named sets: two views, four dictionaries, the allow-lists
-# that read a dictionary, and a rule that reads one with in_dict(). The page
+# that read a dictionary, and a rule that tests membership in one. The page
 # slices these blocks out of this file, and www/generate-reference.sh runs
 # `mt` against it, so a view or a dictionary shown there is one that loads.
 

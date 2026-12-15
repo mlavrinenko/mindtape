@@ -83,12 +83,12 @@ if [ -n "$missing_flags" ]; then
     exit 1
 fi
 
-# The filter-functions arm checks every predicate and function in the filter registry
-# (crates/mindtape/src/filter/eval.rs, read back through filter-functions.json). Each one
+# The filter-functions arm checks every predicate and function in the filter vocabulary
+# (crates/mindtape/src/filter/vocabulary.rs, read back through filter-functions.json). Each one
 # opens a code span in the skill's reference, which an agent reads with no site access.
 # Each one also has a note in www/utils/filter-function-notes.typ, which /filters/ renders.
-# A span opens with the name followed by a non-name character, so `has_tag("x")` does not
-# document `has`.
+# A span opens with the name followed by a non-name character, so `status_date` does not
+# document `status`.
 fns=$(jq -r '.functions[].name' www/generated/filter-functions.json)
 missing_fns=$(while IFS= read -r name; do
     grep -qE "\`$name([^A-Za-z0-9_-]|\$)" skills/mindtape/references/filters.md ||

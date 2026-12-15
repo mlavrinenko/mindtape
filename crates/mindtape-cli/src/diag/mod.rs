@@ -58,7 +58,7 @@
 //! - `from_lib_config_tests.rs`: a config that fails a check, one line each.
 //! - `from_lib_writable_tests.rs`: the `WritableError` conversion.
 //! - `from_lib_hint_tests.rs`: a breach's library hint, rendered as a `hint:` line.
-//! - `tests.rs`, `tests_cleanup.rs`, `tests_dict.rs`, `tests_fill.rs`: unit tests.
+//! - `tests.rs`, `tests_cleanup.rs`, `tests_fill.rs`: unit tests.
 mod cleanup;
 mod filter_diag;
 mod from_lib;
@@ -473,7 +473,5 @@ mod tests;
 
 #[cfg(test)]
 mod tests_cleanup;
-#[cfg(test)]
-mod tests_dict;
 #[cfg(test)]
 mod tests_fill;

@@ -254,7 +254,7 @@ fn an_unknown_dict_name_looks_up_as_a_miss() {
     assert!(!dicts.contains("nope", "add"));
 }
 
-/// A `Config` answers `in_dict()` without ever having seen a project root: the
+/// A `Config` answers dictionary membership without ever having seen a project root: the
 /// cache defaults to the built-ins, so a bare `Config::default()` resolves
 /// `mindtape-verbs`.
 #[test]

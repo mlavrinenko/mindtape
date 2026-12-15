@@ -1,9 +1,9 @@
-//! The native dialect's prelude words and the dispatchers for the values only
-//! Rust can compute.
+//! The filter prelude's words and the dispatchers for the values only Rust can
+//! compute.
 //!
-//! The words left after the helper words retired are the ones with no native
-//! Typst spelling: `ready`, `blocked`, `exists`, `now`, `date`, `ago`, `stale`
-//! and `old`. `task`, `tasks`, the `status` dictionary and `terminal` are record
+//! The words here are the ones with no native Typst spelling: `ready`,
+//! `blocked`, `exists`, `now`, `date`, `ago`, `stale` and `old`. `task`,
+//! `tasks`, the `status` dictionary and `terminal` are record
 //! bindings the caller writes. `now()` is the caller's local instant. `date()`
 //! truncates a `datetime` to its day, since Typst will not order a date
 //! against an instant.
@@ -19,20 +19,18 @@ use std::collections::BTreeMap;
 
 use crate::config::Config;
 use crate::filter::FilterError;
-use crate::filter::codegen::Dyn;
+use crate::filter::record_native::Dyn;
 use crate::filter::typst_source::quoted;
 
 use super::native_scan::{DynCall, Scan};
 
-/// The prelude lines a native source reads. `__mt_today` and `__mt_now_stamp`
-/// are the caller's local midnight and instant. `__mt_tasks` is `none` when no
-/// loaded set exists. `bind_dicts` writes one array per dictionary. An
-/// old-language source keeps its field bindings untouched.
-pub(crate) fn words(config: &Config, bind_dicts: bool) -> String {
+/// The prelude lines a filter source reads. `__mt_today` and
+/// `__mt_now_stamp` are the caller's local midnight and instant. `__mt_tasks`
+/// is `none` when no loaded set exists. One array per dictionary binds under
+/// the dictionary's name.
+pub(crate) fn words(config: &Config) -> String {
     let mut out = String::with_capacity(2_000);
-    if bind_dicts {
-        out.push_str(&dictionary_bindings(config));
-    }
+    out.push_str(&dictionary_bindings(config));
     out.push_str(WORDS_HEAD);
     out.push_str(WORDS_TAIL);
     out
@@ -88,7 +86,7 @@ let exists = __mt_exists_state
 let status = task.at("status", default: none)
 "#;
 
-/// The value-producing words that survive the helper-word retirement.
+/// The value-producing words.
 const WORDS_TAIL: &str = r#"
 let now() = __mt_now_stamp
 let date(value) = if value == none { none } else if type(value) == datetime {
@@ -177,8 +175,8 @@ pub(crate) fn values(calls: &[DynCall]) -> Vec<Dyn> {
 }
 
 /// The `changed`, `touches`, `count_paths` and `__mt_extra` functions, each
-/// picking the value `base + index` that the author's same literal call names.
-pub(crate) fn dynamic_dispatch(calls: &[DynCall], base: usize) -> String {
+/// picking the value at `index` that the author's same literal call names.
+pub(crate) fn dynamic_dispatch(calls: &[DynCall]) -> String {
     let mut out = String::new();
     let specs: [(Dispatcher<'_>, Condition); 4] = [
         (
@@ -211,7 +209,7 @@ pub(crate) fn dynamic_dispatch(calls: &[DynCall], base: usize) -> String {
         ),
     ];
     for (spec, condition) in specs {
-        push_dispatch(&mut out, spec, calls, base, condition);
+        push_dispatch(&mut out, spec, calls, condition);
     }
     out
 }
@@ -266,7 +264,6 @@ fn push_dispatch(
     out: &mut String,
     spec: Dispatcher<'_>,
     calls: &[DynCall],
-    base: usize,
     condition: fn(&DynCall) -> Option<String>,
 ) {
     out.push_str("let ");
@@ -283,7 +280,7 @@ fn push_dispatch(
         out.push_str("if ");
         out.push_str(&condition);
         out.push_str(" { __mt_dyn_");
-        out.push_str(&(base + index).to_string());
+        out.push_str(&index.to_string());
         out.push_str(" }");
         branched = true;
     }
@@ -331,7 +328,7 @@ mod tests {
              [dicts.__mt_private]\nvalues = [\"x\"]\n",
         )
         .unwrap();
-        let text = words(&config, true);
+        let text = words(&config);
         assert!(text.contains("let verbs = (\"add\", \"wire\", )"), "{text}");
         assert!(text.contains("let strict = (\"Add\", )"), "{text}");
         for skipped in [
@@ -342,6 +339,5 @@ mod tests {
         ] {
             assert!(!text.contains(skipped), "{skipped}: {text}");
         }
-        assert!(!words(&config, false).contains("let verbs ="));
     }
 }

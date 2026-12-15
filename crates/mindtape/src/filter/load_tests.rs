@@ -10,12 +10,102 @@ use crate::parse_config;
 use crate::test_support::{home_and_project, write_file};
 
 #[test]
-fn context_depth_and_declared_extra_cover_their_paths() {
+fn text_only_value_covers_prose_and_tags() {
+    let task = crate::model::Task {
+        body: "prose".to_owned(),
+        tags: vec!["backend".to_owned()],
+        derived_tags: vec!["auth".to_owned()],
+        links: vec![crate::test_support::noted_edge(
+            "other.typ",
+            "related",
+            "why",
+        )],
+        ..Default::default()
+    };
+    for (name, expected) in [
+        ("body", Some("prose")),
+        ("note", Some("why")),
+        ("tags", Some("backend auth")),
+        ("title", None),
+    ] {
+        assert_eq!(
+            super::predicates::text_only_value(&task, name).as_deref(),
+            expected,
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn field_value_resolves_each_registry() {
+    let config = parse_config(
+        "[tasks.fields.x-kind]\ntype = \"string\"\n\n\
+         [tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = \"string\" } }\n",
+    )
+    .unwrap();
+    let mut task = crate::model::Task {
+        title: "Sample".to_owned(),
+        ..Default::default()
+    };
+    task.extras.insert(
+        "x-kind".to_owned(),
+        typst_harvest::HVal::Str("bug".to_owned()),
+    );
+    assert_eq!(
+        super::field_value(&task, "x-kind", &config).unwrap(),
+        crate::model::fields::FieldValue::Str("bug".to_owned())
+    );
+    task.extras.insert(
+        "x-goals".to_owned(),
+        typst_harvest::HVal::Dict(std::collections::BTreeMap::from([(
+            "product".to_owned(),
+            typst_harvest::HVal::Str("p".to_owned()),
+        )])),
+    );
+    assert!(matches!(
+        super::field_value(&task, "x-goals", &config),
+        Err(crate::FilterError::Invalid(message)) if message.contains("holds a dict")
+    ));
+    assert_eq!(
+        super::field_value(&task, "title", &config).unwrap(),
+        crate::model::fields::FieldValue::Str("Sample".to_owned())
+    );
+    assert!(matches!(
+        super::field_value(&task, "missing", &config),
+        Err(crate::FilterError::UnknownField(name)) if name == "missing"
+    ));
+    task.estimate.insert("files".to_owned(), 3.0);
+    assert_eq!(
+        super::field_value(&task, "estimate.files", &config).unwrap(),
+        crate::model::fields::FieldValue::Num(3.0)
+    );
+    let units = parse_config("[tasks.estimate]\nunits = [\"hours\"]\n").unwrap();
+    assert!(matches!(
+        super::field_value(&task, "estimate.files", &units),
+        Err(crate::FilterError::UnknownField(name)) if name == "estimate.files"
+    ));
+    let change_cfg = super::derived_tests::config();
+    let changed = crate::model::Task {
+        derived: super::derived_tests::changes(&["src/a.rs"]),
+        ..Default::default()
+    };
+    assert!(matches!(
+        super::field_value(&changed, "derived.changes", &change_cfg).unwrap(),
+        crate::model::fields::FieldValue::List(_)
+    ));
+    assert!(matches!(
+        super::field_value(&changed, "derived.nope", &change_cfg),
+        Err(crate::FilterError::UnknownField(name)) if name == "derived.nope"
+    ));
+}
+
+#[test]
+fn declared_extra_covers_its_paths() {
     let task = crate::model::Task::default();
     let config = crate::Config::default();
     let readiness = crate::Readiness::empty();
     let ctx = crate::filter::Ctx::in_state(&task, &config, &readiness, true, false);
-    assert_eq!(ctx.deeper().depth, 1);
+    assert!(!ctx.dry);
     assert!(matches!(
         super::context::declared_extra("x-missing", &config),
         Err(crate::FilterError::UndeclaredXField { .. })

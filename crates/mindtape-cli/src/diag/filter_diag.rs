@@ -14,22 +14,11 @@ pub(crate) fn filter(err: FilterError, expr: Option<&str>) -> Diag {
         None => diag,
     };
     match err {
-        FilterError::Parse(reason) => of_filter(Diag::usage("can't parse filter")).reason(reason),
-        FilterError::Unsupported(reason) => {
-            of_filter(Diag::usage("unsupported in filter")).reason(reason)
-        }
         FilterError::Invalid(reason) => of_filter(Diag::usage("invalid filter")).reason(reason),
         FilterError::Expr(err) => expr_filter(&err, expr),
         FilterError::Call { problem, example } => of_filter(Diag::usage("invalid filter"))
             .reason(problem)
             .hint(Hint::example(example)),
-        FilterError::UnknownFunction { name, nearest } => {
-            let diag = in_filter(Diag::usage("unknown function").value(name), expr);
-            match nearest {
-                Some(nearest) => diag.hint(Hint::did_you_mean(format!("{nearest}()"))),
-                None => diag,
-            }
-        }
         FilterError::UnknownField(name) => unknown_field(&name, expr),
         FilterError::UnknownProperty {
             name,
@@ -55,12 +44,6 @@ pub(crate) fn filter(err: FilterError, expr: Option<&str>) -> Diag {
             expr,
         ),
         FilterError::UnknownView(name) => in_filter(Diag::usage("unknown view").value(name), expr),
-        FilterError::UnknownDict { name, unknown } => in_filter(
-            Diag::usage("unknown dict")
-                .value(name)
-                .unknown(Some(&unknown)),
-            expr,
-        ),
         FilterError::UnknownPathSet { name, unknown } => in_filter(
             Diag::usage("unknown path set")
                 .value(format!("@{name}"))

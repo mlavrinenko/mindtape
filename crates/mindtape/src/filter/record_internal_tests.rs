@@ -33,7 +33,6 @@ fn a_lost_computed_value_is_an_invalid_filter() {
         task: &task,
         config: &config,
         readiness: &readiness,
-        depth: 0,
         dry: false,
         exists: None,
         old: None,
@@ -46,7 +45,7 @@ fn a_lost_computed_value_is_an_invalid_filter() {
     );
 }
 
-/// A prelude panic keeps the example the old walk's error carried.
+/// A prelude panic keeps the example the language's error carries.
 #[test]
 fn a_prelude_panic_maps_to_the_languages_own_refusal() {
     let cases = [
@@ -84,7 +83,7 @@ fn a_diagnostic_is_an_expr_error() {
     );
 }
 
-/// A helper word in boolean position keeps the refusal the old walk gave.
+/// The language refuses a helper word in boolean position.
 #[test]
 fn helper_calls_in_boolean_position_keep_their_refusals() {
     let config = Config::default();
@@ -106,50 +105,6 @@ fn helper_calls_in_boolean_position_keep_their_refusals() {
         let filter = Filter::parse(expr).unwrap();
         assert!(filter.matches(&task, &config).is_err(), "{expr}");
     }
-}
-
-/// `old()` validates a name through a view and an estimate unit when a draft
-/// exists. An `in_view` name walks the view's own tree.
-#[test]
-fn old_names_are_checked_through_a_view_and_an_estimate_unit() {
-    let config = crate::parse_config(
-        "[views.review]\nfilter = 'old(\"bogus\") == \"x\" && true'\n\n[views.empty]\nfilter = ''\n",
-    )
-    .unwrap();
-    let task = Task::default();
-    let readiness = Readiness::empty();
-    assert!(
-        Filter::parse_old("in_view(\"review\")")
-            .unwrap()
-            .matches_add(&task, &task, &config, &readiness)
-            .is_err()
-    );
-    assert!(
-        Filter::parse_old("in_view(\"empty\")")
-            .unwrap()
-            .matches_add(&task, &task, &config, &readiness)
-            .is_ok()
-    );
-    assert!(
-        Filter::parse_old("old(\"estimate.hours\") == 8")
-            .unwrap()
-            .matches_add(&task, &task, &config, &readiness)
-            .is_ok()
-    );
-}
-
-/// A match-all filter generates `true` and validates an empty tree.
-#[test]
-fn a_match_all_filter_generates_and_validates() {
-    let filter = Filter::parse("").unwrap();
-    let config = Config::default();
-    assert_eq!(
-        crate::filter::codegen::generate(&filter, &config)
-            .unwrap()
-            .source,
-        "true"
-    );
-    crate::filter::codegen::validate_old_fields(&filter, &config).unwrap();
 }
 
 fn expr_error(message: &str) -> ExprError {

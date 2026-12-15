@@ -24,9 +24,9 @@
 # linecop-caps.json is the one artifact without a consumer. This script derives
 # it beside gates.json, which docs/src/contributing.typ's gate table reads.
 #
-# Deliberately out of scope: the design invariants (Typst eval-only, evalexpr
-# walked not evaluated, the prelude-vs-Rust split). Those change with the
-# design, and no source here proves or restates them.
+# Deliberately out of scope: the design invariants (Typst eval-only, filters
+# evaluated as Typst, the prelude-vs-Rust split). Those change with the design,
+# and no source here proves or restates them.
 set -eo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -68,7 +68,7 @@ SUBSTRATE_REPO_RE='github\.com/mlavrinenko/'
 # rather than silently vanishing. A stale editorial claim then surfaces as a
 # visible hole. The removal of `comfy-table`, which the hand-rolled renderer
 # in crates/mindtape-cli/src/render/ replaced, surfaced that way.
-ARCH_DEPS='["typst","typst-eval","evalexpr","clap","serde","toml","serde_json","csv"]'
+ARCH_DEPS='["typst","typst-eval","clap","serde","toml","serde_json","csv"]'
 
 CHANNEL="$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml | head -1)"
 WS_VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
@@ -117,9 +117,8 @@ jq -n --argjson fields "$fields_dict" --argjson statuses "$statuses" \
 rm -rf "$tmp"
 
 # filter-functions.json
-# The filter language's predicates and functions with their arities, off the
-# registry in crates/mindtape/src/filter/eval.rs that dispatches them. cli.json
-# is `mt _cli --json`, which www/generate.sh writes before this script runs.
+# The filter words and fields with their kinds, off
+# crates/mindtape/src/filter/vocabulary.rs. cli.json comes from `mt _cli --json`.
 jq '{functions: .filter_functions}' "$OUT/cli.json" | emit filter-functions.json
 
 # rule-arrays.json

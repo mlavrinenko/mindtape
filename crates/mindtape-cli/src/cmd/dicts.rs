@@ -1,5 +1,5 @@
 //! `mt dicts`: list the project's dictionaries (`[dicts]` and the built-ins),
-//! or the items of one, as `in_dict()` and `@dicts.<name>` read them.
+//! or the items of one, as dictionary membership and `@dicts.<name>` read them.
 
 use std::collections::BTreeMap;
 
@@ -189,7 +189,7 @@ fn list_json(dicts: &Dicts) -> DictsPayload {
     }
 }
 
-/// One dictionary with its items, as `in_dict()` compares them.
+/// One dictionary with its items, as `in` compares them.
 fn detail_json(name: &str, dict: &Dict) -> DictDetailJson {
     DictDetailJson {
         name: name.to_owned(),

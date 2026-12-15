@@ -72,7 +72,6 @@ pub(crate) fn check_filter(
         task: &task,
         config,
         readiness: &readiness,
-        depth: 0,
         dry: true,
         exists: None,
         old: old_task.as_ref(),
@@ -240,13 +239,12 @@ fn derived_problem(name: &str, config: &Config) -> Problem {
         .with(Unknown::among(name, known.iter().map(String::as_str)))
 }
 
-/// `err` as a problem, carrying the dictionary candidates an unknown `in_dict`
-/// could have meant.
+/// `err` as a problem, carrying the dictionary candidates an unknown path set
+/// or status could have meant.
 pub(crate) fn problem_of(err: &super::FilterError) -> Problem {
     let problem = Problem::new(err.to_string());
     match err {
-        super::FilterError::UnknownDict { unknown, .. }
-        | super::FilterError::UnknownStatus { unknown, .. }
+        super::FilterError::UnknownStatus { unknown, .. }
         | super::FilterError::UnknownPathSet { unknown, .. } => problem.with(unknown.clone()),
         super::FilterError::UnknownProperty {
             property, known, ..

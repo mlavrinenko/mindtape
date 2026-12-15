@@ -23,7 +23,7 @@ source "$SCRIPT_DIR/facts-lib.sh"
 jq '{hook_env: .hook_env}' "$OUT/cli.json" | emit hook-env.json
 
 # pack-tags.json
-# Every tag a built-in pack's `when` or `assert` reads through `has_tag`, with
+# Every tag a built-in pack's `when` or `assert` reads from `tags`, with
 # the pack that reads it. The extractor is `pack_tags()` in
 # crates/mindtape/src/config/pack_registry.rs. /require-a-task-shape/ renders
 # the names and www/utils/pack-tag-notes.typ the meanings.

@@ -18,7 +18,6 @@ fn breach_at(field: &str, line: usize) -> Violation {
         reads: None,
         unknown: None,
         detail: None,
-        dict_miss: None,
         hint: None,
     }
 }

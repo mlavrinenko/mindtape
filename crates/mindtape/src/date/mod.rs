@@ -8,8 +8,7 @@
 //! `YYYY-MM-DD` civil date with no offset attached, and every comparison is
 //! date-to-date within that one calendar. A timestamp is `YYYY-MM-DDTHH:MM:SS`
 //! on the same local clock: a file's modification time, and [`now_iso`], which
-//! `now()` reads. Its date prefix still orders it against a date, and
-//! [`date_part`] reads that prefix as a date.
+//! `now()` reads. Its date prefix still orders it against a date.
 //!
 //! "Today" is pinnable for reproducible output (see
 //! `truth/tasks/2026-07/pinnable-clock-for-reproducible-output.typ`).
@@ -84,6 +83,7 @@ fn local_iso_datetime<Tz: chrono::TimeZone>(at: &chrono::DateTime<Tz>) -> String
 /// The date part of an ISO date or timestamp: `2026-12-03` for both
 /// `2026-12-03` and `2026-12-03T14:32:07`. `None` for a value that is neither,
 /// so a caller can refuse it by name.
+#[cfg(test)]
 #[must_use]
 pub fn date_part(value: &str) -> Option<String> {
     if let Ok(at) = value.parse::<jiff::civil::DateTime>() {
@@ -108,20 +108,19 @@ pub fn parse_datetime(value: &str) -> Option<String> {
     (text == value).then_some(text)
 }
 
-/// The local date or timestamp `spec` before the current instant, as a filter
-/// compares it.
+/// The local date or timestamp `spec` before the current instant, for a test
+/// fixture or a unit test.
 ///
 /// A span of calendar units (`days`, `weeks`, `months`, `years`) resolves to
-/// the local date that many units before today, `YYYY-MM-DD`, so
-/// `modified >= ago("1 day") && modified < now()` is yesterday. A span with a
+/// the local date that many units before today, `YYYY-MM-DD`. A span with a
 /// clock unit (`hours`, `minutes`, `seconds`) resolves to the local timestamp
-/// that long before the current instant, `YYYY-MM-DDTHH:MM:SS`, so
-/// `modified >= ago("3 hours")` is the last three hours. `jiff` parses the span
-/// and does the calendar arithmetic.
+/// that long before the current instant, `YYYY-MM-DDTHH:MM:SS`. `jiff` parses
+/// the span and does the calendar arithmetic.
 ///
 /// # Errors
 /// Returns a message when `spec` is not a positive span `jiff` parses, or when
 /// the subtraction leaves the representable range.
+#[cfg(test)]
 pub fn ago_iso(spec: &str) -> Result<String, String> {
     let today: jiff::civil::Date = today_iso()
         .parse()
@@ -131,6 +130,7 @@ pub fn ago_iso(spec: &str) -> Result<String, String> {
 
 /// [`ago_iso`] against an injected today and current instant, so a unit test
 /// can pin both.
+#[cfg(test)]
 fn ago_iso_at(spec: &str, today: jiff::civil::Date, now: &jiff::Zoned) -> Result<String, String> {
     let span: jiff::Span = spec.parse().map_err(|err| {
         format!("ago() takes a duration like \"1 day\" or \"3 hours\", not '{spec}': {err}")
@@ -153,6 +153,7 @@ fn ago_iso_at(spec: &str, today: jiff::civil::Date, now: &jiff::Zoned) -> Result
 
 /// Whether `span` carries a clock unit, which makes `ago()` resolve to an
 /// instant rather than a calendar date.
+#[cfg(test)]
 fn has_clock_unit(span: &jiff::Span) -> bool {
     span.get_hours() != 0
         || span.get_minutes() != 0

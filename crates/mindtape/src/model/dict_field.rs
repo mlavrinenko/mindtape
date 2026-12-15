@@ -4,12 +4,12 @@
 //! item. A dotted filter name under that field reads one of the item's
 //! properties: `x-assignee.roles` is the `roles` property of the item the
 //! task's `x-assignee` names. A scalar property compares like a field, as in
-//! `x-assignee.kind == "human"`. A list property takes `has()`, as in
-//! `has(x-assignee.roles, "maintainer")`, and equality against a literal is
-//! false.
+//! `x-assignee.kind == "human"`. A list property tests membership with `in`,
+//! as in `x-assignee != none and "maintainer" in x-assignee.roles`, and
+//! equality against a literal is false.
 //!
 //! A list field reads the property of every item and joins the results, so
-//! `has(x-reviewers.roles, "maintainer")` holds when any item holds the role.
+//! `"maintainer" in x-reviewers.roles` holds when any item holds the role.
 //!
 //! The loader checks a property name against the dictionary's shape, which
 //! every item carries alike ([`Dict::property_names`]). A dotted name on a

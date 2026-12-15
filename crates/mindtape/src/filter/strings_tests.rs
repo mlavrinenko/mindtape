@@ -188,7 +188,7 @@ fn word_reads_a_string_literal_too() {
 // dictionary membership
 
 #[test]
-fn in_dict_reads_the_first_word_of_the_title() {
+fn dictionary_membership_reads_the_first_word_of_the_title() {
     let cfg = cased_config();
     let word = lower(&first("title"));
     assert!(word_member(&word, "verbs", "Add auth to the gateway", &cfg));
@@ -230,7 +230,7 @@ fn the_builtins_resolve_without_a_dicts_section() {
 }
 
 #[test]
-fn in_dict_takes_a_bare_field_and_a_literal() {
+fn dictionary_membership_takes_a_bare_field_and_a_literal() {
     let cfg = cased_config();
     let task = titled("Add auth");
     assert!(hit(r#""wire" in verbs"#, &task, &cfg));
@@ -387,7 +387,7 @@ fn a_boolean_in_a_text_position_errors() {
 }
 
 /// An operator where a string belongs is an error, not a value: Typst has no
-/// string `-`, unlike the old walk's refusal of `title + id`.
+/// string `-`.
 #[test]
 fn an_operator_in_string_position_errors() {
     let cfg = Config::default();
@@ -424,7 +424,7 @@ fn a_wrong_type_on_either_side_of_in_errors() {
 /// The whole point of the seam: these compose with everything else in the
 /// language, including a view reference.
 #[test]
-fn in_dict_composes_with_the_rest_of_the_language() {
+fn dictionary_membership_composes_with_the_rest_of_the_language() {
     let filter = word_in(&lower(&first("title")), "verbs");
     let cfg = parse_config(&format!(
         "[dicts.verbs]\nvalues = [\"add\"]\n\n[views.verbed]\nfilter = '{filter}'\n"

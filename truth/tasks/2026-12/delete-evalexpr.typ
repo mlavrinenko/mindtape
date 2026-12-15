@@ -11,7 +11,7 @@
   x-difficulty: 1,
   tags: ("mt", "stateless"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 11),
+  status: done(2026, 12, 14),
   links: depends-on(
     "rewrite-the-filters-page-for-typst.typ",
     "run-the-ls-conditions-on-typst.typ",
@@ -43,10 +43,15 @@ $ cargo tree -p mindtape | grep -c evalexpr
 
 == Changes
 
-- `crates/mindtape/Cargo.toml` and `Cargo.lock`: the dependency and its lock entry.
-- `.config/mutants.toml`: the filter operators the mutation run skips.
-- `crates/mindtape/src/filter/`: delete every module the swap left behind, keeping the prelude and its readers.
-- `www/utils/filter-function-notes.typ`: the last note for a word the binary does not have.
+- `crates/mindtape/Cargo.toml` and `Cargo.lock`: removed `evalexpr`. `cargo tree -p mindtape | grep -c evalexpr` prints `0`.
+- `crates/mindtape/src/filter/`: deleted `codegen/`, `eval.rs`, `compare.rs`, `expr.rs`, `parse_error.rs`, `record_translate.rs`, `strings.rs`, `expr_tests.rs`, the `*_old_tests.rs` suites and `record_diff_tests.rs`. `Arity` moved to `condition.rs` and `Dyn` to `record_native.rs`. Dead `dict_miss`/`DictMiss`/`NotInDict` and old-language `FilterError` variants and CLI arms went too. `strings_tests.rs` stays.
+- `crates/mindtape/src/date/mod.rs`, `model/collection.rs`, `filter/context.rs`: test-only `ago_iso`/`date_part`, `text_refusal` and `Ctx::depth` removed.
+- `.config/mutants.toml`, `.just/scripts/cover.sh`, `.just/crap.just`: removed the evalexpr mutation exclusion, the five-file coverage floor exemption and the old CRAP excludes.
+- `www/content/*.typ`, `docs/src/agents.typ`, `docs/src/contributing/signal-sweep.typ`, `www/generate-facts*.sh`, `examples/named-sets/.mindtape/config.toml`: examples and comments rewritten to Typst. `ARCH_DEPS` drops `evalexpr`. Generated Markdown regenerated.
+- `crates/mindtape/src/model/*`, `filter/prelude.rs`, `filter/record.rs`, `.just/scripts/*`, `nix/dev/vale-styles.nix`, `crates/mindtape-cli/src/cmd/find.rs`: comments and scripts describe the Typst surface.
+- `crates/mindtape/src/filter/predicates_changed_tests.rs`: added the absent estimate-unit refusal and `estimate.at("lines", default: none)` regression test.
+- `.config/outdatty.yaml`, `outdatty.lock`, `jscpd*` baselines: filter-docs sources updated, stale baselines pruned, current duplicate reasons written.
+- As built: the Typst query is the only path. Config load still refuses old spellings. `estimate.<unit>` reads its key directly. An absent unit needs `estimate.at("unit", default: none)`.
 
 == Out of scope
 

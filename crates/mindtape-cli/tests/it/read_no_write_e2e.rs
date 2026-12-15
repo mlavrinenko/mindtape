@@ -184,7 +184,7 @@ fn eval_leaves_tree_untouched() {
     assert_read_untouched(dir.path(), &["eval", "tasks/alpha.typ"]);
 }
 
-/// `find` is sugar over `ls` with a `contains()` filter, and `graph` walks the
+/// `find` is sugar over `ls` with a substring filter per term, and `graph` walks the
 /// same loaded project to emit DOT. Both are reads, and neither had coverage
 /// here. The gap surfaced when CONTRIBUTING.md's read list turned out to
 /// reference two commands that do not exist while omitting these.

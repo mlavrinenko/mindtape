@@ -188,15 +188,15 @@ pub(crate) struct MergedDoc {
 /// entry resolves against `root`, so this is the first point that can read one.
 /// Compiling at load makes a broken dictionary one config error instead of one
 /// per task. The result lands in [`Config::compiled_dicts`] rather than going
-/// away. The filter language's `in_dict()` runs wherever a filter runs: a view, a
-/// limit, a `required` rule, a `[[tasks.rules]]` assertion, an `[[on.flip]]`
-/// gate. Each of those call sites lacks a project root to re-read the section
-/// with.
+/// away. A filter's dictionary membership test runs wherever a filter runs: a
+/// view, a limit, a `required` rule, a `[[tasks.rules]]` assertion, an
+/// `[[on.flip]]` gate. Each of those call sites lacks a project root to
+/// re-read the section with.
 ///
 /// It compiles before [`Config::validate`], not after. That pass dry-runs every
 /// saved filter expression against a probe task. An expression reaching a project
-/// dictionary, such as `in_dict("verbs", word(title, 1))`, the canonical rule,
-/// then checks against a config whose only dictionaries are the built-ins. The
+/// dictionary, such as `lower(title) in verbs`, the canonical rule, then
+/// checks against a config whose only dictionaries are the built-ins. The
 /// cache is still empty at that point. It fails at load naming a dict the project
 /// plainly declares. The order is safe:
 /// [`crate::config::compile_dicts`] runs `validate_dicts` itself, so a broken

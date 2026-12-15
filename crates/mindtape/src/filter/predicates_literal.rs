@@ -1,7 +1,6 @@
 //! The literal-argument arms of `changed()`, `touches()` and `count_paths()`,
-//! shared by the old walk (which reads them out of the tree) and a native query
-//! (whose scan already read them). Split out of `predicates.rs` for the
-//! file-size gate.
+//! called from the query's precomputed values. Split out of `predicates.rs` for
+//! the file-size gate.
 
 use std::collections::BTreeSet;
 

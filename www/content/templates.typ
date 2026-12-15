@@ -129,7 +129,7 @@ of the field:
 #capture-line("check-template-stale", "^error: .*bug.typ").
 
 A problem about the backlog or the file's place doesn't count. That covers a
-`count()` cap, a rule on `ready`, `blocked`, `path` or `dir`, a link cycle, and
+`tasks.filter(...).len()` cap, a rule on `ready`, `blocked`, `path` or `dir`, a link cycle, and
 a link to a task that isn't there.
 
 With `[templates] check-defaults = true`, it also fills each template with

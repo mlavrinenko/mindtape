@@ -22,17 +22,17 @@
 //! A filter addresses a field with fixed named parts as `field.property`, a
 //! dotted identifier it already parses and a `--sort` spec already carries, so
 //! no grammar sits behind this. A property is one [`FieldDef`] like any other.
-//! Comparison, `has`/`miss`, `contains`, `matches`, and `--sort` all read it
-//! through the same registry lookup, and no downstream match statement
-//! mentions the property. Authored parts use the serialized name
+//! Comparison, `contains`, membership tests and `--sort` all read it through
+//! the same registry lookup, and no downstream match statement mentions the
+//! property. Authored parts use the serialized name
 //! (`status.name`, `status.date`, `status.note`). A derived part specifies its
 //! derivation (`status.index`, the 0-based legend position). Bare `status`
 //! keeps its deliberate split, where a comparison reads the name and an
 //! ordering reads the position, and the explicit properties spell the two
 //! apart. A collection (`tags`, `links`) is a list, so it sits beside this
 //! registry in [`crate::model::collection`] rather than in it: a comparison
-//! reads a scalar. `estimate` is a dict, and `has(field, value)` reads it
-//! through [`held`].
+//! reads a scalar. `estimate` is a dict, and `estimate.at("files", default: 0)`
+//! reads a unit through [`held`].
 //!
 //! A field with allowed values, a default or a requirement is one
 //! [`crate::model::field_descriptor::Descriptor`].
@@ -81,10 +81,10 @@ pub use crate::model::derived::{
 /// order. [`FieldDef::atom`] says which of the two it is, which is how a
 /// comparison aligns a literal to it.
 ///
-/// `Missing` is unequal to every filter literal (see `filter::compare`), and
-/// sorts after every present value. `List` is a list value, an `x-<ns>` array
-/// or a collection field. It equals nothing, `has(field, value)` reads its
-/// elements, and `--sort` orders it by its joined text. `Bool` is a boolean
+/// `Missing` is unequal to every literal, and sorts after every present value.
+/// `List` is a list value, an `x-<ns>` array or a collection field. Equality
+/// against a literal is false, `"x" in field` tests its elements, and
+/// `--sort` orders it by its joined text. `Bool` is a boolean
 /// field's own value. It compares with `true` and `false`, and orders false
 /// before true. A text literal that spells neither is incomparable to it, so
 /// only `!=` holds, the same rule a missing value follows.
@@ -236,31 +236,31 @@ pub fn get(name: &str) -> Option<&'static FieldDef> {
 /// `body` holds a task's prose, verbatim and already marker-free (the
 /// `#show: task.with(…)` head never reaches it). It is deliberately outside
 /// [`FIELDS`]: prose is neither comparable (`==`/`<`) nor sortable, the two
-/// jobs `FIELDS` backs, so `contains()` is the one place it is searchable.
+/// jobs `FIELDS` backs, so a substring match is the one place it is searchable.
 pub const BODY_FIELD: &str = "body";
 
-/// Every `links[].note` on a task, concatenated for `contains()` matching.
+/// Every `links[].note` on a task, concatenated for substring matching.
 /// Link notes are prose (`related("x")[why]`) but live on `links[].note`, not
 /// in [`BODY_FIELD`]. It is text-only like `body`, so it joins the same tier
 /// rather than entering [`FIELDS`].
 pub const NOTE_FIELD: &str = "note";
 
 /// A task's authored and derived tags (see `Task::all_tags`), joined for
-/// `contains()` matching. `tags` is a controlled vocabulary with `has_tag()`
-/// for exact match, so this is the substring-match escape hatch. It is
+/// substring matching. `tags` is a controlled vocabulary with `"tag" in tags`
+/// for exact membership, so this is the substring-match escape hatch. It is
 /// text-only like `body`, so it joins the same tier rather than entering
 /// [`FIELDS`].
 pub const TAGS_FIELD: &str = "tags";
 
-/// Fields addressable by `contains()` but carrying no comparison or sort
+/// Fields addressable by substring matching but carrying no comparison or sort
 /// semantics, so they stay out of [`FIELDS`]: prose ([`BODY_FIELD`],
 /// [`NOTE_FIELD`]) and the tag vocabulary ([`TAGS_FIELD`]).
 const TEXT_ONLY_CONTAINS_FIELDS: [&str; 3] = [BODY_FIELD, NOTE_FIELD, TAGS_FIELD];
 
-/// The `contains()` field vocabulary: every [`FIELDS`] name, plus the
+/// The substring-match field vocabulary holds every [`FIELDS`] name plus the
 /// text-only tier ([`TEXT_ONLY_CONTAINS_FIELDS`]). One derived source of
-/// truth, so `contains()` never hand-matches field names of its own. That is
-/// exactly the drift this module exists to end (see the module doc).
+/// truth, so substring matching never hand-matches field names of its own.
+/// That is exactly the drift this module exists to end (see the module doc).
 #[must_use]
 pub fn is_contains_field(name: &str) -> bool {
     TEXT_ONLY_CONTAINS_FIELDS.contains(&name) || get(name).is_some()
@@ -268,7 +268,7 @@ pub fn is_contains_field(name: &str) -> bool {
 
 /// Every name [`is_contains_field`] accepts, [`FIELDS`] first then the
 /// text-only tier, for "expected one of ..." error messages (an unknown
-/// explicit `contains()` field, or an unknown name in a configured default
+/// explicit substring field, or an unknown name in a configured default
 /// haystack).
 #[must_use]
 pub fn contains_field_names() -> Vec<&'static str> {

@@ -7,7 +7,7 @@
 //!
 //! ```toml
 //! [[on.rm]]
-//! when = 'has_tag("chore")'
+//! when = '"chore" in tags'
 //! before = [{ run = "just check", gate = true }]
 //! after = [{ run = "just fmt" }]
 //! ```

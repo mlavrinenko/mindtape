@@ -203,8 +203,8 @@ pub struct Config {
     /// `path` and `include` into one set, compiled and checked once at config
     /// load. The `mindtape-` prefix belongs to the built-in dictionaries.
     pub dicts: BTreeMap<String, DictSpec>,
-    /// [`Config::dicts`] compiled: the resolved entry sets the filter
-    /// language's `in_dict()` probes. Derived, never declared: it carries no
+    /// [`Config::dicts`] compiled: the resolved entry sets filter dictionary
+    /// membership tests. Derived, never declared: it carries no
     /// TOML key and no schema property, and it is the one field
     /// [`PartialEq`] ignores (see [`DictCache`]). Read it through
     /// [`Config::compiled_dicts`].
@@ -415,7 +415,7 @@ impl Config {
 ///
 /// `[dicts]` compiles here too, rootless
 /// ([`crate::config::dicts::compile_dicts_rootless`]), so a config parsed from a
-/// string alone still answers `in_dict()`. This function is shape-only, and
+/// string alone still answers dictionary membership. This function is shape-only, and
 /// semantic checks belong to [`Config::validate`]. A section that fails to
 /// compile leaves the built-in dictionaries alone rather than erroring. The
 /// real message comes from `validate` or from config load, which re-compiles

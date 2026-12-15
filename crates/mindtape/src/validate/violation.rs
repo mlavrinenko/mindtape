@@ -171,9 +171,7 @@ pub struct Violation {
     /// The nearest known name for an unknown name in the message, plus the
     /// names to choose from.
     pub unknown: Option<crate::suggest::Unknown>,
-    /// The `in_dict()` miss that made a rule's `assert` read false: the
-    /// dictionary, the word it lacks and its nearest entries.
-    pub dict_miss: Option<crate::filter::DictMiss>,
+
     /// What to try next, when the check knows the key that fixes the breach.
     pub hint: Option<String>,
 }

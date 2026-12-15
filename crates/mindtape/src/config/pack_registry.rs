@@ -39,8 +39,7 @@ pub(crate) const EMBEDDED_PACKS: &[(&str, &str)] = &[
     ("moscow", include_str!("../packs/moscow.toml")),
 ];
 
-/// One tag a built-in pack reads through `has_tag`, and the pack that reads
-/// it.
+/// One tag a built-in pack reads from `tags`, and the pack that reads it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PackTag {
     /// The tag's spelling.
@@ -49,8 +48,8 @@ pub struct PackTag {
     pub pack: String,
 }
 
-/// Every tag a built-in pack's `when` or `assert` reads through `has_tag`,
-/// with the pack that reads it, sorted by tag then pack.
+/// Every tag a built-in pack's `when` or `assert` reads from `tags`, with the
+/// pack that reads it, sorted by tag then pack.
 ///
 /// The walk parses each expression with the filter parser. A tag a pack
 /// spells any other way, or one a project's own pack reads, is not a fact
@@ -68,7 +67,7 @@ pub fn pack_tags() -> Vec<PackTag> {
         .collect()
 }
 
-/// Add every tag `text`'s `when` or `assert` strings read through `has_tag` to
+/// Add every tag `text`'s `when` or `assert` strings read from `tags` to
 /// `found`, under `mindtape:<pack>`. A pack that doesn't parse stops here,
 /// because the config load refuses it before any rule runs.
 fn collect_pack_tags_in(pack: &str, text: &str, found: &mut BTreeSet<(String, String)>) {
@@ -79,8 +78,8 @@ fn collect_pack_tags_in(pack: &str, text: &str, found: &mut BTreeSet<(String, St
     collect_pack_tags(&toml::Value::Table(table), &name, found);
 }
 
-/// Add every tag `value`'s `when` or `assert` strings read through `has_tag`
-/// to `found`, under `pack`.
+/// Add every tag `value`'s `when` or `assert` strings read from `tags` to
+/// `found`, under `pack`.
 fn collect_pack_tags(value: &toml::Value, pack: &str, found: &mut BTreeSet<(String, String)>) {
     match value {
         toml::Value::Table(table) => {

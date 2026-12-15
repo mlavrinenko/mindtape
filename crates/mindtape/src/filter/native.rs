@@ -1,8 +1,7 @@
-//! The Typst-native filter dialect: the words its prelude keeps, the view
-//! functions, and the values the caller computes ahead of time.
+//! The Typst filter dialect: the words its prelude keeps, the view functions,
+//! and the values the caller computes ahead of time.
 //!
-//! Every filter parsed by [`crate::filter::Filter::parse`] is Typst. The old
-//! `evalexpr` dialect remains only as a test oracle via `Filter::parse_old`.
+//! Every filter parsed by [`crate::filter::Filter::parse`] is Typst.
 //!
 //! # The words, views and computed calls
 //!
@@ -95,9 +94,8 @@ fn remap(shifts: &[Shift], offset: usize) -> usize {
     offset.saturating_sub(delta)
 }
 
-/// Refuse a string the native source compares with `status` that the legend
-/// does not declare, matching the old walk's check. An empty legend accepts
-/// any status.
+/// Refuse a string the source compares with `status` that the legend does not
+/// declare. An empty legend accepts any status.
 ///
 /// # Errors
 /// [`FilterError::UnknownStatus`] for the first undeclared literal.

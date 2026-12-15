@@ -128,7 +128,7 @@ fn hook_env() -> Vec<Value> {
         .collect()
 }
 
-/// Every tag a built-in pack's `when` or `assert` reads through `has_tag`,
+/// Every tag a built-in pack's `when` or `assert` reads from `tags`,
 /// with the pack that reads it, off `pack_tags()` in
 /// `crates/mindtape/src/config/pack_registry.rs`. `/require-a-task-shape/`
 /// renders the names and `www/utils/pack-tag-notes.typ` the meanings.

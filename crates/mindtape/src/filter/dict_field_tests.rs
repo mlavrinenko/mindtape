@@ -71,8 +71,7 @@ fn hit(config: &Config, task: &Task, expr: &str) -> bool {
 }
 
 /// Assert each `(expression, expected)` reads as expected. The trailing
-/// `and true` is the native marker: a dotted `x-<ns>` leaf is a Typst record
-/// path, which the old language spells but cannot answer.
+/// `and true` keeps the expression a condition.
 fn cases(config: &Config, task: &Task, pairs: &[(&str, bool)]) {
     for (expr, expected) in pairs {
         let expr = format!("{expr} and true");
