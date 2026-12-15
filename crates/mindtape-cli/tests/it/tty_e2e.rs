@@ -158,7 +158,7 @@ fn the_file_column_turns_itself_on_when_stdout_is_captured() {
     );
 }
 
-/// The `named()` term of the same expression, on the side that needs a pty.
+/// The `column.named` term of the same expression, on the side that needs a pty.
 /// Asking for the column is what turns it on where the captured-table terms
 /// are both false. It is the opt-in the docs offer a reader on a terminal, and
 /// it reaches the real `IsTerminal` check the same way its sibling above does.
@@ -174,7 +174,7 @@ fn naming_the_file_column_shows_it_on_a_terminal() {
 }
 
 /// CSV resolves the same column set as the table, and the floor's expression
-/// carries `format() == "table"`. A script parsing `mt ls --format csv` must
+/// carries `format == "table"`. A script parsing `mt ls --format csv` must
 /// not silently gain a column. It already carries the stable `id`, so it would
 /// gain nothing by it either.
 #[test]

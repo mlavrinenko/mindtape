@@ -18,8 +18,13 @@ fn an_absent_verify_when_is_no_problem() {
 
 #[test]
 fn a_verify_when_that_parses_is_no_problem() {
-    assert!(validate_add(&with_verify("!tty()")).is_empty());
-    assert!(validate_add(&with_verify("tty() && env(\"CI\") == \"\"")).is_empty());
+    assert!(validate_add(&with_verify("not tty")).is_empty());
+    assert!(
+        validate_add(&with_verify(
+            "tty and env.at(\"CI\", default: \"\") == \"\""
+        ))
+        .is_empty()
+    );
 }
 
 #[test]
@@ -34,14 +39,15 @@ fn a_verify_when_that_does_not_parse_names_the_key() {
     );
 }
 
-/// The condition grammar has no fields, so a filter expression carried over
-/// from `[[on.add]]` fails at load rather than at the first `mt add`.
+/// The condition records ambient facts, not task fields, so a filter expression
+/// carried over from `[[on.add]]` fails at load rather than at the first
+/// `mt add`.
 #[test]
 fn a_task_field_in_verify_when_is_refused() {
     let problems = validate_add(&with_verify("status == \"wip\""));
 
     assert!(
-        problems[0].contains("can't read the task field"),
+        problems[0].contains("unknown variable: status"),
         "{}",
         problems[0]
     );
@@ -49,9 +55,9 @@ fn a_task_field_in_verify_when_is_refused() {
 
 #[test]
 fn the_toml_key_is_kebab_case() {
-    let config = crate::config::parse_config("[add]\nverify-when = \"!tty()\"\n").unwrap();
+    let config = crate::config::parse_config("[add]\nverify-when = \"not tty\"\n").unwrap();
 
-    assert_eq!(config.add.verify_when.as_deref(), Some("!tty()"));
+    assert_eq!(config.add.verify_when.as_deref(), Some("not tty"));
 }
 
 #[test]

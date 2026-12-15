@@ -7,25 +7,26 @@
 //!
 //! # One `when` per column
 //!
-//! Whether a column renders is one question, so it takes one answer: a boolean
-//! expression in the condition language, evaluated against the rows it would
-//! render.
+//! Whether a column renders is one question, so it takes one answer: a Typst
+//! boolean expression over the ambient record, evaluated against the rows it
+//! would render.
 //!
 //! ```toml
 //! [ls.columns.file]
-//! when = 'named() || (!tty() && format() == "table")'
+//! when = 'column.named or (not tty and format == "table")'
 //! ```
 //!
-//! The predicates are what make that expressible. `nonempty()`, `contested()`,
-//! `named()` and `blocked()` describe the listing, so the built-in policy each
-//! column from a Rust match is a line of the embedded floor. `#` and `title`
-//! are `true`, `status` is `nonempty()`, `x-assignee` is
-//! `contested()`, `ready` is `blocked()`, and `file` is the expression above.
+//! The `column` facts make that expressible. `column.empty`,
+//! `column.contested`, `column.named` and `column.blocked` describe the
+//! listing, so the built-in policy each column from a Rust match is a line of
+//! the embedded floor. `#` and `title` are `true`, `status` is
+//! `not column.empty`, `x-assignee` is `column.contested`, `ready` is
+//! `column.blocked`, and `file` is the expression above.
 //!
 //! A scalar replaces wholesale across config layers. A project overrides an
 //! inherited `when` by writing its own on one line, and `when = 'false'` turns
 //! a floored column off. There is no precedence to state, no ordering, and no
-//! opt-out convention: `||` does what a rule list's first-match-wins did.
+//! opt-out convention: `or` does what a rule list's first-match-wins did.
 //!
 //! An absent `when` renders the column never. The floor carries one per column,
 //! which makes the floor the complete statement of what `mt ls` shows. A
@@ -111,11 +112,11 @@ pub struct ColumnConfig {
     /// the same as another column's header, ignoring case.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
-    /// Condition under which this column renders. It takes the `[[ls.rules]]`
-    /// condition grammar (`tty()`, `format()`, `env()`, `on_branch()`,
-    /// `now()`, `weekday()`, `true`, `false`) plus four listing predicates:
-    /// `nonempty()`, `contested()`, `named()` and `blocked()`. Absent means
-    /// the column never renders.
+    /// Condition under which this column renders. It is a Typst expression
+    /// over the ambient record (`branch`, `tty`, `stdin-tty`, `today`,
+    /// `format`, `env`, `column` and `on_branch()`) whose `column` dictionary
+    /// carries `empty`, `contested`, `named` and `blocked`. Absent means the
+    /// column never renders.
     // The embedded floor sets `when` on every column, so an absent `when` is a
     // column a config layer deleted.
     #[schemars(extend("x-expression" = "condition"))]
@@ -128,11 +129,11 @@ pub struct ColumnConfig {
 /// column names, duplicates within `columns-order`, unparseable `when`
 /// expressions, and a label that collides with another column's header.
 ///
-/// The check parses a `when` here so a typo (`ttty()`, a task field name
-/// carried over from filter syntax) fails at config load and references the
-/// column. Otherwise it would silently never match at render time, where a
-/// column that does not appear looks exactly like a column that was not meant
-/// to.
+/// The check compiles a `when` here so a Typst error fails at config load and
+/// references the column. That covers a typo, a wrong type, or a task field
+/// name carried over from filter syntax. Otherwise it would silently never
+/// match at render time, where a column that does not appear looks exactly
+/// like a column that was not meant to.
 #[must_use]
 pub fn validate_ls_columns(ls: &LsConfig, tasks: &TasksConfig) -> Vec<Problem> {
     let mut problems = Vec::new();
@@ -270,7 +271,10 @@ fn validate_column_when(name: &str, column: &ColumnConfig, problems: &mut Vec<Pr
             "ls.columns.{name}.when: empty expression: use true or false"
         )));
     } else if let Err(err) = Condition::parse(expr) {
-        problems.push(Problem::new(format!("ls.columns.{name}.when: {err}")));
+        problems.push(crate::filter::condition::problem(
+            &format!("ls.columns.{name}.when"),
+            &err,
+        ));
     }
 }
 

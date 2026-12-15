@@ -1,4 +1,5 @@
 {
+  "06cf2ef52e7203e3": "condition and collector tests share a short setup and assertion shape; the expressions and asserted results differ, so a helper would only move them into arguments",
   "0760e4c5834324f6": "a call to an existing helper; the repetition is the call site, not an implementation",
   "0b683b89b28c7be8": "a table-driven test's per-flag assertion chain; the flag and the expected hint differ, so a helper would only move them into arguments",
   "10a7f44c03ba5f5c": "an assertion chain; the command and predicate differ, so a helper would only move them into arguments",
@@ -43,6 +44,7 @@
   "dc0bc1bf365ef962": "a call and its assertion; the call and message differ, so a helper would only move them into arguments",
   "dc32b1edef36bfbb": "a derive line above a different type; no helper can remove a per-type derive",
   "de2a204bf1af6a1c": "a test function header; the names differ, so no helper removes it",
+  "dfbd665ce3390104": "condition tests assert parse errors with the same macro shape; each expression and expected error fragment differ, so a helper would only move them into arguments",
   "e7d96e3865ec89d0": "a write call; the paths and buffers differ, so a helper would only move them into arguments",
   "e867db657b9c64f4": "a TOML fixture and its assertion; the rule text differs, so a helper would only move it into an argument",
   "edf6e8e6ae411a11": "a load call and its extras assertions; the source and declared name differ, so a helper would only move them into arguments",

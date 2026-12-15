@@ -329,7 +329,7 @@ values = [
 default-sort = ["ready", "status", "x-due", "id"]
 
 [ls.columns.x-due]
-when = "nonempty()"
+when = "not column.empty"
 
 # The default `mt ls` listing is inherited from the embedded floor's
 # `[views.default]` view. Redeclare `[views.default]` here to add a
@@ -499,7 +499,7 @@ comments = false
 # A person at a terminal files an incomplete task and gets a note naming
 # `mt check`; an agent, whose run has no terminal, still gets the refusal. Both
 # streams are read because a harness can show output on a terminal while
-# handing its shell `/dev/null`, and `tty()` alone would call that a person.
+# handing its shell `/dev/null`, and `tty` alone would call that a person.
 # The policy is one condition, so a project that wants the old behavior
 # everywhere deletes this line, and one that wants it nowhere writes `false`.
-verify-when = "!tty() || !stdin_tty()"
+verify-when = "not tty or not stdin-tty"

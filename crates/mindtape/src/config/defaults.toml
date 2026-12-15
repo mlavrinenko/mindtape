@@ -72,11 +72,12 @@ default-filter = "terminal"
 [views.default]
 filter = "not terminal and (start == none or start <= date(now()))"
 
-# When each column renders. One boolean expression per column, in the condition
-# language, evaluated against the rows the listing would show: `nonempty()` (any
-# cell carries text), `contested()` (the rows disagree), `named()` (the caller
-# asked for this column), `blocked()` (some listed task is blocked), plus the
-# ambient `tty()` / `format()` / `env()` / `on_branch()` / `now()` / `weekday()`.
+# When each column renders. One Typst boolean expression per column, evaluated
+# against the rows the listing would show: `not column.empty` (any cell carries
+# text), `column.contested` (the rows disagree), `column.named` (the caller
+# asked for this column), `column.blocked` (some listed task is blocked), plus
+# the ambient `tty` / `stdin-tty` / `format` / `env` / `on_branch()` / `today` /
+# `branch`.
 #
 # This block is the WHOLE statement of what `mt ls` shows: an absent `when`
 # renders a column never, and nothing falls back to a built-in policy in Rust.
@@ -87,12 +88,12 @@ filter = "not terminal and (start == none or start <= date(now()))"
 when = "true"
 
 [ls.columns.status]
-when = "nonempty()"
+when = "not column.empty"
 
-# Not `nonempty()`: a listing where every task is ready has a label in every
-# cell and nothing to report. The column exists to say something is stuck.
+# The opposite of `status`: a listing where every task is ready has a label in
+# every cell and nothing to report. The column exists to say something is stuck.
 [ls.columns.ready]
-when = "blocked()"
+when = "column.blocked"
 
 # Only when the rows disagree about who works them. A listing already narrowed
 # to one actor (`mt ls @agent`) learns nothing from a column repeating that
@@ -100,7 +101,7 @@ when = "blocked()"
 # The column is a project-declared `x-assignee` field; a project without one
 # never shows it.
 [ls.columns.x-assignee]
-when = "contested()"
+when = "column.contested"
 
 [ls.columns.title]
 when = "true"
@@ -109,16 +110,16 @@ when = "true"
 # stuck, and the blocker list is a question asked on purpose
 # (`mt ls blocked --columns title,why`), not a default.
 [ls.columns.why]
-when = "named()"
+when = "column.named"
 
 # How far a parent's children have got: the count, and `done/children` (`3/5`).
 # Opt-in like `why` — a question about parents, asked on purpose
 # (`mt ls 'children > 0' --columns title,progress`).
 [ls.columns.children]
-when = "named()"
+when = "column.named"
 
 [ls.columns.progress]
-when = "named()"
+when = "column.named"
 
 # The `file` column is opt-in on a terminal and automatic everywhere else.
 #
@@ -129,13 +130,14 @@ when = "named()"
 # shares its prefix. The path names the task outright, and `--json` and
 # `--format csv` carry `id` for the same reason.
 #
-# `named()` is the opt-in half: the cell is never blank, so `nonempty()` would
-# pin the column permanently visible and there would be no opt-in at all. The
-# other half is scoped to `table` because `csv` resolves the same column set and
-# IS a data contract: a script parsing `mt ls --format csv` must not silently
-# gain a column, and it already carries `id`, so it gains nothing by it either.
+# `column.named` is the opt-in half: the cell is never blank, so `not
+# column.empty` would pin the column permanently visible and there would be no
+# opt-in at all. The other half is scoped to `table` because `csv` resolves the
+# same column set and IS a data contract: a script parsing `mt ls --format csv`
+# must not silently gain a column, and it already carries `id`, so it gains
+# nothing by it either.
 [ls.columns.file]
-when = 'named() || (!tty() && format() == "table")'
+when = 'column.named or (not tty and format == "table")'
 
 # READY-column display: glyph / color / label for each state.
 [ls.ready]

@@ -29,14 +29,14 @@ const BARE_TEMPLATE: &str =
     mindtape::typst_task!("(title: slot(\"title\", example: \"Rate a goal\"))\n");
 
 /// The rule that hands a check function the body markers, and the function
-/// itself, which refuses a body with none. `verify-when = "!tty()"` makes
+/// itself, which refuses a body with none. `verify-when = "not tty"` makes
 /// every run without a terminal check, which is the scripted case.
 const CONFIG: &str = "\
 [tasks]
 roots = [\"tasks\"]
 
 [add]
-verify-when = \"!tty()\"
+verify-when = \"not tty\"
 
 [[tasks.rules]]
 name = \"goal-marker\"

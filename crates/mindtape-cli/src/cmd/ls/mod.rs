@@ -152,7 +152,7 @@ fn effective_format(args: &LsArgs) -> OutputFormat {
     }
 }
 
-/// The effective format's config-facing name, backing `format()` in a
+/// The effective format's config-facing name, backing `format` in a
 /// condition. Read off clap's own value enum rather than a second `match`, so
 /// a new `--format` variant cannot arrive with a name the condition language
 /// disagrees about.

@@ -139,7 +139,7 @@ before = [
 
 # docs:slice templates/verify-when
 [add]
-verify-when = "!tty() || !stdin_tty()"
+verify-when = "not tty or not stdin-tty"
 # docs:end
 
 # docs:slice commit-rules/run
@@ -150,5 +150,5 @@ run = ["bash", "scripts/check-message.sh"]
 # docs:slice ls/dotted-column
 [ls.columns."x-goals.product.readable-tasks.effect"]
 label = "GOAL"
-when = "nonempty()"
+when = "not column.empty"
 # docs:end

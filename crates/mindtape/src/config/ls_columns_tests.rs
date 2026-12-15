@@ -43,7 +43,7 @@ fn only_message(name: &str, when: &str) -> String {
 
 #[test]
 fn a_valid_when_reports_nothing() {
-    let ls = ls_with_when("file", r#"named() || (!tty() && format() == "table")"#);
+    let ls = ls_with_when("file", r#"column.named or (not tty and format == "table")"#);
     assert!(problems_of(&ls).is_empty());
 }
 
@@ -64,6 +64,7 @@ fn a_task_field_in_a_when_fails_at_load() {
     let problems = validate_ls_columns(&ls, &TasksConfig::default());
     let msg = only(&problems);
     assert!(msg.contains("ls.columns.title.when"), "{msg}");
+    assert!(msg.contains("unknown variable: status"), "{msg}");
 }
 
 /// `Condition` reads an empty expression as the always-matching one. A blank
@@ -101,9 +102,9 @@ fn an_unknown_column_with_a_when_reports_only_the_unknown_name() {
 
 #[test]
 fn a_when_round_trips_through_toml() {
-    let config = parse_config("[ls.columns.file]\nwhen = '!tty()'\n").unwrap();
+    let config = parse_config("[ls.columns.file]\nwhen = 'not tty'\n").unwrap();
     let column = config.ls.columns.get("file").unwrap();
-    assert_eq!(column.when.as_deref(), Some("!tty()"));
+    assert_eq!(column.when.as_deref(), Some("not tty"));
 }
 
 /// A scalar replaces wholesale across config layers. A project can then turn a
@@ -156,7 +157,7 @@ pub(super) fn tasks(toml: &str) -> TasksConfig {
 /// The single problem `column` draws over the `[tasks.fields]` table `toml`
 /// declares.
 pub(super) fn column_refusal(column: &str, toml: &str) -> Problem {
-    let ls = ls_with_when(column, "nonempty()");
+    let ls = ls_with_when(column, "not column.empty");
     let problems = validate_ls_columns(&ls, &tasks(toml));
     assert_eq!(problems.len(), 1, "{problems:?}");
     problems.into_iter().next().unwrap()
@@ -164,7 +165,7 @@ pub(super) fn column_refusal(column: &str, toml: &str) -> Problem {
 
 #[test]
 fn a_declared_x_column_passes() {
-    let ls = ls_with_when("x-machine", "nonempty()");
+    let ls = ls_with_when("x-machine", "not column.empty");
     let tasks =
         tasks("[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\n");
     assert!(validate_ls_columns(&ls, &tasks).is_empty());
@@ -176,7 +177,7 @@ fn a_declared_x_column_passes() {
 fn a_quoted_dotted_column_key_passes() {
     let config = crate::parse_config(
         "[tasks.fields.x-goals]\ntype = { type = \"object\", properties = { product = { type = \"object\", properties = { effect = \"string\" } } } }\n\
-         [ls.columns.\"x-goals.product.effect\"]\nwhen = 'nonempty()'\n",
+         [ls.columns.\"x-goals.product.effect\"]\nwhen = 'not column.empty'\n",
     )
     .unwrap();
     assert!(config.validate().is_ok());
@@ -318,7 +319,7 @@ fn a_record_root_with_no_column_leaf_names_the_type() {
 fn a_declared_x_kind_is_a_column() {
     let tasks = tasks("[tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"feat\"] }\n");
     assert!(crate::config::ls::is_column("x-kind", &tasks));
-    let ls = ls_with_when("x-kind", "nonempty()");
+    let ls = ls_with_when("x-kind", "not column.empty");
     assert!(validate_ls_columns(&ls, &tasks).is_empty());
 }
 

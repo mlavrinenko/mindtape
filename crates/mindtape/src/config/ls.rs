@@ -21,10 +21,11 @@ use crate::suggest::Unknown;
 /// vocabulary shared by `[ls.columns]`, `[ls] columns-order` and any consumer.
 /// `slug#` is the stem hash, `title` the flex column, and `file` (last) the
 /// source path, opt-in because its cell is never blank. The floor gives `file`
-/// `named()`.
+/// `column.named`.
 ///
-/// `x-assignee` uses `contested()`, "do the rows disagree": `nonempty()` would
-/// pin it onto `mt ls @agent`, and `named()` would keep it off a mixed listing.
+/// `x-assignee` uses `column.contested`, "do the rows disagree": `not
+/// column.empty` would pin it onto `mt ls @agent`, and `column.named` would keep
+/// it off a mixed listing.
 /// Each project declares the field, so one without it has no column to show.
 /// The `when` expressions live in `crates/mindtape/src/config/defaults.toml`.
 pub const LS_COLUMNS: [&str; 9] = [
@@ -167,9 +168,9 @@ pub struct LsRule {
     /// back to the condition text when unset.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    /// Condition expression over environment predicates such as
-    /// `on_branch`, `env`, `weekday`, and `now`. Absent means the rule always
-    /// matches.
+    /// Condition expression over the ambient record: `branch`, `tty`,
+    /// `stdin-tty`, `today`, `format`, `env`, `column` and `on_branch`.
+    /// Absent means the rule always matches.
     #[schemars(extend("x-expression" = "condition"))]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub condition: Option<String>,
@@ -282,9 +283,9 @@ pub fn parse_import_view(entry: &str) -> Result<ImportView, String> {
     })
 }
 
-/// Validate every `[[ls.rules]]` entry. `condition` parses in the condition
-/// grammar, which already rejects a task-field identifier or an unknown
-/// predicate (see [`crate::filter::condition::Condition::parse`]). Each
+/// Validate every `[[ls.rules]]` entry. `condition` compiles as a Typst
+/// expression over the ambient record, and its dry run rejects an unknown name,
+/// a bad key or a type error (see [`crate::filter::condition::Condition::parse`]). Each
 /// `import-views` entry parses and names a declared view. A manual `filter`
 /// parses, and its `@view` / `in_view` references resolve. A manual `sort` or
 /// `columns` entry is either a legal spec or an `@view` reference that
@@ -364,7 +365,10 @@ fn validate_condition(prefix: &str, rule: &LsRule, problems: &mut Vec<Problem>) 
     if let Some(condition) = &rule.condition
         && let Err(err) = crate::filter::condition::Condition::parse(condition)
     {
-        problems.push(Problem::new(format!("{prefix}.condition: {err}")));
+        problems.push(crate::filter::condition::problem(
+            &format!("{prefix}.condition"),
+            &err,
+        ));
     }
 }
 

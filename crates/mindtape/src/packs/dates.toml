@@ -24,4 +24,4 @@ display = [{ when = "value < datetime.today() and not terminal", color = "red" }
 due-field = "x-due"
 
 [ls.columns.x-due]
-when = "nonempty()"
+when = "not column.empty"

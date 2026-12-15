@@ -242,14 +242,14 @@ pub(super) fn check_candidate(
 /// Whether this run verifies the task it files: `--verify` and `--no-verify`
 /// first, else `[add] verify-when` against the ambient facts, else always.
 ///
-/// The facts come from the one builder `mt ls` uses, so `tty()` and the rest
-/// mean the same thing in either place. `format()` is empty: `mt add` writes a
+/// The facts come from the one builder `mt ls` uses, so `tty` and the rest
+/// mean the same thing in either place. `format` is empty: `mt add` writes a
 /// file rather than rendering a listing, and its `--format` names a report
 /// shape, not a listing one.
 ///
 /// # Errors
-/// Returns an error when `verify-when` fails to parse or evaluate. Config load
-/// already refuses both, so this only recurs for a hand-built config.
+/// Returns an error when `verify-when` fails to compile or evaluate. Config
+/// load already refuses both, so this only recurs for a hand-built config.
 fn verify(args: &super::AddArgs, project: &Project) -> Result<bool> {
     if args.verify {
         return Ok(true);

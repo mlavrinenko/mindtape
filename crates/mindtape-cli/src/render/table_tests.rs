@@ -121,7 +121,7 @@ fn readiness_column_appears_only_when_blocked() {
 #[test]
 fn empty_columns_hidden_by_default() {
     // A task with no status: STATUS carries nothing, so its floored
-    // `nonempty()` drops it; TITLE stays.
+    // `not column.empty` drops it; TITLE stays.
     let mut t = task("a", "A", "wip");
     t.status = None;
     let out = render(&[t], TestCtx::default().ctx()).unwrap();

@@ -452,8 +452,8 @@ fn changing_editor(dir: &Path, count: &Path) -> String {
 }
 
 /// `--verify` and `--no-verify` win over `[add] verify-when`, and an absent
-/// key verifies always. The test process has no terminal, so `tty()` is false
-/// and `!tty()` is true.
+/// key verifies always. The test process has no terminal, so `tty` is false
+/// and `not tty` is true.
 #[test]
 fn verify_reads_the_flags_then_the_config() {
     let cases = [
@@ -462,8 +462,8 @@ fn verify_reads_the_flags_then_the_config() {
         (None, false, true, false),
         (Some("false"), false, false, false),
         (Some("false"), true, false, true),
-        (Some("!tty()"), false, false, true),
-        (Some("tty()"), false, false, false),
+        (Some("not tty"), false, false, true),
+        (Some("tty"), false, false, false),
     ];
     for (expr, verify, no_verify, want) in cases {
         let config = match expr {

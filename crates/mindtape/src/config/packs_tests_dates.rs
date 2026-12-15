@@ -36,7 +36,7 @@ fn the_pack_declares_the_column_and_the_recur_anchor() {
     let config = dates();
     assert_eq!(
         config.ls.columns["x-due"].when.as_deref(),
-        Some("nonempty()")
+        Some("not column.empty")
     );
     assert_eq!(config.tasks.recur.due_field, "x-due");
 }

@@ -55,9 +55,9 @@ pub struct Bundle {
 /// The listing facts ([`mindtape::ColumnFacts`]) stay at their all-false
 /// default here, and [`crate::render::columns::resolve_order`] fills them in
 /// per column, the only place that knows them. That is also what keeps
-/// `named()` from closing a loop: an `[[ls.rules]]` condition (which may itself
-/// supply the `columns` override `named()` later reads) sees the default, never
-/// a live answer.
+/// `column.named` from closing a loop: an `[[ls.rules]]` condition (which may
+/// itself supply the `columns` override `column.named` later reads) sees the
+/// default, never a live answer.
 pub(crate) fn build_env(project: &util::Project, format: &str) -> ConditionEnv {
     ConditionEnv {
         branch: mindtape::current_branch(&project.root),

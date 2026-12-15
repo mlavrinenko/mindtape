@@ -290,7 +290,7 @@ fn print_json(task: &Task, project: Option<&Project>) -> Result<()> {
 /// never went through `parse_config` describes no column at all and would print
 /// an empty table. There is no project here to layer over it. The environment
 /// stays default too. One file is not a listing, so nothing is asking
-/// `nonempty()` or `tty()` for a real answer.
+/// `not column.empty` or `tty` for a real answer.
 ///
 /// # Errors
 /// Returns an error if the embedded floor stops parsing, or if a column's

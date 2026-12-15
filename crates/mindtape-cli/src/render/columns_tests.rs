@@ -18,7 +18,7 @@ fn rows<'a>(data: &[(&'a str, &'a Task)]) -> Vec<(String, &'a Task)> {
 /// rather than a fixture that restates it, because a fixture would pass while
 /// the floor said anything. `named` is the request fact `resolve_order` derives
 /// from `[ls] columns-order`. The environment is otherwise blank, which is the
-/// captured-but-formatless shape (`!tty()`, no `format()`).
+/// captured-but-formatless shape (`not tty`, no `format`).
 fn shows(col: &ColumnId, rows: &[(String, &Task)], readiness: &Readiness, named: bool) -> bool {
     let fixture = TestCtx {
         readiness: readiness.clone(),
@@ -82,9 +82,9 @@ fn ready_hidden_when_nothing_is_blocked() {
     );
 }
 
-/// `ready` reads `blocked()` rather than `nonempty()` because on an all-ready
-/// listing every cell carries a label, so the two disagree. The column that
-/// reports a stuck task must follow the one that means it.
+/// `ready` reads `column.blocked` rather than `not column.empty` because on an
+/// all-ready listing every cell carries a label, so the two disagree. The column
+/// that reports a stuck task must follow the one that means it.
 #[test]
 fn ready_reads_blocked_not_nonempty() {
     let task = bare_task("t");
@@ -106,8 +106,8 @@ fn ready_reads_blocked_not_nonempty() {
 #[test]
 fn file_hidden_under_built_in_order() {
     // The crux of the opt-in design: `file`'s cell is never blank, so the
-    // ordinary `nonempty()` rule cannot apply to it — it would pin the column
-    // permanently visible. The floor gives it `named()` instead.
+    // ordinary `not column.empty` rule cannot apply to it — it would pin the column
+    // permanently visible. The floor gives it `column.named` instead.
     let task = bare_task("t");
     assert!(
         !shows(

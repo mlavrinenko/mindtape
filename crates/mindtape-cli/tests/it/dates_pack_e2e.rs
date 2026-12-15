@@ -42,7 +42,7 @@ fn the_pack_files_a_task_with_a_due_date() {
     );
 }
 
-/// The pack's `[ls.columns.x-due]` is `nonempty()`. The default listing
+/// The pack's `[ls.columns.x-due]` is `not column.empty`. The default listing
 /// carries the column once a row has a date, and drops it when none does.
 #[test]
 fn the_default_listing_shows_the_column_only_when_a_row_carries_it() {

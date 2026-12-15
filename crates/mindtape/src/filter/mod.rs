@@ -84,7 +84,6 @@
 //! `views.rs`. Helpers: `expr.rs`, `parse_error.rs`, `problems.rs`. Config
 //! filters: `condition.rs`, `condition_env.rs`. The Typst query: `record.rs`.
 //! Errors: `error.rs`.
-
 pub(crate) mod aggregate;
 mod codegen;
 pub(crate) mod compare;
@@ -93,6 +92,7 @@ mod error_map;
 pub(crate) use context::{Ctx, declared_extra, field_value};
 pub mod condition;
 pub mod condition_env;
+mod condition_names;
 mod error;
 pub use error::{FilterError, ROLE_HINT, declared_type_hint, removed_field_hint};
 pub(crate) mod expr;

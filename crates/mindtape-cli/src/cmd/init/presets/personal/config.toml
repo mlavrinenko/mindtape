@@ -88,7 +88,7 @@ terminal = true
 default-sort = ["ready", "status", "x-due", "id"]
 
 [ls.columns.x-due]
-when = "nonempty()"
+when = "not column.empty"
 
 # `mt ls @next` shows what is actually actionable today.
 [views.next]

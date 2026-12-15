@@ -42,7 +42,7 @@ fn filed(dir: &Path) -> String {
 
 /// `[add] verify-when = "false"` files the task with its required slot left as
 /// the `slot(...)` call, and ends on a note that points at `mt check`. The run
-/// has no terminal, so `!tty()` would verify. `false` is the policy under test.
+/// has no terminal, so `not tty` would verify. `false` is the policy under test.
 #[test]
 fn a_skipped_verification_files_the_slot_call_and_names_check() {
     let dir = project(false);

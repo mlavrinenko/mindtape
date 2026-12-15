@@ -18,7 +18,7 @@ fn collector(name: &str, returns: &str) -> String {
 
 #[test]
 fn a_derived_column_passes() {
-    let ls = ls_with_when("derived.score", "nonempty()");
+    let ls = ls_with_when("derived.score", "not column.empty");
     assert!(validate_ls_columns(&ls, &tasks(&collector("score", "\"number\""))).is_empty());
 }
 
@@ -90,6 +90,10 @@ fn a_removed_core_column_points_at_its_collector() {
     let undeclared = column_refusal("priority", "");
     assert!(undeclared.hint.is_none(), "{undeclared:?}");
     assert!(
-        validate_ls_columns(&ls_with_when("derived.priority", "nonempty()"), &declared).is_empty()
+        validate_ls_columns(
+            &ls_with_when("derived.priority", "not column.empty"),
+            &declared
+        )
+        .is_empty()
     );
 }

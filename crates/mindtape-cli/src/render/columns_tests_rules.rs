@@ -114,7 +114,7 @@ fn the_floor_leaves_csv_alone_even_when_captured() {
     assert!(!order.contains(&ColumnId::File));
 }
 
-/// The `named()` half of the same expression: on a terminal, where the other
+/// The `column.named` half of the same expression: on a terminal, where the other
 /// half is false, asking for the column is what turns it on.
 #[test]
 fn the_floor_shows_file_on_a_terminal_once_it_is_named() {
@@ -171,10 +171,10 @@ fn an_unevaluable_when_names_the_column() {
 
 // the listing predicates, against real rows
 
-/// `nonempty()` reads this column's own cells.
+/// `column.empty` reads this column's own cells.
 #[test]
 fn nonempty_reads_this_column_s_cells() {
-    let config = || dated_when("!nonempty()");
+    let config = || dated_when("column.empty");
     let column = ColumnId::Extra("x-due".to_owned());
     assert!(captured(config(), &[titled("a", "A")], &column));
     let mut dated = titled("b", "B");
@@ -184,35 +184,35 @@ fn nonempty_reads_this_column_s_cells() {
     assert!(!captured(config(), &[dated], &column));
 }
 
-/// `contested()` reads whether the rows disagree.
+/// `column.contested` reads whether the rows disagree.
 #[test]
 fn contested_reads_whether_the_rows_disagree() {
-    let config = || when("title", "!contested()");
+    let config = || when("title", "not column.contested");
     let mixed = [titled("a", "A"), titled("b", "B")];
     assert!(!captured(config(), &mixed, &ColumnId::Title));
     let agreed = [titled("a", "Same"), titled("b", "Same")];
     assert!(captured(config(), &agreed, &ColumnId::Title));
 }
 
-/// `named()` reads the request (whether the caller asked for this column),
+/// `column.named` reads the request (whether the caller asked for this column),
 /// never the outcome. Same expression, same rows, two different column
 /// requests.
 #[test]
 fn named_reads_the_requested_order() {
     let tasks = [titled("t", "T")];
-    let config = || when("status", "!named()");
+    let config = || when("status", "not column.named");
     let mut asked = config();
     asked.ls.columns_order = vec!["status".to_owned(), "title".to_owned()];
     assert!(!captured(asked, &tasks, &ColumnId::Status));
-    // Unasked: the built-in order, so `named()` is false and the column shows.
+    // Unasked: the built-in order, so `column.named` is false and the column shows.
     assert!(captured(config(), &tasks, &ColumnId::Status));
 }
 
-/// `blocked()` reads the listing, so a column with nothing in it can still
+/// `column.blocked` reads the listing, so a column with nothing in it can still
 /// render when the rows say so.
 #[test]
 fn blocked_reads_the_listing_not_the_column() {
-    let config = || dated_when("blocked()");
+    let config = || dated_when("column.blocked");
     let column = ColumnId::Extra("x-due".to_owned());
     let clear = [titled("a", "A")];
     assert!(!captured(config(), &clear, &column));
@@ -224,7 +224,7 @@ fn blocked_reads_the_listing_not_the_column() {
 }
 
 /// Each column resolves against its own facts: one run, one expression text,
-/// two different answers, because `nonempty()` means this column's cells.
+/// two different answers, because `not column.empty` means this column's cells.
 #[test]
 fn facts_do_not_leak_between_columns() {
     let mut config = dated_config();
@@ -232,7 +232,7 @@ fn facts_do_not_leak_between_columns() {
         config.ls.columns.insert(
             column.to_owned(),
             ColumnConfig {
-                when: Some("nonempty()".to_owned()),
+                when: Some("not column.empty".to_owned()),
                 ..ColumnConfig::default()
             },
         );
@@ -247,7 +247,7 @@ fn facts_do_not_leak_between_columns() {
 // declared `x-` columns
 //
 // A declared field joins the default order, and its `when` decides whether it
-// shows. With no `[ls.columns]` entry it defaults to `named()`, so a bare
+// shows. With no `[ls.columns]` entry it defaults to `column.named`, so a bare
 // `mt ls` keeps its built-in look.
 
 /// The keys of `order`, in order.
@@ -327,7 +327,7 @@ fn a_declared_column_shows_on_a_bare_listing_when_its_when_holds() {
         config.ls.columns.insert(
             column.key().to_owned(),
             ColumnConfig {
-                when: Some("nonempty()".to_owned()),
+                when: Some("not column.empty".to_owned()),
                 ..ColumnConfig::default()
             },
         );

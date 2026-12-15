@@ -11,7 +11,7 @@ use mindtape::{
 };
 
 use super::filter_diag::filter;
-use super::{Command, Diag, Hint, Note};
+use super::{Command, Diag, Hint, Kind, Note};
 
 impl From<mindtape::config::hooks::HookError> for Diag {
     fn from(err: mindtape::config::hooks::HookError) -> Self {
@@ -100,24 +100,23 @@ impl From<FilterError> for Diag {
 impl From<ConditionError> for Diag {
     fn from(err: ConditionError) -> Self {
         match err {
-            ConditionError::Parse(reason) => Diag::failed("can't parse condition").reason(reason),
-            ConditionError::Unsupported(reason) => {
-                Diag::failed("unsupported in condition").reason(reason)
-            }
-            ConditionError::TaskField(name) => Diag::failed("a condition can't read a task field")
-                .value(name)
-                .hint(Hint::new(
-                    "use on_branch(), tty(), env(), weekday(), now() or format()",
-                )),
-            ConditionError::UnknownPredicate(name) => {
-                Diag::failed("unknown predicate in condition")
-                    .value(name)
-                    .hint(Hint::new(
-                        "use on_branch, tty, env, weekday, now, format, nonempty, contested, named or blocked",
-                    ))
-            }
+            ConditionError::Expr(err) => condition_expr(&err),
             ConditionError::Invalid(reason) => Diag::failed("invalid condition").reason(reason),
         }
+    }
+}
+
+/// A condition's Typst failure: its own message, the author's line and column,
+/// and the hint typed there, like the filter's shape. The condition text stays
+/// out of the message.
+fn condition_expr(err: &mindtape::ExprError) -> Diag {
+    let diag = Diag::verbatim(Kind::Failed, err.message.clone()).arrow(format!(
+        "your condition, line {}, column {}",
+        err.line, err.column
+    ));
+    match &err.hint {
+        Some(hint) => diag.hint(Hint::library(hint)),
+        None => diag,
     }
 }
 

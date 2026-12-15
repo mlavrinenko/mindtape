@@ -45,10 +45,14 @@ about the run instead of task fields:
 )
 #table(
   columns: (auto, auto, 1fr),
-  table.header([Function], [Kind], [Value]),
+  table.header([Name], [Kind], [Value]),
   ..functions
     .map(f => (
-      raw(f.name + "(" + if f.min_args > 0 { "\"…\"" } else { "" } + ")"),
+      raw(
+        if f.kind == "value" { f.name } else if f.min_args > 0 {
+          f.name + "(\"…\")"
+        } else { f.name },
+      ),
       raw(f.kind),
       condition-function-notes.at(f.name),
     ))

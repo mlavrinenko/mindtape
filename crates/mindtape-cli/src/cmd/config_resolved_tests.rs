@@ -36,7 +36,7 @@ code = "rich"
 [add]
 interactive = "never"
 comments = false
-verify-when = "!tty()"
+verify-when = "not tty"
 
 [format]
 enabled = false

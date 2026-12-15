@@ -5,7 +5,7 @@ groups:
     source:
       crates/mindtape/src/packs/budget.toml: ff8e14e76ddada1e738c84ecfd903cc2ab8efd7aed20eef3a09f197812880d8d
       crates/mindtape/src/packs/commits.toml: 45b2a10729e70f2ede390fe796a6e784a3d8b7c5b7ac37b784adc96bfb090e04
-      crates/mindtape/src/packs/dates.toml: d3be1dd9b6cd1e6248b503aab118c13bdeecd5f74deffc1c0a6723d5a2c5e8b7
+      crates/mindtape/src/packs/dates.toml: 2694059b4ec173c8f2e6594714fdb139197789fda99b75d506b3c9de5796f4d5
       crates/mindtape/src/packs/dogfood.toml: badc38557a29572e84121f38a0a32d9238303b21f8453bb6b4c19ce84a8fb364
       crates/mindtape/src/packs/eisenhower.toml: 57342ef24dd8f61727c2bf8380e302a0c7316443eb20485c7d41337c09d6828a
       crates/mindtape/src/packs/flow.toml: dc2bc7309ec08c9de8037110b6f41e3722f049e7ead764f3b01eb1266cd0bf5f
@@ -114,10 +114,10 @@ groups:
       www/utils/cli-notes.typ: 367a671bd252f672b2be20891a18b63e29ac351ec92d8b0f01f7051f6f143d5e
   cli-eval-docs:
     source:
-      crates/mindtape-cli/src/cmd/eval.rs: 7d993392e9d7311e84b62ae87f2c8c4110c0b4de587dcce0e00dbc698fe4f50b
+      crates/mindtape-cli/src/cmd/eval.rs: 28628ede939146aea75bd83623eb252fa8570e64eafb4558bebf162c431f6053
     dependents:
-      www/content/agents.typ: cffdfb91aa063873ec7b19caa7b70515944a4a9b2a4afdc0372310e079314b3f
-      www/content/schema.typ: c6a9d47460e6aabef67fdccd63c0713962c3455a9de70520712f4b82f967cd11
+      www/content/agents.typ: 86e21336a5c7a8e9e9bece79ba0118eac927ff5d8e148dc950c757e9d5c80cab
+      www/content/schema.typ: 896aebdc2b84a2142e56b2f808a8578a39caa0e7f8902c9a3bbac7db25ad215b
   cli-find-docs:
     source:
       crates/mindtape-cli/src/cmd/find.rs: b5069567bca8ad83bb17a27b3a0fab1d0bb69975e99cda40392dddc46d8c9fdd
@@ -208,18 +208,18 @@ groups:
       www/utils/cli-notes.typ: a743c686d220e4157486852639091f0ca9e9aefa24a6eff5d766c3724d003772
   cli-ls-docs:
     source:
-      crates/mindtape-cli/src/cmd/ls/mod.rs: 4e15419c65c3db7488b7500a5a4bd8f4d12180e8a3119aebaae3327d063dd3a0
-      crates/mindtape-cli/src/cmd/ls/rules.rs: d02af53e368ef20ddfd96fd41b8591e544b4cc6caf5a232517171778f8ef79a7
+      crates/mindtape-cli/src/cmd/ls/mod.rs: e5914dca6657aa998d40888492eb438ae71cd026725ce023d08f0435d2fae1ac
+      crates/mindtape-cli/src/cmd/ls/rules.rs: 7a33648cb95649567d9417f598b8d84c302ca293fcb794a26a9d61ce60db78fe
       crates/mindtape-cli/src/cmd/ls/rules_applied.rs: a968a4f463d193e29fbe29b891efd2889f9f10faa9418940d8e8eb4065ddc077
     dependents:
       docs/src/skill.typ: 0126b4b0b9d1a22f10ecd5b103bf79eb3b962ae97234f3b1cf1461c4168ce1c5
       skills/mindtape/evals/README.md: 0cc869c85e3c4d7d30cf32b951e061a7a9fe83a5f173bd2f8429046afa236760
       skills/mindtape/evals/evals.json: 5424cf52ac0b0fee8769f60fee77414845b5981d3c76b88039bcf402ce56169f
-      skills/mindtape/references/filters.md: e2340cb764ebc403115d9710fdbbf7b18eb3f1b21bb2728b41b2394f2ae56387
+      skills/mindtape/references/filters.md: 3098d0c194f7aa7b5ae86c0fcc7af63dc08e5809056b62c3aabe98b4b48ba327
       www/content/agents.typ: 86e21336a5c7a8e9e9bece79ba0118eac927ff5d8e148dc950c757e9d5c80cab
       www/content/cli/ls.typ: ed1842c5642a8d8fc45a3b164983cf774f62da4bcfd8366b8b1f91a27633a633
-      www/content/filters.typ: ce76e5e4f886edb2074c6bb283037714a109e58ab14c82d2ef19c0dc6ed3b6c2
-      www/content/named-sets.typ: 25fb9ac096c1b8a752d01fd91d12fbceadbec2c51aebfadf25d7e2c3c725c32b
+      www/content/filters.typ: 443a926b4e2dce12ba033c4d3426b7c06beb573735ec30d48c1e2166911c93bb
+      www/content/named-sets.typ: 7e59e29090924b6c44e75966fe9f2364d5511708ac432ca0b0ddf106980d1fd1
       www/content/schema.typ: 896aebdc2b84a2142e56b2f808a8578a39caa0e7f8902c9a3bbac7db25ad215b
   cli-mv-docs:
     source:
@@ -304,7 +304,7 @@ groups:
       www/utils/cli-notes.typ: 3c55f8332f34ed6cbb32403fb31db759220f5179befa497ac16ba87fc3d40b27
   config-floor-docs:
     source:
-      crates/mindtape/src/config/defaults.toml: e22f062c839fac2d68bcdf479c117fdafcde52cad64625372c94df1422efd107
+      crates/mindtape/src/config/defaults.toml: dfc7b016a70b7a610ccbf211febcdc22e4e248ede722b1774a572165c4b376e6
     dependents:
       www/content/cli/ls.typ: ed1842c5642a8d8fc45a3b164983cf774f62da4bcfd8366b8b1f91a27633a633
       www/content/config.typ: be3703e485b0cb0b483e0ea1ba9c5b2148e7a2738661cd9df263d69f10713f81
@@ -403,7 +403,7 @@ groups:
       crates/mindtape/src/filter/compare.rs: ba3521d3454440b6e55a398f03e98e5f947cb7ea6c53559bfd42207d26a9ab49
       crates/mindtape/src/filter/eval.rs: 4b1c6e3a5177f576d571e4ca1c97a59fb275c05589a64ea994031be6286eeebc
       crates/mindtape/src/filter/links.rs: 959dba2654255c372202807f79ae35a1253999c01b604b9c51593ad1419668d3
-      crates/mindtape/src/filter/mod.rs: b45095c601251e56ff5a356576f99f2aa168c5f213d9438750c0dd4c821ee6f4
+      crates/mindtape/src/filter/mod.rs: a1ad9a384141650f2fe1f7a4b70fbbc01f5a3f802178c812908646dadc228e33
       crates/mindtape/src/filter/predicates.rs: 8587b7fb340b4ee7d6329dab49dfa507b637adc2db3fa8d5617a82243c06f96f
       crates/mindtape/src/filter/strings.rs: 835556afcbb2b447e75c721da7215d4636f6a8a94ba1d6060061337297e7314c
       crates/mindtape/src/filter/views.rs: 59d93f0dcadec648ef65c9b909c92271b5492e066d423b14d53d2b6c02e6eb19

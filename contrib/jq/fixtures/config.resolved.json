@@ -5,7 +5,7 @@
       "comments": false,
       "header": "",
       "interactive": "auto",
-      "verify-when": "!tty() || !stdin_tty()"
+      "verify-when": "not tty or not stdin-tty"
     },
     "commits": {
       "external-refs": [],
@@ -127,34 +127,34 @@
     "ls": {
       "columns": {
         "children": {
-          "when": "named()"
+          "when": "column.named"
         },
         "due": {
-          "when": "nonempty()"
+          "when": "not column.empty"
         },
         "file": {
-          "when": "named() || (!tty() && format() == \"table\")"
+          "when": "column.named or (not tty and format == \"table\")"
         },
         "progress": {
-          "when": "named()"
+          "when": "column.named"
         },
         "ready": {
-          "when": "blocked()"
+          "when": "column.blocked"
         },
         "slug#": {
           "when": "true"
         },
         "status": {
-          "when": "nonempty()"
+          "when": "not column.empty"
         },
         "title": {
           "when": "true"
         },
         "why": {
-          "when": "named()"
+          "when": "column.named"
         },
         "x-assignee": {
-          "when": "contested()"
+          "when": "column.contested"
         }
       },
       "columns-order": [],

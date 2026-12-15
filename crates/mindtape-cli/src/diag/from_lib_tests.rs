@@ -43,39 +43,43 @@ fn a_hook_error_names_its_section_and_index() {
 }
 
 #[test]
-fn a_condition_error_is_a_failure_with_a_next_step() {
-    let task_field: Diag = ConditionError::TaskField("priority".to_owned()).into();
-    assert_eq!(task_field.kind(), Kind::Failed);
+fn a_condition_error_is_a_failure_in_one_shape() {
+    let expr: Diag = ConditionError::Expr(ExprError {
+        message: "unknown variable: priority".to_owned(),
+        hint: None,
+        line: 1,
+        column: 1,
+    })
+    .into();
+    assert_eq!(expr.kind(), Kind::Failed);
     assert_eq!(
-        plain(&task_field),
-        "error: a condition can't read a task field: 'priority'\n\
-         hint: use on_branch(), tty(), env(), weekday(), now() or format()\n"
+        plain(&expr),
+        "error: unknown variable: priority\n  --> your condition, line 1, column 1\n"
     );
-    let invalid: Diag = ConditionError::Invalid("tty() takes no arguments".to_owned()).into();
+    let invalid: Diag =
+        ConditionError::Invalid("on_branch() takes one string literal".to_owned()).into();
     assert_eq!(
         plain(&invalid),
-        "error: invalid condition: tty() takes no arguments\n"
+        "error: invalid condition: on_branch() takes one string literal\n"
     );
 }
 
+/// A Typst condition failure keeps its message, place and hint, like a filter's.
 #[test]
-fn every_condition_error_is_a_failure_in_one_shape() {
-    let cases = [
-        (
-            ConditionError::Parse("a '(' is never closed".to_owned()),
-            "error: can't parse condition: a '(' is never closed\n",
-        ),
-        (
-            ConditionError::Unsupported("'+' isn't an operator".to_owned()),
-            "error: unsupported in condition: '+' isn't an operator\n",
-        ),
-        (
-            ConditionError::UnknownPredicate("ttyy".to_owned()),
-            "error: unknown predicate in condition: 'ttyy'\n\
-             hint: use on_branch, tty, env, weekday, now, format, nonempty, contested, named or blocked\n",
-        ),
-    ];
-    assert_failures(cases.to_vec());
+fn a_condition_expr_error_carries_its_place_and_hint() {
+    let diag: Diag = ConditionError::Expr(ExprError {
+        message: "unknown variable: stauts".to_owned(),
+        hint: Some("did you mean status?".to_owned()),
+        line: 2,
+        column: 5,
+    })
+    .into();
+    assert_eq!(diag.kind(), Kind::Failed);
+    assert_eq!(
+        plain(&diag),
+        "error: unknown variable: stauts\n  --> your condition, line 2, column 5\n\
+         hint: did you mean status?\n"
+    );
 }
 
 #[test]

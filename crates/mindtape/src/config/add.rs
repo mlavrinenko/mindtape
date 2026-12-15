@@ -32,13 +32,13 @@ pub struct AddConfig {
     /// default). `true` (default) keeps them. `false` strips every comment and
     /// leaves a bare mapping of slot names to values.
     pub comments: bool,
-    /// Whether `mt add` verifies the task it files, as a condition over the
-    /// invocation's ambient facts: `tty()`, `env("NAME")`, `on_branch("glob")`,
-    /// `now()` and `weekday()`. Absent verifies always, so a project that says
-    /// nothing keeps the refusal. `!tty()` verifies only a run without a
-    /// terminal, which files an incomplete task from a terminal and still
-    /// refuses one from an agent. `--verify` and `--no-verify` override it for
-    /// one call.
+    /// Whether `mt add` verifies the task it files, as a Typst condition over
+    /// the ambient record: `branch`, `tty`, `stdin-tty`, `today`, `format`,
+    /// `env`, `column` and `on_branch("glob")`. Absent verifies always, so a
+    /// project that says nothing keeps the refusal. `not tty` verifies only a
+    /// run without a terminal, which files an incomplete task from a terminal
+    /// and still refuses one from an agent. `--verify` and `--no-verify`
+    /// override it for one call.
     #[schemars(extend("x-expression" = "condition"))]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub verify_when: Option<String>,
@@ -72,7 +72,7 @@ pub enum InteractiveMode {
 }
 
 /// The `[add]` problems that go beyond TOML shape: a `verify-when` that does
-/// not parse as a condition. The parse dry-runs the tree against
+/// not compile as a Typst condition. The parse dry-runs the query against
 /// [`crate::ConditionEnv::probe`]. A typo then fails at config load rather
 /// than at the first `mt add`.
 #[must_use]
@@ -82,7 +82,7 @@ pub(crate) fn validate_add(add: &AddConfig) -> Vec<Problem> {
     };
     match Condition::parse(expr) {
         Ok(_) => Vec::new(),
-        Err(err) => vec![Problem::new(format!("add.verify-when: {err}"))],
+        Err(err) => vec![crate::filter::condition::problem("add.verify-when", &err)],
     }
 }
 

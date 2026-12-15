@@ -3,7 +3,7 @@
     "comments": false,
     "header": "",
     "interactive": "auto",
-    "verify-when": "!tty() || !stdin_tty()"
+    "verify-when": "not tty or not stdin-tty"
   },
   "commits": {
     "trailer": "Refs",

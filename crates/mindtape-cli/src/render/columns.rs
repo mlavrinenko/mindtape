@@ -11,16 +11,16 @@
 //! A column renders when its `[ls.columns.<name>] when` expression holds. That
 //! expression reads facts about the rows: whether any cell carries text,
 //! whether the rows disagree, whether anything blocks the column
-//! (`nonempty()`, `contested()`, `blocked()`). It also reads whether the caller
-//! named the column (`named()`). This module holds the rows, so it evaluates
-//! the expression here, against the [`mindtape::ColumnFacts`] built here per
-//! column.
+//! (`not column.empty`, `column.contested`, `column.blocked`). It also reads
+//! whether the caller named the column (`column.named`). This module holds the
+//! rows, so it evaluates the expression here, against the
+//! [`mindtape::ColumnFacts`] built here per column.
 //!
 //! No visibility policy lives in this file. The per-column defaults are lines
 //! of `crates/mindtape/src/config/defaults.toml`, and a column with no `when` at all
 //! does not render. The one exception is a declared column, which has no floor
-//! entry: with no `[ls.columns]` entry of its own it defaults to `named()`, so
-//! a bare `mt ls` keeps its built-in look.
+//! entry: with no `[ls.columns]` entry of its own it defaults to `column.named`,
+//! so a bare `mt ls` keeps its built-in look.
 
 use crate::diag::Result;
 use mindtape::{
@@ -38,7 +38,7 @@ use crate::diag::Diag;
 
 /// The `when` a declared column falls back to when `[ls.columns]` does not
 /// describe it: it shows only when the caller named it.
-const NAMED: &str = "named()";
+const NAMED: &str = "column.named";
 
 /// The `ls` columns: the built-in set, plus one arm per declared `x-` field.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -95,7 +95,7 @@ const X_ASSIGNEE: &str = "x-assignee";
 /// A declared field lands in the tail rather than beside the built-in it
 /// resembles, because nothing says which built-in that is. Its `when` decides
 /// whether it shows, and with no `[ls.columns]` entry it defaults to
-/// `named()`. The tail then costs a bare `mt ls` nothing.
+/// `column.named`. The tail then costs a bare `mt ls` nothing.
 #[must_use]
 pub fn order(config: &Config) -> Vec<ColumnId> {
     let mut order: Vec<ColumnId> = BUILTIN.to_vec();
@@ -191,7 +191,8 @@ impl ColumnId {
     }
 
     /// The listing facts this column's `when` expression decides against: the
-    /// four it reads as `nonempty()`, `contested()`, `named()` and `blocked()`.
+    /// four it reads as `column.empty`, `column.contested`, `column.named` and
+    /// `column.blocked`.
     ///
     /// `nonempty` and `contested` come from one pass over the rows, which stops
     /// as soon as it settles both: a column whose first two cells differ and
@@ -281,8 +282,8 @@ pub fn rows<'t>(tasks: &'t [Task], hashes: &StemHashes) -> Vec<(String, &'t Task
 /// columns render and in what order. Only their per-cell formatting differs.
 ///
 /// Each column resolves against `ctx.env` with its own [`ColumnFacts`] swapped
-/// in, so a `when` asking `nonempty()` gets this column's answer and the next
-/// column's `when` gets its own.
+/// in, so a `when` asking `not column.empty` gets this column's answer and the
+/// next column's `when` gets its own.
 ///
 /// # Errors
 /// Returns an error if a column's `when` fails to parse or evaluate (see
@@ -291,8 +292,8 @@ pub fn resolve_order(rows: &[(String, &Task)], ctx: RenderCtx<'_>) -> Result<Vec
     // Whether the render order was explicitly named — `cmd/ls/mod.rs` assigns
     // `columns_order` uniformly for `--columns`, a view's `columns`, and an
     // `[[ls.rules]]` columns override, so this one check covers every explicit
-    // path. It is per-column `named()` too, and not by approximation: when the
-    // order is explicit it IS the requested list, so every column reaching the
+    // path. It is per-column `column.named` too, and not by approximation: when
+    // the order is explicit it IS the requested list, so every column reaching the
     // loop below was named by the caller.
     let named = !ctx.config.ls.columns_order.is_empty();
     let wanted: Vec<ColumnId> = if named {

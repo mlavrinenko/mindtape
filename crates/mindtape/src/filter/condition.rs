@@ -1,108 +1,142 @@
-//! The condition mini-language for `[[ls.rules]]` and `[ls.columns.<name>]
-//! when` (`truth/tasks/2026-07/conditional-ls-rules.typ`).
+//! The condition language for `[[ls.rules]]`, `[ls.columns.<name>] when` and
+//! `[add] verify-when`: one Typst expression over the ambient record.
 //!
-//! Same `evalexpr` parser and operator set as [`crate::filter`] (`==`, `!=`,
-//! `<`, `>`, `<=`, `>=`, `&&`, `||`, `!`, parens, bare-or-call predicates).
-//! The walk reads the tree and never lets `evalexpr` evaluate it. The
-//! evaluation domain is separate: ambient environment facts, never a task. A
-//! task field name (or any other bare identifier) is invalid here, because the
-//! condition grammar has no fields, only calls.
+//! A condition reads one ambient record, never a task:
 //!
-//! Predicates / values:
-//! - `on_branch("glob")` -> bool. Glob-matches the current git branch (the
-//!   same [`globset`] matcher [`crate::loader::derive`] uses for `derive-tags`
-//!   globs). `false` when not a git repo or on a detached `HEAD`.
-//! - `tty()` -> bool. Whether stdout is a terminal, that is, whether a human
-//!   reads this output directly. Boolean like `on_branch`, so it appears bare
-//!   (`!tty()`) rather than in a comparison.
-//! - `stdin_tty()` -> bool. Whether stdin is a terminal, that is, whether a
-//!   human can type an answer. The two differ on a harness that shows output
-//!   on a pty and hands its shell `/dev/null`, so a policy about a person at a
-//!   terminal reads both (`!tty() || !stdin_tty()`).
-//! - `env("NAME")` -> string (`""` when unset).
-//! - `weekday()` -> int `1..7` (Mon..Sun), derived from [`ConditionEnv::today`].
-//! - `now()` -> [`ConditionEnv::today`] verbatim (an ISO date string).
-//! - `format()` -> string. The active `--format` value (`table`, `csv`,
-//!   `json`, `path`, `path0`), so a rule can restrict its scope to the
-//!   presentation surfaces without hardcoding the distinction in Rust.
-//! - `nonempty()`, `contested()`, `named()`, `blocked()` -> bool. The four
-//!   listing facts that decide a column's `[ls.columns.<name>] when`, read off
-//!   [`ConditionEnv::column`]. See [`ColumnFacts`] for what each means and what
-//!   they answer for a caller resolving no column.
-//! - `true`, `false` -> bool constants, usable bare or composed (`!false`,
-//!   `true && !tty()`). Not valid on either side of a comparison. `env(...)`
-//!   and friends only ever yield a string or number, so a bool there is a
-//!   mistake to reject rather than a case to define.
+//! - `branch`: the current git branch name (`str`), or `none` when the project
+//!   is not a git working copy or `HEAD` has no branch.
+//! - `tty`: whether stdout is a terminal, that is, whether a human reads this
+//!   output directly.
+//! - `stdin-tty`: whether stdin is a terminal, that is, whether a human can type
+//!   an answer. The two differ on a harness that shows output on a pty and
+//!   hands its shell `/dev/null`, so a policy about a person at a terminal reads
+//!   both (`not tty or not stdin-tty`).
+//! - `today`: today's date as a `datetime`, the day [`ConditionEnv::today`]
+//!   names. `today.weekday()` is `1..7` (Monday..Sunday), and
+//!   `today < datetime(year: 2026, month: 12, day: 31)` orders dates.
+//! - `format`: the active output format name (`table`, `csv`, `json`, `path`,
+//!   `path0`), empty when there is no format to speak of.
+//! - `env`: a dictionary of process environment variables. An unset variable is
+//!   absent, so read it with `env.at("NAME", default: "")`.
+//! - `column`: a dictionary of the listing facts a column's `when` decides
+//!   against, with keys `empty`, `contested`, `named` and `blocked`. See
+//!   [`ColumnFacts`] for what each means and what they answer for a caller
+//!   resolving no column. `column.empty` is true when no cell of the column
+//!   carries text, so `not column.empty` is the old non-empty test.
+//! - `on_branch("glob")`: a prelude function over `branch`. Glob-matches the
+//!   current branch with the same [`globset`] matcher
+//!   [`crate::loader::derive`] uses for `derive-tags` globs. `false` when not a
+//!   git repo or on a detached `HEAD`. Typst strings have no glob matching.
+//!   Each literal call compiles ahead of the query, and the function returns
+//!   the precomputed boolean.
 //!
-//! A comparison accepts a value (`env(...)`, `now()`, `weekday()`,
-//! `format()`) or a literal on either side. That is more general than
-//! `filter/mod.rs`, which only ever compares a field (always the left side)
-//! against a literal.
+//! The expression returns a bool. A name Typst cannot resolve, a value of the
+//! wrong type and a bad key is a compile-time error placed at the author's own
+//! line and column. [`Condition::parse`] compiles the query once and dry-runs
+//! it against [`ConditionEnv::probe`]. A malformed condition fails config load
+//! rather than a render.
 //!
 //! Purity: this module never reads the clock or the filesystem itself.
-//! [`ConditionEnv`] carries every fact it needs (mirrors
-//! [`crate::at`]'s injected-fs pattern). The CLI populates it from
-//! `std::env`, [`crate::current_branch`], and [`crate::today_iso`], and the
-//! render layer supplies [`ColumnFacts`] per column.
+//! [`ConditionEnv`] carries every fact it needs (mirrors [`crate::at`]'s
+//! injected-fs pattern). The CLI populates it from `std::env`,
+//! [`crate::current_branch`], and [`crate::today_iso`], and the render layer
+//! supplies [`ColumnFacts`] per column.
 
-use evalexpr::{DefaultNumericTypes, Node, Operator, Value, build_operator_tree};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, HashMap};
+use std::fmt;
+use std::rc::Rc;
+
+use globset::GlobMatcher;
 use thiserror::Error;
+use typst::foundations::{Datetime, Dict, Value};
 
+use super::condition_names::{
+    BUILTINS, COLUMN_KEYS, COLUMN_METHODS, ROOT_NAMES, expr_at, seed_env_literals, validate_names,
+};
+use crate::expr::{Compiled, ExprError};
 use crate::filter::Arity;
 use crate::filter::condition_env::{ColumnFacts, ConditionEnv};
 use crate::filter::eval::exactly;
-use crate::filter::expr::{compare_ordering, connective, describe, extract_literal, unwrap_root};
-use crate::filter::parse_error;
-use crate::num_text::format_num;
+use crate::problem::Problem;
 
-/// A parsed, reusable condition expression. `None` is the always-matching
+/// The parameters the compiled condition function takes, in order. One dict of
+/// precomputed `on_branch` answers follows the ambient record.
+const PARAMS: [&str; 8] = [
+    "branch",
+    "tty",
+    "stdin-tty",
+    "today",
+    "format",
+    "env",
+    "column",
+    "__mt_branches",
+];
+
+/// The one prelude function a condition may call. The dict key is the literal
+/// pattern the source spelled, and the value is whether the current branch
+/// matches it. A pattern the source did not spell directly fails instead of
+/// silently reading false.
+const CALL_PRELUDE: &str = "let on_branch(pattern) = __mt_branches.at(pattern)\n";
+
+/// A compiled, reusable condition expression. `None` is the always-matching
 /// condition (an absent or empty/whitespace-only `condition`, such as an
 /// `[[ls.rules]]` entry with no `condition` key).
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct Condition {
-    tree: Option<Node<DefaultNumericTypes>>,
+    compiled: Option<Rc<ConditionQuery>>,
+}
+
+impl fmt::Debug for Condition {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Condition")
+            .field("always", &self.compiled.is_none())
+            .finish()
+    }
+}
+
+/// One compiled condition query and the branch globs it precomputed.
+struct ConditionQuery {
+    query: RefCell<Compiled>,
+    branches: Vec<(String, GlobMatcher)>,
+}
+
+thread_local! {
+    /// One compiled query per condition source on this thread, so config load,
+    /// `ls` rule matching and column resolution compile each expression once.
+    static COMPILED: RefCell<HashMap<String, Rc<ConditionQuery>>> =
+        RefCell::new(HashMap::new());
 }
 
 /// Errors from parsing or evaluating a condition expression.
 #[derive(Debug, Clone, Error)]
 pub enum ConditionError {
-    /// The expression failed to parse.
-    #[error("failed to parse condition: {0}")]
-    Parse(String),
-    /// An operator the condition language does not support.
-    #[error("unsupported in condition: {0}")]
-    Unsupported(String),
-    /// A bare identifier. The condition grammar has no fields, only calls, so
-    /// this is almost always a task field name carried over from filter syntax
-    /// by mistake.
-    #[error("a condition can't read the task field '{0}'")]
-    TaskField(String),
-    /// A function name outside `on_branch` / `tty` / `stdin_tty` / `env` /
-    /// `weekday` / `now` / `format` / `nonempty` / `contested` / `named` /
-    /// `blocked`.
-    #[error("unknown predicate in condition: {0}")]
-    UnknownPredicate(String),
-    /// A structurally invalid expression (wrong arity, bad glob, ...).
+    /// Typst failed to compile or evaluate the condition, with Typst's message
+    /// and the place in the author's text.
+    #[error(transparent)]
+    Expr(#[from] ExprError),
+    /// An `on_branch` argument that is not a string literal, a malformed glob,
+    /// or an expression that returns something other than a bool.
     #[error("invalid condition: {0}")]
     Invalid(String),
 }
 
-/// Whether a condition function yields a yes-or-no or a value to compare.
+/// Whether a condition name yields a yes-or-no or a value to read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConditionKind {
-    /// Usable bare, or under `!`, `&&` and `||`.
+    /// Usable bare, or under `not`, `and` and `or`.
     Bool,
-    /// Usable on either side of a comparison.
+    /// A value to compare, index or call a method on.
     Value,
 }
 
-/// One name the condition grammar accepts: its name, its arity and whether it
+/// One name the condition record accepts: its name, its arity and whether it
 /// yields a bool or a value.
 #[derive(Debug, Clone, Copy)]
 pub struct ConditionFunction {
-    /// The name as written, without its parentheses.
+    /// The name as written.
     pub name: &'static str,
-    /// How many arguments it takes.
+    /// How many arguments it takes (zero for an ambient binding).
     pub arity: Arity,
     /// Whether it yields a bool or a value.
     pub kind: ConditionKind,
@@ -112,7 +146,7 @@ const fn cond(name: &'static str, arity: Arity, kind: ConditionKind) -> Conditio
     ConditionFunction { name, arity, kind }
 }
 
-/// A predicate that takes no argument, which is most of the table.
+/// An ambient name that takes no argument, which is most of the table.
 const fn bool0(name: &'static str) -> ConditionFunction {
     cond(name, exactly(0), ConditionKind::Bool)
 }
@@ -122,311 +156,227 @@ const fn value0(name: &'static str) -> ConditionFunction {
     cond(name, exactly(0), ConditionKind::Value)
 }
 
-/// Every name the condition grammar accepts, in the order the module doc lists
-/// them. [`predicate`] and [`resolve_function`] dispatch on these names, and
-/// `every_registered_name_dispatches` holds both arms to this table, so a name
-/// cannot exist in one and not the other. `mt _cli --json` carries it, so
-/// `/conditions/` renders the table the code dispatches.
-pub const FUNCTIONS: [ConditionFunction; 11] = [
+/// Every name the condition record accepts, in the order the module doc lists
+/// them. `mt _cli --json` carries it, so `/conditions/` renders the table the
+/// code binds.
+pub const FUNCTIONS: [ConditionFunction; 8] = [
     cond("on_branch", exactly(1), ConditionKind::Bool),
+    value0("branch"),
     bool0("tty"),
-    bool0("stdin_tty"),
-    cond("env", exactly(1), ConditionKind::Value),
-    value0("weekday"),
-    value0("now"),
+    bool0("stdin-tty"),
+    value0("today"),
     value0("format"),
-    bool0("nonempty"),
-    bool0("contested"),
-    bool0("named"),
-    bool0("blocked"),
+    value0("env"),
+    value0("column"),
 ];
 
-/// Every name the condition grammar accepts, in [`FUNCTIONS`] order.
+/// Every name the condition record accepts, in [`FUNCTIONS`] order.
 #[must_use]
 pub fn functions() -> &'static [ConditionFunction] {
     &FUNCTIONS
 }
 
 impl Condition {
-    /// Parse a condition expression. An empty or whitespace-only expression
-    /// is the always-matching condition. Structural problems that would only
-    /// otherwise surface at evaluation time (a task-field identifier, an
-    /// unknown predicate, a malformed `on_branch` glob) fail here too. The
-    /// parse dry-runs the tree against [`ConditionEnv::probe`], so a bad
-    /// `[[ls.rules]]` condition is a load-time error.
+    /// Parse a condition expression. An empty or whitespace-only expression is
+    /// the always-matching condition. Structural problems fail here: a
+    /// non-literal `on_branch` argument and a malformed glob. Typst compile or
+    /// type errors also fail here, caught by the dry-run against
+    /// [`ConditionEnv::probe`]. A bad condition then fails at load.
     ///
     /// # Errors
-    /// Returns [`ConditionError`] on a syntax error, or on a structural
-    /// problem caught by the dry-run.
+    /// Returns [`ConditionError`] on a Typst syntax or compile error, or on a
+    /// structural problem caught before the compile.
     pub fn parse(expr: &str) -> Result<Self, ConditionError> {
-        let trimmed = expr.trim();
-        if trimmed.is_empty() {
-            return Ok(Self { tree: None });
+        if expr.trim().is_empty() {
+            return Ok(Self { compiled: None });
         }
-        let tree = build_operator_tree::<DefaultNumericTypes>(trimmed)
-            .map_err(|err| ConditionError::Parse(parse_error::plain_parse_error(&err)))?;
-        let condition = Self { tree: Some(tree) };
-        condition.matches(&ConditionEnv::probe())?;
+        if let Some(cached) = COMPILED.with(|cache| cache.borrow().get(expr).cloned()) {
+            return Ok(Self {
+                compiled: Some(cached),
+            });
+        }
+        let branches = branch_globs(expr)?;
+        let compiled = Compiled::with_preludes(expr, &PARAMS, "", CALL_PRELUDE)?;
+        let query = Rc::new(ConditionQuery {
+            query: RefCell::new(compiled),
+            branches,
+        });
+        let condition = Self {
+            compiled: Some(Rc::clone(&query)),
+        };
+        let mut probe = ConditionEnv::probe();
+        seed_env_literals(&mut probe, expr);
+        condition.matches(&probe)?;
+        COMPILED.with(|cache| {
+            cache.borrow_mut().insert(expr.to_owned(), query);
+        });
         Ok(condition)
     }
 
     /// Whether `env` satisfies the condition.
     ///
     /// # Errors
-    /// Returns [`ConditionError`] on a task-field identifier, an unknown
-    /// predicate, or a malformed `on_branch` glob. [`Condition::parse`] already
-    /// rejects every one of those, so this only recurs for a hand-built tree
-    /// bypassing `parse`.
+    /// Returns [`ConditionError::Expr`] when Typst refuses a value at run time
+    /// (an invalid date in `today`, a missing dictionary key), or
+    /// [`ConditionError::Invalid`] when the expression answers something other
+    /// than a bool.
     pub fn matches(&self, env: &ConditionEnv) -> Result<bool, ConditionError> {
-        match &self.tree {
-            None => Ok(true),
-            Some(tree) => eval_bool(tree, env),
+        let Some(compiled) = &self.compiled else {
+            return Ok(true);
+        };
+        let mut args = ambient_args(env);
+        let mut branches = Dict::new();
+        for (pattern, matcher) in &compiled.branches {
+            let hit = env
+                .branch
+                .as_deref()
+                .is_some_and(|branch| matcher.is_match(branch));
+            branches.insert(pattern.as_str().into(), Value::Bool(hit));
+        }
+        args.push(Value::Dict(branches));
+        let value = compiled.query.borrow_mut().call(&args)?;
+        match value {
+            Value::Bool(flag) => Ok(flag),
+            other => Err(ConditionError::Invalid(format!(
+                "a condition must answer a bool, not {}",
+                other.ty()
+            ))),
         }
     }
 }
 
-fn eval_bool(node: &Node<DefaultNumericTypes>, env: &ConditionEnv) -> Result<bool, ConditionError> {
-    if let Some(result) = connective(
-        node,
-        &|child| eval_bool(child, env),
-        ConditionError::Invalid,
-    ) {
-        return result;
-    }
-    match node.operator() {
-        Operator::Eq
-        | Operator::Neq
-        | Operator::Lt
-        | Operator::Gt
-        | Operator::Leq
-        | Operator::Geq => comparison(node, env),
-        Operator::FunctionIdentifier { identifier } => predicate(identifier, node, env),
-        Operator::VariableIdentifierRead { identifier } => {
-            Err(ConditionError::TaskField(identifier.clone()))
-        }
-        Operator::Const {
-            value: Value::Boolean(flag),
-        } => Ok(*flag),
-        _ => Err(ConditionError::Unsupported(format!(
-            "{} isn't an operator a condition has",
-            describe(node)
-        ))),
-    }
-}
-
-/// A function call in boolean position: `on_branch(...)`, `tty()`,
-/// `stdin_tty()` and the four [`ColumnFacts`] predicates are boolean. `env` /
-/// `weekday` / `now` / `format` are value-producers and belong in a
-/// comparison.
-fn predicate(
-    name: &str,
-    node: &Node<DefaultNumericTypes>,
-    env: &ConditionEnv,
-) -> Result<bool, ConditionError> {
-    match name {
-        "on_branch" => {
-            let pattern = single_literal(node.children(), "on_branch")?;
-            on_branch(env, &pattern)
-        }
-        "tty" => {
-            no_args(node.children(), "tty")?;
-            Ok(env.tty)
-        }
-        "stdin_tty" => {
-            no_args(node.children(), "stdin_tty")?;
-            Ok(env.stdin_tty)
-        }
-        "nonempty" | "contested" | "named" | "blocked" => {
-            no_args(node.children(), name)?;
-            Ok(column_fact(name, env.column))
-        }
-        "env" | "weekday" | "now" | "format" => Err(ConditionError::Invalid(format!(
-            "'{name}(...)' gives a value, not a yes or no; compare it to something"
-        ))),
-        other => Err(ConditionError::UnknownPredicate(other.to_owned())),
-    }
-}
-
-/// Read one [`ColumnFacts`] field by predicate name. `name` is already known
-/// to be one of the four, since [`predicate`]'s match arm is the only caller.
-/// The fallback arm is unreachable in practice and reads `false`, which is
-/// what an unknown fact means everywhere else in this domain.
-fn column_fact(name: &str, facts: ColumnFacts) -> bool {
-    match name {
-        "nonempty" => facts.nonempty,
-        "contested" => facts.contested,
-        "named" => facts.named,
-        _ => facts.blocked,
-    }
-}
-
-/// `on_branch("glob")`: glob-match `env.branch`. The code always compiles the
-/// glob, even with no branch to match against. A malformed pattern then
-/// surfaces at [`Condition::parse`]'s dry-run rather than only when a branch
-/// exists.
-fn on_branch(env: &ConditionEnv, pattern: &str) -> Result<bool, ConditionError> {
-    let matcher = globset::Glob::new(pattern)
-        .map_err(|err| {
-            ConditionError::Invalid(format!(
-                "on_branch() was given a bad glob '{pattern}': {err}"
-            ))
-        })?
-        .compile_matcher();
-    Ok(env
-        .branch
-        .as_deref()
-        .is_some_and(|branch| matcher.is_match(branch)))
-}
-
-fn comparison(
-    node: &Node<DefaultNumericTypes>,
-    env: &ConditionEnv,
-) -> Result<bool, ConditionError> {
-    let [lhs, rhs] = node.children() else {
-        return Err(ConditionError::Invalid(
-            "the condition is incomplete".to_owned(),
-        ));
-    };
-    let left = resolve_value(lhs, env)?;
-    let right = resolve_value(rhs, env)?;
-    Ok(compare_values(node.operator(), &left, &right))
-}
-
-/// A resolved comparison operand. It is numeric when the source was a number
-/// (a literal or `weekday()`), and text otherwise (`env(...)`, `now()`, a
-/// quoted literal).
-enum ConditionValue {
-    Str(String),
-    Num(f64),
-}
-
-impl ConditionValue {
-    /// Canonical display form, used for a cross-type comparison fallback.
-    fn display(&self) -> String {
-        match self {
-            Self::Str(text) => text.clone(),
-            Self::Num(num) => format_num(*num),
+/// A condition error as a load problem at `at`, with a nearest-name hint.
+pub(crate) fn problem(at: &str, err: &ConditionError) -> Problem {
+    let mut problem = Problem::new(format!("{at}: {err}"));
+    if let ConditionError::Expr(expr) = err
+        && let Some(name) = expr.message.strip_prefix("unknown variable: ")
+    {
+        let near = if let Some(key) = name.strip_prefix("column.") {
+            let mut keys: Vec<&str> = COLUMN_KEYS.to_vec();
+            keys.extend(COLUMN_METHODS);
+            crate::suggest::nearest_owned(key, &keys)
+        } else {
+            let mut names: Vec<&str> = ROOT_NAMES.to_vec();
+            names.extend(BUILTINS);
+            crate::suggest::nearest_owned(name, &names)
+        };
+        if let Some(near) = near {
+            problem = problem.hint(format!("did you mean {near}?"));
         }
     }
+    problem
 }
 
-fn compare_values(
-    op: &Operator<DefaultNumericTypes>,
-    left: &ConditionValue,
-    right: &ConditionValue,
-) -> bool {
-    if let (ConditionValue::Num(left), ConditionValue::Num(right)) = (left, right) {
-        return compare_ordering(op, left.partial_cmp(right));
+/// The ambient record as the function's positional arguments.
+fn ambient_args(env: &ConditionEnv) -> Vec<Value> {
+    vec![
+        env.branch
+            .as_deref()
+            .map_or(Value::None, |branch| Value::Str(branch.into())),
+        Value::Bool(env.tty),
+        Value::Bool(env.stdin_tty),
+        today_value(&env.today),
+        Value::Str(env.format.as_str().into()),
+        Value::Dict(env_dict(&env.env)),
+        Value::Dict(column_dict(env.column)),
+    ]
+}
+
+/// [`ConditionEnv::today`] as a Typst date. A malformed date stands as
+/// `none`, so reading it fails at the call that needs a date rather than
+/// calling the real clock.
+fn today_value(today: &str) -> Value {
+    crate::date::parse_ymd(today)
+        .and_then(|(year, month, day)| Datetime::from_ymd(year, month, day))
+        .map_or(Value::None, Value::Datetime)
+}
+
+/// The process environment as a Typst dictionary.
+fn env_dict(env: &BTreeMap<String, String>) -> Dict {
+    let mut dict = Dict::new();
+    for (name, value) in env {
+        dict.insert(name.as_str().into(), Value::Str(value.as_str().into()));
     }
-    compare_ordering(
-        op,
-        Some(left.display().as_str().cmp(right.display().as_str())),
-    )
+    dict
 }
 
-/// Resolve one side of a comparison: a value-producing call (`env`, `now`,
-/// `weekday`, `format`) or a literal. The code rejects the boolean predicates
-/// and a bare identifier here. The former are boolean-only, and the latter is
-/// always a task-field mistake in this grammar.
-fn resolve_value(
-    node: &Node<DefaultNumericTypes>,
-    env: &ConditionEnv,
-) -> Result<ConditionValue, ConditionError> {
-    let node = unwrap_root(node);
-    match node.operator() {
-        Operator::FunctionIdentifier { identifier } => resolve_function(identifier, node, env),
-        Operator::VariableIdentifierRead { identifier } => {
-            Err(ConditionError::TaskField(identifier.clone()))
-        }
-        Operator::Const {
-            value: Value::Boolean(_),
-        } => Err(ConditionError::Invalid(
-            "true and false can't be compared".to_owned(),
-        )),
-        Operator::Const { .. } | Operator::Neg => literal_value(node),
-        _ => Err(ConditionError::Invalid(format!(
-            "expected a value, got {}",
-            describe(node)
-        ))),
+/// The listing facts as a Typst dictionary, with `empty` the negation of
+/// [`ColumnFacts::nonempty`].
+fn column_dict(facts: ColumnFacts) -> Dict {
+    let mut dict = Dict::new();
+    dict.insert("empty".into(), Value::Bool(!facts.nonempty));
+    dict.insert("contested".into(), Value::Bool(facts.contested));
+    dict.insert("named".into(), Value::Bool(facts.named));
+    dict.insert("blocked".into(), Value::Bool(facts.blocked));
+    dict
+}
+
+/// Every literal `on_branch("glob")` call in `source`, each pattern once, with
+/// its glob compiled. A call with any other argument shape fails here, and a
+/// malformed glob fails here too, so both are load-time errors.
+fn branch_globs(source: &str) -> Result<Vec<(String, GlobMatcher)>, ConditionError> {
+    let root = typst_syntax::parse_code(source);
+    let (errors, _warnings) = root.errors_and_warnings();
+    if !errors.is_empty() {
+        // Let the compile report the syntax error with its own place.
+        return Ok(Vec::new());
     }
+    let linked = typst_syntax::LinkedNode::new(&root);
+    validate_names(source, &linked)?;
+    let mut patterns = Vec::new();
+    walk_on_branch(&linked, source, &mut patterns)?;
+    patterns
+        .into_iter()
+        .map(|(pattern, offset)| {
+            let matcher = globset::Glob::new(&pattern)
+                .map_err(|err| {
+                    expr_at(
+                        source,
+                        offset,
+                        format!("on_branch() was given a bad glob '{pattern}': {err}"),
+                    )
+                })?
+                .compile_matcher();
+            Ok((pattern, matcher))
+        })
+        .collect()
 }
 
-fn literal_value(node: &Node<DefaultNumericTypes>) -> Result<ConditionValue, ConditionError> {
-    let text = extract_literal(node).map_err(ConditionError::Invalid)?;
-    Ok(match text.parse::<f64>() {
-        Ok(num) => ConditionValue::Num(num),
-        Err(_) => ConditionValue::Str(text),
-    })
-}
+/// Collect the string literal of every `on_branch(...)` call in `node`.
+fn walk_on_branch(
+    node: &typst_syntax::LinkedNode<'_>,
+    source: &str,
+    patterns: &mut Vec<(String, usize)>,
+) -> Result<(), ConditionError> {
+    use typst_syntax::SyntaxKind;
+    use typst_syntax::ast::{self, AstNode};
 
-fn resolve_function(
-    name: &str,
-    node: &Node<DefaultNumericTypes>,
-    env: &ConditionEnv,
-) -> Result<ConditionValue, ConditionError> {
-    match name {
-        "env" => {
-            let key = single_literal(node.children(), "env")?;
-            Ok(ConditionValue::Str(
-                env.env.get(&key).cloned().unwrap_or_default(),
-            ))
+    let raw = node.get();
+    if raw.kind() == SyntaxKind::FuncCall
+        && let Some(ast::Expr::FuncCall(call)) = ast::Expr::from_untyped(raw)
+        && let ast::Expr::Ident(callee) = call.callee()
+        && callee.as_str() == "on_branch"
+    {
+        let mut items = call.args().items();
+        let pattern = match (items.next(), items.next()) {
+            (Some(ast::Arg::Pos(ast::Expr::Str(text))), None) => text.get().to_string(),
+            _ => {
+                return Err(expr_at(
+                    source,
+                    node.range().start,
+                    "on_branch() takes one string literal, such as on_branch(\"release/*\")"
+                        .to_owned(),
+                ));
+            }
+        };
+        if !patterns.iter().any(|(known, _)| known == &pattern) {
+            patterns.push((pattern, node.range().start));
         }
-        "now" => {
-            no_args(node.children(), "now")?;
-            Ok(ConditionValue::Str(env.today.clone()))
-        }
-        "weekday" => {
-            no_args(node.children(), "weekday")?;
-            let day = weekday_number(&env.today).ok_or_else(|| {
-                ConditionError::Invalid(format!("weekday() can't read the date '{}'", env.today))
-            })?;
-            Ok(ConditionValue::Num(f64::from(day)))
-        }
-        "format" => {
-            no_args(node.children(), "format")?;
-            Ok(ConditionValue::Str(env.format.clone()))
-        }
-        "on_branch" | "tty" | "stdin_tty" | "nonempty" | "contested" | "named" | "blocked" => {
-            Err(ConditionError::Invalid(format!(
-                "'{name}(...)' is a yes or no; it can't be compared"
-            )))
-        }
-        other => Err(ConditionError::UnknownPredicate(other.to_owned())),
     }
-}
-
-/// `env.today` (`YYYY-MM-DD`) as an ISO weekday number, Monday = 1 .. Sunday =
-/// 7. `None` when `today` does not parse as a calendar date.
-fn weekday_number(today: &str) -> Option<u32> {
-    let (year, month, day) = crate::date::parse_ymd(today)?;
-    let date = chrono::NaiveDate::from_ymd_opt(year, u32::from(month), u32::from(day))?;
-    Some(chrono::Datelike::weekday(&date).num_days_from_monday() + 1)
-}
-
-fn single_literal(
-    children: &[Node<DefaultNumericTypes>],
-    name: &str,
-) -> Result<String, ConditionError> {
-    match children {
-        [arg] => extract_literal(arg).map_err(ConditionError::Invalid),
-        _ => Err(ConditionError::Invalid(format!(
-            "{name}() takes one argument"
-        ))),
+    for child in node.children() {
+        walk_on_branch(&child, source, patterns)?;
     }
-}
-
-/// A zero-argument call (`weekday()`, `now()`): `evalexpr` always wraps a
-/// function's argument list in one `RootNode` child, so an empty list is
-/// `[RootNode { 0 children }]`, not `[]`. Any real argument unwraps past that
-/// `RootNode` to a non-`RootNode` leaf, so checking the unwrapped operator
-/// (rather than a length) tells the two apart.
-fn no_args(children: &[Node<DefaultNumericTypes>], name: &str) -> Result<(), ConditionError> {
-    match children {
-        [arg] if matches!(unwrap_root(arg).operator(), Operator::RootNode) => Ok(()),
-        _ => Err(ConditionError::Invalid(format!(
-            "{name}() takes no arguments"
-        ))),
-    }
+    Ok(())
 }
 
 #[cfg(test)]

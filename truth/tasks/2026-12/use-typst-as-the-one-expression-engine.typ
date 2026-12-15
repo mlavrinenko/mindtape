@@ -46,7 +46,7 @@ migrate-this-repos-own-filters-to-typst             done
 retire-the-helper-words-for-their-typst-spelling      done
 check-a-query-when-the-config-loads                       done
 rewrite-the-filters-page-for-typst
-run-the-ls-conditions-on-typst
+run-the-ls-conditions-on-typst                              done
 read-display-when-as-typst done
 read-a-commit-as-a-typst-record
 score-a-formula-in-typst
