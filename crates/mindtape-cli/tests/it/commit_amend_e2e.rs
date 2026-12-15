@@ -20,8 +20,8 @@ const FLIP_WITH_WORK: &str = "[commits]\ntrailer = \"Refs\"\n\n\
      [[commits.rules]]\n\
      name = \"flip-task-with-its-work\"\n\
      scope = \"task\"\n\
-     when = 'into(\"wip\") || into(\"done\")'\n\
-     assert = 'named && !tasks_only'\n\
+     when = 'into(\"wip\") or into(\"done\")'\n\
+     assert = 'named and not tasks-only'\n\
      message = \"start or close a task in a commit that carries its work\"\n\
      severity = \"error\"\n";
 
@@ -29,8 +29,8 @@ const FLIP_WITH_WORK: &str = "[commits]\ntrailer = \"Refs\"\n\n\
 const WORK_NAMES_A_TASK: &str = "[commits]\ntrailer = \"Refs\"\n\n\
      [[commits.rules]]\n\
      name = \"name-task-in-refs-trailer\"\n\
-     when = '!tasks_only'\n\
-     assert = 'has(refs)'\n\
+     when = 'not tasks-only'\n\
+     assert = 'refs.len() > 0'\n\
      message = \"name the task this commit works on\"\n\
      severity = \"error\"\n";
 

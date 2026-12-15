@@ -76,7 +76,6 @@ pub(crate) fn check_filter(
         dry: true,
         exists: None,
         old: old_task.as_ref(),
-        legacy: false,
     };
     match crate::filter::record::answer_ctx(filter, &ctx) {
         Ok(_) => Ok(()),

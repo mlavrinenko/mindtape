@@ -44,7 +44,7 @@ description = "Feature work this project has not finished"
 [[commits.rules]]
 name = "feature-commits-carry-work"
 scope = "task"
-when = 'named && staged(x-kind) == "feature"'
-assert = "!tasks_only"
+when = 'named and staged(x-kind) == "feature"'
+assert = "not tasks-only"
 message = "a feature commit carries work beyond the task file"
 severity = "error"

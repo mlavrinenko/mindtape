@@ -15,8 +15,8 @@ use support::{check_commit_msg, commit_repo, git};
 const REFS_TASK_STARTED: &str = "[[commits.rules]]\n\
      name = \"start-named-task-in-its-commit\"\n\
      scope = \"task\"\n\
-     when = 'named && staged(exists)'\n\
-     assert = 'staged(status == \"wip\" || terminal)'\n\
+     when = 'named and staged(exists)'\n\
+     assert = 'staged(status != none and (status.name == \"wip\" or terminal))'\n\
      message = \"flip the task to wip in the first commit that names it\"\n\
      severity = \"error\"\n";
 

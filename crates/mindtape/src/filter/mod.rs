@@ -89,20 +89,21 @@ mod codegen;
 pub(crate) mod compare;
 mod context;
 mod error_map;
-pub(crate) use context::{Ctx, declared_extra, field_value};
+pub(crate) use context::{Ctx, field_value};
+pub(crate) use record::answer_value_ctx;
 pub mod condition;
 pub mod condition_env;
 mod condition_names;
 mod error;
 pub use error::{FilterError, ROLE_HINT, declared_type_hint, removed_field_hint};
 pub(crate) mod expr;
-pub(crate) mod legacy;
 pub(crate) mod links;
-mod native;
+pub(crate) mod native;
 mod native_prelude;
 mod native_scan;
 mod native_scan_calls;
 mod native_view;
+#[cfg(test)]
 pub(crate) mod parse_error;
 mod probe;
 mod problems;
@@ -128,7 +129,7 @@ mod predicates_literal;
 
 pub(crate) mod strings;
 pub use strings::DictMiss;
-mod typst_source;
+pub(crate) mod typst_source;
 pub(crate) mod views;
 
 use std::collections::BTreeSet;
@@ -284,7 +285,6 @@ impl Filter {
             dry: true,
             exists: None,
             old: None,
-            legacy: false,
         };
         record::answer_ctx(self, &ctx)?;
         Ok(())
@@ -395,7 +395,6 @@ impl Filter {
             dry: eval.dry,
             exists: None,
             old: eval.old,
-            legacy: false,
         };
         if self.native.is_some() {
             return record::answer_ctx(self, &ctx);
@@ -420,8 +419,9 @@ mod set;
 pub(crate) use set::calls_in;
 
 /// The tree walk, split out to keep this file under its line budget. See
-/// [`eval_bool`].
+/// `eval.rs`.
 mod eval;
+#[cfg(test)]
 pub(crate) use eval::eval_bool;
 pub use eval::{Arity, FilterFunction};
 

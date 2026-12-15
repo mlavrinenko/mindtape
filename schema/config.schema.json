@@ -423,7 +423,7 @@
       "oneOf": [
         {
           "const": "commit",
-          "description": "Once per commit, over its `subject`, `refs`, `files`, `trailers`,\n`tasks_only`, `in_range` and `is_merge`.",
+          "description": "Once per commit, over its `subject`, `refs`, `files`, `trailers`,\n`tasks-only`, `in-range` and `is-merge`.",
           "type": "string"
         },
         {

@@ -40,6 +40,7 @@
   "c372831224fd72b8": "a test function header; the names differ, so no helper removes it",
   "d2b87f9bfb8690f5": "an assertion and the check that follows it; the needle differs, so a helper would only move it into an argument",
   "d85dbec870677a2a": "a call and its assertion; the call and message differ, so a helper would only move them into arguments",
+  "d9ba1b38b17b9c79": "small derive headers repeat across modules; no helper can remove a per-type derive line",
   "da6ee298c1ae39d4": "a file header: a per-module attribute and import list; no helper can remove it",
   "dc0bc1bf365ef962": "a call and its assertion; the call and message differ, so a helper would only move them into arguments",
   "dc32b1edef36bfbb": "a derive line above a different type; no helper can remove a per-type derive",

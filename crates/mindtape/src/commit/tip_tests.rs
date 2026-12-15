@@ -79,7 +79,7 @@ fn when_gates_which_named_tasks_the_rule_reads() {
 #[test]
 fn rules_of_other_scopes_do_not_run_at_the_tip() {
     let config = parse_config(
-        "[[commits.rules]]\nassert = 'has(refs)'\n\
+        "[[commits.rules]]\nassert = 'refs.len() > 0'\n\
          [[commits.rules]]\nscope = \"task\"\nassert = 'named'\n",
     )
     .unwrap();

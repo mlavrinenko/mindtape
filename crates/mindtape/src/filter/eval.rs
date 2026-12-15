@@ -1,8 +1,8 @@
 //! The walk over a parsed filter's `evalexpr` tree, split out of `filter/mod.rs`
 //! (file-size gate): the boolean operators, the function table, the syntax tree
 //! helpers those read, and `in_view` recursion. [`Ctx`] and `field_value`
-//! stay in the parent. [`eval_bool`] is re-exported there so the sibling walk
-//! modules keep their `crate::filter::eval_bool` path.
+//! stay in the parent. The old tree's `eval_bool` stays test-only while the
+//! differential oracle lives.
 //!
 //! Maximum `in_view` nesting depth evaluated before bailing. Config load
 //! rejects cyclic view references ([`crate::config::views::validate_views`]),
@@ -207,22 +207,7 @@ fn function(name: &str, node: &Node<DefaultNumericTypes>, ctx: &Ctx) -> Result<b
     if let Some(entry) = lookup(name) {
         return (entry.run)(node.children(), ctx);
     }
-    if ctx.legacy {
-        return legacy(name, node.children(), ctx);
-    }
     Err(unknown_function(name))
-}
-
-/// The retired words a task-scope commit rule's state wrapper still evaluates
-/// through the old walk, until the commit record migrates to Typst. Ordinary
-/// filters never reach here. The validation checks their calls against
-/// [`FUNCTIONS`], and a dry run rejects a retired word before the walk.
-fn legacy(
-    name: &str,
-    children: &[Node<DefaultNumericTypes>],
-    ctx: &Ctx,
-) -> Result<bool, FilterError> {
-    super::legacy::word(name, children, ctx).unwrap_or_else(|| Err(unknown_function(name)))
 }
 
 /// `in_view("name")`: does the task match the named view's filter? Resolves the

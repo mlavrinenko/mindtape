@@ -150,14 +150,14 @@ fn first_error_offset(node: &typst_syntax::LinkedNode<'_>) -> Option<usize> {
     node.children().find_map(|child| first_error_offset(&child))
 }
 
-pub(super) fn ident_start(ch: char) -> bool {
+pub(crate) fn ident_start(ch: char) -> bool {
     ch.is_alphabetic() || ch == '_'
 }
 
 /// The index after a string literal or comment starting at `index`, when one
 /// starts there. A scanner that copies text and one that only reads both skip
 /// literals and comments the same way.
-pub(super) fn skip_literal(chars: &[char], index: usize) -> Option<usize> {
+pub(crate) fn skip_literal(chars: &[char], index: usize) -> Option<usize> {
     match chars.get(index) {
         Some('"') => Some(skip_string(chars, index)),
         Some('/') if chars.get(index + 1) == Some(&'/') => Some(skip_line_comment(chars, index)),
@@ -166,7 +166,7 @@ pub(super) fn skip_literal(chars: &[char], index: usize) -> Option<usize> {
     }
 }
 
-pub(super) fn ident_end(chars: &[char], start: usize) -> usize {
+pub(crate) fn ident_end(chars: &[char], start: usize) -> usize {
     let mut end = start;
     while chars
         .get(end)
@@ -177,7 +177,7 @@ pub(super) fn ident_end(chars: &[char], start: usize) -> usize {
     end
 }
 
-pub(super) fn skip_string(chars: &[char], mut index: usize) -> usize {
+pub(crate) fn skip_string(chars: &[char], mut index: usize) -> usize {
     index += 1;
     while let Some(&ch) = chars.get(index) {
         match ch {
@@ -189,14 +189,14 @@ pub(super) fn skip_string(chars: &[char], mut index: usize) -> usize {
     index
 }
 
-pub(super) fn skip_line_comment(chars: &[char], mut index: usize) -> usize {
+pub(crate) fn skip_line_comment(chars: &[char], mut index: usize) -> usize {
     while chars.get(index).is_some_and(|&ch| ch != '\n') {
         index += 1;
     }
     index
 }
 
-pub(super) fn skip_block_comment(chars: &[char], mut index: usize) -> usize {
+pub(crate) fn skip_block_comment(chars: &[char], mut index: usize) -> usize {
     index += 2;
     let mut depth = 1;
     while index < chars.len() {
@@ -336,7 +336,7 @@ fn segments(chars: &[char], root: String, end: usize) -> Option<(usize, String)>
 }
 
 /// The next non-space character index at or after `index`.
-fn skip_space(chars: &[char], mut index: usize) -> usize {
+pub(crate) fn skip_space(chars: &[char], mut index: usize) -> usize {
     while chars.get(index).is_some_and(|ch| ch.is_whitespace()) {
         index += 1;
     }

@@ -6,12 +6,12 @@
 //! language then composes with it, and the evaluator stays unaware of it. The
 //! same trick `@view` sugar plays in [`crate::filter::views`].
 //!
-//! [`rewrite_into`] is the one scanner behind both [`desugar_into`] (a flip's
-//! constant) and a task-scope commit rule's state comparison
-//! ([`crate::commit::task_expr::desugar_commit_into`]). String literals pass
-//! through untouched, and the scanner recognises `into` only as a whole
-//! identifier. `into_terminal()` is a flip's alone: a commit rule has no target
-//! status, so [`rewrite_into`] leaves it and the parse refuses it by name.
+//! [`rewrite_into`] is the one scanner behind [`desugar_into`] (a flip's
+//! constant) and [`into_targets`] (a task-scope commit rule's status check).
+//! String literals pass through untouched, and the scanner recognises `into`
+//! only as a whole identifier. `into_terminal()` is a flip's alone: a commit
+//! rule has no target status, so [`rewrite_into`] leaves it and the query
+//! refuses it by name.
 
 use crate::config::Legend;
 
@@ -64,10 +64,8 @@ pub(crate) fn uses_into_terminal(when: &str) -> bool {
 
 /// Rewrite every `into("name")` call in `when` into whatever `replace` makes
 /// of its name. This is the one scanner behind both [`desugar_into`] (a flip's
-/// constant) and a task-scope commit rule's state comparison
-/// ([`crate::commit::task_expr::desugar_commit_into`]). String literals pass
-/// through untouched, and the scanner recognises `into` only as a whole
-/// identifier.
+/// constant) and [`into_targets`]. String literals pass through untouched, and
+/// the scanner recognises `into` only as a whole identifier.
 #[must_use]
 pub fn rewrite_into(when: &str, replace: impl Fn(&str) -> String) -> String {
     scan_call(when, "into", &replace).rewritten

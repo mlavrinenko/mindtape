@@ -119,10 +119,14 @@ impl ProjectState {
         }
     }
 
-    /// A one-task state holding [`Task::default`], whose stem is empty. This is
-    /// the load-time dry run's state.
+    /// A one-task state holding the representative probe task, whose stem is
+    /// empty. This is the load-time dry run's state: it carries a status and
+    /// every declared field and collector so an inner expression can read them.
     pub(crate) fn probe(config: &Config) -> Self {
-        Self::new(vec![Task::default()], config, Path::new(""), Vec::new())
+        let mut task = crate::filter::probe_task(config);
+        task.id.clear();
+        task.file = std::path::PathBuf::new();
+        Self::new(vec![task], config, Path::new(""), Vec::new())
     }
 
     /// The task whose file stem is `stem`, if this state holds one.

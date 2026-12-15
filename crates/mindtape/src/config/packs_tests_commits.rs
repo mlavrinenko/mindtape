@@ -35,7 +35,7 @@ fn tweaks_ships_the_task_rule_and_the_commit_rule() {
     let config = load("extends = [\"mindtape:tweaks\"]\n");
     assert!(has_task_rule(&config, "file-tweak-done"));
     let rule = commit_rule(&config, "keep-tweak-to-one-source-file");
-    assert_eq!(rule.assertion, r#"count(files, "@source") <= 1"#);
+    assert_eq!(rule.assertion, r#"count_paths(files, "@source") <= 1"#);
     assert_eq!(config.dicts["source"].values, ["**"]);
 }
 
@@ -55,12 +55,21 @@ fn commits_ships_both_commit_rules() {
     let config = load("extends = [\"mindtape:commits\"]\n");
     let changelog = commit_rule(&config, "add-changelog-entry-for-product-change");
     let when = changelog.when.as_deref().unwrap();
-    assert!(when.contains(r#"count(files, "@product") >= 1"#), "{when}");
+    assert!(
+        when.contains(r#"count_paths(files, "@product") >= 1"#),
+        "{when}"
+    );
     assert!(when.contains("fixup|squash|amend"), "{when}");
     assert!(when.contains("Changelog: none"), "{when}");
-    assert_eq!(changelog.assertion, r#"matches(files, "^CHANGELOG[.]md$")"#);
+    assert_eq!(
+        changelog.assertion,
+        r#"files.any(f => f.contains(regex("^CHANGELOG[.]md$")))"#
+    );
     let refs = commit_rule(&config, "start-named-task-in-its-commit");
-    assert_eq!(refs.assertion, r#"staged(status == "wip" || terminal)"#);
+    assert_eq!(
+        refs.assertion,
+        r#"staged(status != none and (status.name == "wip" or terminal))"#
+    );
     assert_eq!(config.dicts["product"].values, ["**"]);
 }
 
@@ -80,7 +89,7 @@ fn flip_with_work_reads_the_decision_kind_not_a_tag() {
 fn flip_with_work_admits_a_record_edit() {
     let rule = flip_rule();
     assert!(
-        rule.assertion.contains("records_other"),
+        rule.assertion.contains("records-other"),
         "{}",
         rule.assertion
     );

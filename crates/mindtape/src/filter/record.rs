@@ -1,7 +1,7 @@
 //! The Typst side of a filter: a record-native query compiled once per source
 //! and called per task.
 //!
-//! A filter such as `status == "wip"` or `has_tag("found") && !terminal`
+//! A filter such as `status.name == "wip"` or `"found" in tags`
 //! reaches a task as the Typst record [`crate::expr::task_value`] builds.
 //! `codegen` writes the parsed tree as Typst over that record, and
 //! [`crate::filter::prelude`] defines every word the language documents. The
@@ -14,9 +14,9 @@
 //! The wrapper takes the task record, the loaded set, the pre-hook `old` draft,
 //! `now()`, and the three predicates [`Readiness`] and the status legend answer.
 //! A word that reads something a pure Typst prelude cannot (`changed()`,
-//! `touches()`, `count_paths()` and `count()` over the loaded set's cache) gets
-//! one `__mt_dyn_<n>` parameter per computed value, filled per call by
-//! [`Query::answer`].
+//! `touches()`, `count_paths()` and the loaded set's array) gets one
+//! `__mt_dyn_<n>` parameter per computed value, filled per call by
+//! [`Query::answer_value`].
 //!
 //! # Failure
 //!
@@ -75,7 +75,7 @@ pub(crate) fn cache() -> Cache {
 /// the caller is an add hook.
 ///
 /// # Errors
-/// Whatever [`Query::answer`] refuses.
+/// Whatever [`Query::answer_value`] refuses.
 pub(crate) fn answer(
     filter: &Filter,
     task: &Task,
@@ -91,7 +91,6 @@ pub(crate) fn answer(
         dry: false,
         exists: None,
         old,
-        legacy: false,
     };
     answer_ctx(filter, &ctx)
 }
@@ -105,8 +104,17 @@ pub(crate) fn answer_ctx(
     filter: &Filter,
     ctx: &crate::filter::Ctx<'_>,
 ) -> Result<bool, FilterError> {
+    answer_value_ctx(filter, ctx).and_then(bool_answer)
+}
+
+/// [`answer_ctx`] for a task-scope state wrapper, whose expression yields a
+/// value to compare or combine rather than only a condition.
+pub(crate) fn answer_value_ctx(
+    filter: &Filter,
+    ctx: &crate::filter::Ctx<'_>,
+) -> Result<Value, FilterError> {
     filter.check_statuses(&ctx.config.tasks.status)?;
-    let answer = filter.query.borrow_mut().answer(filter, ctx);
+    let answer = filter.query.borrow_mut().answer_value(filter, ctx);
     let answer = match answer {
         Err(FilterError::Expr(mut err)) => {
             if let Some(native) = filter.native() {
@@ -163,16 +171,17 @@ pub(crate) struct Query {
 }
 
 impl Query {
-    /// The query's answer on `task`, or the reason it could not answer.
+    /// The query's value on `task`, without demanding a bool. A task-scope
+    /// state wrapper reads a field or a comparison through this path.
     ///
     /// # Errors
     /// [`FilterError::Expr`] for a Typst compile or runtime error, and the
     /// walk's own refusals for the words the language rejects from the tree.
-    pub(crate) fn answer(
+    pub(crate) fn answer_value(
         &mut self,
         filter: &Filter,
         ctx: &crate::filter::Ctx<'_>,
-    ) -> Result<bool, FilterError> {
+    ) -> Result<Value, FilterError> {
         self.prepare(filter, ctx.config)?;
         if self.uses_tasks && ctx.readiness.set().tasks().is_none() {
             return Err(FilterError::Invalid(
@@ -220,8 +229,7 @@ impl Query {
             .compiled
             .as_mut()
             .ok_or_else(|| FilterError::Invalid("the filter did not compile".to_owned()))?;
-        let value = compiled.call(&args).map_err(type_error)?;
-        bool_answer(value)
+        compiled.call(&args).map_err(type_error)
     }
 
     /// Compile `filter` against `config` when the generated source differs.

@@ -7,115 +7,14 @@
 //! priority). `exists` alone reads the `Ctx`, for the commit state it carries.
 //! The dispatcher itself (`filter::function`) stays put and calls into these.
 
-use evalexpr::{DefaultNumericTypes, Node, Operator};
-use typst_harvest::HVal;
+use evalexpr::{DefaultNumericTypes, Node};
 
 use crate::config::Config;
-use crate::filter::compare::compare;
 use crate::filter::expr::{call_args, extract_identifier, extract_literal, identifier_of};
-use crate::filter::{Ctx, FilterError, field_value};
+use crate::filter::{Ctx, FilterError};
 use crate::git::state::PathSetError;
 use crate::model::Task;
 use crate::model::fields::{self as fields, FieldValue};
-
-pub(crate) fn present(task: &Task, name: &str, config: &Config) -> Result<bool, FilterError> {
-    if let Some(field) = crate::model::collection::collection(name) {
-        return Ok(!matches!(
-            (field.get)(task),
-            FieldValue::List(items) if items.is_empty()
-        ));
-    }
-    match name {
-        "estimate" => Ok(!task.estimate.is_empty()),
-        slot if fields::is_extra(slot) => {
-            crate::filter::declared_extra(slot, config)?;
-            Ok(crate::model::dict_field::present(task, slot, config)
-                .unwrap_or_else(|| fields::walk(task, slot).is_some()))
-        }
-        other => Ok(!matches!(
-            field_value(task, other, config)?,
-            FieldValue::Missing
-        )),
-    }
-}
-
-/// `has(field)` / `has(field, value)`. One argument tests presence
-/// ([`present`]), and a second tests membership ([`holds`]).
-pub(crate) fn has_call(
-    children: &[Node<DefaultNumericTypes>],
-    task: &Task,
-    config: &Config,
-) -> Result<bool, FilterError> {
-    let name = |node| extract_identifier(node).map_err(FilterError::Invalid);
-    match call_args(children).as_slice() {
-        [field] => present(task, &name(field)?, config),
-        [field, value] => {
-            let value = extract_literal(value).map_err(FilterError::Invalid)?;
-            holds(task, &name(field)?, &value, config)
-        }
-        _ => Err(FilterError::call(
-            "has() takes a field and an optional value",
-            "has(x-machine, \"alpha\")",
-        )),
-    }
-}
-
-/// Whether field `name` holds `value`: a list holds it as an element, a scalar
-/// equals it, a dict-valued field (`estimate`, an `x-<ns>` slot) has it as a
-/// key. A missing field doesn't hold it, and a collection of records refuses
-/// the test instead of reading every edge as text no value equals.
-fn holds(task: &Task, name: &str, value: &str, config: &Config) -> Result<bool, FilterError> {
-    if let Some(refusal) = crate::model::collection::collection(name)
-        .and_then(crate::model::collection::Collection::text_refusal)
-    {
-        return Err(FilterError::call(
-            refusal,
-            "links.any(l => l.kind == \"depends-on\")",
-        ));
-    }
-    if fields::is_extra(name) {
-        crate::filter::declared_extra(name, config)?;
-    }
-    if fields::is_derived(name) {
-        if fields::derived_type(config, name).is_none() {
-            return Err(FilterError::UnknownField(name.to_owned()));
-        }
-        return Ok(match fields::derived_hval(task, name) {
-            Some(HVal::Dict(entries)) => entries.contains_key(value),
-            Some(HVal::Array(_)) => match field_value(task, name, config)? {
-                FieldValue::List(items) => items
-                    .iter()
-                    .any(|item| compare(&Operator::Eq, item, value, None)),
-                _ => false,
-            },
-            Some(_) => compare(
-                &Operator::Eq,
-                &field_value(task, name, config)?,
-                value,
-                fields::atom_of(config, name),
-            ),
-            None => false,
-        });
-    }
-    match fields::held(task, name) {
-        Some(HVal::Dict(entries)) => return Ok(entries.contains_key(value)),
-        Some(list @ HVal::Array(_)) => {
-            let ty = fields::extra_type(config, name);
-            if let Some(FieldValue::List(items)) = fields::from_extra(&list, ty) {
-                return Ok(items
-                    .iter()
-                    .any(|item| compare(&Operator::Eq, item, value, None)));
-            }
-        }
-        _ => {}
-    }
-    Ok(match field_value(task, name, config)? {
-        FieldValue::List(items) => items
-            .iter()
-            .any(|item| compare(&Operator::Eq, item, value, None)),
-        scalar => compare(&Operator::Eq, &scalar, value, fields::atom_of(config, name)),
-    })
-}
 
 /// `x-<ns>`: an extension slot's value through [`crate::model::fields::extra`],
 /// read by the type `[tasks.fields]` declares and walking a dotted record path,

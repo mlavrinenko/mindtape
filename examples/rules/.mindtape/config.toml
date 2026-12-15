@@ -178,8 +178,8 @@ external-refs = ["^r#[0-9]+$"]
 # docs:slice commit-rules/commit-scope
 [[commits.rules]]
 name = "migration-names-a-task"
-when = 'matches(files, "^migrations/")'
-assert = "has(refs)"
+when = 'files.any(f => f.contains(regex("^migrations/")))'
+assert = "refs.len() > 0"
 message = "add a Refs: <stem> trailer naming the task the migration belongs to"
 severity = "error"
 # docs:end
@@ -189,7 +189,7 @@ severity = "error"
 name = "stage-the-flip"
 scope = "task"
 when = "named"
-assert = "worktree(status) == staged(status)"
+assert = "worktree(status.name) == staged(status.name)"
 message = "stage the task's status change with the work it names"
 severity = "error"
 # docs:end

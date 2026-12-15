@@ -49,6 +49,7 @@ pub(crate) mod packages;
 pub mod range;
 mod record;
 pub mod refs;
+pub(crate) mod scan;
 pub(crate) mod state_cache;
 pub(crate) mod state_loader;
 pub mod task_expr;

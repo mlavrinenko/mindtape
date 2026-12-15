@@ -42,15 +42,15 @@ fn merged(dir: &Path) {
 /// A rule that fails every merge, so the skip is visible.
 const MERGES_FAIL: &str = "[[commits.rules]]\n\
      name = \"merges-fail\"\n\
-     when = 'matches(subject, \"^merge\")'\n\
-     assert = 'matches(subject, \"^never\")'\n\
+     when = 'subject.contains(regex(\"^merge\"))'\n\
+     assert = 'subject.contains(regex(\"^never\"))'\n\
      severity = \"error\"\n";
 
 /// A rule a merge passes only when read against its first parent.
 const MERGE_FIRST_PARENT: &str = "[[commits.rules]]\n\
      name = \"merge-leaves-a-alone\"\n\
-     when = 'matches(subject, \"^merge\")'\n\
-     assert = '!matches(files, \"^src/a\")'\n\
+     when = 'subject.contains(regex(\"^merge\"))'\n\
+     assert = 'not files.any(f => f.contains(regex(\"^src/a\")))'\n\
      severity = \"error\"\n";
 
 /// A repository with `rules` and a merge at `HEAD`.

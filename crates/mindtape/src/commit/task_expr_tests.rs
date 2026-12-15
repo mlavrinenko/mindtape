@@ -1,8 +1,8 @@
 #![allow(clippy::unwrap_used)]
 
-use super::{TaskScope, desugar_commit_into, task_expr_problem};
+use super::{TaskScope, task_expr_problem};
 use crate::commit::CommitRecord;
-use crate::commit::expr::CommitExpr;
+use crate::commit::expr::{CommitExpr, commit_expr_problem};
 use crate::commit::tasks::{CommitStates, ProjectState};
 use crate::config::{Config, parse_config};
 use crate::model::{Status, Task};
@@ -70,7 +70,7 @@ fn holds(expr: &str, commit: &CommitRecord) -> bool {
     let config = config();
     let states = states(&config);
     let scope = TaskScope::new("parser", &states, &config);
-    CommitExpr::parse(&desugar_commit_into(expr))
+    CommitExpr::parse_task(expr, &config)
         .unwrap()
         .matches_task(commit, &scope)
         .unwrap()
@@ -79,18 +79,21 @@ fn holds(expr: &str, commit: &CommitRecord) -> bool {
 #[test]
 fn each_wrapper_reads_its_own_state() {
     let none = commit(&[]);
-    assert!(holds("head(status == \"wip\")", &none));
+    assert!(holds("head(status.name == \"wip\")", &none));
     assert!(holds(
-        "staged(status == \"done\") && staged(terminal)",
+        "staged(status.name == \"done\") and staged(terminal)",
         &none
     ));
     assert!(holds(
-        "head(exists) && staged(exists) && !worktree(exists)",
+        "head(exists) and staged(exists) and not worktree(exists)",
         &none
     ));
-    assert!(holds("head(status) != staged(status)", &none));
-    assert!(holds("staged(status) == \"done\"", &none));
-    assert!(holds("staged(count(terminal) == 1)", &none));
+    assert!(holds("head(status.name) != staged(status.name)", &none));
+    assert!(holds("staged(status.name) == \"done\"", &none));
+    assert!(holds(
+        "staged(tasks.filter(t => t.terminal).len() == 1)",
+        &none
+    ));
 }
 
 #[test]
@@ -98,23 +101,14 @@ fn into_is_a_flip_between_head_and_staged() {
     let none = commit(&[]);
     assert!(holds("into(\"done\")", &none));
     assert!(!holds("into(\"wip\")", &none));
-    assert_eq!(
-        desugar_commit_into("into(\"done\") && named"),
-        "(staged(status == \"done\") && !head(status == \"done\")) && named"
-    );
+    assert!(holds("into(\"done\") and named", &commit(&["parser"])));
 }
 
 /// `into_terminal()` reads the status a flip stamps, and a commit rule has no
-/// target status. The shared scanner rewrites `into(...)` alone. The parse then
-/// refuses the predicate by name.
+/// target status. The prelude defines `into(...)` alone.
 #[test]
 fn into_terminal_is_unknown_in_a_commit_rule() {
     let config = config();
-    assert_eq!(
-        desugar_commit_into("into_terminal()"),
-        "into_terminal()",
-        "the commit scanner rewrites into(...) alone"
-    );
     let problem = task_expr_problem("into_terminal()", &config).unwrap();
     assert!(problem.contains("into_terminal"), "{problem}");
 }
@@ -122,7 +116,7 @@ fn into_terminal_is_unknown_in_a_commit_rule() {
 #[test]
 fn named_reads_the_trailer() {
     assert!(holds("named", &commit(&["parser"])));
-    assert!(!holds("named()", &commit(&["lexer"])));
+    assert!(!holds("named", &commit(&["lexer"])));
 }
 
 fn named_task(stem: &str) -> Task {
@@ -152,14 +146,14 @@ fn with_lexer(config: &Config, keep: bool) -> CommitStates {
 fn reads(expr: &str, states: &CommitStates, commit: &CommitRecord, stem: &str) -> bool {
     let config = config();
     let scope = TaskScope::new(stem, states, &config);
-    CommitExpr::parse(expr)
+    CommitExpr::parse_task(expr, &config)
         .unwrap()
         .matches_task(commit, &scope)
         .unwrap()
 }
 
 fn retires_other(states: &CommitStates, stem: &str) -> bool {
-    reads("retires_other", states, &commit(&[]), stem)
+    reads("retires-other", states, &commit(&[]), stem)
 }
 
 #[test]
@@ -179,7 +173,7 @@ fn retires_other_ignores_the_task_itself() {
 }
 
 fn records_other(states: &CommitStates, commit: &CommitRecord, stem: &str) -> bool {
-    reads("records_other", states, commit, stem)
+    reads("records-other", states, commit, stem)
 }
 
 #[test]
@@ -206,18 +200,18 @@ fn records_other_ignores_the_task_itself() {
 }
 
 #[test]
-fn the_task_flags_read_as_calls_too_and_need_a_task_rule() {
+fn the_task_flags_are_bare_when_and_need_a_task_rule() {
     let config = config();
     let states = with_lexer(&config, false);
-    assert!(reads("retires_other()", &states, &commit(&[]), "parser"));
+    assert!(reads("retires-other", &states, &commit(&[]), "parser"));
     assert!(reads(
-        "records_other()",
+        "records-other",
         &states,
         &commit_with(&[], &["lexer"]),
         "parser"
     ));
-    for name in ["retires_other", "records_other"] {
-        let problem = crate::commit::expr::commit_expr_problem(name, &config).unwrap();
+    for name in ["retires-other", "records-other"] {
+        let problem = commit_expr_problem(name, &config).unwrap();
         assert!(problem.contains("scope = \"task\""), "{problem}");
     }
 }
@@ -230,7 +224,7 @@ fn a_missing_working_tree_is_an_error_not_a_guess() {
         ..states(&config)
     };
     let scope = TaskScope::new("parser", &states, &config);
-    let err = CommitExpr::parse("worktree(exists)")
+    let err = CommitExpr::parse_task("worktree(exists)", &config)
         .unwrap()
         .matches_task(&commit(&[]), &scope)
         .unwrap_err();
@@ -247,7 +241,7 @@ fn a_bare_task_field_is_refused_naming_the_wrappers() {
 }
 
 #[test]
-fn a_legacy_task_rule_reaches_a_native_view() {
+fn a_task_rule_reaches_a_native_view() {
     let config = parse_config(
         "[views.done]\nfilter = 'status.name == \"done\"'\n\
          [views.all]\nfilter = ''\n",
@@ -255,38 +249,45 @@ fn a_legacy_task_rule_reaches_a_native_view() {
     .unwrap();
     let states = states(&config);
     let scope = TaskScope::new("parser", &states, &config);
-    assert!(
-        CommitExpr::parse("staged(in_view(\"done\"))")
-            .unwrap()
-            .matches_task(&commit(&[]), &scope)
-            .unwrap()
-    );
-    assert!(
-        CommitExpr::parse("staged(in_view(\"all\"))")
-            .unwrap()
-            .matches_task(&commit(&[]), &scope)
-            .unwrap()
-    );
+    for expr in [
+        "staged(in_view(\"done\"))",
+        "staged(in_view(\"all\"))",
+        "staged(@done)",
+    ] {
+        assert!(
+            CommitExpr::parse_task(expr, &config)
+                .unwrap()
+                .matches_task(&commit(&[]), &scope)
+                .unwrap(),
+            "{expr}"
+        );
+    }
 }
 
 #[test]
 fn a_well_formed_task_expression_passes_the_dry_run() {
     let config = config();
     for good in [
-        "into(\"done\") || into(\"wip\")",
-        "named && (!tasks_only || staged(has_tag(\"decision\")) || retires_other)",
-        "worktree(status) != staged(status)",
+        "into(\"done\") or into(\"wip\")",
+        "named and (not tasks-only or staged(\"decision\" in tags))",
+        "worktree(status.name) != staged(status.name)",
         "staged(changed(\"staged\", \"src/**\") <= 3)",
-        "head(ready) || head(blocked)",
+        "head(ready) or head(blocked)",
+        "staged(estimate.len() > 0)",
+        "staged(tags.len() <= 2)",
+        "staged(status != none and status.name == \"wip\")",
+        "staged(status.name == \"wip\")",
+        "staged(tasks.filter(t => t.terminal).len() == 1)",
+        "staged(title.contains(regex(\"^Fix\")))",
     ] {
         assert_eq!(task_expr_problem(good, &config), None, "{good}");
     }
 }
 
 #[test]
-fn a_legacy_task_rule_keeps_every_retired_helper_word_until_the_commit_migration() {
+fn retired_helper_words_are_refused_inside_a_wrapper() {
     let config = config();
-    for good in [
+    for bad in [
         "staged(has_link(\"depends-on\"))",
         "staged(miss(estimate))",
         "staged(contains(\"login\"))",
@@ -296,12 +297,14 @@ fn a_legacy_task_rule_keeps_every_retired_helper_word_until_the_commit_migration
         "staged(len(tags) <= 2)",
         "staged(count(terminal) <= 1)",
     ] {
-        assert_eq!(task_expr_problem(good, &config), None, "{good}");
+        assert!(task_expr_problem(bad, &config).is_some(), "{bad}");
     }
 }
 
 #[test]
 fn a_malformed_wrapper_or_status_is_refused() {
+    let empty = Config::default();
+    assert_eq!(task_expr_problem("into(\"done\")", &empty), None);
     let config = config();
     assert!(
         task_expr_problem("into(\"dnoe\")", &config)
@@ -310,14 +313,44 @@ fn a_malformed_wrapper_or_status_is_refused() {
     );
     assert!(task_expr_problem("staged(status, title)", &config).is_some());
     assert!(task_expr_problem("staged(bogus == 1)", &config).is_some());
+    assert!(task_expr_problem("staged()", &config).is_some());
+}
+
+#[test]
+fn an_outer_wrapper_error_keeps_its_line_and_column() {
+    let config = config();
+    let problem = task_expr_problem("staged(tags.len() > 0) and bogus", &config).unwrap();
+    assert!(problem.contains("bogus"), "{problem}");
+    assert!(problem.contains("line 1"), "{problem}");
+    assert!(task_expr_problem("staged(tags) and (", &config).is_some());
+}
+
+#[test]
+fn a_wrapper_status_error_keeps_its_variant() {
+    let config = config();
+    let problem = task_expr_problem("staged(status.name == \"dnoe\")", &config).unwrap();
+    assert!(problem.text.contains("dnoe"), "{problem}");
+    let problem = task_expr_problem("staged(x-missing == 1)", &config).unwrap();
+    assert!(problem.text.contains("x-missing"), "{problem}");
+    let err = CommitExpr::parse_task("into(\"dnoe\")", &config).unwrap_err();
+    assert!(err.to_string().contains("dnoe"), "{err}");
+}
+
+#[test]
+fn an_inner_error_carries_the_outer_line_and_column() {
+    let problem = task_expr_problem("named and staged(\n  bogus == 1\n)", &config()).unwrap();
+    assert!(problem.contains("(line 2, column 3)"), "{problem}");
 }
 
 #[test]
 fn a_commit_rule_refuses_every_task_reading() {
-    for task_only in ["named", "staged(terminal)", "head(status) == \"wip\""] {
-        let problem =
-            crate::commit::expr::commit_expr_problem(task_only, &crate::config::Config::default())
-                .unwrap();
+    for task_only in [
+        "named",
+        "staged(terminal)",
+        "head(status.name) == \"wip\"",
+        "into(\"done\")",
+    ] {
+        let problem = commit_expr_problem(task_only, &Config::default()).unwrap();
         assert!(
             problem.contains("scope = \"task\""),
             "{task_only}: {problem}"
@@ -329,6 +362,8 @@ fn a_commit_rule_refuses_every_task_reading() {
 fn an_absent_task_stand_in_carries_its_stem_as_id() {
     let none = commit(&[]);
     assert!(holds("worktree(id) == \"parser\"", &none));
+    assert!(!holds("worktree(status.name == \"wip\")", &none));
+    assert!(holds("worktree(status.name != \"wip\")", &none));
 }
 
 #[test]

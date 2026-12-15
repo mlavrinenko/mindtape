@@ -51,7 +51,7 @@ pub struct CheckArgs {
     ///
     /// A merge joins commits already checked on their own, so `--commit-msg`
     /// and `--commits` skip one by default. With this flag, the check treats a
-    /// merge like any other commit, and `is_merge` tells its rules that it is
+    /// merge like any other commit, and `is-merge` tells its rules that it is
     /// one.
     #[arg(long)]
     pub check_merges: bool,

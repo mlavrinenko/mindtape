@@ -170,8 +170,8 @@ run = "bash scripts/check.sh"
 
 [[commits.rules]]
 name = "prose"
-when = "in_range"
-assert = '!matches(subject, "^\\.$")'
+when = "in-range"
+assert = 'not subject.contains(regex("^\\.$"))'
 message = "drop the full stop"
 
 [[on.flip]]

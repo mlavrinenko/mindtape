@@ -146,12 +146,6 @@ pub(crate) fn value(task: &Task, name: &str, config: &Config) -> Option<FieldVal
     Some(read(raw, property, &dicts, ty.is_list()))
 }
 
-/// Whether a dictionary property reads present on `task`, or `None` when the
-/// name is not a property read.
-pub(crate) fn present(task: &Task, name: &str, config: &Config) -> Option<bool> {
-    value(task, name, config).map(|value| !matches!(value, FieldValue::Missing))
-}
-
 /// One field value read as `property`: a scalar item's property directly, or
 /// every list item's property joined.
 fn read(raw: &HVal, property: &str, dicts: &[&Dict], list: bool) -> FieldValue {

@@ -25,9 +25,10 @@ fn eval(expr: &str) -> bool {
 }
 
 fn eval_commit(expr: &str, record: &CommitRecord) -> bool {
-    CommitExpr::parse(expr)
+    let config = Config::default();
+    CommitExpr::parse(expr, &config)
         .unwrap()
-        .matches(record, &Config::default())
+        .matches(record, &config)
         .unwrap()
 }
 
@@ -62,11 +63,15 @@ fn renamed() -> CommitRecord {
 
 #[test]
 fn trailers_are_read_as_whole_lines() {
-    assert!(eval("matches(trailers, \"^Changelog: none$\")"));
-    assert!(!eval("matches(trailers, \"^Changelog: yes\")"));
-    assert!(eval("has(trailers)"));
+    assert!(eval(
+        "trailers.any(t => t.contains(regex(\"^Changelog: none$\")))"
+    ));
+    assert!(!eval(
+        "trailers.any(t => t.contains(regex(\"^Changelog: yes\")))"
+    ));
+    assert!(eval("trailers.len() > 0"));
     assert!(
-        CommitExpr::parse("miss(trailers)")
+        CommitExpr::parse("trailers.len() == 0", &Config::default())
             .unwrap()
             .matches(&CommitRecord::default(), &Config::default())
             .unwrap()
@@ -75,25 +80,29 @@ fn trailers_are_read_as_whole_lines() {
 
 #[test]
 fn a_changelog_rule_reads_files_and_trailers_together() {
-    let expr = "!matches(files, \"^crates/\") || matches(files, \"^CHANGELOG[.]md$\") \
-        || matches(trailers, \"^Changelog: none$\")";
+    let expr = "not files.any(f => f.contains(regex(\"^crates/\"))) \
+        or files.any(f => f.contains(regex(\"^CHANGELOG[.]md$\"))) \
+        or trailers.any(t => t.contains(regex(\"^Changelog: none$\")))";
     assert!(eval(expr));
 }
 
 #[test]
 fn count_files_counts_a_rename_once_as_its_destination() {
+    let config = Config::default();
     let holds = |expr: &str| {
-        CommitExpr::parse(expr)
+        CommitExpr::parse(expr, &config)
             .unwrap()
-            .matches(&renamed(), &Config::default())
+            .matches(&renamed(), &config)
             .unwrap()
     };
-    assert!(holds("count(files, \"src/**\") == 1"));
-    assert!(holds("count(files) == 2"));
+    assert!(holds("count_paths(files, \"src/**\") == 1"));
+    assert!(holds("count_paths(files) == 2"));
     // The source side no longer counts, so a rename into an excluded path is free.
-    assert!(holds("count(files, \"!src/new.rs\") == 1"));
-    // `has` and `matches` still see both sides.
-    assert!(holds("matches(files, \"^src/old[.]rs$\")"));
+    assert!(holds("count_paths(files, \"!src/new.rs\") == 1"));
+    // `files` itself still sees both sides.
+    assert!(holds(
+        "files.any(f => f.contains(regex(\"^src/old[.]rs$\")))"
+    ));
 }
 
 #[test]
@@ -103,67 +112,70 @@ fn a_named_path_set_is_read_where_a_glob_is() {
     )
     .unwrap();
     let holds = |expr: &str, commit: &CommitRecord| {
-        CommitExpr::parse(expr)
+        CommitExpr::parse(expr, &config)
             .unwrap()
             .matches(commit, &config)
             .unwrap()
     };
-    assert!(holds("count(files, \"@source\") == 1", &renamed()));
-    assert!(holds("count(files, \"@source\") == 1", &commit()));
-    assert!(commit_expr_problem("count(files, \"@nosuch\") == 1", &config).is_some());
+    assert!(holds("count_paths(files, \"@source\") == 1", &renamed()));
+    assert!(holds("count_paths(files, \"@source\") == 1", &commit()));
+    assert!(commit_expr_problem("count_paths(files, \"@nosuch\") == 1", &config).is_some());
     let folded = parse_config("[dicts.source]\nvalues = [\"src/**\"]\n").unwrap();
-    let problem = commit_expr_problem("count(files, \"@source\") == 1", &folded).unwrap();
+    let problem = commit_expr_problem("count_paths(files, \"@source\") == 1", &folded).unwrap();
     assert!(problem.contains("exact"), "{problem}");
 }
 
 #[test]
 fn in_range_is_true_only_for_a_commit_read_from_a_range() {
-    assert!(eval_with("in_range", true, false) && eval_with("in_range()", true, false));
-    assert!(!eval_with("in_range", false, false) && !eval_with("in_range()", false, false));
-    assert!(eval_with("!in_range", false, false));
-    assert!(problem_of("in_range").is_none());
+    assert!(eval_with("in-range", true, false));
+    assert!(!eval_with("in-range", false, false));
+    assert!(eval_with("not in-range", false, false));
+    assert!(problem_of("in-range").is_none());
     let refused = problem_of("status == \"wip\"").unwrap();
     assert!(
-        refused.contains("tasks_only, in_range, is_merge;"),
+        refused.contains("subject, refs, files, trailers, tasks-only, in-range, is-merge;"),
         "{refused}"
     );
 }
 
 #[test]
 fn is_merge_is_true_only_for_a_merge() {
-    assert!(eval_with("is_merge", false, true) && eval_with("is_merge()", false, true));
-    assert!(!eval_with("is_merge", false, false) && !eval_with("is_merge()", false, false));
-    assert!(eval_with("!is_merge", false, false));
-    assert!(problem_of("is_merge").is_none());
+    assert!(eval_with("is-merge", false, true));
+    assert!(!eval_with("is-merge", false, false));
+    assert!(eval_with("not is-merge", false, false));
+    assert!(problem_of("is-merge").is_none());
 }
 
 #[test]
 fn fields_read_the_commit() {
-    assert!(eval("has(refs) && has(files) && has(subject)"));
-    assert!(!eval("miss(refs)"));
-    assert!(!eval("tasks_only") && !eval("tasks_only()"));
+    assert!(eval(
+        "refs.len() > 0 and files.len() > 0 and subject.len() > 0"
+    ));
+    assert!(!eval("refs.len() == 0"));
+    assert!(!eval("tasks-only"));
     assert!(eval("subject == \"docs: fix a typo\""));
-    assert!(eval("subject != \"feat\" && subject > \"a\""));
+    assert!(eval("subject != \"feat\" and subject > \"a\""));
     assert!(eval(""));
 }
 
 #[test]
 fn count_files_counts_what_the_globs_admit() {
-    assert!(eval("count(files, \"**\") == 2"));
-    assert!(eval("count(files) == 2"));
-    assert!(eval("count(files, \"!docs/**\") == 1"));
+    assert!(eval("count_paths(files, \"**\") == 2"));
+    assert!(eval("count_paths(files) == 2"));
+    assert!(eval("count_paths(files, \"!docs/**\") == 1"));
     assert!(eval(
-        "count(files, \"src/**\", \"docs/**\", \"!**/*.md\") <= 1"
+        "count_paths(files, \"src/**\", \"docs/**\", \"!**/*.md\") <= 1"
     ));
-    assert!(!eval("count(files, \"nothing/**\") > 0"));
+    assert!(!eval("count_paths(files, \"nothing/**\") > 0"));
 }
 
 #[test]
 fn count_files_refuses_other_fields_and_bad_globs() {
     for expr in [
-        "count(refs, \"**\") == 1",
-        "count() == 1",
-        "count(files, \"[\") == 1",
+        "count_paths(refs, \"**\") == 1",
+        "count_paths() == 1",
+        "count_paths(files, \"[\") == 1",
+        "count_paths(files, refs) == 1",
     ] {
         assert!(problem_of(expr).is_some(), "{expr}");
     }
@@ -171,23 +183,29 @@ fn count_files_refuses_other_fields_and_bad_globs() {
 
 #[test]
 fn matches_over_a_list_is_any_entry() {
-    assert!(eval("matches(files, \"^docs/\")"));
-    assert!(eval("matches(files, \"^src/\")"));
-    assert!(!eval("matches(files, \"^services/\")"));
-    assert!(eval("matches(refs, \"^pars\")"));
-    assert!(eval("matches(subject, \"^docs\")"));
+    assert!(eval("files.any(f => f.contains(regex(\"^docs/\")))"));
+    assert!(eval("files.any(f => f.contains(regex(\"^src/\")))"));
+    assert!(!eval("files.any(f => f.contains(regex(\"^services/\")))"));
+    assert!(eval("refs.any(r => r.contains(regex(\"^pars\")))"));
+    assert!(eval("subject.contains(regex(\"^docs\"))"));
+    assert!(eval(
+        "files.filter(f => f.contains(regex(\"^docs/\"))).len() == 1"
+    ));
 }
 
 #[test]
 fn an_empty_commit_has_nothing() {
     let empty = CommitRecord::default();
+    let config = Config::default();
     let holds = |expr: &str| {
-        CommitExpr::parse(expr)
+        CommitExpr::parse(expr, &config)
             .unwrap()
-            .matches(&empty, &Config::default())
+            .matches(&empty, &config)
             .unwrap()
     };
-    assert!(holds("miss(refs) && miss(files) && miss(subject)"));
+    assert!(holds(
+        "refs.len() == 0 and files.len() == 0 and subject.len() == 0"
+    ));
 }
 
 #[test]
@@ -195,7 +213,7 @@ fn a_task_field_is_refused_naming_what_a_commit_rule_reads() {
     let problem = problem_of("status == \"wip\"").unwrap();
     assert!(problem.contains("status"), "{problem}");
     assert!(
-        problem.contains("subject, refs, files, trailers, tasks_only"),
+        problem.contains("subject, refs, files, trailers, tasks-only"),
         "{problem}"
     );
     assert!(problem_of("terminal").is_some());
@@ -205,34 +223,117 @@ fn a_task_field_is_refused_naming_what_a_commit_rule_reads() {
 #[test]
 fn malformed_expressions_are_named() {
     for bad in [
-        "has((",
-        "refs == \"x\"",
+        "files.any(",
         "subject",
-        "matches(files)",
-        "matches(files, \"(\")",
-        "has(refs, files)",
-        "ready()",
         "1 + 2",
+        "subject ==",
+        "refs",
+        "subject.contains(regex(\"(\"))",
     ] {
         assert!(problem_of(bad).is_some(), "{bad} should be refused");
     }
-    assert!(problem_of("!tasks_only || has(refs)").is_none());
+    assert!(problem_of("not tasks-only or refs.len() > 0").is_none());
 }
 
 #[test]
-fn a_non_state_function_side_is_a_literal_not_a_state_wrapper() {
-    // `now()` is not one of the state wrappers, so a comparison side treats it
-    // as a written-out value and refuses it there — it is never handed to a
-    // task scope as if it were `head`/`staged`/`worktree`.
-    let problem = problem_of("subject == now()").unwrap();
-    assert!(problem.contains("expected a literal"), "{problem}");
-    assert!(!problem.contains("reads a task"), "{problem}");
+fn a_compile_error_carries_the_author_line_and_column() {
+    let problem = problem_of("(not tasks-only\nand bogus)").unwrap();
+    assert!(problem.contains("(line 2, column 5)"), "{problem}");
 }
 
 #[test]
-fn a_comparison_without_two_operands_is_refused() {
-    for bad in ["== 1", "1 ==", "subject ==", "(==)"] {
-        let problem = problem_of(bad).unwrap();
-        assert!(problem.contains("incomplete"), "{bad}: {problem}");
+fn a_derived_field_is_refused_in_a_commit_rule() {
+    let problem = problem_of("derived.changes == \"x\"").unwrap();
+    assert!(
+        problem.contains("not available to commit rules"),
+        "{problem}"
+    );
+}
+
+#[test]
+fn debug_and_scope_mismatches_are_refused() {
+    let config = Config::default();
+    let commit = CommitExpr::parse("subject == \"x\"", &config).unwrap();
+    let task_scope = CommitExpr::parse_task("named", &config).unwrap();
+    assert!(format!("{commit:?}").contains("task_scope: false"));
+    assert!(format!("{task_scope:?}").contains("task_scope: true"));
+    let states = crate::commit::tasks::CommitStates::default();
+    let scope = crate::commit::task_expr::TaskScope::new("x", &states, &config);
+    let err = commit
+        .matches_task(&CommitRecord::default(), &scope)
+        .unwrap_err();
+    assert!(err.to_string().contains("reads no task"), "{err}");
+    let err = task_scope
+        .matches(&CommitRecord::default(), &config)
+        .unwrap_err();
+    assert!(err.to_string().contains("reads one task"), "{err}");
+    let err = task_scope.run(&CommitRecord::default(), None).unwrap_err();
+    assert!(err.to_string().contains("reads one task"), "{err}");
+}
+
+#[test]
+fn duplicate_and_multiple_count_path_calls_compile() {
+    assert!(eval(
+        "count_paths(files, \"**\") == 2 and count_paths(files, \"**\") == 2"
+    ));
+    assert!(eval(
+        "count_paths(files, \"**\") == 2 and count_paths(files, \"!docs/**\") == 1"
+    ));
+}
+
+#[test]
+fn problem_variants_keep_their_places_and_hints() {
+    let config = parse_config("[[tasks.status]]\nvalue = \"done\"\n").unwrap();
+    let err = CommitExpr::parse_task("into(\"dnoe\")", &config).unwrap_err();
+    let problem = super::problem_of_commit(err, true, "into(\"dnoe\")");
+    assert!(problem.text.contains("dnoe"), "{problem}");
+    let problem = super::problem_of_commit(
+        crate::filter::FilterError::UndeclaredXField {
+            name: "x-a".to_owned(),
+            root: "x-a".to_owned(),
+        },
+        true,
+        "x-a == 1",
+    );
+    assert!(problem.text.contains("x-a"), "{problem}");
+    for err in [
+        crate::filter::FilterError::UnknownField("x-a".to_owned()),
+        crate::filter::FilterError::UnknownPath {
+            name: "x-a".to_owned(),
+            root: "x-a".to_owned(),
+            declared: "date".to_owned(),
+        },
+        crate::filter::FilterError::UnknownProperty {
+            name: "x-a".to_owned(),
+            dictionary: "d".to_owned(),
+            property: "p".to_owned(),
+            known: Vec::new(),
+        },
+        crate::filter::FilterError::NoDictionary {
+            name: "x-a".to_owned(),
+            root: "x-a".to_owned(),
+        },
+    ] {
+        let problem = super::problem_of_commit(err, true, "x-a == 1");
+        assert!(problem.text.contains("x-a"), "{problem}");
+    }
+    let problem = super::problem_of_commit(
+        crate::filter::FilterError::Invalid("already (line 1, column 1)".to_owned()),
+        false,
+        "",
+    );
+    assert!(problem.text.contains("already"), "{problem}");
+}
+
+#[test]
+fn a_task_reading_in_a_commit_rule_says_scope_task() {
+    for expr in [
+        "named",
+        "staged(exists)",
+        "head(status) == \"wip\"",
+        "into(\"done\")",
+    ] {
+        let problem = problem_of(expr).unwrap();
+        assert!(problem.contains("scope = \"task\""), "{expr}: {problem}");
     }
 }

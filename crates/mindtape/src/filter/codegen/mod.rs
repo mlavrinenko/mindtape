@@ -121,7 +121,7 @@ pub(crate) fn generate_with_dyns(
 }
 
 /// Refuse every `old("field")` name the config does not know over `filter`
-/// and the views it reaches. [`crate::filter::record::Query::answer`] calls
+/// and the views it reaches. [`crate::filter::record::Query::answer_value`] calls
 /// this only when the caller holds a draft. The walk checked the names only
 /// after it had a draft. An `old()` outside an add hook reports that first,
 /// whatever its field names.

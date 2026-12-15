@@ -38,6 +38,7 @@ pub(crate) fn restore_name(name: &str) -> Cow<'_, str> {
 /// number (`1e-5`), one beside a space (`a - b`). The pass copies string
 /// literals verbatim, escapes included.
 #[must_use]
+#[allow(dead_code, reason = "the old-language parser tests keep it")]
 pub(crate) fn join_kebab_names(expr: &str) -> String {
     let mut out = String::with_capacity(expr.len());
     let mut chars = expr.chars().peekable();

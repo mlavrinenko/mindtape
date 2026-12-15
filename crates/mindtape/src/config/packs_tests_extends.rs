@@ -224,14 +224,14 @@ fn a_pack_may_declare_a_sibling_of_a_denied_key() {
 fn commit_rules_merge_by_name_across_packs() {
     let registry: &[(&str, &str)] = &[(
         "test",
-        "[[commits.rules]]\nname = \"names-a-task\"\nassert = 'has(refs)'\n\n\
-         [[commits.rules]]\nname = \"subject-set\"\nassert = 'has(subject)'\n",
+        "[[commits.rules]]\nname = \"names-a-task\"\nassert = 'refs.len() > 0'\n\n\
+         [[commits.rules]]\nname = \"subject-set\"\nassert = 'subject.len() > 0'\n",
     )];
     let root = tempdir();
     let layers = [layer(
         LayerSource::Embedded,
         "extends = [\"mindtape:test\"]\ndisable = [\"subject-set\"]\n\n\
-         [[commits.rules]]\nname = \"names-a-task\"\nwhen = '!tasks_only'\nassert = 'has(refs)'\n",
+         [[commits.rules]]\nname = \"names-a-task\"\nwhen = 'not tasks-only'\nassert = 'refs.len() > 0'\n",
     )];
 
     let merged = merge_layers_with_packs_using(&layers, root.path(), registry).unwrap();
@@ -239,7 +239,7 @@ fn commit_rules_merge_by_name_across_packs() {
     assert_eq!(rules.len(), 1, "{rules:?}");
     assert_eq!(
         rules[0].get("when").and_then(toml::Value::as_str),
-        Some("!tasks_only"),
+        Some("not tasks-only"),
         "the layer's same-named rule replaces the pack's"
     );
     let labels: Vec<&str> = merged

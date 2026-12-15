@@ -20,8 +20,8 @@ const RULE_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
      [[commits.rules]]\n\
      name = \"subject-prefix\"\n\
      scope = \"commit\"\n\
-     when = '!tasks_only'\n\
-     assert = 'matches(subject, \"^docs\")'\n\
+     when = 'not tasks-only'\n\
+     assert = 'subject.contains(regex(\"^docs\"))'\n\
      message = \"docs changes need a docs subject\"\n\
      severity = \"error\"\n";
 
@@ -62,7 +62,7 @@ fn message_file(dir: &Path, message: &str) -> std::path::PathBuf {
     path
 }
 
-/// Stage a new non-task file, so `!tasks_only` holds.
+/// Stage a new non-task file, so `not tasks-only` holds.
 fn stage(dir: &Path, rel: &str) {
     let path = dir.join(rel);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();

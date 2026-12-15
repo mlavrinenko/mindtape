@@ -24,20 +24,20 @@ pub struct CommitRecord {
     /// `files`: every changed path, repository-relative.
     pub files: Vec<String>,
     /// The task stems of the files the commit changes, before refs. A
-    /// `scope = "task"` rule's `records_other` reads it, and it is not an
+    /// `scope = "task"` rule's `records-other` reads it, and it is not an
     /// expression field.
     pub changed_tasks: Vec<String>,
-    /// The old path of each rename among `files`. `count(files, …)` skips
-    /// them, `has` and `matches` still see them.
+    /// The old path of each rename among `files`. `count_paths(files, …)`
+    /// skips them, while `files` itself still sees both sides.
     pub renamed_from: Vec<String>,
-    /// `tasks_only`: the commit changes at least one file, and every one is a
+    /// `tasks-only`: the commit changes at least one file, and every one is a
     /// task file (a `.typ` under a `[tasks] roots` entry, outside every
     /// template dir and reserved `.mindtape`/`.git` component).
     pub tasks_only: bool,
-    /// `in_range`: the commit came from a range (`mt check --commits`), not
+    /// `in-range`: the commit came from a range (`mt check --commits`), not
     /// from a message a developer is writing (`mt check --commit-msg`).
     pub in_range: bool,
-    /// `is_merge`: the commit has more than one parent. A `commit-msg` check
+    /// `is-merge`: the commit has more than one parent. A `commit-msg` check
     /// sets it for the merge a developer is writing, an amend of a merge
     /// included.
     pub is_merge: bool,

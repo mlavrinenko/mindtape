@@ -21,8 +21,8 @@ const WORK_NAMES_A_TASK: &str = "[commits]\ntrailer = \"Refs\"\n\n\
      [[commits.rules]]\n\
      name = \"name-task-in-refs-trailer\"\n\
      scope = \"commit\"\n\
-     when = '!tasks_only'\n\
-     assert = 'has(refs)'\n\
+     when = 'not tasks-only'\n\
+     assert = 'refs.len() > 0'\n\
      message = \"name the task this commit works on\"\n\
      severity = \"error\"\n";
 
@@ -101,8 +101,8 @@ fn a_when_that_does_not_match_passes() {
 fn a_rule_reads_the_subject_and_the_staged_files() {
     let rules = "[[commits.rules]]\n\
          name = \"docs-subject\"\n\
-         when = 'matches(files, \"^docs/\")'\n\
-         assert = 'matches(subject, \"^docs\")'\n\
+         when = 'files.any(f => f.contains(regex(\"^docs/\")))'\n\
+         assert = 'subject.contains(regex(\"^docs\"))'\n\
          severity = \"error\"\n";
     let dir = commit_repo(rules);
     stage(dir.path(), "docs/guide.md");
@@ -115,7 +115,7 @@ fn a_rule_reads_the_subject_and_the_staged_files() {
 fn a_rule_counts_the_staged_files_a_glob_list_admits() {
     let rules = "[[commits.rules]]\n\
          name = \"one-source-file\"\n\
-         assert = 'count(files, \"!docs/**\") <= 1'\n\
+         assert = 'count_paths(files, \"!docs/**\") <= 1'\n\
          severity = \"error\"\n";
     let dir = commit_repo(rules);
     stage(dir.path(), "src/a.rs");
@@ -133,7 +133,7 @@ fn a_rename_counts_as_one_file_in_count() {
          values = [\"src/**\"]\n\n\
          [[commits.rules]]\n\
          name = \"one-source-file\"\n\
-         assert = 'count(files, \"@source\") <= 1'\n\
+         assert = 'count_paths(files, \"@source\") <= 1'\n\
          severity = \"error\"\n";
     let dir = commit_repo(rules);
     stage(dir.path(), "src/old.rs");
@@ -152,7 +152,7 @@ fn a_rename_counts_as_one_file_in_count() {
 fn a_task_field_in_a_commit_rule_is_refused_at_load() {
     let rules = "[[commits.rules]]\n\
          name = \"bad\"\n\
-         assert = 'status == \"wip\"'\n";
+         assert = 'status.name == \"wip\"'\n";
     let dir = commit_repo(rules);
     let text = support::commit_msg_refusal(dir.path(), "feat: x\n");
     assert!(text.contains("commits.rules[0].assert"), "got: {text}");
@@ -276,8 +276,8 @@ const EXTERNAL_REFS: &str = "[commits]\ntrailer = \"Refs\"\n\
      [[commits.rules]]\n\
      name = \"name-task-in-refs-trailer\"\n\
      scope = \"commit\"\n\
-     when = '!tasks_only'\n\
-     assert = 'has(refs)'\n\
+     when = 'not tasks-only'\n\
+     assert = 'refs.len() > 0'\n\
      message = \"name the task this commit works on\"\n\
      severity = \"error\"\n";
 
@@ -309,8 +309,8 @@ const NO_TASK_RULES: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
      [[commits.rules]]\n\
      name = \"name-task-in-refs-trailer\"\n\
      scope = \"commit\"\n\
-     when = '!tasks_only'\n\
-     assert = 'has(refs)'\n\
+     when = 'not tasks-only'\n\
+     assert = 'refs.len() > 0'\n\
      message = \"name the task this commit works on\"\n\
      severity = \"error\"\n";
 

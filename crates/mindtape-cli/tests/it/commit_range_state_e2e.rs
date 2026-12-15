@@ -14,7 +14,7 @@ use crate::support::{commit, commit_repo, git, git_commit_all};
 fn a_range_classifies_each_commit_with_its_own_template_config() {
     let name_task = "[commits]\ntrailer = \"Refs\"\n\n\
          [[commits.rules]]\nname = \"name-task-in-refs-trailer\"\nscope = \"commit\"\n\
-         when = '!tasks_only'\nassert = 'has(refs)'\n\
+         when = 'not tasks-only'\nassert = 'refs.len() > 0'\n\
          message = \"name the task this commit works on\"\nseverity = \"error\"\n";
     let config =
         format!("[tasks]\nroots = [\".\"]\n\n[templates]\ndirs = [\"templates\"]\n\n{name_task}");
@@ -52,7 +52,7 @@ fn a_range_classifies_each_commit_with_its_own_template_config() {
 fn a_range_reads_each_commits_trailer_key() {
     let rules = "[commits]\ntrailer = \"Task\"\n\n\
          [[commits.rules]]\nname = \"name-task-in-refs-trailer\"\nscope = \"commit\"\n\
-         when = '!tasks_only'\nassert = 'has(refs)'\n\
+         when = 'not tasks-only'\nassert = 'refs.len() > 0'\n\
          message = \"name the task this commit works on\"\nseverity = \"error\"\n";
     let dir = commit_repo(rules);
     let root = dir.path();

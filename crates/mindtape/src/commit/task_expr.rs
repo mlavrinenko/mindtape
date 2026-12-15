@@ -1,42 +1,35 @@
-//! The task half of a `scope = "task"` commit rule's expression: reading one
-//! task as a commit state holds it.
+//! The task half of a `scope = "task"` commit rule: the task-scope facts,
+//! the state wrappers and the `into(...)` prelude function.
 //!
 //! A task-scope rule runs once per task the commit changes or names
-//! ([`crate::commit::CommitRecord::tasks`]). It reads the commit's own
-//! fields as a commit rule does ([`crate::commit::expr`]), plus:
+//! ([`crate::commit::CommitRecord::tasks`]). Its outer expression reads the
+//! commit record and the task-scope facts `named`, `retires-other` and
+//! `records-other`, plus:
 //!
-//! - `head(<expr>)`, `staged(<expr>)`, `worktree(<expr>)`: any filter
-//!   expression, graph predicates and `count(...)` included, evaluated over
-//!   the task as that state holds it, against that state's whole task set. As
-//!   a comparison side, `staged(status)` is the field's value in that state.
+//! - `head(<expr>)`, `staged(<expr>)`, `worktree(<expr>)`: a Typst filter
+//!   expression over the task as that state holds it, against that state's
+//!   whole task set. The wrapper returns the expression's value, so
+//!   `worktree(status.name) == staged(status.name)` compares two states.
+//! - `into("s")`: the staged status is `s` and the head status is not.
 //! - `exists`, inside a wrapper: whether the state holds the task's file.
-//! - `named`: the commit's trailer references the task.
-//! - `retires_other`: the staged state lacks a task other than this one that
-//!   `HEAD` holds, which means the commit deletes (or moves away) another
-//!   task's file.
-//! - `records_other`: the commit changes a task file other than this one, as a
-//!   record correction does.
-//! - `into("s")`: `staged(status == "s") && !head(status == "s")`, rewritten
-//!   before the parse by the scanner `[[on.flip]]` shares
-//!   ([`crate::config::hooks::rewrite_into`]).
 //!
-//! The parser refuses a bare task field, because the state it would read is
-//! ambiguous.
+//! Each wrapper's inner expression compiles as the filter query does and reads
+//! the state's own task record, readiness and existence. The outer commit
+//! query receives each wrapper's value as a parameter.
 
-use evalexpr::{DefaultNumericTypes, Node};
+use typst::foundations::Value;
 
+use crate::commit::CommitRecord;
 use crate::commit::expr::CommitExpr;
+use crate::commit::scan::{self, Shift, StateCallScan};
+use crate::commit::task_stem;
 use crate::commit::tasks::{CommitStates, ProjectState};
-use crate::commit::{CommitRecord, task_stem};
 use crate::config::Config;
-use crate::filter::expr::call_args;
-use crate::filter::{Ctx, FilterError, eval_bool};
-use crate::model::Task;
-use crate::model::fields::FieldValue;
+use crate::expr::{byte_offset, line_column};
+use crate::filter::{Ctx, Filter, FilterError, answer_value_ctx};
+use crate::model::{Status, Task};
 use crate::problem::Problem;
-
-/// The state wrappers, in the order an error lists them.
-pub(crate) const STATES: [&str; 3] = ["head", "staged", "worktree"];
+use crate::suggest::Unknown;
 
 /// The task a task-scope rule is evaluating, and the states it reads.
 #[derive(Debug, Clone, Copy)]
@@ -69,7 +62,7 @@ impl<'a> TaskScope<'a> {
         commit.refs.iter().any(|stem| stem == self.stem)
     }
 
-    /// `retires_other`: `HEAD` holds a task, not this one, that the staged
+    /// `retires-other`: `HEAD` holds a task, not this one, that the staged
     /// state does not.
     pub(crate) fn retires_other(&self) -> bool {
         self.states.head.tasks.iter().any(|task| {
@@ -78,9 +71,28 @@ impl<'a> TaskScope<'a> {
         })
     }
 
-    /// `records_other`: the commit changes a task file other than this one.
+    /// `records-other`: the commit changes a task file other than this one.
     pub(crate) fn records_other(&self, commit: &CommitRecord) -> bool {
         commit.changed_tasks.iter().any(|stem| stem != self.stem)
+    }
+
+    /// The staged status name as `into()` compares it.
+    pub(crate) fn staged_status(&self) -> Value {
+        self.status_in(&self.states.staged)
+    }
+
+    /// The head status name as `into()` compares it.
+    pub(crate) fn head_status(&self) -> Value {
+        self.status_in(&self.states.head)
+    }
+
+    fn status_in(&self, state: &ProjectState) -> Value {
+        state
+            .task(self.stem)
+            .and_then(|task| task.status.as_ref())
+            .map_or(Value::None, |status| {
+                Value::Str(status.name.as_str().into())
+            })
     }
 
     fn state(&self, name: &str) -> Result<&'a ProjectState, FilterError> {
@@ -92,77 +104,147 @@ impl<'a> TaskScope<'a> {
             }),
         }
     }
+}
 
-    /// Evaluate `read` over the task as state `name` holds it, with a
-    /// stand-in carrying only the stem where the state lacks the file.
-    fn read<T>(
-        &self,
-        name: &str,
-        children: &[Node<DefaultNumericTypes>],
-        read: impl Fn(&Node<DefaultNumericTypes>, &Ctx) -> Result<T, FilterError>,
-    ) -> Result<T, FilterError> {
-        let [inner] = call_args(children)[..] else {
-            return Err(FilterError::Invalid(format!(
-                "{name}() takes one expression: {name}(status == \"done\")"
-            )));
-        };
-        let state = self.state(name)?;
-        let absent = Task {
-            id: self.stem.to_owned(),
+/// One wrapper call, compiled as a filter query against its state.
+pub(crate) struct StateCall {
+    pub(crate) name: &'static str,
+    pub(crate) filter: Filter,
+    pub(crate) inner_start: usize,
+    pub(crate) inner_source: String,
+}
+
+impl StateCall {
+    /// Evaluate this wrapper over the task in its state.
+    pub(crate) fn eval(&self, scope: &TaskScope<'_>) -> Result<Value, FilterError> {
+        let state = scope.state(self.name)?;
+        let mut absent = Task {
+            id: scope.stem.to_owned(),
             ..Task::default()
         };
-        let found = state.task(self.stem);
+        absent.status = Some(Status {
+            name: String::new(),
+            date: None,
+            note: None,
+        });
+        let found = state.task(scope.stem);
         let task = found.unwrap_or(&absent);
         let ctx = Ctx::in_state(
             task,
-            self.config,
+            scope.config,
             &state.readiness,
             found.is_some(),
-            self.dry,
+            scope.dry,
         );
-        read(inner, &ctx)
+        answer_value_ctx(&self.filter, &ctx)
     }
 
-    /// `head(<expr>)` and its siblings in boolean position.
-    pub(crate) fn holds(
-        &self,
-        name: &str,
-        children: &[Node<DefaultNumericTypes>],
-    ) -> Result<bool, FilterError> {
-        self.read(name, children, eval_bool)
-    }
-
-    /// `staged(<field>)` and its siblings as a comparison side.
-    pub(crate) fn value(
-        &self,
-        name: &str,
-        children: &[Node<DefaultNumericTypes>],
-    ) -> Result<FieldValue, FilterError> {
-        self.read(name, children, crate::filter::compare::left_operand)
+    /// Place a filter error from the inner source on the author's outer source.
+    pub(crate) fn relocate(&self, err: FilterError, outer: &str) -> FilterError {
+        relocate_inner(err, outer, self.inner_start, &self.inner_source)
     }
 }
 
-/// Rewrite every `into("s")` in a task-scope expression into the flip it
-/// means: `staged(status == "s") && !head(status == "s")`.
-#[must_use]
-pub fn desugar_commit_into(expr: &str) -> String {
-    crate::config::hooks::rewrite_into(expr, |name| {
-        format!("(staged(status == \"{name}\") && !head(status == \"{name}\"))")
-    })
+/// A task-scope source with every state wrapper replaced by a parameter, and
+/// the compiled wrapper calls in parameter order.
+pub(crate) struct Prepared {
+    pub(crate) source: String,
+    pub(crate) shifts: Vec<Shift>,
+    pub(crate) calls: Vec<StateCall>,
 }
 
-/// What makes one task-scope expression unusable, if anything. That is an
-/// `into(...)` that references no configured status, a syntax error, or what a
-/// dry run over a probe task present in every state surfaces. The dry run
-/// catches a bare task field above all.
-#[must_use]
-pub(crate) fn task_expr_problem(source: &str, config: &Config) -> Option<Problem> {
+/// Replace every wrapper call in `source` with `__s<index>` and compile its
+/// inner expression as a Typst filter over the task record.
+///
+/// # Errors
+/// A malformed wrapper, an inner expression that does not compile against
+/// `config`, or a status the legend does not declare.
+pub(crate) fn prepare(source: &str, config: &Config) -> Result<Prepared, FilterError> {
     let legend = &config.tasks.status;
     if let Some(name) = crate::config::hooks::into_targets(source)
         .into_iter()
         .find(|name| !legend.is_empty() && !legend.contains(name))
     {
-        return Some(format!("into({name:?}) names no configured status").into());
+        return Err(FilterError::UnknownStatus {
+            unknown: Unknown::among(&name, legend.values()),
+            value: name,
+        });
+    }
+    let scanned = scan::state_calls(source)
+        .map_err(|err| scan::error_at(source, err.offset, err.problem, err.hint))?;
+    let mut rewritten = String::with_capacity(source.len());
+    let mut shifts = Vec::new();
+    let mut calls = Vec::new();
+    let mut copied = 0;
+    for (index, call) in scanned.into_iter().enumerate() {
+        let inner = source.get(call.inner.clone()).unwrap_or_default();
+        if call.comma || inner.trim().is_empty() {
+            return Err(takes_one_expression(source, &call));
+        }
+        let filter = Filter::parse(inner)
+            .map_err(|err| relocate_inner(err, source, call.inner.start, inner))?;
+        filter
+            .compile_raw(config)
+            .map_err(|err| relocate_inner(err, source, call.inner.start, inner))?;
+        filter
+            .check_statuses(&config.tasks.status)
+            .map_err(|err| relocate_inner(err, source, call.inner.start, inner))?;
+        let placeholder = format!("__s{index}");
+        rewritten.push_str(source.get(copied..call.call.start).unwrap_or_default());
+        let rewritten_start = rewritten.len();
+        rewritten.push_str(&placeholder);
+        shifts.push(Shift {
+            original: call.call.clone(),
+            rewritten: rewritten_start..rewritten.len(),
+        });
+        copied = call.call.end;
+        calls.push(StateCall {
+            name: call.name,
+            filter,
+            inner_start: call.inner.start,
+            inner_source: inner.to_owned(),
+        });
+    }
+    rewritten.push_str(source.get(copied..).unwrap_or_default());
+    Ok(Prepared {
+        source: rewritten,
+        shifts,
+        calls,
+    })
+}
+
+fn takes_one_expression(source: &str, call: &StateCallScan) -> FilterError {
+    let message = format!(
+        "{}() takes one expression: {}(status.name == \"done\")",
+        call.name, call.name
+    );
+    scan::error_at(source, call.call.start, message, None)
+}
+
+/// Map an inner filter error's place to its byte offset in `outer`.
+fn relocate_inner(
+    mut err: FilterError,
+    outer: &str,
+    inner_start: usize,
+    inner_source: &str,
+) -> FilterError {
+    if let FilterError::Expr(diagnostic) = &mut err
+        && let Some(offset) = byte_offset(inner_source, diagnostic.line, diagnostic.column)
+        && let Some((line, column)) = line_column(outer, inner_start + offset)
+    {
+        diagnostic.line = line;
+        diagnostic.column = column;
+    }
+    err
+}
+
+/// What makes one task-scope expression unusable, if anything. That is an
+/// `into(...)` for a status the legend lacks, a syntax or compile error, or a
+/// dry-run error over the probe task.
+#[must_use]
+pub(crate) fn task_expr_problem(source: &str, config: &Config) -> Option<Problem> {
+    if let Some(problem) = into_problem(source, config) {
+        return Some(problem);
     }
     let probe = ProjectState::probe(config);
     let states = CommitStates {
@@ -174,10 +256,32 @@ pub(crate) fn task_expr_problem(source: &str, config: &Config) -> Option<Problem
         dry: true,
         ..TaskScope::new("", &states, config)
     };
-    CommitExpr::parse(&desugar_commit_into(source))
+    CommitExpr::parse_task(source, config)
         .and_then(|expr| expr.matches_task(&CommitRecord::default(), &scope))
         .err()
-        .map(|err| crate::filter::problem_of(&err))
+        .map(|err| crate::commit::expr::problem_of_commit(err, true, source))
+}
+
+/// Every `into("name")` naming a status the legend does not declare, as the
+/// first load problem.
+pub(crate) fn into_problem(source: &str, config: &Config) -> Option<Problem> {
+    let legend = &config.tasks.status;
+    if legend.is_empty() {
+        return None;
+    }
+    let name = crate::config::hooks::into_targets(source)
+        .into_iter()
+        .find(|name| !legend.contains(name))?;
+    let needle = format!("\"{name}\"");
+    let offset = source
+        .find(&needle)
+        .or_else(|| scan::find_identifier(source, "into"))
+        .unwrap_or(0);
+    let (line, column) = line_column(source, offset).unwrap_or((1, 1));
+    let problem = Problem::new(format!(
+        "into({name:?}) names no configured status (line {line}, column {column})"
+    ));
+    Some(problem.with(Unknown::among(&name, legend.values())))
 }
 
 #[cfg(test)]

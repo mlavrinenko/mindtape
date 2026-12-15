@@ -28,15 +28,15 @@ values = ["**"]
 
 [[commits.rules]]
 name = "add-changelog-entry-for-product-change"
-when = 'count(files, "@product") >= 1 && !matches(subject, "^(fixup|squash|amend)! ") && !matches(trailers, "(?i)^Changelog: none$")'
-assert = 'matches(files, "^CHANGELOG[.]md$")'
+when = 'count_paths(files, "@product") >= 1 and not subject.contains(regex("^(fixup|squash|amend)! ")) and not trailers.any(t => t.contains(regex("(?i)^Changelog: none$")))'
+assert = 'files.any(f => f.contains(regex("^CHANGELOG[.]md$")))'
 message = "add an entry under [Unreleased] in CHANGELOG.md, or add a `Changelog: none` trailer"
 severity = "error"
 
 [[commits.rules]]
 name = "start-named-task-in-its-commit"
 scope = "task"
-when = "named && staged(exists)"
-assert = 'staged(status == "wip" || terminal)'
+when = "named and staged(exists)"
+assert = 'staged(status != none and (status.name == "wip" or terminal))'
 message = "flip the task to wip in the first commit that names it (`mt wip <stem>`, staged with the work)"
 severity = "error"

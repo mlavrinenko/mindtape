@@ -16,8 +16,8 @@ use support::{check_commit_msg, commit_repo, git, git_commit_all, run_text, scaf
 const FLIP_WITH_WORK: &str = "[[commits.rules]]\n\
      name = \"flip-task-with-its-work\"\n\
      scope = \"task\"\n\
-     when = 'into(\"wip\") || into(\"done\")'\n\
-     assert = 'named && (!tasks_only || staged(has_tag(\"decision\")))'\n\
+     when = 'into(\"wip\") or into(\"done\")'\n\
+     assert = 'named and (not tasks-only or staged(\"decision\" in tags))'\n\
      message = \"start or close a task in a commit that carries its work\"\n\
      severity = \"error\"\n";
 
@@ -27,8 +27,8 @@ const NAME_TASK: &str = "[commits]\ntrailer = \"Refs\"\n\n\
      [[commits.rules]]\n\
      name = \"name-task-in-refs-trailer\"\n\
      scope = \"commit\"\n\
-     when = '!tasks_only'\n\
-     assert = 'has(refs)'\n\
+     when = 'not tasks-only'\n\
+     assert = 'refs.len() > 0'\n\
      message = \"name the task this commit works on in a `Refs: <stem>` footer\"\n\
      severity = \"error\"\n";
 
@@ -151,7 +151,7 @@ fn an_estimate_added_in_the_closing_commit_is_read_through_staged() {
          name = \"closed-with-estimate\"\n\
          scope = \"task\"\n\
          when = 'into(\"done\")'\n\
-         assert = 'staged(has(estimate)) && !head(has(estimate))'\n\
+         assert = 'staged(estimate.len() > 0) and not head(estimate.len() > 0)'\n\
          severity = \"error\"\n";
     let dir = commit_repo(rules);
     stage_close(dir.path(), "  estimate: (days: 1),\n");
@@ -173,8 +173,8 @@ fn a_flip_left_unstaged_warns() {
     let rules = "[[commits.rules]]\n\
          name = \"flip-unstaged\"\n\
          scope = \"task\"\n\
-         when = 'worktree(status) != staged(status)'\n\
-         assert = 'miss(refs)'\n\
+         when = 'worktree(status.name) != staged(status.name)'\n\
+         assert = 'refs.len() == 0'\n\
          message = \"stage the flip with its work\"\nseverity = \"warn\"\n";
     let dir = commit_repo(rules);
     stage_work(dir.path());
@@ -192,7 +192,7 @@ fn a_deleted_task_does_not_exist_in_the_staged_state() {
     let rules = "[[commits.rules]]\n\
          name = \"no-deleting-open-tasks\"\n\
          scope = \"task\"\n\
-         when = 'head(exists) && !staged(exists)'\n\
+         when = 'head(exists) and not staged(exists)'\n\
          assert = 'head(terminal)'\n\
          severity = \"error\"\n";
     let dir = commit_repo(rules);
@@ -206,7 +206,7 @@ fn a_bare_task_field_in_a_task_rule_is_refused_at_load() {
     let rules = "[[commits.rules]]\n\
          name = \"bare\"\n\
          scope = \"task\"\n\
-         assert = 'status == \"done\"'\n";
+         assert = 'status.name == \"done\"'\n";
     let dir = commit_repo(rules);
     let text = support::commit_msg_refusal(dir.path(), "feat: x\n");
     assert!(
@@ -219,7 +219,7 @@ fn a_bare_task_field_in_a_task_rule_is_refused_at_load() {
 fn a_state_wrapper_in_a_commit_rule_is_refused_at_load() {
     let rules = "[[commits.rules]]\n\
          name = \"wrapped\"\n\
-         assert = 'staged(status == \"done\")'\n";
+         assert = 'staged(status.name == \"done\")'\n";
     let dir = commit_repo(rules);
     let text = support::commit_msg_refusal(dir.path(), "feat: x\n");
     assert!(text.contains("scope = \"task\""), "{text}");
@@ -292,7 +292,7 @@ fn a_subproject_index_state_reads_its_own_config_and_package() {
     let new = titled_prelude("New pin");
     let rule = "[[commits.rules]]\n\
          name = \"pinned\"\nscope = \"task\"\nwhen = 'named'\n\
-         assert = 'head(title == \"Old pin\") && staged(title == \"New pin\")'\n\
+         assert = 'head(title == \"Old pin\") and staged(title == \"New pin\")'\n\
          severity = \"error\"\n";
     write_file(&sub, "lib/typst.toml", manifest);
     write_file(&sub, "lib/prelude.typ", &new);

@@ -22,7 +22,7 @@ fn record(refs: &[&str], tasks_only: bool) -> CommitRecord {
 }
 
 const RULE: &str = "[[commits.rules]]\nname = \"name-task-in-refs-trailer\"\n\
-     when = '!tasks_only'\nassert = 'has(refs)'\nmessage = \"name it\"\n";
+     when = 'not tasks-only'\nassert = 'refs.len() > 0'\nmessage = \"name it\"\n";
 
 #[test]
 fn the_trailer_defaults_to_refs() {
@@ -54,7 +54,7 @@ fn a_message_command_is_optional_and_must_not_be_blank() {
 fn has_task_rules_is_true_only_for_a_task_scope_rule() {
     assert!(!parse_config("").unwrap().commits.has_task_rules());
     assert!(
-        !parse_config("[[commits.rules]]\nassert = 'has(refs)'\n")
+        !parse_config("[[commits.rules]]\nassert = 'refs.len() > 0'\n")
             .unwrap()
             .commits
             .has_task_rules(),
@@ -72,7 +72,7 @@ fn has_task_rules_is_true_only_for_a_task_scope_rule() {
 /// check. `warn` is the opt-in that makes a rule advisory.
 #[test]
 fn a_rule_with_no_severity_reports_at_error_and_warn_is_advisory() {
-    let ready = "[[commits.rules]]\nname = \"n\"\nassert = 'has(refs)'\n";
+    let ready = "[[commits.rules]]\nname = \"n\"\nassert = 'refs.len() > 0'\n";
     let defaulted = parse_config(ready).unwrap();
     let breaches = check_commit(&record(&[], false), None, &defaulted);
     assert_eq!(breaches[0].severity, Severity::Error);
@@ -101,18 +101,18 @@ fn a_rule_holds_or_is_gated_out() {
 
 #[test]
 fn with_no_message_the_breach_names_the_assertion() {
-    let config = parse_config("[[commits.rules]]\nassert = 'has(refs)'\n").unwrap();
+    let config = parse_config("[[commits.rules]]\nassert = 'refs.len() > 0'\n").unwrap();
     let breaches = check_commit(&record(&[], false), None, &config);
     assert_eq!(breaches[0].label, "commits.rules[0]");
-    assert_eq!(breaches[0].message, "must satisfy `has(refs)`");
+    assert_eq!(breaches[0].message, "must satisfy `refs.len() > 0`");
 }
 
 #[test]
 fn validation_names_each_unusable_expression() {
     let config = parse_config(
         "[commits]\ntrailer = \" \"\n\n\
-         [[commits.rules]]\nname = \"a\"\nassert = 'status == \"wip\"'\nwhen = 'has(('\n\n\
-         [[commits.rules]]\nname = \"a\"\nassert = 'has(refs)'\n",
+         [[commits.rules]]\nname = \"a\"\nassert = 'status == \"wip\"'\nwhen = 'files.any('\n\n\
+         [[commits.rules]]\nname = \"a\"\nassert = 'refs.len() > 0'\n",
     )
     .unwrap();
     let problems = config.validate().unwrap_err();
@@ -133,8 +133,8 @@ fn a_rule_needs_an_assertion() {
 #[test]
 fn a_rule_calling_worktree_or_changed_reads_the_working_tree() {
     let config = parse_config(
-        "[[commits.rules]]\nscope = \"task\"\nwhen = 'worktree(status) != staged(status)'\n\
-         assert = 'miss(refs)'\n\
+        "[[commits.rules]]\nscope = \"task\"\nwhen = 'worktree(status.name) != staged(status.name)'\n\
+         assert = 'refs.len() == 0'\n\
          [[commits.rules]]\nscope = \"task\"\nassert = 'staged(changed(\"staged\") == 0)'\n\
          [[commits.rules]]\nscope = \"task\"\nwhen = 'into(\"done\")'\nassert = 'named'\n",
     )
@@ -152,7 +152,7 @@ fn a_rule_calling_worktree_or_changed_reads_the_working_tree() {
 fn an_unknown_path_set_in_a_commit_rule_carries_the_nearest_dict() {
     let config = parse_config(
         "[dicts.verbs]\nvalues = [\"add\"]\n\n\
-         [[commits.rules]]\nassert = 'count(files, \"@verb\") > 0'\n",
+         [[commits.rules]]\nassert = 'count_paths(files, \"@verb\") > 0'\n",
     )
     .unwrap();
     let problems = config.validate().unwrap_err();
@@ -166,7 +166,7 @@ fn an_unknown_path_set_in_a_commit_rule_carries_the_nearest_dict() {
 #[test]
 fn a_tip_rule_is_not_a_task_rule_and_is_skipped_per_commit() {
     let config =
-        parse_config("[[commits.rules]]\nscope = \"tip\"\nassert = 'not (status == \"wip\")'\n")
+        parse_config("[[commits.rules]]\nscope = \"tip\"\nassert = 'status.name != \"wip\"'\n")
             .unwrap();
     assert!(!config.commits.has_task_rules());
     assert!(check_commit(&record(&["parser"], false), None, &config).is_empty());
@@ -174,7 +174,7 @@ fn a_tip_rule_is_not_a_task_rule_and_is_skipped_per_commit() {
 
 #[test]
 fn a_tip_rule_reads_task_fields_and_is_dry_run_at_load() {
-    parse_config("[[commits.rules]]\nscope = \"tip\"\nassert = 'status == \"wip\"'\n")
+    parse_config("[[commits.rules]]\nscope = \"tip\"\nassert = 'status.name == \"wip\"'\n")
         .unwrap()
         .validate()
         .unwrap();

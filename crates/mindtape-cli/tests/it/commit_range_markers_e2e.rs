@@ -25,7 +25,7 @@ const MARKER: &str = "#metadata((goal: \"implementable-tasks\", verdict: \"helps
 const BOTH_STATES: &str = "[[commits.rules]]\n\
      name = \"parser-in-both-states\"\n\
      scope = \"task\"\n\
-     assert = 'staged(status == \"wip\") && head(status == \"wip\")'\n\
+     assert = 'staged(status.name == \"wip\") and head(status.name == \"wip\")'\n\
      message = \"load the parser in both commit states\"\n\
      severity = \"error\"\n";
 

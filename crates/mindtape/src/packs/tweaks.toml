@@ -33,7 +33,7 @@ severity = "error"
 [[commits.rules]]
 name = "keep-tweak-to-one-source-file"
 scope = "task"
-when = 'into("done") && staged(has_tag("tweak"))'
-assert = 'count(files, "@source") <= 1'
+when = 'into("done") and staged("tweak" in tags)'
+assert = 'count_paths(files, "@source") <= 1'
 message = "file a planned task for the rest, since a tweak changes one source file"
 severity = "error"

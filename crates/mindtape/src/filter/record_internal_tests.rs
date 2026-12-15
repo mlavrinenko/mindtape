@@ -37,7 +37,6 @@ fn a_lost_computed_value_is_an_invalid_filter() {
         dry: false,
         exists: None,
         old: None,
-        legacy: false,
     };
     let mut query = Query::default();
     let err = query.dynamic(0, &ctx).unwrap_err();

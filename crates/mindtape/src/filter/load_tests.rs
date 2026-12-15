@@ -10,6 +10,21 @@ use crate::parse_config;
 use crate::test_support::{home_and_project, write_file};
 
 #[test]
+fn context_depth_and_declared_extra_cover_their_paths() {
+    let task = crate::model::Task::default();
+    let config = crate::Config::default();
+    let readiness = crate::Readiness::empty();
+    let ctx = crate::filter::Ctx::in_state(&task, &config, &readiness, true, false);
+    assert_eq!(ctx.deeper().depth, 1);
+    assert!(matches!(
+        super::context::declared_extra("x-missing", &config),
+        Err(crate::FilterError::UndeclaredXField { .. })
+    ));
+    let declared = parse_config("[tasks.fields.x-kind]\ntype = \"string\"\n").unwrap();
+    assert!(super::context::declared_extra("x-kind", &declared).is_ok());
+}
+
+#[test]
 fn checking_a_match_all_filter_succeeds() {
     assert!(
         Filter::parse("")

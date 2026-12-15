@@ -14,7 +14,7 @@ use crate::filter::expr::{
     is_instant_ago, resolve_now_or_literal, restore_name, unwrap_root,
 };
 use crate::filter::predicates::changed_count;
-use crate::filter::{Ctx, FilterError, eval_bool, field_value};
+use crate::filter::{Ctx, FilterError, field_value};
 use crate::model::fields::{self, FieldValue};
 use crate::num_text::format_num;
 
@@ -135,12 +135,6 @@ fn operand(node: &Node<DefaultNumericTypes>, ctx: &Ctx) -> Result<Option<FieldVa
             changed_count(node.children(), ctx.config, ctx.dry)
                 .map(|count| Some(FieldValue::Num(count)))
         }
-        Operator::FunctionIdentifier { identifier } if identifier == "count" && ctx.legacy => {
-            count(node.children(), ctx).map(|total| Some(FieldValue::Num(total)))
-        }
-        Operator::FunctionIdentifier { identifier } if identifier == "len" && ctx.legacy => {
-            counted(crate::filter::legacy::len_value(node.children(), ctx))
-        }
         Operator::FunctionIdentifier { identifier } if identifier == "count_paths" => counted(
             crate::filter::predicates::count_paths_value(node.children(), ctx),
         ),
@@ -191,29 +185,7 @@ fn date_value(
     }
 }
 
-/// `count(<expr>)`: how many loaded tasks satisfy `<expr>`, each read as the
-/// task in context. Reached only by a task-scope commit rule's legacy state
-/// wrapper. An ordinary filter rejects the retired word before the walk.
-fn count(children: &[Node<DefaultNumericTypes>], ctx: &Ctx) -> Result<f64, FilterError> {
-    let [arg] = call_args(children)[..] else {
-        return Err(FilterError::call(
-            "count() takes one condition",
-            "count(status == \"wip\") <= 1",
-        ));
-    };
-    let total = ctx
-        .readiness
-        .set()
-        .count(arg, ctx.task, |task| eval_bool(arg, &ctx.over(task)))?;
-    // A task count is far below 2^52, so the conversion is exact.
-    #[allow(clippy::cast_precision_loss)]
-    let total = total as f64;
-    Ok(total)
-}
-
-/// The left side of a comparison, which must be a field or a count. It is also
-/// what a task-scope commit rule's `staged(<field>)` resolves to
-/// ([`crate::commit::task_expr`]).
+/// The left side of a comparison, which must be a field or a count.
 pub(crate) fn left_operand(
     node: &Node<DefaultNumericTypes>,
     ctx: &Ctx,
@@ -240,7 +212,7 @@ pub(crate) fn left_operand(
 ///
 /// A list follows the same rule: `x-machine == "alpha"` selects the tasks
 /// whose value is exactly `"alpha"`, and `has(x-machine, "alpha")` every task
-/// whose list holds it ([`crate::filter::predicates::has_call`]).
+/// whose list holds it.
 ///
 /// `atom` is the format the field declares, which decides how the literal
 /// reads: see [`align_literal`]. `None` compares the two as text.

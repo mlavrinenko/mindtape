@@ -41,7 +41,7 @@ fn a_check_rule_lists_its_function_and_no_message() {
 
 #[test]
 fn an_unnamed_commit_rule_reports_the_engine_advice() {
-    let listed = rules("[[commits.rules]]\nassert = 'has(refs)'\nwhen = '!tasks_only'\n");
+    let listed = rules("[[commits.rules]]\nassert = 'refs.len() > 0'\nwhen = 'not tasks-only'\n");
 
     assert_eq!(
         listed,
@@ -49,9 +49,9 @@ fn an_unnamed_commit_rule_reports_the_engine_advice() {
             section: RuleSection::CommitsRules,
             name: "commits.rules[0]".to_owned(),
             severity: Severity::Error,
-            message: Some("must satisfy `has(refs)`".to_owned()),
-            when: Some("!tasks_only".to_owned()),
-            assertion: Some("has(refs)".to_owned()),
+            message: Some("must satisfy `refs.len() > 0`".to_owned()),
+            when: Some("not tasks-only".to_owned()),
+            assertion: Some("refs.len() > 0".to_owned()),
             check: None,
             run: None,
         }]
@@ -180,7 +180,7 @@ fn flip_actions_list_gates_and_message_carriers_by_their_path() {
 fn sections_list_in_config_show_origin_order() {
     let listed = rules(
         "[[on.flip]]\nwhen = ''\nbefore = [{ gate = true, message = \"no\" }]\n\
-         [[commits.rules]]\nassert = 'has(refs)'\n\
+         [[commits.rules]]\nassert = 'refs.len() > 0'\n\
          [[tasks.body.content.rules]]\npath = [\"A\"]\nassert = \"non-empty\"\n\
          [[tasks.body.headers.rules]]\naction = \"require\"\npath = [\"A\"]\n\
          [[tasks.rules]]\nassert = 'has(title)'\n",

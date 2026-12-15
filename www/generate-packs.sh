@@ -155,7 +155,7 @@ mkdir -p "$work" "$source/.mindtape"
 cat >"$work/commits.toml" <<'TOML'
 [[commits.rules]]
 name = "short-subject"
-assert = 'matches(subject, "^.{1,72}$")'
+assert = 'subject.contains(regex("^.{1,72}$"))'
 message = "keep the subject under 73 characters"
 TOML
 git -C "$work" init -q -b main

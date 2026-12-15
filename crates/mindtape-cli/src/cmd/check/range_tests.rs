@@ -142,7 +142,7 @@ fn state_load_errors_report_the_commit_without_breaking_the_range() {
 fn a_warning_breach_does_not_break_the_range() {
     let config = format!(
         "{NO_RULES}\n[[commits.rules]]\nname = \"warn-me\"\n\
-         when = 'matches(subject, \"^warn\")'\nassert = 'matches(subject, \"zzz\")'\nseverity = \"warn\"\n"
+         when = 'subject.contains(regex(\"^warn\"))'\nassert = 'subject.contains(regex(\"zzz\"))'\nseverity = \"warn\"\n"
     );
     let (_dir, root) = ok_repo(&config);
     commit(&root, "warn: please look", true);

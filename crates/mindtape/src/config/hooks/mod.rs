@@ -15,7 +15,7 @@
 //!
 //! [[on.flip]]
 //! name = "tests-pass"
-//! when = 'into("done") && !has_tag("chore")'
+//! when = 'into("done") and not ("chore" in tags)'
 //! before = [{ run = "just check", gate = true, message = "tests must pass" }]
 //! after = [{ run = "just fmt" }]
 //! ```
@@ -37,7 +37,7 @@
 //! and the first matching hook's `dir` wins.
 //!
 //! `when` is a [filter expression](crate::filter) over the task **as it stands
-//! before the write**, so `status == "wip"` names the status the task leaves.
+//! before the write**, so `status.name == "wip"` names the status the task leaves.
 //! It also reads two predicates for the status the flip stamps.
 //! `into("name")` matches one status, and `into_terminal()` matches any status
 //! the legend marks `terminal = true`. Neither is a filter function: the

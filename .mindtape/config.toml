@@ -487,8 +487,8 @@ run = ["bash", ".just/scripts/check-commit-prose.sh"]
 [[commits.rules]]
 name = "name-task-in-refs-trailer"
 scope = "commit"
-when = '!tasks_only && !matches(subject, "^(fixup|squash|amend)! ") && !matches(subject, "^chore\\(release\\): [0-9]+\\.[0-9]+\\.[0-9]+$")'
-assert = "has(refs)"
+when = 'not tasks-only and not subject.contains(regex("^(fixup|squash|amend)! ")) and not subject.contains(regex("^chore\\(release\\): [0-9]+\\.[0-9]+\\.[0-9]+$"))'
+assert = "refs.len() > 0"
 message = "name the task this commit works on in a `Refs: <stem>` footer"
 severity = "error"
 

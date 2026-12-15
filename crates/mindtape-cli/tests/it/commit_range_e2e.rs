@@ -16,8 +16,8 @@ use support::{commit, commit_repo, git, stage_file};
 const FLIP_WITH_WORK: &str = "[[commits.rules]]\n\
      name = \"flip-task-with-its-work\"\n\
      scope = \"task\"\n\
-     when = 'into(\"wip\") || into(\"done\")'\n\
-     assert = 'named && !tasks_only'\n\
+     when = 'into(\"wip\") or into(\"done\")'\n\
+     assert = 'named and not tasks-only'\n\
      message = \"start or close a task in a commit that carries its work\"\n\
      severity = \"error\"\n";
 
@@ -209,8 +209,8 @@ fn a_rule_reading_the_working_tree_is_skipped_and_reported() {
     let rules = "[[commits.rules]]\n\
          name = \"flip-unstaged\"\n\
          scope = \"task\"\n\
-         when = 'worktree(status) != staged(status)'\n\
-         assert = 'miss(refs)'\n\
+         when = 'worktree(status.name) != staged(status.name)'\n\
+         assert = 'refs.len() == 0'\n\
          message = \"the commit reads the working tree\"\n\
          severity = \"error\"\n";
     let dir = commit_repo(rules);
@@ -271,7 +271,7 @@ fn each_state_holds_a_task_once() {
     let rules = "[[commits.rules]]\n\
          name = \"one-parser\"\n\
          scope = \"task\"\n\
-         assert = 'staged(count(title == \"Write the parser\") == 1) && head(count(title == \"Write the parser\") == 1)'\n\
+         assert = 'staged(tasks.filter(t => t.title == \"Write the parser\").len() == 1) and head(tasks.filter(t => t.title == \"Write the parser\").len() == 1)'\n\
          severity = \"error\"\n";
     let dir = commit_repo(rules);
     let dir = dir.path();
@@ -416,7 +416,7 @@ fn pin_move_config(path: &str) -> String {
         "[tasks]\nroots = [\"tasks\"]\n\n\
          [[typst.local-packages]]\nname = \"mindtape\"\npath = \"{path}\"\n\n\
          [[commits.rules]]\nname = \"parent-pin\"\nscope = \"task\"\nwhen = 'named'\n\
-         assert = 'head(title == \"Old pin\") && staged(title == \"New pin\")'\n\
+         assert = 'head(title == \"Old pin\") and staged(title == \"New pin\")'\n\
          severity = \"error\"\n"
     )
 }

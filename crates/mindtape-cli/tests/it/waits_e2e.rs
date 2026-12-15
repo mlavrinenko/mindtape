@@ -204,7 +204,7 @@ fn reopening_a_finished_task_asks_its_checker_before_the_guard() {
 /// `proposed` and waiting on `up:pr-7`.
 fn waiting_repo(run: &str) -> tempfile::TempDir {
     let rule = "\n[[commits.rules]]\nname = \"start-only-ready-work\"\nscope = \"task\"\n\
-                when = 'into(\"wip\")'\nassert = 'staged(!blocked)'\n\
+                when = 'into(\"wip\")'\nassert = 'staged(not blocked)'\n\
                 message = \"don't start a task that still waits\"\nseverity = \"error\"\n";
     let dir = support::scaffold_project(&format!("{}{rule}", config(run)));
     write_task_in(

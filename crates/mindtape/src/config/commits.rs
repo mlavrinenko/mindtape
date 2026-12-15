@@ -8,8 +8,8 @@
 //! [[commits.rules]]
 //! name    = "name-task-in-refs-trailer"
 //! scope   = "commit"
-//! when    = '!tasks_only'
-//! assert  = 'has(refs)'
+//! when    = 'not tasks-only'
+//! assert  = 'refs.len() > 0'
 //! message = "name the task this commit works on: `Refs: <stem>`"
 //! ```
 //!
@@ -24,8 +24,8 @@
 //! [[commits.rules]]
 //! name    = "flip-task-with-its-work"
 //! scope   = "task"
-//! when    = 'into("wip") || into("done")'
-//! assert  = 'named && !tasks_only'
+//! when    = 'into("wip") or into("done")'
+//! assert  = 'named and not tasks-only'
 //! message = "start or close a task in a commit that carries its work"
 //! ```
 //!
@@ -39,7 +39,7 @@
 //! [[commits.rules]]
 //! name    = "finish-named-task-at-tip"
 //! scope   = "tip"
-//! assert  = '!(status == "wip")'
+//! assert  = 'status.name != "wip"'
 //! message = "run `mt done <stem>` and commit it with the task's last work"
 //! ```
 //!
@@ -55,7 +55,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::commit::CommitRecord;
 use crate::commit::expr::{CommitExpr, commit_expr_problem};
-use crate::commit::task_expr::{TaskScope, desugar_commit_into, task_expr_problem};
+use crate::commit::task_expr::{TaskScope, task_expr_problem};
 use crate::commit::tasks::CommitStates;
 use crate::config::Config;
 use crate::filter::FilterError;
@@ -120,7 +120,7 @@ impl CommitsConfig {
 #[serde(rename_all = "lowercase")]
 pub enum CommitScope {
     /// Once per commit, over its `subject`, `refs`, `files`, `trailers`,
-    /// `tasks_only`, `in_range` and `is_merge`.
+    /// `tasks-only`, `in-range` and `is-merge`.
     #[default]
     Commit,
     /// Once per task the commit changes or names, over the commit's fields
@@ -182,12 +182,10 @@ impl CommitRuleSpec {
     /// has neither, and a range check skips the rule.
     #[must_use]
     pub fn reads_worktree(&self) -> bool {
-        let rule = Rule::parse(self);
-        [rule.when.as_ref(), Some(&rule.assertion)]
+        [self.when.as_deref(), Some(self.assertion.as_str())]
             .into_iter()
             .flatten()
-            .filter_map(|expr| expr.as_ref().ok())
-            .any(|expr| expr.calls("worktree") || expr.calls("changed"))
+            .any(crate::commit::scan::calls_worktree_or_changed)
     }
 }
 
@@ -255,10 +253,13 @@ pub fn check_commit(
     let mut breaches = Vec::new();
     let no_worktree = states.is_none_or(|states| states.worktree.is_none());
     for (index, spec) in config.commits.rules.iter().enumerate() {
+        if spec.scope == CommitScope::Tip {
+            continue;
+        }
         if no_worktree && spec.reads_worktree() {
             continue;
         }
-        let rule = Rule::parse(spec);
+        let rule = Rule::parse(spec, config);
         match spec.scope {
             CommitScope::Commit => {
                 breaches.extend(rule.check(spec, index, None, |expr| expr.matches(commit, config)));
@@ -285,12 +286,14 @@ struct Rule {
 }
 
 impl Rule {
-    fn parse(spec: &CommitRuleSpec) -> Self {
-        let source = |expr: &str| match spec.scope {
-            CommitScope::Commit | CommitScope::Tip => expr.to_owned(),
-            CommitScope::Task => desugar_commit_into(expr),
+    fn parse(spec: &CommitRuleSpec, config: &Config) -> Self {
+        let parse = |expr: &str| {
+            match spec.scope {
+                CommitScope::Task => CommitExpr::parse_task(expr, config),
+                CommitScope::Commit | CommitScope::Tip => CommitExpr::parse(expr, config),
+            }
+            .map_err(|err| err.to_string())
         };
-        let parse = |expr: &str| CommitExpr::parse(&source(expr)).map_err(|err| err.to_string());
         Self {
             when: spec.when.as_deref().map(parse),
             assertion: parse(&spec.assertion),
@@ -346,21 +349,6 @@ pub(crate) fn validate_commits(config: &Config) -> Vec<Problem> {
     }
     for (index, spec) in config.commits.rules.iter().enumerate() {
         let path = format!("commits.rules[{index}]");
-        for (key, source) in [
-            ("assert", Some(&spec.assertion)),
-            ("when", spec.when.as_ref()),
-        ] {
-            let Some(source) = source else { continue };
-            let derived = crate::commit::expr::CommitExpr::parse(source)
-                .ok()
-                .is_some_and(|expr| expr.names().iter().any(|name| name.starts_with("derived.")));
-            if derived {
-                problems.push(
-                    format!("{path}.{key}: `derived.` fields are not available to commit rules")
-                        .into(),
-                );
-            }
-        }
         let problem = |source: &str| match spec.scope {
             CommitScope::Commit => commit_expr_problem(source, config),
             CommitScope::Task => task_expr_problem(source, config),

@@ -11,7 +11,7 @@
   x-difficulty: 3,
   tags: ("mt", "stateless"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 11),
+  status: done(2026, 12, 14),
   links: depends-on(
     "swap-every-filter-to-the-typst-record.typ",
   ),
@@ -40,6 +40,7 @@ when = 'not tasks-only and not subject.contains(regex("^(fixup|squash|amend)! ")
 
 - `crates/mindtape/src/commit/expr.rs`: `CommitExpr::parse` compiles one query of the commit record.
 - `crates/mindtape/src/commit/task_expr.rs`: the task-scope facts become record fields and two prelude functions.
+- As built, `count(files, …)` uses the surviving `count_paths(files, …)` spelling, and a task-scope wrapper reads the task record's `status.name` for a lifecycle comparison.
 - `crates/mindtape/src/commit/tip.rs`: the `scope = "tip"` filter reads the task record the swap built.
 - `crates/mindtape/src/commit/expr_tests.rs` and `task_expr_tests.rs`: 31 expressions rewritten.
 - `.mindtape/config.toml`, and the `rules`, `own-kind`, `docs-shapes` and `api-service` example configs: the commit rules and `on.flip` hooks, in this commit, so the hook that runs this suite still parses.

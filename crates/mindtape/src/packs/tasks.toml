@@ -445,7 +445,7 @@ severity = "error"
 include = ["mindtape-verbs", "mindtape-dev-verbs"]
 
 # A commit names the task it works on, by stem — the flagship practice's
-# other half, checked at commit time rather than review. `!tasks_only` exempts
+# other half, checked at commit time rather than review. `not tasks-only` exempts
 # a commit that only files or edits task artifacts: it refs nothing but
 # itself. A `fixup!`, `squash!` or `amend!` subject is exempt too, since
 # autosquash drops its message. An unsquashed fixup passes this rule, so
@@ -456,37 +456,37 @@ include = ["mindtape-verbs", "mindtape-dev-verbs"]
 [[commits.rules]]
 name = "name-task-in-refs-trailer"
 scope = "commit"
-when = '!tasks_only && !matches(subject, "^(fixup|squash|amend)! ")'
-assert = "has(refs)"
+when = 'not tasks-only and not subject.contains(regex("^(fixup|squash|amend)! "))'
+assert = "refs.len() > 0"
 message = "name the task this commit works on in a `Refs: <stem>` footer"
 severity = "error"
 
 # A fixup, squash or amend commit is fine while it is being written, since
 # autosquash drops its message, but a range that still holds one has not been
-# squashed. `in_range` is true only under `mt check --commits`, so the commit
+# squashed. `in-range` is true only under `mt check --commits`, so the commit
 # hook lets the fixup through and the merge or CI check refuses it.
 [[commits.rules]]
 name = "squash-every-autosquash-commit"
 scope = "commit"
-when = "in_range"
-assert = '!matches(subject, "^(fixup|squash|amend)! ")'
+when = "in-range"
+assert = 'not subject.contains(regex("^(fixup|squash|amend)! "))'
 message = "squash this commit first: git rebase -i --autosquash <target>"
 severity = "error"
 
 # A status flip rides with the work it claims, checked per task rather than
 # per commit (`scope = "task"`, see truth/tasks/evaluate-task-scope-commit-
-# rules.typ): `into("s")` desugars to `staged(status == "s") &&
-# !head(status == "s")`, so this fires only on the commit that actually moves
-# the task into `wip` or `done`, not on every commit that merely touches it.
+# rules.typ): `into("s")` reads the staged and head status names, so this fires
+# only on the commit that actually moves the task into `wip` or `done`, not on
+# every commit that merely touches it.
 # `named` demands the `Refs:` trailer this same pack's `name-task-in-refs-trailer`
-# already requires; `!tasks_only` is the escape hatch for a task that closes
+# already requires; `not tasks-only` is the escape hatch for a task that closes
 # with no code of its own — a pure decision, `x-kind == "decision"` in the
 # STAGED state, so the kind on the commit that does the closing is what is
 # read, not a stale one from before. The kind is the task's own field, so a
 # decision needs no tag to close alone.
-# `retires_other` is the second escape hatch: a close whose work is retiring
+# `retires-other` is the second escape hatch: a close whose work is retiring
 # other tasks (`mt rm`) touches nothing but task files, yet it is work.
-# `records_other` is the third: a close whose work is correcting another
+# `records-other` is the third: a close whose work is correcting another
 # task's record stages only task files too, and the commit that edits that
 # file carries the close. A flip that changes only its own file still counts
 # as none. The last is a milestone: `staged(x-kind == "milestone")` reads the
@@ -495,8 +495,8 @@ severity = "error"
 [[commits.rules]]
 name = "flip-task-with-its-work"
 scope = "task"
-when = 'into("wip") || into("done")'
-assert = 'named && (!tasks_only || retires_other || records_other || staged(x-kind == "decision") || staged(x-kind == "milestone"))'
+when = 'into("wip") or into("done")'
+assert = 'named and (not tasks-only or retires-other or records-other or staged(x-kind == "decision") or staged(x-kind == "milestone"))'
 message = "start or close a task in a commit that carries its work; a task with no work closes as `decision` or `milestone`"
 severity = "error"
 
