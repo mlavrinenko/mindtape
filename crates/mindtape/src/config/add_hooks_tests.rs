@@ -115,7 +115,7 @@ fn both_template_forms_and_operators_are_valid() {
         "template == \"fix\"",
         "template != \"fix\"",
         "from_template(\"fix\")",
-        "template == \"task\" && !terminal",
+        "template == \"task\" and not terminal",
         "title == \"template\"",
     ] {
         accepts(&hook(when, "{ set = { x-kind = \"fix\" } }"), Some("fix"));
@@ -155,7 +155,7 @@ fn add_unsafe_fields_are_refused_in_a_when() {
         ("derived.changes > 0", "derived"),
         ("ready", "ready"),
         ("ready()", "ready"),
-        ("!blocked()", "blocked"),
+        ("not blocked()", "blocked"),
     ] {
         refuses(
             &hook(when, "{ set = { x-kind = \"fix\" } }"),
@@ -447,7 +447,7 @@ fn writer_and_filter_errors_are_validation_errors() {
     refuses(
         &hook("bogus == \"x\"", "{ set = { x-kind = \"fix\" } }"),
         None,
-        "unknown field",
+        "unknown variable: bogus",
     );
     refuses(
         &hook(
@@ -467,7 +467,7 @@ fn a_malformed_when_reaches_the_validation_error() {
             "from_template(kind)",
             "from_template(...) takes a template name",
         ),
-        ("kind ==", "the filter is incomplete"),
+        ("kind ==", "expected expression"),
     ] {
         refuses(&hook(when, "{ set = { x-kind = \"fix\" } }"), None, needle);
     }

@@ -8,7 +8,7 @@ use crate::config::Config;
 
 #[test]
 fn ago_without_a_duration_is_refused() {
-    let filter = Filter::parse("modified >= ago()").unwrap();
+    let filter = Filter::parse_old("modified >= ago()").unwrap();
     let err = filter.matches(&sample(), &Config::default()).unwrap_err();
     assert!(
         err.to_string().contains("ago() takes one duration"),

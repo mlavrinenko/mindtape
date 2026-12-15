@@ -19,7 +19,7 @@ use crate::test_support::{git_init, tempdir, tempdir_with_files, write_file};
 
 /// The walk and the record engine answer `expr` the same, both successfully.
 fn agree(expr: &str, task: &Task, config: &Config) {
-    let filter = Filter::parse(expr).unwrap();
+    let filter = Filter::parse_old(expr).unwrap();
     let walk = filter
         .eval(task, config, &Readiness::empty(), false)
         .unwrap();
@@ -62,7 +62,7 @@ fn date_fields_keep_their_declared_shapes() {
         agree(expr, &task, &config);
     }
     // The positive case above must hold, not merely agree on `false`.
-    let filter = Filter::parse("date(\"2024-02-29\") == \"2024-02-29\"").unwrap();
+    let filter = Filter::parse_old("date(\"2024-02-29\") == \"2024-02-29\"").unwrap();
     assert!(
         filter
             .matches_with(&task, &config, &Readiness::empty())
@@ -98,7 +98,7 @@ fn a_date_compared_with_a_number_orders_as_text() {
     ] {
         agree(expr, &task, &config);
     }
-    let filter = Filter::parse("start < topo").unwrap();
+    let filter = Filter::parse_old("start < topo").unwrap();
     assert!(
         filter
             .matches_with(&task, &config, &Readiness::empty())
@@ -179,7 +179,7 @@ fn the_changed_cache_is_keyed_by_the_git_root() {
 fn old_field_names_are_checked_when_a_draft_exists() {
     let config = Config::default();
     let task = sample();
-    let err = Filter::parse("old(\"bogus\") == \"x\"")
+    let err = Filter::parse_old("old(\"bogus\") == \"x\"")
         .unwrap()
         .matches_add(&task, &task, &config, &Readiness::empty())
         .unwrap_err();
@@ -188,13 +188,13 @@ fn old_field_names_are_checked_when_a_draft_exists() {
         "{err:?}"
     );
 
-    let err = Filter::parse("old(\"links\") != \"x\"")
+    let err = Filter::parse_old("old(\"links\") != \"x\"")
         .unwrap()
         .matches_add(&task, &task, &config, &Readiness::empty())
         .unwrap_err();
     assert!(err.to_string().contains("edge records"), "{err}");
 
-    let err = Filter::parse("old(\"estimate\") != \"x\"")
+    let err = Filter::parse_old("old(\"estimate\") != \"x\"")
         .unwrap()
         .matches_add(&task, &task, &config, &Readiness::empty())
         .unwrap_err();
@@ -203,7 +203,7 @@ fn old_field_names_are_checked_when_a_draft_exists() {
         "{err:?}"
     );
 
-    let err = Filter::parse("old(\"x-missing\") != \"x\"")
+    let err = Filter::parse_old("old(\"x-missing\") != \"x\"")
         .unwrap()
         .matches_add(&task, &task, &config, &Readiness::empty())
         .unwrap_err();
@@ -212,7 +212,7 @@ fn old_field_names_are_checked_when_a_draft_exists() {
         "{err:?}"
     );
 
-    let err = Filter::parse("old(\"bogus\") == \"x\"")
+    let err = Filter::parse_old("old(\"bogus\") == \"x\"")
         .unwrap()
         .matches(&task, &config)
         .unwrap_err();
@@ -318,7 +318,7 @@ fn an_unknown_call_inside_a_view_stays_unknown() {
         .matches(&sample(), &config)
         .unwrap_err();
     assert!(
-        matches!(err, FilterError::UnknownFunction { ref name, .. } if name == "no_such_func"),
+        matches!(&err, FilterError::Expr(diag) if diag.message == "unknown variable: no_such_func"),
         "{err:?}"
     );
 }
@@ -339,7 +339,7 @@ fn prelude_call(config: &Config, task: &Task, expr: &str, needle: &str) {
 
 /// A prelude panic reported as the language's `Invalid` message.
 fn prelude_invalid(config: &Config, task: &Task, expr: &str, needle: &str) {
-    let err = Filter::parse(expr)
+    let err = Filter::parse_old(expr)
         .unwrap()
         .matches(task, config)
         .unwrap_err();
@@ -401,7 +401,7 @@ fn prelude_panics_are_language_errors() {
 fn zero_argument_predicates_refuse_arguments() {
     let config = Config::default();
     for expr in ["terminal(1)", "ready(1)", "blocked(1)", "terminal(\"x\")"] {
-        let err = Filter::parse(expr)
+        let err = Filter::parse_old(expr)
             .unwrap()
             .matches(&sample(), &config)
             .unwrap_err();
@@ -412,7 +412,7 @@ fn zero_argument_predicates_refuse_arguments() {
     }
     for expr in ["terminal()", "ready()", "blocked()"] {
         assert!(
-            Filter::parse(expr)
+            Filter::parse_old(expr)
                 .unwrap()
                 .matches(&sample(), &config)
                 .is_ok(),

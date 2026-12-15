@@ -239,7 +239,11 @@ fn in_view(name: &str, ctx: &Ctx) -> Result<bool, FilterError> {
         .views
         .get(name)
         .ok_or_else(|| FilterError::UnknownView(name.to_owned()))?;
-    match &Filter::parse(&spec.filter)?.tree {
+    let filter = Filter::parse(&spec.filter)?;
+    if filter.native().is_some() {
+        return super::record::answer_ctx(&filter, &ctx.deeper());
+    }
+    match &filter.tree {
         None => Ok(true),
         Some(tree) => eval_bool(tree, &ctx.deeper()),
     }

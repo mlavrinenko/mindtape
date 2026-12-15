@@ -64,7 +64,7 @@ fn into_terminal_follows_a_status_added_to_the_legend() {
 #[test]
 fn into_terminal_composes_with_into_and_the_filter_language() {
     let config = config_with(
-        "[[on.flip]]\nwhen = 'into_terminal() && into(\"done\")'\nbefore = [{ show = \"x\" }]\n\
+        "[[on.flip]]\nwhen = 'into_terminal() and into(\"done\")'\nbefore = [{ show = \"x\" }]\n\
          [[on.flip]]\nwhen = 'into_terminal() and \"api\" in tags'\nbefore = [{ show = \"y\" }]\n",
     );
     let mut tagged = task_at("t", "wip");
@@ -143,8 +143,8 @@ fn desugar_into_rewrites_into_terminal_per_transition() {
     assert_eq!(desugar_into("into_terminal()", "done", legend), ALWAYS);
     assert_eq!(desugar_into("into_terminal()", "wip", legend), NEVER);
     assert_eq!(
-        desugar_into("into_terminal() && into(\"done\")", "done", legend),
-        format!("{ALWAYS} && {ALWAYS}")
+        desugar_into("into_terminal() and into(\"done\")", "done", legend),
+        format!("{ALWAYS} and {ALWAYS}")
     );
 }
 

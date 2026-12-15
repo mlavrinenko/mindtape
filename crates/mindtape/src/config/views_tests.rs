@@ -23,11 +23,11 @@ fn map(pairs: Vec<(&str, ViewSpec)>) -> BTreeMap<String, ViewSpec> {
 #[test]
 fn valid_views_pass() {
     let views = map(vec![
-        ("broken", view("blocked && stale(30)")),
+        ("broken", view("blocked and stale(30)")),
         (
             "summer",
             ViewSpec {
-                filter: "has_tag(\"summer\")".to_owned(),
+                filter: "\"summer\" in tags".to_owned(),
                 sort: vec!["status:asc".to_owned(), "start:asc".to_owned()],
                 columns: vec!["status".to_owned(), "title".to_owned()],
                 description: Some("Summer push".to_owned()),
@@ -94,10 +94,7 @@ fn unknown_view_reference_reported() {
 
 #[test]
 fn composition_reference_resolves() {
-    let views = map(vec![
-        ("a", view("ready")),
-        ("b", view("@a && priority > 5")),
-    ]);
+    let views = map(vec![("a", view("ready")), ("b", view("@a and topo > 5"))]);
     assert!(validate_views(&views).is_empty());
 }
 
@@ -138,6 +135,39 @@ fn three_node_cycle_exact_message() {
     let problems = validate_views(&views);
     let msg = problems.iter().find(|p| p.contains("cycle")).unwrap();
     assert_eq!(msg, "views: reference cycle: a -> b -> c -> a");
+}
+
+/// A dependency's error reports once under the dependency, not again under
+/// every view that references it.
+#[test]
+fn a_dependency_error_is_not_repeated_under_dependents() {
+    let parse_failure = map(vec![("a", view("@bad")), ("bad", view("status =="))]);
+    let problems = validate_views(&parse_failure);
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert!(
+        problems.first().unwrap().contains("views.bad.filter"),
+        "{problems:?}"
+    );
+
+    let semantic_failure = map(vec![
+        ("a", view("@bad")),
+        ("bad", view("x-kind == \"bug\"")),
+    ]);
+    let problems = validate_views(&semantic_failure);
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert!(
+        problems.first().unwrap().contains("views.bad.filter"),
+        "{problems:?}"
+    );
+
+    let cyclic = map(vec![
+        ("a", view("@b")),
+        ("b", view("@a")),
+        ("c", view("@a")),
+    ]);
+    let problems = validate_views(&cyclic);
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert!(problems.first().unwrap().contains("cycle"), "{problems:?}");
 }
 
 /// A view's `columns` takes the same vocabulary as `--columns`, so a named set

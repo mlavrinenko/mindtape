@@ -104,11 +104,28 @@ fn link_kinds_carry_every_builtin_with_its_rule() {
 }
 
 #[test]
-fn filter_functions_carry_the_registry() {
+fn filter_functions_carry_the_vocabulary() {
     let t = tree();
     let functions = names(&t, "filter_functions");
     assert!(functions.contains(&"exists") && functions.contains(&"ready"));
-    assert_eq!(functions.len(), mindtape::filter::functions().len());
+    assert!(functions.contains(&"changed") && functions.contains(&"touches"));
+    assert!(functions.contains(&"stale") && functions.contains(&"status"));
+    assert!(!functions.contains(&"has_tag"));
+    assert_eq!(functions, mindtape::filter::vocabulary_names());
+    let entries = arr(&t, "filter_functions");
+    let kind = |name: &str| {
+        entries
+            .iter()
+            .find(|entry| entry["name"] == name)
+            .and_then(|entry| entry["kind"].as_str())
+    };
+    assert_eq!(kind("status"), Some("field"));
+    assert_eq!(kind("changed"), Some("function"));
+    let status = entries
+        .iter()
+        .find(|entry| entry["name"] == "status")
+        .unwrap();
+    assert!(status["min_args"].is_null() && status["max_args"].is_null());
 }
 
 #[test]

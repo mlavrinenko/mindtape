@@ -11,7 +11,7 @@
 //!   [[tasks.rules]]
 //!   name = "start-title-with-verb"
 //!   assert = 'in_dict("verbs", word(title, 1))'
-//!   when = '!terminal'
+//!   when = 'not terminal'
 //!   message = "start the title with an imperative verb"
 //!   severity = "error"
 //!   ```
@@ -22,7 +22,7 @@
 //!   ```toml
 //!   [[tasks.rules]]
 //!   name = "give-every-goal-verdict"
-//!   when = "!terminal"
+//!   when = "not terminal"
 //!   check = { typst = "truth/lib.typ", function = "check-goal-over", field = "markers" }
 //!   severity = "error"
 //!   ```
@@ -77,7 +77,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::config::Config;
-use crate::model::Task;
+
 use crate::problem::Problem;
 use crate::validate::severity::Severity;
 
@@ -259,7 +259,7 @@ pub(crate) use eval::check_all;
 /// does not have. [`crate::rules::typst::validate_load`] covers it separately,
 /// from [`crate::config::layers`], the one caller with root in hand.
 pub(crate) fn validate_rules(config: &Config) -> Vec<Problem> {
-    let probe = Task::default();
+    let probe = crate::filter::probe_task(config);
     let mut problems = Vec::new();
     for (index, spec) in config.tasks.rules.iter().enumerate() {
         let path = format!("tasks.rules[{index}]");

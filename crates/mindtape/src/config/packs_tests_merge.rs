@@ -18,7 +18,7 @@ fn a_packs_estimate_merges_below_the_layer_and_the_floor_fills_the_rest() {
     write_file(
         &project,
         "team.toml",
-        "[tasks.estimate]\nunits = [\"days\"]\nrequired = \"!terminal\"\n",
+        "[tasks.estimate]\nunits = [\"days\"]\nrequired = \"not terminal\"\n",
     );
     write_file(
         &project,

@@ -152,7 +152,7 @@ fn a_non_matching_transition_runs_nothing() {
 // list
 
 const LIST_HOOK: &str = "[[on.flip]]\nwhen = 'into(\"wip\")'\n\
-     before = [{ list = 'status == \"wip\"', title = \"Already in flight\" }]\n";
+     before = [{ list = 'status != none and status.name == \"wip\"', title = \"Already in flight\" }]\n";
 
 #[test]
 fn list_prints_the_matching_tasks_under_its_title() {
@@ -168,7 +168,7 @@ fn list_prints_the_matching_tasks_under_its_title() {
 #[test]
 fn list_says_so_when_nothing_matches() {
     let config = "[[on.flip]]\nwhen = 'into(\"wip\")'\n\
-                  before = [{ list = 'status == \"cancelled\"' }]\n";
+                  before = [{ list = 'status != none and status.name == \"cancelled\"' }]\n";
     let (_, out) = visible(config, "wip");
     assert!(out.contains("no matching tasks"), "{out}");
 }

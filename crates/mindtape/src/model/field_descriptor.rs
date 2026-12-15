@@ -123,7 +123,7 @@ pub struct Descriptor<'a> {
 /// `TAGS_VALUES_WHEN` is the filter default for `[tasks.tags]`. A closed task
 /// keeps a tag dropped from `allowed`. Retiring a tag is then one edit rather
 /// than a rewrite of every closed task that carried it.
-const TAGS_VALUES_WHEN: &str = "!terminal";
+const TAGS_VALUES_WHEN: &str = "not terminal";
 
 /// `text` as the Typst literal `ty` spells: a string quoted, a number bare, a
 /// bool bare, a date as `on(y, m, d)`, and a list as an array of its entries.

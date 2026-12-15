@@ -251,7 +251,7 @@ fn graph_ranks_are_filterable() {
     assert!(hit("blocks == 5"));
     assert!(hit("topo == 1"));
     assert!(!hit("topo == 0"));
-    assert!(hit("blocks > 3 && topo < 2"));
+    assert!(hit("blocks > 3 and topo < 2"));
 }
 
 // --- Child-derived fields (`children`, `progress`) ---
@@ -274,7 +274,7 @@ fn children_and_progress_are_filterable() {
             .unwrap()
     };
     assert!(hit(&task, "children > 3"));
-    assert!(hit(&task, "progress == 1 && !terminal"));
+    assert!(hit(&task, "progress == 1 and not terminal"));
     task.children_done = 1;
     assert!(hit(&task, "progress == 0.25"));
     assert!(!hit(&task, "progress == 1"));

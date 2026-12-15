@@ -369,7 +369,7 @@ fn a_when_that_reads_the_set_is_refused_without_a_project() {
     );
     let err = super::refuse_set_when(&config).unwrap_err();
     assert!(crate::diag::plain(&err).contains("reads the task set"));
-    assert!(super::refuse_set_when(&set_when_config("!terminal")).is_ok());
+    assert!(super::refuse_set_when(&set_when_config("not terminal")).is_ok());
     assert!(super::refuse_set_when(&mindtape::Config::default()).is_ok());
 }
 

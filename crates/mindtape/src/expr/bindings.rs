@@ -47,6 +47,25 @@ pub fn bindings(config: &Config) -> String {
     lines
 }
 
+/// The bare names [`bindings`] defines, in the same order. This is the one
+/// binding list the filter vocabulary, `names_term` and the docs read.
+#[must_use]
+pub fn binding_names(config: &Config) -> Vec<String> {
+    let keys = value::record_keys(config);
+    let mut names = Vec::new();
+    for key in &keys {
+        if bindable(key) {
+            names.push((*key).to_owned());
+        }
+    }
+    for name in value::derived_keys(config) {
+        if !keys.contains(&name) && bindable(name) {
+            names.push(name.to_owned());
+        }
+    }
+    names
+}
+
 /// One `let` line reading `key` out of `source`, or nothing when Typst cannot
 /// bind that name.
 fn push(lines: &mut String, source: &str, key: &str) {

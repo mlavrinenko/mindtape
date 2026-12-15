@@ -149,7 +149,7 @@ fn overlay_may_redeclare_an_array_the_base_owns() {
 fn overlay_only_composes_to_the_overlay() {
     let fragments = vec![(
         "overlay",
-        "[tasks]\nroots = [\"tasks\"]\n[views.mine]\nfilter = \"!terminal\"\n".to_owned(),
+        "[tasks]\nroots = [\"tasks\"]\n[views.mine]\nfilter = \"not terminal\"\n".to_owned(),
     )];
     let out = compose(&fragments).unwrap();
     let table: toml::Value = toml::from_str(&out).unwrap();

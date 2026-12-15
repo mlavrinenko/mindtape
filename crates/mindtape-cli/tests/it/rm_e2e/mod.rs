@@ -21,7 +21,7 @@ use support::{git_commit_all, scaffold_config};
 /// `edge("blocks", …)` resolves and `mt check` accepts it.
 const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n[[tasks.links.kinds]]\nname = \"blocks\"\n";
 
-const BATCH_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n[[tasks.links.kinds]]\nname = \"blocks\"\n\n[rm]\ndefault-filter = \"status == \\\"wip\\\"\"\n";
+const BATCH_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n[[tasks.links.kinds]]\nname = \"blocks\"\n\n[rm]\ndefault-filter = \"status != none and status.name == \\\"wip\\\"\"\n";
 
 /// A terminal task, so `mt rm` sweeps it without a target override.
 const GONE: &str = mindtape::typst_task!(

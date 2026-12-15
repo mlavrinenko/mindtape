@@ -173,7 +173,7 @@ fn a_broken_member_is_a_warning_row_and_exits_1_after_the_others_print() {
 fn a_failed_cell_prints_a_question_mark_and_a_note_naming_its_project() {
     let fx = setup(
         "[[board.columns]]\nname = \"odd\"\nfilter = 'status == \"no-such-status\"'\n\n\
-         [[board.columns]]\nname = \"open\"\nfilter = \"!terminal\"\n",
+         [[board.columns]]\nname = \"open\"\nfilter = \"not terminal\"\n",
     );
     let (text, _) = board(&fx, &["@alpha", "board"], 0);
     assert_eq!(words(&text, 1), [name(&fx.alpha).as_str(), "?", "1"]);

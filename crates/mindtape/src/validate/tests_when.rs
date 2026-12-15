@@ -51,7 +51,7 @@ fn an_extension_field_is_checked_on_a_closed_task_by_default() {
 #[test]
 fn values_when_exempts_the_tasks_its_filter_leaves_out() {
     let cfg = with(
-        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\nvalues-when = \"!terminal\"\n",
+        "[tasks.fields.x-machine]\ntype = { type = \"string\", enum = [\"alpha\"] }\nvalues-when = \"not terminal\"\n",
     );
     assert!(breaches("x-machine", "done", &cfg, delta).is_empty());
     assert_eq!(breaches("x-machine", "wip", &cfg, delta).len(), 1);
@@ -60,7 +60,7 @@ fn values_when_exempts_the_tasks_its_filter_leaves_out() {
 #[test]
 fn values_when_exempts_a_closed_assignee() {
     let cfg = with(
-        "[tasks.fields.x-assignee]\ntype = { type = \"string\", enum = [\"ada\"] }\nvalues-when = \"!terminal\"\n",
+        "[tasks.fields.x-assignee]\ntype = { type = \"string\", enum = [\"ada\"] }\nvalues-when = \"not terminal\"\n",
     );
     let edit = |item: &mut crate::model::Task| {
         item.extras

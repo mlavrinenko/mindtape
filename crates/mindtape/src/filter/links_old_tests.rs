@@ -9,7 +9,7 @@ use crate::filter::tests::sample;
 
 /// The message `expr` fails with on the sample task.
 fn rejects(expr: &str) -> String {
-    Filter::parse(expr)
+    Filter::parse_old(expr)
         .unwrap()
         .matches(&sample(), &Config::default())
         .unwrap_err()

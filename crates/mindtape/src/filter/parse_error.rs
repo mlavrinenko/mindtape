@@ -79,7 +79,7 @@ mod tests {
     use crate::filter::{Filter, FilterError};
 
     fn reason(expr: &str) -> String {
-        match Filter::parse(expr).unwrap_err() {
+        match Filter::parse_old(expr).unwrap_err() {
             FilterError::Parse(reason) => reason,
             other => other.to_string(),
         }
@@ -112,13 +112,13 @@ mod tests {
     #[test]
     fn a_stray_symbol_outside_a_string_is_refused_and_inside_one_is_not() {
         assert!(matches!(
-            Filter::parse("title ~ \"x\"").unwrap_err(),
+            Filter::parse_old("title ~ \"x\"").unwrap_err(),
             FilterError::Call { example, .. } if example.starts_with("title.contains(")
         ));
         assert!(matches!(
-            Filter::parse("a $ b").unwrap_err(),
+            Filter::parse_old("a $ b").unwrap_err(),
             FilterError::Invalid(reason) if reason == "'$' isn't an operator"
         ));
-        assert!(Filter::parse("title == \"a ~ b\"").is_ok());
+        assert!(Filter::parse_old("title == \"a ~ b\"").is_ok());
     }
 }

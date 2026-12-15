@@ -10,7 +10,7 @@ use crate::support;
 const QUESTIONS: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
      [[tasks.body.content.rules]]\nname = \"leave-no-question-open\"\npath = [\"TO-BE\"]\n\
      assert = { density = { pattern = '\\?(\\s|$)', max = 0, per = \"sentence\" } }\n\
-     when = \"!terminal\"\n";
+     when = \"not terminal\"\n";
 
 const ADVICE: &str = "message = \"ask the user and write the answer in\"\n";
 

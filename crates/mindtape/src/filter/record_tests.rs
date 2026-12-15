@@ -18,11 +18,19 @@ fn holds(expr: &str) -> bool {
         .unwrap()
 }
 
+/// Whether an old-language expression matches the sample task.
+fn holds_old(expr: &str) -> bool {
+    Filter::parse_old(expr)
+        .unwrap()
+        .matches(&sample(), &Config::default())
+        .unwrap()
+}
+
 /// A record-native filter compiles once and answers two tasks from the one
 /// parsed filter.
 #[test]
 fn one_compile_answers_two_tasks() {
-    let filter = Filter::parse("status == \"wip\"").unwrap();
+    let filter = Filter::parse_old("status == \"wip\"").unwrap();
     let mut done = sample();
     done.status = Some(Status {
         name: "done".to_owned(),
@@ -38,17 +46,17 @@ fn one_compile_answers_two_tasks() {
 /// a wip task and fails for one with no status at all.
 #[test]
 fn bare_status_compares_the_lifecycle_name() {
-    assert!(holds("status == \"wip\""));
+    assert!(holds_old("status == \"wip\""));
     let mut missing = sample();
     missing.status = None;
     assert!(
-        !Filter::parse("status == \"wip\"")
+        !Filter::parse_old("status == \"wip\"")
             .unwrap()
             .matches(&missing, &Config::default())
             .unwrap()
     );
     assert!(
-        Filter::parse("status != \"wip\"")
+        Filter::parse_old("status != \"wip\"")
             .unwrap()
             .matches(&missing, &Config::default())
             .unwrap()
@@ -59,8 +67,8 @@ fn bare_status_compares_the_lifecycle_name() {
 /// the day the status records.
 #[test]
 fn status_date_keeps_the_text_comparison() {
-    assert!(holds("status.date == \"2026-06-14\""));
-    assert!(!holds("status.date > \"2026-07-01\""));
+    assert!(holds_old("status.date == \"2026-06-14\""));
+    assert!(!holds_old("status.date > \"2026-07-01\""));
 }
 
 /// Tags read through the record's `tags` array.
@@ -86,7 +94,10 @@ fn operators_and_terminal_translate() {
         ("terminal", false),
     ] {
         assert_eq!(
-            Filter::parse(expr).unwrap().matches(&task, &cfg).unwrap(),
+            Filter::parse_old(expr)
+                .unwrap()
+                .matches(&task, &cfg)
+                .unwrap(),
             expected,
             "{expr}"
         );
@@ -96,7 +107,7 @@ fn operators_and_terminal_translate() {
 /// A filter's `Debug` output names the wrapper and never the query.
 #[test]
 fn a_filter_debugs_as_its_tree() {
-    let shown = format!("{:?}", Filter::parse("status == \"wip\"").unwrap());
+    let shown = format!("{:?}", Filter::parse_old("status == \"wip\"").unwrap());
     assert!(shown.contains("Filter"), "{shown}");
 }
 
@@ -139,7 +150,7 @@ fn a_non_field_comparison_is_refused() {
         "ready == true",
     ] {
         assert!(
-            Filter::parse(expr)
+            Filter::parse_old(expr)
                 .unwrap()
                 .matches(&sample(), &Config::default())
                 .is_err(),
@@ -152,7 +163,7 @@ fn a_non_field_comparison_is_refused() {
 /// same filter. The draft parameter is per call, not part of the cache.
 #[test]
 fn matches_add_reuses_a_query_compiled_by_matches_with() {
-    let filter = Filter::parse("status == \"wip\"").unwrap();
+    let filter = Filter::parse_old("status == \"wip\"").unwrap();
     let task = sample();
     assert!(filter.matches(&task, &Config::default()).unwrap());
     assert!(
@@ -166,7 +177,7 @@ fn matches_add_reuses_a_query_compiled_by_matches_with() {
 /// prelude rebuilds it. Both answer the same task the same way.
 #[test]
 fn a_clone_shares_the_query_and_a_new_config_rebuilds() {
-    let filter = Filter::parse("status == \"wip\"").unwrap();
+    let filter = Filter::parse_old("status == \"wip\"").unwrap();
     let clone = filter.clone();
     let config = Config::default();
     assert!(filter.matches(&sample(), &config).unwrap());

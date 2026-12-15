@@ -114,25 +114,25 @@ fn helper_calls_in_boolean_position_keep_their_refusals() {
 #[test]
 fn old_names_are_checked_through_a_view_and_an_estimate_unit() {
     let config = crate::parse_config(
-        "[views.review]\nfilter = 'old(\"bogus\") == \"x\"'\n\n[views.empty]\nfilter = ''\n",
+        "[views.review]\nfilter = 'old(\"bogus\") == \"x\" && true'\n\n[views.empty]\nfilter = ''\n",
     )
     .unwrap();
     let task = Task::default();
     let readiness = Readiness::empty();
     assert!(
-        Filter::parse("in_view(\"review\")")
+        Filter::parse_old("in_view(\"review\")")
             .unwrap()
             .matches_add(&task, &task, &config, &readiness)
             .is_err()
     );
     assert!(
-        Filter::parse("in_view(\"empty\")")
+        Filter::parse_old("in_view(\"empty\")")
             .unwrap()
             .matches_add(&task, &task, &config, &readiness)
             .is_ok()
     );
     assert!(
-        Filter::parse("old(\"estimate.hours\") == 8")
+        Filter::parse_old("old(\"estimate.hours\") == 8")
             .unwrap()
             .matches_add(&task, &task, &config, &readiness)
             .is_ok()

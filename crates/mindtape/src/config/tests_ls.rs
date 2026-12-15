@@ -8,11 +8,10 @@ use crate::test_support::assert_valid;
 #[test]
 fn ls_default_view_names_a_declared_view() {
     let config =
-        parse_config("[ls]\ndefault-view = \"hot\"\n[views.hot]\nfilter = 'priority > 5'\n")
-            .unwrap();
+        parse_config("[ls]\ndefault-view = \"hot\"\n[views.hot]\nfilter = 'topo > 5'\n").unwrap();
     assert_eq!(
         config.ls_default_view().map(|view| view.filter.as_str()),
-        Some("priority > 5")
+        Some("topo > 5")
     );
     assert!(config.validate().is_ok());
 }

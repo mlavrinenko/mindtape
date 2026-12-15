@@ -392,7 +392,7 @@ type = { type = \"object\", properties = { impact = \"integer\", confidence = \"
 
 [[tasks.collectors]]
 name = \"priority\"
-when = \"!terminal\"
+when = \"not terminal\"
 query = { formula = \"round(impact * confidence * ease * 0.09)\", field = \"x-priority\" }
 returns = { type = \"integer\", minimum = 0, maximum = 9 }
 ";

@@ -331,7 +331,7 @@ fn validate_rule(
 ) {
     validate_condition(prefix, rule, problems);
     validate_import_views(prefix, rule, views, problems);
-    validate_manual_filter(prefix, rule, views, problems);
+    validate_manual_filter(prefix, rule, views, config, problems);
     problems.extend(validate_view_spliced(
         prefix,
         "sort",
@@ -391,6 +391,7 @@ fn validate_manual_filter(
     prefix: &str,
     rule: &LsRule,
     views: &BTreeMap<String, ViewSpec>,
+    config: &Config,
     problems: &mut Vec<Problem>,
 ) {
     let Some(filter) = &rule.filter else {
@@ -398,9 +399,29 @@ fn validate_manual_filter(
     };
     match crate::filter::Filter::parse(filter) {
         Ok(parsed) => {
+            let mut unknown = false;
             for target in parsed.view_refs() {
                 if !views.contains_key(&target) {
+                    unknown = true;
                     problems.push(unknown_view(&target, views).under(&format!("{prefix}.filter")));
+                }
+            }
+            if !unknown {
+                let mut effective = config.clone();
+                if effective.views != *views {
+                    effective.views = views.clone();
+                }
+                let probe = crate::filter::probe_task(&effective);
+                if let Err(problem) = crate::filter::check_filter(
+                    &parsed,
+                    crate::filter::Probe {
+                        task: &probe,
+                        set: true,
+                        old: None,
+                    },
+                    &effective,
+                ) {
+                    problems.push(problem.under(&format!("{prefix}.filter")));
                 }
             }
         }

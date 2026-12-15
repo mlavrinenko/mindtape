@@ -114,7 +114,7 @@ fn mindtape_now_drives_the_now_filter() {
     // Pinned before the due date: not yet overdue.
     let before = support::ls_ids(
         dir.path(),
-        "x-due < now()",
+        "x-due < date(now())",
         &[("MINDTAPE_NOW", "2026-07-01")],
     );
     assert!(before.is_empty(), "{before:?}");
@@ -122,7 +122,7 @@ fn mindtape_now_drives_the_now_filter() {
     // Pinned after the due date: overdue.
     let after = support::ls_ids(
         dir.path(),
-        "x-due < now()",
+        "x-due < date(now())",
         &[("MINDTAPE_NOW", "2026-07-11")],
     );
     assert_eq!(after, vec!["wire-oauth"]);
@@ -133,7 +133,7 @@ fn mindtape_now_rfc3339_timestamp_truncates_to_its_date() {
     let dir = scaffold();
     let ids = support::ls_ids(
         dir.path(),
-        "x-due < now()",
+        "x-due < date(now())",
         &[("MINDTAPE_NOW", "2026-07-11T23:59:59Z")],
     );
     assert_eq!(ids, vec!["wire-oauth"]);

@@ -22,6 +22,7 @@
   "6c34cb7008ed64ca": "a test function header; the names differ, so no helper removes it",
   "6f4c5276d61fd58b": "a test function header; the names differ, so no helper removes it",
   "72358152b02f2ef7": "a call and its assertion; the call and message differ, so a helper would only move them into arguments",
+  "803a611540d5d8ac": "the load-check rule and config tests share the unknown-variable assertion around their own TOML fixture; the field, key and expected hint differ, so a helper would only move them into arguments",
   "85f86aa244414220": "a test function header; the names differ, so no helper removes it",
   "8b63b61f6a2ed197": "a file header: a per-module attribute and import list; no helper can remove it",
   "8fa3ff19a6231723": "a test function header; the names differ, so no helper removes it",

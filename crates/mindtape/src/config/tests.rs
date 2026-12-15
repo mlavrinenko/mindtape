@@ -27,7 +27,7 @@ fn defaults_when_empty() {
     // The default `mt ls` listing is the floor's `[views.default]` view.
     assert_eq!(
         config.ls_default_view().map(|view| view.filter.as_str()),
-        Some("not terminal and (start == none or start <= now())")
+        Some("not terminal and (start == none or start <= date(now()))")
     );
 }
 
@@ -62,7 +62,7 @@ terminal = true
 
 [tasks.fields.x-level]
 type = { type = "string", enum = ["low", "high"] }
-required = "!terminal"
+required = "not terminal"
 
 [tasks.fields.x-kind]
 default = "feature"
@@ -85,7 +85,7 @@ filter = "status != \"done\""
     assert_eq!(config.tasks.status.terminal(), vec!["done".to_owned()]);
 
     let level = config.tasks.fields.get("x-level").unwrap();
-    assert_eq!(level.required, Requirement::Expr("!terminal".to_owned()));
+    assert_eq!(level.required, Requirement::Expr("not terminal".to_owned()));
     assert_eq!(
         level.ty.ty().constraints().enum_literals(),
         vec![
@@ -383,7 +383,7 @@ fn a_rule_naming_an_undeclared_derived_field_fails_once() {
             .validate()
             .unwrap_err()
             .text,
-        "tasks.rules[0].assert: unknown derived field: derived.nope"
+        "tasks.rules[0].assert: unknown derived field: derived.nope (line 1, column 1)"
     );
 }
 

@@ -247,6 +247,29 @@ fn a_bare_task_field_is_refused_naming_the_wrappers() {
 }
 
 #[test]
+fn a_legacy_task_rule_reaches_a_native_view() {
+    let config = parse_config(
+        "[views.done]\nfilter = 'status.name == \"done\"'\n\
+         [views.all]\nfilter = ''\n",
+    )
+    .unwrap();
+    let states = states(&config);
+    let scope = TaskScope::new("parser", &states, &config);
+    assert!(
+        CommitExpr::parse("staged(in_view(\"done\"))")
+            .unwrap()
+            .matches_task(&commit(&[]), &scope)
+            .unwrap()
+    );
+    assert!(
+        CommitExpr::parse("staged(in_view(\"all\"))")
+            .unwrap()
+            .matches_task(&commit(&[]), &scope)
+            .unwrap()
+    );
+}
+
+#[test]
 fn a_well_formed_task_expression_passes_the_dry_run() {
     let config = config();
     for good in [

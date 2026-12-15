@@ -9,7 +9,7 @@ hide = "open == 0"
 
 [[columns]]
 name = "open"
-filter = "!terminal"
+filter = "not terminal"
 
 [[columns]]
 name = "ready"

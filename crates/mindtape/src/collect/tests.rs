@@ -26,7 +26,7 @@ fn config(text: &str) -> Config {
 const CHANGES: &str = r#"
 [[tasks.collectors]]
 name = "changes"
-when = "!terminal"
+when = "not terminal"
 query = { section = "Changes", pattern = "(?m)^\\s*-\\s+`([^`]+)`" }
 returns = { type = "array", items = "path" }
 "#;
@@ -176,7 +176,7 @@ fn comparing_a_list_or_record_fails() {
         "changes".to_owned(),
         HVal::Array(vec![HVal::Str("src/a.rs".to_owned())]),
     );
-    let err = Filter::parse("derived.changes == \"src/a.rs\"")
+    let err = Filter::parse_old("derived.changes == \"src/a.rs\"")
         .unwrap()
         .matches(&task, &config)
         .unwrap_err();

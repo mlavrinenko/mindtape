@@ -231,7 +231,7 @@ fn live_collection_outputs_validate_against_their_schemas() {
     let config = dir.path().join(".mindtape/config.toml");
     let mut text = std::fs::read_to_string(&config).unwrap();
     text.push_str(
-        "\n[views.hot]\nfilter = 'priority > 2'\n\n\
+        "\n[views.hot]\nfilter = 'topo > 2'\n\n\
          [dicts.labels]\nvalues = [\"bug\", \"feat\"]\n\n\
          [tasks.fields.x-points]\ntype = { type = \"array\", items = \"number\" }\n",
     );

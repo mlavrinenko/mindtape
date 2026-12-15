@@ -35,7 +35,7 @@ capture hero-ls "$API" 'mt ls'
 capture filters-open "$API" "mt ls 'not terminal'"
 capture filters-operators "$API" "mt ls 'x-kind == \"fix\" or (x-kind == \"feat\" and count_paths(derived.changes, \"@source\") <= 2)'"
 capture_lines filters-missing "$API" <<'EOF'
-mt ls 'estimate.src-files > 2'
+mt ls 'estimate.at("src-files", default: 0) > 2'
 mt ls 'not (estimate.at("src-files", default: none) != none and estimate.at("src-files", default: none) <= 2)'
 EOF
 capture_lines filters-functions "$API" <<'EOF'

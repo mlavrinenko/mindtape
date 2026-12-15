@@ -9,7 +9,7 @@ use crate::config::Config;
 #[test]
 fn the_role_field_is_gone_with_its_replacement_hint() {
     let expr = "role == \"maintainer\"";
-    let err = Filter::parse(expr)
+    let err = Filter::parse_old(expr)
         .unwrap()
         .matches(&sample(), &Config::default())
         .unwrap_err();

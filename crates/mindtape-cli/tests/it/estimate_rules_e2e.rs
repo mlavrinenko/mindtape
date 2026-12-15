@@ -30,7 +30,7 @@ fn config(rules: &str) -> String {
 
 /// The working-tree budget, counting everything but `gen/**`.
 const BUDGET: &str = "[[tasks.rules]]\nname = \"keep-work-inside-changes-plan\"\n\
-     when = 'status == \"wip\"'\n\
+     when = 'status != none and status.name == \"wip\"'\n\
      assert = 'changed(\"staged+worktree\", \"!gen/**\") <= estimate.src-files'\n\
      message = \"split the remaining work into a new task\"\n\
      severity = \"warn\"\n";

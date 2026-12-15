@@ -145,8 +145,10 @@ date format compares as text.
     + " vs "
     + filter-function-notes.keys().sorted().join(", "),
 )
-// `0`, `1`, `2`, or `1+` for a variadic one.
-#let arity(f) = if f.max_args == none {
+// `0`, `1`, `2`, `1+` for a variadic one, or `field` for a field binding.
+#let arity(f) = if f.kind == "field" {
+  "field"
+} else if f.max_args == none {
   str(f.min_args) + "+"
 } else if f.min_args == f.max_args {
   str(f.min_args)

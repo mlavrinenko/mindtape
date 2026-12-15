@@ -19,7 +19,7 @@
 
 use typst_harvest::HVal;
 
-use crate::config::{Config, Dict, DictValue};
+use crate::config::{Atom, Config, Dict, DictValue};
 use crate::model::Task;
 use crate::model::fields::{self, FieldValue};
 
@@ -90,12 +90,16 @@ pub(crate) fn is_property(config: &Config, name: &str) -> bool {
 pub(crate) fn refusal(config: &Config, name: &str) -> Option<Refusal> {
     let property = property(name)?;
     let ty = fields::extra_type(config, name)?;
-    // Only a scalar entry, or a union with a scalar branch, can name a
-    // dictionary item. A record leaf, a list of records and a list of lists
-    // carry no property to read, and keep their own message.
-    let scalar_entry = ty
-        .entry_type()
-        .is_some_and(|entry| !entry.is_list() && entry.entry_type().is_some());
+    // Only a string-valued scalar entry (or a list of them) can name a
+    // dictionary item. A record leaf, a list of records, a list of lists and a
+    // non-text scalar such as a date or number carry no property to read, and
+    // keep the declared-type message instead.
+    let scalar_entry = ty.entry_type().is_some_and(|entry| {
+        !entry.is_list()
+            && entry
+                .atoms()
+                .is_some_and(|atoms| atoms.allows(Atom::String) || atoms.allows(Atom::Path))
+    });
     if fields::path_type(ty, name).is_some() || !scalar_entry {
         return None;
     }

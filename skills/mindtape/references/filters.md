@@ -35,8 +35,10 @@ first N rows after the sort, and `mt ls @view` uses one of the views that
   (`"3 hours"`) as a timestamp. `date(modified)` is its date part, so
   `date(modified) == status.date` matches a task closed on the day its file
   changed.
-- `status.name` is the same value as `status`. `status.note` is the status
-  note, and `status.index` is the status's 0-based position in the legend.
+- `status.name` is the same value as `status`. `status.date`, `status.note`
+  and `status.index` are the status date, note and 0-based legend position;
+  the bare prelude bindings `status_date`, `status_note` and `status_index`
+  read the same parts. `tasks` is the whole loaded set as an array.
 - `path` is the task file's path from the project root, with `/` separators.
   `dir` is its folder part, empty in a root itself. `file` is a column only,
   and a filter on it is an error.

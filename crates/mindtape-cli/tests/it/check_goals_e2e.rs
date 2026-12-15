@@ -20,7 +20,7 @@ roots = [\"truth/tasks\"]
 
 [[tasks.rules]]
 name = \"give-every-goal-verdict\"
-when = \"!terminal\"
+when = \"not terminal\"
 check = { typst = \"truth/lib.typ\", function = \"check-goal-over\", field = \"markers\" }
 severity = \"error\"
 
@@ -30,14 +30,14 @@ action = \"allowlist\"
 allowed = [
   { match = \"^(AS-IS|Environment|TO-BE|Source of truth|Changes|Alternatives|Rollback|Out of scope|Dogfood|Goals)$\" },
 ]
-when = \"!terminal\"
+when = \"not terminal\"
 message = \"limit an open task to AS-IS, TO-BE, Changes, Out of scope, Dogfood and Goals, plus its kind's own section\"
 
 [[tasks.body.headers.rules]]
 name = \"keep-one-goals-section\"
 path = [\"Goals\"]
 action = \"unique\"
-when = \"!terminal\"
+when = \"not terminal\"
 message = \"rate every goal under one `== Goals` heading\"
 
 [[tasks.body.headers.rules]]
@@ -45,21 +45,21 @@ name = \"put-goals-after-dogfood\"
 action = \"order\"
 before = [\"Dogfood\"]
 after = [\"Goals\"]
-when = \"!terminal\"
+when = \"not terminal\"
 message = \"move Goals after Dogfood\"
 
 [[tasks.body.content.rules]]
 name = \"write-goals-section\"
 path = [\"Goals\"]
 assert = \"non-empty\"
-when = \"!terminal\"
+when = \"not terminal\"
 message = \"write the goal block under `Goals`; an empty section rates nothing\"
 
 [[tasks.body.content.rules]]
 name = \"cap-goals-at-160-words\"
 path = [\"Goals\"]
 assert = { words = { max = 160, count = \"text\" } }
-when = \"!terminal\"
+when = \"not terminal\"
 message = \"cut the goal reasons to under 160 words\"
 ";
 

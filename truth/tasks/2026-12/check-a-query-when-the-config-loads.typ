@@ -11,7 +11,7 @@
   x-difficulty: 3,
   tags: ("mt", "stateless"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 11),
+  status: done(2026, 12, 14),
   links: depends-on(
     "retire-the-helper-words-for-their-typst-spelling.typ",
   ),

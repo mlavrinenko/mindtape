@@ -17,7 +17,7 @@ use crate::parse_config;
 
 /// The walk and the record engine answer `expr` the same, both successfully.
 fn agree(expr: &str, task: &Task, config: &Config) {
-    let filter = Filter::parse(expr).unwrap();
+    let filter = Filter::parse_old(expr).unwrap();
     let walk = filter
         .eval(task, config, &Readiness::empty(), false)
         .unwrap();
@@ -48,7 +48,7 @@ fn a_date_time_field_aligns_a_bare_date_literal() {
     ] {
         agree(expr, &task, &config);
     }
-    let filter = Filter::parse("x-at == \"2026-12-09\"").unwrap();
+    let filter = Filter::parse_old("x-at == \"2026-12-09\"").unwrap();
     assert!(
         filter
             .matches_with(&task, &config, &Readiness::empty())
@@ -96,7 +96,7 @@ fn filter_matches(expr: &str, task: &Task, config: &Config) -> bool {
 fn the_clock_words_do_not_reach_the_generated_source() {
     let config = Config::default();
     let source = |expr: &str| {
-        super::codegen::generate(&Filter::parse(expr).unwrap(), &config)
+        super::codegen::generate(&Filter::parse_old(expr).unwrap(), &config)
             .unwrap()
             .source
     };
@@ -149,7 +149,7 @@ fn a_config_change_rebuilds_the_query() {
         .insert("x-due".to_owned(), HVal::Str("2026-06-14".to_owned()));
     let date = parse_config("[tasks.fields.x-due]\ntype = \"date\"\n").unwrap();
     let text = parse_config("[tasks.fields.x-due]\ntype = \"string\"\n").unwrap();
-    let filter = Filter::parse("x-due == \"2026-06-14T09:00:00\"").unwrap();
+    let filter = Filter::parse_old("x-due == \"2026-06-14T09:00:00\"").unwrap();
     assert!(
         filter.matches(&due, &date).unwrap(),
         "a date field truncates the literal"

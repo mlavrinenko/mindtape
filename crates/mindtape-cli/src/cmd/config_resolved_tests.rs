@@ -63,12 +63,12 @@ breadcrumb-root = true
 
 [tasks.fields.x-priority]
 type = { type = "object", properties = { impact = { type = "integer", minimum = 1, maximum = 10 }, confidence = { type = "number", minimum = 0, maximum = 1 }, ease = { type = "integer", minimum = 1, maximum = 10 } } }
-required = "!terminal"
+required = "not terminal"
 examples = [{ impact = 3, confidence = 0.9, ease = 6 }]
 
 [tasks.fields.x-difficulty]
 type = { type = "integer", minimum = 0, maximum = 9 }
-required = "!terminal"
+required = "not terminal"
 examples = [3]
 display = [
   { when = "value < 3", value = "junior", color = "green" },

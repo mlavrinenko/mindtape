@@ -510,6 +510,6 @@ severity = "error"
 [[commits.rules]]
 name = "finish-named-task-at-tip"
 scope = "tip"
-assert = '!(status == "wip")'
+assert = 'status.name != "wip"'
 message = "run `mt done <stem>` and commit it with the task's last work"
 severity = "error"

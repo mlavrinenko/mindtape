@@ -22,7 +22,7 @@ const LEGEND: &str = "[tasks]\nroots = [\"tasks\"]\n\
 /// A gate on `stem`'s way into `done` that runs `mt flip done <target>`.
 fn closes(stem: &str, target: &str) -> String {
     format!(
-        "[[on.flip]]\nwhen = 'id == \"{stem}\" && into(\"done\")'\n\
+        "[[on.flip]]\nwhen = 'id == \"{stem}\" and into(\"done\")'\n\
          before = [{{ run = ['{}', 'flip', 'done', '{target}'], gate = true }}]\n",
         env!("CARGO_BIN_EXE_mt")
     )

@@ -27,7 +27,7 @@ fn task(files: f64) -> Task {
 }
 
 fn eval(expr: &str, config: &Config) -> Result<bool, FilterError> {
-    Filter::parse(expr).unwrap().matches(&task(2.0), config)
+    Filter::parse_old(expr).unwrap().matches(&task(2.0), config)
 }
 
 /// A repository with `src/lib.rs` staged and `src/lib_tests.rs` and
@@ -107,7 +107,7 @@ fn the_load_time_dry_run_checks_arguments_without_reading_git() {
     let probe = Task::default();
     assert_eq!(
         expr_problem(
-            r#"changed("staged", "src/**") <= estimate.files"#,
+            r#"changed("staged", "src/**") <= estimate.at("files", default: 0)"#,
             &probe,
             &config
         ),

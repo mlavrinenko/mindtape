@@ -39,7 +39,7 @@ fn refusal(dir: &Path, config_text: &str) -> String {
     plain(&run(dir, config_text, false, true).unwrap_err())
 }
 
-const SHOW_HOOK: &str = "[[on.rm]]\nwhen = 'status == \"wip\"'\n\
+const SHOW_HOOK: &str = "[[on.rm]]\nwhen = 'status != none and status.name == \"wip\"'\n\
                          before = [{ show = \"pick one thing\" }]\n";
 
 #[test]
@@ -52,13 +52,13 @@ fn show_prints_its_text() {
 #[test]
 fn a_missed_when_runs_nothing() {
     let dir = tempdir();
-    let config = "[[on.rm]]\nwhen = 'status == \"done\"'\n\
+    let config = "[[on.rm]]\nwhen = 'status != none and status.name == \"done\"'\n\
                   before = [{ show = \"pick one thing\" }]\n";
     assert_eq!(shown(dir.path(), config), "");
 }
 
 const LIST_HOOK: &str = "[[on.rm]]\nwhen = ''\n\
-                         before = [{ list = 'status == \"wip\"', title = \"Still open\" }]\n";
+                         before = [{ list = 'status != none and status.name == \"wip\"', title = \"Still open\" }]\n";
 
 #[test]
 fn list_prints_the_matching_tasks_under_its_title() {
@@ -88,7 +88,7 @@ fn a_bad_list_filter_is_an_error() {
     let dir = tempdir();
     let config = "[[on.rm]]\nwhen = ''\nbefore = [{ list = \"no_such_field == 1\" }]\n";
     let text = plain(&run(dir.path(), config, true, true).unwrap_err());
-    assert!(text.contains("unknown field"), "{text}");
+    assert!(text.contains("unknown variable"), "{text}");
 }
 
 /// An action that doesn't declare a kind is an error, not a silent skip.

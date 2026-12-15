@@ -180,7 +180,7 @@ fn an_external_ref_does_not_name_a_later_task_for_tip_rules() {
     let config = format!(
         "{NO_RULES}\n[commits]\nexternal-refs = [\"^abc$\"]\n\
          [[commits.rules]]\nname = \"tip-not-wip\"\nscope = \"tip\"\n\
-         assert = '!(status == \"wip\")'\nseverity = \"error\"\n"
+         assert = 'status.name != \"wip\"'\nseverity = \"error\"\n"
     );
     let (_dir, root) = scaffold(&[("seed.txt", "seed\n")], &config);
     write_file(&root, "src/lib.rs", "work\n");

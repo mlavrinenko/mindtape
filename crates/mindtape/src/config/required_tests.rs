@@ -7,7 +7,7 @@ use crate::test_support::{bare_task, set_kind};
 use crate::validate::validate;
 
 /// A config whose `[tasks.estimate] required` is the given TOML value text
-/// (`true`, `false`, `"!terminal"`, …), over a two-state `wip`/`done` legend.
+/// (`true`, `false`, `"not terminal"`, …), over a two-state `wip`/`done` legend.
 fn estimate_config(required: &str) -> Config {
     parse_config(&format!(
         r#"
@@ -75,8 +75,8 @@ fn quoted_booleans_still_deserialize_to_the_fixed_requirements() {
 #[test]
 fn any_other_string_deserializes_as_a_filter_expression() {
     assert_eq!(
-        estimate_config("\"!terminal\"").tasks.estimate.required,
-        Requirement::Expr("!terminal".to_owned())
+        estimate_config("\"not terminal\"").tasks.estimate.required,
+        Requirement::Expr("not terminal".to_owned())
     );
 }
 
@@ -100,19 +100,19 @@ fn required_false_flags_nothing() {
 
 #[test]
 fn not_terminal_flags_a_non_terminal_task() {
-    let config = estimate_config("\"!terminal\"");
+    let config = estimate_config("\"not terminal\"");
     assert_eq!(estimate_violations(&config, task("a", "wip")), 1);
 }
 
 #[test]
 fn not_terminal_relaxes_a_terminal_task() {
-    let config = estimate_config("\"!terminal\"");
+    let config = estimate_config("\"not terminal\"");
     assert_eq!(estimate_violations(&config, task("a", "done")), 0);
 }
 
 #[test]
 fn a_set_field_is_never_flagged_missing() {
-    let config = estimate_config("\"!terminal\"");
+    let config = estimate_config("\"not terminal\"");
     let mut item = task("a", "wip");
     item.estimate.insert("days".to_owned(), 5.0);
     assert_eq!(estimate_violations(&config, item), 0);
@@ -143,7 +143,7 @@ terminal = true
 
 [tasks.fields.x-kind]
 type = { type = "string", enum = ["bug", "chore"] }
-required = "!terminal"
+required = "not terminal"
 "#,
     )
     .unwrap();
@@ -191,7 +191,7 @@ fn the_non_terminal_string_fails_at_load_naming_the_field_not_a_replacement() {
         "the field must still be named: {problems}"
     );
     assert!(
-        !problems.contains("!terminal"),
+        !problems.contains("not terminal"),
         "there is no replacement to point at any more: {problems}"
     );
 }
@@ -224,7 +224,7 @@ required = "non-terminal"
 
 #[test]
 fn a_usable_expression_passes_config_validation() {
-    estimate_config("\"!terminal\"").validate().unwrap();
+    estimate_config("\"not terminal\"").validate().unwrap();
     estimate_config("true").validate().unwrap();
 }
 
@@ -234,7 +234,7 @@ fn a_usable_expression_passes_config_validation() {
 fn may_apply_is_false_only_for_the_never_requirement() {
     assert!(!Requirement::No.may_apply());
     assert!(Requirement::Always.may_apply());
-    assert!(Requirement::Expr("!terminal".to_owned()).may_apply());
+    assert!(Requirement::Expr("not terminal".to_owned()).may_apply());
 }
 
 /// Config load rejects an unparsable expression, so this only covers a config

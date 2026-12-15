@@ -187,17 +187,27 @@ fn header_examples() -> Vec<Value> {
     rows
 }
 
-/// The filter language's registry of predicates and functions, each with its
-/// arity (`max` is null when variadic). The docs gate reads the names off the
-/// code that dispatches them.
+/// The filter vocabulary holds the binding list `expr/bindings.rs` emits plus
+/// the prelude's spelled functions, each with its arity (`max` is null when
+/// variadic). The docs read this same list the load-time diagnostics use.
 fn filter_functions() -> Vec<Value> {
-    mindtape::filter::functions()
-        .iter()
-        .map(|entry| {
+    mindtape::filter::vocabulary_entries()
+        .into_iter()
+        .map(|(name, kind)| {
+            let arity = if kind == "field" {
+                (None, None)
+            } else {
+                match name.as_str() {
+                    "changed" | "count_paths" => (Some(1), None),
+                    "touches" | "stale" | "in_view" | "old" | "date" | "ago" => (Some(1), Some(1)),
+                    _ => (Some(0), Some(0)),
+                }
+            };
             json!({
-                "name": entry.name,
-                "min_args": entry.arity.min,
-                "max_args": entry.arity.max,
+                "name": name,
+                "kind": kind,
+                "min_args": arity.0,
+                "max_args": arity.1,
             })
         })
         .collect()

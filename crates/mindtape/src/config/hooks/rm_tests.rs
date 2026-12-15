@@ -44,12 +44,16 @@ fn problems(toml: &str) -> String {
 fn a_hook_fires_on_the_tasks_its_when_matches() {
     let config = config(
         "[[on.rm]]\nwhen = '\"chore\" in tags'\nbefore = [{ show = \"a\" }]\n\
-         [[on.rm]]\nwhen = 'status == \"done\"'\nbefore = [{ show = \"b\" }]\n\
+         [[on.rm]]\nwhen = 'status != none and status.name == \"done\"'\nbefore = [{ show = \"b\" }]\n\
          [[on.rm]]\nwhen = ''\nbefore = [{ show = \"c\" }]\n",
     );
     assert_eq!(
         fired(&config, &task("done", &["chore"])),
-        [r#""chore" in tags"#, r#"status == "done""#, ""]
+        [
+            r#""chore" in tags"#,
+            r#"status != none and status.name == "done""#,
+            ""
+        ]
     );
     assert_eq!(fired(&config, &task("wip", &[])), [""]);
     assert!(fired(&Config::default(), &task("wip", &[])).is_empty());

@@ -13,7 +13,6 @@ use crate::filter::Filter;
 use crate::filter::FilterError;
 use crate::filter::expr::restore_name;
 use crate::filter::views::collect_view_refs;
-use crate::model::fields;
 
 use super::native;
 use super::native_scan::Scan;
@@ -26,18 +25,7 @@ impl Filter {
     /// addresses a task whose stem hash happens to spell it.
     #[must_use]
     pub fn names_term(word: &str, config: &Config) -> bool {
-        super::eval::is_word(word)
-            || fields::get(word).is_some()
-            || (fields::is_derived(word) && fields::derived_type(config, word).is_some())
-            || config.views.contains_key(word)
-            || config.dicts.contains_key(word)
-            || config.tasks.fields.contains_key(word)
-            || config
-                .tasks
-                .status
-                .entries
-                .iter()
-                .any(|entry| entry.value == word)
+        super::vocabulary(config).iter().any(|known| known == word)
     }
 
     /// Whether the filter reads the whole task set rather than one task: it

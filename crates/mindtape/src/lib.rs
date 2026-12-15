@@ -188,7 +188,11 @@ pub fn select(
     let Some(filter) = filter else {
         return Ok(tasks);
     };
-    filter.check_declared(config)?;
+    if tasks.is_empty() {
+        filter.check(config)?;
+    } else {
+        filter.compile(config)?;
+    }
     let mut kept = Vec::new();
     for task in tasks {
         if filter.matches_with(&task, config, readiness)? {

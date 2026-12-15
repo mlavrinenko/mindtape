@@ -74,16 +74,19 @@ pub(crate) fn filter(err: FilterError, expr: Option<&str>) -> Diag {
     }
 }
 
-/// A Typst query failure: its own message, place and hint under the filter
-/// the user wrote.
-fn expr_filter(err: &mindtape::ExprError, expr: Option<&str>) -> Diag {
-    let diag = match expr {
-        Some(expr) => Diag::usage("invalid filter").value(expr),
-        None => Diag::usage("invalid filter"),
-    }
-    .reason(format!(
-        "line {}, column {}: {}",
-        err.line, err.column, err.message
+/// A Typst query failure: its own message, the author's line and column, and
+/// the hint typed there. The expression itself stays out of the message. A
+/// typo reads as one `error:` line followed by its place:
+///
+/// ```text
+/// error: unknown variable: stauts
+///   --> your filter, line 1, column 1
+/// hint: did you mean status?
+/// ```
+fn expr_filter(err: &mindtape::ExprError, _expr: Option<&str>) -> Diag {
+    let diag = Diag::verbatim(Kind::Usage, err.message.clone()).arrow(format!(
+        "your filter, line {}, column {}",
+        err.line, err.column
     ));
     match &err.hint {
         Some(hint) => diag.hint(Hint::library(hint)),

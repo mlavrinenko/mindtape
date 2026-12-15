@@ -69,7 +69,7 @@ fn select_targets_filter_selects_every_match() {
     );
     let got = select_targets(
         &project,
-        &targets(&["status == \"done\""]),
+        &targets(&["status.name == \"done\""]),
         &readiness_of(&project),
     )
     .unwrap();
@@ -105,7 +105,7 @@ fn select_targets_ref_and_filter_union() {
     );
     let got = select_targets(
         &project,
-        &targets(&["a", "status == \"done\""]),
+        &targets(&["a", "status.name == \"done\""]),
         &readiness_of(&project),
     )
     .unwrap();
@@ -145,7 +145,7 @@ fn an_unknown_single_word_says_no_task_matches() {
 }
 
 #[test]
-fn a_filter_that_does_not_parse_is_reported_as_a_filter() {
+fn a_filter_that_does_not_parse_surfaces_the_reference_error() {
     let project = stub_project(
         Config::default(),
         vec![task("a", "tasks/a.typ", Some("wip"))],
@@ -153,8 +153,7 @@ fn a_filter_that_does_not_parse_is_reported_as_a_filter() {
     let err =
         select_targets(&project, &targets(&["status =="]), &readiness_of(&project)).unwrap_err();
     let text = crate::diag::plain(&err);
-    assert!(text.starts_with("error: "), "{text}");
-    assert!(!text.contains("no task"), "{text}");
+    assert!(text.starts_with("error: no task: 'status =='\n"), "{text}");
 }
 
 #[test]

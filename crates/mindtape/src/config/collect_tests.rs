@@ -17,7 +17,7 @@ fn refusal(text: &str) -> crate::problem::Problem {
 const CHANGES: &str = r#"
 [[tasks.collectors]]
 name = "changes"
-when = "!terminal"
+when = "not terminal"
 query = { section = "Changes", pattern = "(?m)^\\s*-\\s+`([^`]+)`" }
 returns = { type = "array", items = "path" }
 "#;
@@ -27,7 +27,7 @@ fn a_regex_collector_parses() {
     let config = config(CHANGES);
     let spec = &config.tasks.collectors[0];
     assert_eq!(spec.name, "changes");
-    assert_eq!(spec.when.as_deref(), Some("!terminal"));
+    assert_eq!(spec.when.as_deref(), Some("not terminal"));
     assert_eq!(spec.returns, Shape::list(Shape::atom(Atom::Path)));
     assert!(matches!(&spec.query, CollectorQuery::Regex(query) if query.pattern.contains("`")));
     assert!(config.validate().is_ok());

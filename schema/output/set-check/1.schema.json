@@ -3,6 +3,13 @@
     "ProblemJson": {
       "description": "One problem as `mt check --json` prints it.",
       "properties": {
+        "arrow": {
+          "description": "The source location after the `-->` arrow, or `null`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "file": {
           "description": "The file the problem sits in, `/`-separated, or `null`.",
           "type": [

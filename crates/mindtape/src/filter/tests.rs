@@ -252,10 +252,9 @@ fn unknown_field_errors() {
 
 #[test]
 fn parse_error_surfaces_with_the_authors_line() {
-    // A native syntax error is Typst's, reported when the source compiles, so
-    // it carries the line the author wrote it on.
-    let filter = Filter::parse("(status == none").unwrap();
-    let err = filter.matches(&sample(), &Config::default()).unwrap_err();
+    // A native syntax error is Typst's, reported at the line the author wrote
+    // it on.
+    let err = Filter::parse("(status == none").unwrap_err();
     assert!(
         matches!(&err, FilterError::Expr(diag) if (diag.line, diag.column) == (1, 1)),
         "{err:?}"
@@ -466,7 +465,7 @@ fn a_rule_reading_changed_loads_outside_a_repository() {
     let dir = tempdir();
     let mut config = parse_config(
         "[tasks.estimate]\nunits = [\"files\"]\n\n\
-         [[tasks.rules]]\nname = \"budget\"\nassert = 'changed(\"worktree\") <= estimate.files'\n",
+         [[tasks.rules]]\nname = \"budget\"\nassert = 'changed(\"worktree\") <= estimate.at(\"files\", default: 0)'\n",
     )
     .unwrap();
     config.git.set_root(dir.path());
@@ -482,7 +481,7 @@ fn reads_set_for_a_count_call_or_a_set_field_only() {
         assert!(reads(&format!("{field} == 1")), "{field}");
     }
     assert!(reads("ready()"), "the call form of a set predicate");
-    assert!(reads("!blocked()"), "the negated call form");
+    assert!(reads("not blocked()"), "the negated call form");
     assert!(!reads("x-kind != \"fix\" and title == \"x\""));
     assert!(!reads(""));
 }

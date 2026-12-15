@@ -99,7 +99,7 @@ fn stem(index: usize) -> String {
 }
 
 /// One task file. Statuses stay non-terminal so strict ICE priority
-/// (`required = "!terminal"`) always holds, and every third task links to the
+/// (`required = "not terminal"`) always holds, and every third task links to the
 /// one before it, building a linear acyclic chain.
 fn task_source(index: usize) -> String {
     let status = match index % 3 {

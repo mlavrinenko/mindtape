@@ -311,10 +311,12 @@ impl ContentRuleConfig {
     }
 }
 
-/// Cross-check for `[[tasks.body.content.rules]]`, folded into
-/// [`crate::config::Config::validate`]: no two entries share a `name`.
-pub(crate) fn validate_content_rules(config: &crate::config::Config) -> Vec<String> {
-    duplicate_rule_names(
+/// Load-time checks for `[[tasks.body.content.rules]]`: no two entries share
+/// a `name`, and each `when` compiles and answers over a probe task.
+pub(crate) fn validate_content_rules(
+    config: &crate::config::Config,
+) -> Vec<crate::problem::Problem> {
+    let mut problems: Vec<crate::problem::Problem> = duplicate_rule_names(
         config
             .tasks
             .body
@@ -324,6 +326,18 @@ pub(crate) fn validate_content_rules(config: &crate::config::Config) -> Vec<Stri
             .map(|rule| rule.name.as_deref()),
         "tasks.body.content.rules",
     )
+    .into_iter()
+    .map(crate::problem::Problem::from)
+    .collect();
+    let probe = crate::filter::probe_task(config);
+    for (index, rule) in config.tasks.body.content.rules.iter().enumerate() {
+        if let Some(when) = &rule.when
+            && let Some(problem) = crate::filter::expr_problem_in_set(when, &probe, config)
+        {
+            problems.push(problem.under(&format!("tasks.body.content.rules[{index}].when")));
+        }
+    }
+    problems
 }
 
 #[cfg(test)]

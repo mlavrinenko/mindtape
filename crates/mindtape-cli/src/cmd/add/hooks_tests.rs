@@ -222,7 +222,7 @@ fn the_error_wordings_name_the_field_and_hook() {
 fn a_malformed_when_is_refused_by_the_hook_label() {
     for (when, label, needle) in [
         ("template", "fixes", "fixes"),
-        ("kind ==", "broken", "incomplete"),
+        ("kind ==", "broken", "expected expression"),
     ] {
         let config = Config::default();
         let explicit = BTreeSet::new();

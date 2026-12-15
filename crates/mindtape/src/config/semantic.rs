@@ -5,7 +5,7 @@ use crate::config::Config;
 use crate::config::dicts::validate_dicts;
 use crate::config::ls::validate_ls_rules_with;
 use crate::config::ls_columns::validate_ls_columns;
-use crate::config::views::{validate_view_statuses, validate_views_with};
+use crate::config::views::validate_views_with;
 use crate::problem::Problem;
 use crate::suggest::Unknown;
 
@@ -32,14 +32,16 @@ impl Config {
         }
         problems.extend(validate_ls_columns(&self.ls, &self.tasks));
         problems.extend(validate_views_with(&self.views, self));
-        problems.extend(validate_view_statuses(&self.views, &self.tasks.status));
         problems.extend(validate_dicts(&self.dicts));
         problems.extend(crate::config::field_names::validate_field_names(self));
         problems.extend(retired_problems(&self.tasks));
         problems.extend(crate::config::collect::validate_collectors(self));
-        problems.extend(unknown_derived_refs(self));
-        problems.extend(undeclared_extra_refs(self));
-        problems.extend(unknown_extra_paths(self));
+        if let Some(source) = &self.rm.default_filter {
+            let probe = crate::filter::probe_task(self);
+            if let Some(problem) = crate::filter::expr_problem_in_set(source, &probe, self) {
+                problems.push(problem.under("rm.default-filter"));
+            }
+        }
         problems.extend(crate::config::required::validate_requirements(self));
         problems.extend(crate::config::required::validate_values_when(self));
         problems.extend(crate::config::display::validate_display(self));
@@ -49,8 +51,8 @@ impl Config {
         problems.extend(crate::rules::validate_rules(self));
         problems.extend(plain(crate::rules::validate_rule_names(self)));
         problems.extend(crate::config::commits::validate_commits(self));
-        problems.extend(plain(crate::body::headers::validate_header_rules(self)));
-        problems.extend(plain(crate::body::content::validate_content_rules(self)));
+        problems.extend(crate::body::headers::validate_header_rules(self));
+        problems.extend(crate::body::content::validate_content_rules(self));
         problems.extend(plain(crate::config::comments::validate_comments(self)));
         problems.extend(crate::config::add::validate_add(&self.add));
         problems.extend(plain(crate::recur::check_config(&self.tasks.recur)));
@@ -113,40 +115,4 @@ fn hook_names<H: crate::config::hooks::HookFields>(hooks: &[H], section: &str) -
         section,
     ))
     .collect()
-}
-
-/// Each stored filter's first problem from `check`, one per expression, each
-/// prefixed by the dotted TOML path of the filter it is about.
-fn stored_filter_problems(
-    config: &Config,
-    check: impl Fn(&str, &Config) -> Option<Problem>,
-) -> Vec<Problem> {
-    crate::config::warnings::filters(config)
-        .into_iter()
-        .filter_map(|(at, source)| check(&source, config).map(|problem| problem.under(&at)))
-        .collect()
-}
-
-/// The first `x-<ns>` name each stored filter reads that `[tasks.fields]` does
-/// not declare, one problem per expression. Every stored position fails load,
-/// not only the ones [`crate::filter::expr_problem`] dry-runs: `has(x-team)`
-/// reads a field without comparing it.
-fn undeclared_extra_refs(config: &Config) -> Vec<Problem> {
-    stored_filter_problems(config, crate::filter::undeclared_extra)
-}
-
-/// The first `x-<ns>` path each stored filter reads that the type
-/// `[tasks.fields]` declares for its root does not carry, one problem per
-/// expression. It reads [`crate::config::warnings::filters`], the one set the
-/// warning channel reads too.
-fn unknown_extra_paths(config: &Config) -> Vec<Problem> {
-    stored_filter_problems(config, crate::filter::unknown_extra_path)
-}
-
-/// The first undeclared `derived.<name>` each stored filter reads, one problem
-/// per expression. It reads [`crate::config::warnings::filters`], the one set
-/// the warning channel reads too. A filter in any stored position fails here,
-/// and a new position reaches this check and the warning channel at once.
-fn unknown_derived_refs(config: &Config) -> Vec<Problem> {
-    stored_filter_problems(config, crate::filter::unknown_derived)
 }

@@ -2,11 +2,11 @@
 //!
 //! A view holds a filter plus optional sort and column set. The CLI references
 //! it by an `@name` sigil, and the filter language by `in_view("name")`.
-//! Validated at config load ([`validate_views`]): each filter
-//! parses, sort specs and columns are legal, every `in_view` / `@` reference
+//! Validated at config load ([`validate_views_with`]): each filter parses and
+//! compiles, sort specs and columns are legal, every `in_view` / `@` reference
 //! resolves to a declared view, and the reference graph is acyclic.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -14,7 +14,8 @@ use crate::config::Config;
 use crate::config::ls::is_column;
 use crate::config::ls_columns::unknown_column;
 use crate::config::name_cycle::find_cycle;
-use crate::filter::Filter;
+use crate::filter::{Filter, Probe, check_filter};
+use crate::model::Task;
 use crate::problem::Problem;
 use crate::sort::validate_sort_spec_with;
 use crate::suggest::Unknown;
@@ -54,18 +55,64 @@ pub fn validate_views(views: &BTreeMap<String, ViewSpec>) -> Vec<Problem> {
 /// load.
 #[must_use]
 pub fn validate_views_with(views: &BTreeMap<String, ViewSpec>, config: &Config) -> Vec<Problem> {
+    let mut effective = config.clone();
+    if effective.views != *views {
+        effective.views = views.clone();
+    }
+    let probe = crate::filter::probe_task(&effective);
     let mut problems = Vec::new();
-    let mut refs: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    let mut graph = parse_view_filters(views, &mut problems);
+    add_cycles(&graph.refs, &mut graph.invalid, &mut problems);
+    propagate_invalid(&graph.refs, &mut graph.invalid);
+    let mut checker = ViewChecker {
+        filters: &graph.filters,
+        refs: &graph.refs,
+        invalid: &graph.invalid,
+        effective: &effective,
+        probe: &probe,
+        problems: &mut problems,
+        done: BTreeSet::new(),
+        failed: BTreeSet::new(),
+        visiting: BTreeSet::new(),
+    };
+    let names: Vec<String> = graph.filters.keys().cloned().collect();
+    for name in &names {
+        checker.check(name);
+    }
+    validate_view_facets(views, config, &mut problems);
+    problems
+}
+
+/// The parsed view filters, their reference graph, and the views already
+/// known to be invalid.
+struct ViewGraph {
+    filters: BTreeMap<String, Filter>,
+    refs: BTreeMap<String, Vec<String>>,
+    invalid: BTreeSet<String>,
+}
+
+/// Parse every view filter once, collect its view references, and report parse
+/// errors and unknown view targets.
+fn parse_view_filters(
+    views: &BTreeMap<String, ViewSpec>,
+    problems: &mut Vec<Problem>,
+) -> ViewGraph {
+    let mut graph = ViewGraph {
+        filters: BTreeMap::new(),
+        refs: BTreeMap::new(),
+        invalid: BTreeSet::new(),
+    };
     for (name, spec) in views {
         match Filter::parse(&spec.filter) {
             Ok(filter) => {
                 let named = filter.view_refs();
                 for target in &named {
                     if !views.contains_key(target) {
+                        graph.invalid.insert(name.clone());
                         problems.push(
                             Problem::new(format!(
                                 "views.{name}: unknown view: {}",
-                                super::quote(target)
+                                crate::config::quote(target)
                             ))
                             .with(Unknown::near(
                                 target,
@@ -74,10 +121,114 @@ pub fn validate_views_with(views: &BTreeMap<String, ViewSpec>, config: &Config) 
                         );
                     }
                 }
-                refs.insert(name.as_str(), named);
+                graph.refs.insert(name.clone(), named);
+                graph.filters.insert(name.clone(), filter);
             }
-            Err(err) => problems.push(format!("views.{name}.filter: {err}").into()),
+            Err(err) => {
+                problems.push(format!("views.{name}.filter: {err}").into());
+                graph.refs.insert(name.clone(), Vec::new());
+                graph.invalid.insert(name.clone());
+            }
         }
+    }
+    graph
+}
+
+/// Report the first reference cycle and mark every view on it invalid.
+fn add_cycles(
+    refs: &BTreeMap<String, Vec<String>>,
+    invalid: &mut BTreeSet<String>,
+    problems: &mut Vec<Problem>,
+) {
+    let borrowed: BTreeMap<&str, Vec<String>> = refs
+        .iter()
+        .map(|(name, deps)| (name.as_str(), deps.clone()))
+        .collect();
+    let Some(cycle) = find_cycle(&borrowed) else {
+        return;
+    };
+    problems.push(format!("views: reference cycle: {}", cycle.join(" -> ")).into());
+    for node in cycle {
+        invalid.insert(node);
+    }
+}
+
+/// Any view that reaches an invalid view is invalid too. Its check skips
+/// instead of repeating the dependency's error under its own path.
+fn propagate_invalid(refs: &BTreeMap<String, Vec<String>>, invalid: &mut BTreeSet<String>) {
+    loop {
+        let mut changed = false;
+        for (name, deps) in refs {
+            if !invalid.contains(name) && deps.iter().any(|dep| invalid.contains(dep)) {
+                invalid.insert(name.clone());
+                changed = true;
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+}
+
+/// One dependency-first walk of the view graph. Each view's error reports once
+/// under its own name, and the walk skips its dependents.
+struct ViewChecker<'a> {
+    filters: &'a BTreeMap<String, Filter>,
+    refs: &'a BTreeMap<String, Vec<String>>,
+    invalid: &'a BTreeSet<String>,
+    effective: &'a Config,
+    probe: &'a Task,
+    problems: &'a mut Vec<Problem>,
+    done: BTreeSet<String>,
+    failed: BTreeSet<String>,
+    visiting: BTreeSet<String>,
+}
+
+impl ViewChecker<'_> {
+    fn check(&mut self, name: &str) {
+        if self.invalid.contains(name)
+            || self.done.contains(name)
+            || self.failed.contains(name)
+            || !self.visiting.insert(name.to_owned())
+        {
+            return;
+        }
+        let deps = self.refs.get(name).cloned().unwrap_or_default();
+        for dep in &deps {
+            self.check(dep);
+        }
+        self.visiting.remove(name);
+        self.done.insert(name.to_owned());
+        let dependency_failed = deps.iter().any(|dep| self.failed.contains(dep));
+        if dependency_failed {
+            self.failed.insert(name.to_owned());
+            return;
+        }
+        if let Some(filter) = self.filters.get(name)
+            && let Err(problem) = check_filter(
+                filter,
+                Probe {
+                    task: self.probe,
+                    set: true,
+                    old: None,
+                },
+                self.effective,
+            )
+        {
+            self.failed.insert(name.to_owned());
+            self.problems
+                .push(problem.under(&format!("views.{name}.filter")));
+        }
+    }
+}
+
+/// Validate every view's sort specs and columns.
+fn validate_view_facets(
+    views: &BTreeMap<String, ViewSpec>,
+    config: &Config,
+    problems: &mut Vec<Problem>,
+) {
+    for (name, spec) in views {
         for spec_str in &spec.sort {
             if let Err(msg) = validate_sort_spec_with(spec_str, config) {
                 problems.push(msg.under(&format!("views.{name}.sort")));
@@ -91,30 +242,6 @@ pub fn validate_views_with(views: &BTreeMap<String, ViewSpec>, config: &Config) 
             }
         }
     }
-    if let Some(cycle) = find_cycle(&refs) {
-        problems.push(format!("views: reference cycle: {}", cycle.join(" -> ")).into());
-    }
-    problems
-}
-
-/// Refuse a view whose filter compares `status` with a value the legend does
-/// not declare, one message per view. A filter that does not parse is
-/// [`validate_views`]'s to report.
-#[must_use]
-pub fn validate_view_statuses(
-    views: &BTreeMap<String, ViewSpec>,
-    legend: &crate::config::Legend,
-) -> Vec<Problem> {
-    views
-        .iter()
-        .filter_map(|(name, spec)| {
-            let err = Filter::parse(&spec.filter)
-                .ok()?
-                .check_statuses(legend)
-                .err()?;
-            Some(crate::filter::problem_of(&err).under(&format!("views.{name}.filter")))
-        })
-        .collect()
 }
 
 #[cfg(test)]

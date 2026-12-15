@@ -39,7 +39,15 @@ fn the_columns_render_the_count_and_done_over_children() {
 #[test]
 fn progress_filters_and_sorts_as_a_fraction() {
     let dir = epic_project();
-    let text = stdout(dir.path(), &["ls", "progress < 0.5", "--format", "path"]);
+    let text = stdout(
+        dir.path(),
+        &[
+            "ls",
+            "progress != none and progress < 0.5",
+            "--format",
+            "path",
+        ],
+    );
     assert_eq!(
         text.trim(),
         support::shown("tasks/epic.typ", &["tasks/epic.typ"])

@@ -89,13 +89,13 @@ pub(crate) mod aggregate;
 mod codegen;
 pub(crate) mod compare;
 mod context;
+mod error_map;
 pub(crate) use context::{Ctx, declared_extra, field_value};
 pub mod condition;
 pub mod condition_env;
 mod error;
 pub use error::{FilterError, ROLE_HINT, declared_type_hint, removed_field_hint};
 pub(crate) mod expr;
-
 pub(crate) mod legacy;
 pub(crate) mod links;
 mod native;
@@ -104,15 +104,21 @@ mod native_scan;
 mod native_scan_calls;
 mod native_view;
 pub(crate) mod parse_error;
+mod probe;
 mod problems;
+pub(crate) use error_map::{public_error, unknown_variable};
+pub(crate) use probe::probe_task;
+#[cfg(test)]
+pub(crate) use problems::unknown_extra_path;
 pub(crate) use problems::{
-    expr_problem, expr_problem_add, expr_problem_in_set, problem_of, undeclared_extra,
-    unknown_derived, unknown_extra_path,
+    Probe, check_filter, expr_problem, expr_problem_add, expr_problem_in_set, problem_of,
 };
 pub mod paths;
 mod prelude;
 mod record;
 mod record_native;
+mod vocabulary;
+pub use vocabulary::{vocabulary, vocabulary_entries, vocabulary_names};
 #[cfg(test)]
 mod record_translate;
 pub use paths::path_dependent_fields;
@@ -127,16 +133,20 @@ pub(crate) mod views;
 
 use std::collections::BTreeSet;
 
-use evalexpr::{DefaultNumericTypes, Node, build_operator_tree};
+#[cfg(test)]
+use crate::filter::expr::join_kebab_names;
+#[cfg(test)]
+use evalexpr::build_operator_tree;
+use evalexpr::{DefaultNumericTypes, Node};
 
 use crate::config::Config;
-use crate::filter::expr::join_kebab_names;
 use crate::filter::views::desugar_with_map;
 use crate::graph::ready::Readiness;
 use crate::model::Task;
 
 /// The inputs one filter evaluation reads, grouped to keep the internal
 /// `eval_with_old` seam under the argument limit.
+#[cfg(test)]
 #[derive(Clone, Copy)]
 pub(crate) struct Eval<'a> {
     pub(crate) task: &'a Task,
@@ -150,9 +160,9 @@ pub(crate) struct Eval<'a> {
 /// whitespace-only expression, such as `mt ls ''`.
 ///
 /// A non-empty filter sets exactly one of `tree` and `native`. The first is
-/// the old `evalexpr` tree, which [`codegen`] renders as Typst. The second is
-/// the author's own Typst source, which compiles unchanged. [`Filter::parse`]
-/// decides which by the lexical rule in [`native::looks_native`].
+/// the old `evalexpr` tree, which [`codegen`] renders as Typst, kept only for
+/// tests. The second is the author's own Typst source, which compiles
+/// unchanged. [`Filter::parse`] always produces a native filter.
 #[derive(Clone)]
 pub struct Filter {
     tree: Option<Node<DefaultNumericTypes>>,
@@ -182,31 +192,45 @@ impl Filter {
         }
     }
 
-    /// Parse a filter expression. The parser desugars `@name` view sugar to
-    /// `in_view("name")` first. An empty or whitespace-only expression gives
-    /// the match-all filter.
-    ///
-    /// A source that [`native::looks_native`] recognizes keeps its own text,
-    /// hyphens and all. Every other source takes the old parser. Its `&&`,
-    /// `||`, `!` and kebab-name rewrite still apply.
+    /// Parse a filter expression as Typst. The parser desugars `@name` view
+    /// sugar to `in_view("name")` first. An empty or whitespace-only expression
+    /// gives the match-all filter.
     ///
     /// # Errors
-    /// Returns [`FilterError::Parse`] on an old-language syntax error. A
-    /// native source's syntax error surfaces when it compiles, so it carries
-    /// the author's line and column.
+    /// Returns [`FilterError::Expr`] for a Typst syntax error, placed in the
+    /// author's own source with line and column.
     pub fn parse(expr: &str) -> Result<Self, FilterError> {
         let desugared = desugar_with_map(expr);
         if desugared.text.trim().is_empty() {
             return Ok(Self::match_all());
         }
-        if native::looks_native(&desugared.text) {
-            return Ok(Self {
-                tree: None,
-                native: Some(Box::new(native::Native::parse(expr, desugared))),
-                query: record::cache(),
-            });
+        let native = native::Native::parse(expr, desugared);
+        if let Some(mut err) = native::syntax_error(&native.source) {
+            native.relocate(&mut err);
+            return Err(FilterError::Expr(err));
         }
-        let desugared = join_kebab_names(&desugared.text);
+        Ok(Self {
+            tree: None,
+            native: Some(Box::new(native)),
+            query: record::cache(),
+        })
+    }
+
+    /// Parse `expr` through the old `evalexpr` tree, even when it carries no
+    /// old-only spelling. The differential tests and the old-language cases
+    /// use it. Ordinary filters parse as Typst.
+    #[cfg(test)]
+    pub(crate) fn parse_old(expr: &str) -> Result<Self, FilterError> {
+        let desugared = desugar_with_map(expr);
+        if desugared.text.trim().is_empty() {
+            return Ok(Self::match_all());
+        }
+        Self::parse_old_desugared(&desugared.text)
+    }
+
+    #[cfg(test)]
+    fn parse_old_desugared(text: &str) -> Result<Self, FilterError> {
+        let desugared = join_kebab_names(text);
         parse_error::refuse_stray_symbol(&desugared)?;
         let tree = build_operator_tree::<DefaultNumericTypes>(&desugared)
             .map_err(|err| FilterError::Parse(parse_error::plain_parse_error(&err)))?;
@@ -215,6 +239,61 @@ impl Filter {
             native: None,
             query: record::cache(),
         })
+    }
+
+    /// The author's source text for a native filter.
+    pub(crate) fn source(&self) -> Option<&str> {
+        self.native.as_ref().map(|native| native.original())
+    }
+
+    /// Compile this filter's Typst query against `config` once, returning the
+    /// error a caller reports. A match-all filter compiles nothing.
+    pub(crate) fn compile_raw(&self, config: &Config) -> Result<(), FilterError> {
+        if self.tree.is_none() && self.native.is_none() {
+            return Ok(());
+        }
+        record::compile(self, config)
+    }
+
+    /// [`Self::compile_raw`], with an undeclared bare `x-` name mapped to the
+    /// language's own refusal, the shape a command-line filter reports.
+    pub(crate) fn compile(&self, config: &Config) -> Result<(), FilterError> {
+        self.compile_raw(config)
+            .map_err(|err| public_error(err, config))
+    }
+
+    /// Compile and dry-run this filter over the config's representative probe
+    /// task. A listing over an empty set still validates an unknown name or a
+    /// wrong type instead of exiting 0 because no task was ever asked.
+    pub(crate) fn check(&self, config: &Config) -> Result<(), FilterError> {
+        if self.tree.is_none() && self.native.is_none() {
+            return Ok(());
+        }
+        self.compile(config)?;
+        let mut task = probe::probe_task(config);
+        probe::add_estimate_units(&mut task, self.names().iter().map(String::as_str));
+        if let Some(source) = self.source() {
+            probe::add_estimate_literals(&mut task, source);
+        }
+        let readiness = Readiness::compute(std::slice::from_ref(&task), config);
+        let ctx = Ctx {
+            task: &task,
+            config,
+            readiness: &readiness,
+            depth: 0,
+            dry: true,
+            exists: None,
+            old: None,
+            legacy: false,
+        };
+        record::answer_ctx(self, &ctx)?;
+        Ok(())
+    }
+
+    /// The old-language tree, for the codegen tests only.
+    #[cfg(test)]
+    pub(crate) fn tree(&self) -> Option<&Node<DefaultNumericTypes>> {
+        self.tree.as_ref()
     }
 
     /// The native source and its static facts, when this filter is Typst.
@@ -288,6 +367,7 @@ impl Filter {
 
     /// Evaluate against `task`. `dry` checks every `changed()` call's
     /// arguments without reading git (see [`expr_problem`]).
+    #[cfg(test)]
     fn eval(
         &self,
         task: &Task,
@@ -305,6 +385,7 @@ impl Filter {
     }
 
     /// [`Self::eval`] with the pre-hook draft `old()` reads, when one exists.
+    #[cfg(test)]
     pub(crate) fn eval_with_old(&self, eval: Eval<'_>) -> Result<bool, FilterError> {
         let ctx = Ctx {
             task: eval.task,
@@ -414,3 +495,7 @@ mod record_regression_tests;
 #[cfg(test)]
 #[path = "record_config_tests.rs"]
 mod record_config_tests;
+
+#[cfg(test)]
+#[path = "load_tests.rs"]
+mod load_tests;

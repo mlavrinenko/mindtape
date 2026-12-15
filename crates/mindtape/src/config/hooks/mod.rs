@@ -63,6 +63,9 @@
 //! - `rm.rs`: `[[on.rm]]`, actions bound to a removal.
 //! - `validate.rs`: the load-time checks both hook arrays share.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -361,8 +364,29 @@ fn fires(
     config: &Config,
     readiness: &Readiness,
 ) -> Result<bool, FilterError> {
-    Filter::parse(&desugar_into(&hook.when, target, &config.tasks.status))?
-        .matches_with(task, config, readiness)
+    let source = desugar_into(&hook.when, target, &config.tasks.status);
+    hook_filter(&source)?.matches_with(task, config, readiness)
+}
+
+thread_local! {
+    /// Parsed hook filters, shared by every task call in a flip or removal.
+    /// A clone shares the compiled query cache, keyed by its config, so a
+    /// batch parses and compiles each hook's `when` once rather than once per
+    /// task.
+    static HOOK_FILTERS: RefCell<HashMap<String, Filter>> = RefCell::new(HashMap::new());
+}
+
+/// Parse `source` as a hook filter, reusing the cached parse when this thread
+/// already saw the same expression.
+pub(super) fn hook_filter(source: &str) -> Result<Filter, FilterError> {
+    if let Some(filter) = HOOK_FILTERS.with(|cache| cache.borrow().get(source).cloned()) {
+        return Ok(filter);
+    }
+    let filter = Filter::parse(source)?;
+    HOOK_FILTERS.with(|cache| {
+        cache.borrow_mut().insert(source.to_owned(), filter.clone());
+    });
+    Ok(filter)
 }
 
 mod into;

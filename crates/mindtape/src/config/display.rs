@@ -78,11 +78,10 @@ impl DisplayRule {
             return Ok(());
         };
         let mut when = DisplayWhen::parse(source)?;
-        when.check_names()?;
-        if ty.is_atom(Atom::Date) || ty.is_atom(Atom::DateTime) || !uses_date_call(source) {
-            return Ok(());
+        if !(ty.is_atom(Atom::Date) || ty.is_atom(Atom::DateTime) || !uses_date_call(source)) {
+            return Err("`datetime` compares a date, and this field is not one".to_owned());
         }
-        Err("`datetime` compares a date, and this field is not one".to_owned())
+        when.check_names(ty)
     }
 }
 
@@ -146,17 +145,20 @@ impl DisplayWhen {
         Ok(Self { query })
     }
 
-    /// Resolve every name the expression reads at config load. Typst fixes a
-    /// function body's names when it runs. A dry call catches an unknown
-    /// variable as a config error instead of a silent non-match.
-    fn check_names(&mut self) -> Result<(), String> {
-        match self
-            .query
-            .borrow_mut()
-            .call(&[Value::None, Value::Bool(false)])
-        {
-            Err(err) if err.message.starts_with("unknown variable:") => Err(err.to_string()),
-            _ => Ok(()),
+    /// Resolve every name the expression reads and require a boolean result for
+    /// a representative value of the declared type. Typst fixes a function
+    /// body's names when it runs, and a wrong-typed comparison only fails on a
+    /// value of the right kind.
+    fn check_names(&mut self, ty: &Shape) -> Result<(), String> {
+        let (value, atom) = representative(ty);
+        let args = [resolved(value, atom), Value::Bool(false)];
+        match self.query.borrow_mut().call(&args) {
+            Ok(Value::Bool(_)) => Ok(()),
+            Ok(other) => Err(format!(
+                "display when must answer a bool, not {}",
+                other.ty()
+            )),
+            Err(err) => Err(err.to_string()),
         }
     }
 
@@ -166,6 +168,24 @@ impl DisplayWhen {
         let args = [resolved(value.clone(), atom), Value::Bool(terminal)];
         let result = self.query.borrow_mut().call(&args);
         matches!(result, Ok(Value::Bool(true)))
+    }
+}
+
+/// A representative `value` for a field declared `shape`, with its atom.
+fn representative(shape: &Shape) -> (FieldValue, Option<Atom>) {
+    match shape.single_atom() {
+        Some(Atom::Bool) => (FieldValue::Bool(true), Some(Atom::Bool)),
+        Some(Atom::Int | Atom::Number) => (FieldValue::Num(1.0), shape.single_atom()),
+        Some(Atom::String | Atom::Path) => {
+            (FieldValue::Str("alpha".to_owned()), shape.single_atom())
+        }
+        Some(Atom::Date) => (FieldValue::Str("2026-06-14".to_owned()), Some(Atom::Date)),
+        Some(Atom::DateTime) => (
+            FieldValue::Str("2026-06-14T09:30:00".to_owned()),
+            Some(Atom::DateTime),
+        ),
+        None if shape.is_list() => (FieldValue::List(Vec::new()), None),
+        None => (FieldValue::Missing, None),
     }
 }
 
@@ -216,6 +236,9 @@ fn rule_problems(rules: &[DisplayRule], at: &str, ty: &Shape) -> Vec<Problem> {
         .collect()
 }
 
+#[cfg(test)]
+#[path = "display_guard_tests.rs"]
+mod guard_tests;
 #[cfg(test)]
 #[path = "display_tests.rs"]
 mod tests;

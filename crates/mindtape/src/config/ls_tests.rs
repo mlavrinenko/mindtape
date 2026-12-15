@@ -446,6 +446,19 @@ fn a_declared_list_field_is_a_column() {
     assert!(is_column("x-owners", &tasks));
 }
 
+#[test]
+fn a_rule_filter_compiles_against_the_views_passed_with_it() {
+    let rule = LsRule {
+        filter: Some("in_view(\"v\")".to_owned()),
+        ..LsRule::default()
+    };
+    let config = parse_config("").unwrap();
+    let mut views = BTreeMap::new();
+    views.insert("v".to_owned(), view("title != none"));
+    let problems = super::validate_ls_rules_with(std::slice::from_ref(&rule), &config, &views);
+    assert!(problems.is_empty(), "{problems:?}");
+}
+
 /// A `[[ls.rules]]` `columns` entry takes the same vocabulary as `--columns`.
 #[test]
 fn a_rule_accepts_a_declared_x_column() {

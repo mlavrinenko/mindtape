@@ -13,7 +13,7 @@ use crate::support;
 
 const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n";
 
-const VIEW_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n[views.modified-today]\nfilter = 'terminal && modified >= now()'\n";
+const VIEW_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n[views.modified-today]\nfilter = 'terminal and modified >= now()'\n";
 
 const TASK: &str = mindtape::typst_task!(
     "(\n  \
@@ -45,7 +45,7 @@ fn stamp(dir: &Path) {
 #[test]
 fn modified_is_today_against_now() {
     assert_eq!(
-        ids_in(CONFIG, "terminal && modified >= now()", "2026-12-15"),
+        ids_in(CONFIG, "terminal and modified >= now()", "2026-12-15"),
         ["close-the-parser-gap"]
     );
 }
@@ -55,7 +55,7 @@ fn modified_is_today_against_now() {
 #[test]
 fn modified_is_before_now_after_the_day() {
     assert_eq!(
-        ids_in(CONFIG, "terminal && modified < now()", "2026-12-16"),
+        ids_in(CONFIG, "terminal and modified < now()", "2026-12-16"),
         ["close-the-parser-gap"]
     );
 }
@@ -67,7 +67,7 @@ fn ago_selects_yesterday() {
     assert_eq!(
         ids_in(
             CONFIG,
-            "terminal && modified >= ago(\"1 day\") && modified < now()",
+            "terminal and modified >= ago(\"1 day\") and modified < now()",
             "2026-12-16"
         ),
         ["close-the-parser-gap"]

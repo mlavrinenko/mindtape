@@ -26,7 +26,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::config::Config;
-use crate::filter::Filter;
+
 use crate::graph::ready::Readiness;
 use crate::model::Task;
 
@@ -73,7 +73,7 @@ pub fn matching_rm_hooks<'a>(
     readiness: &Readiness,
 ) -> Result<Vec<&'a RmHook>, HookError> {
     let hits = matching(&config.on.rm, "on.rm", |hook| {
-        Filter::parse(&hook.when)?.matches_with(task, config, readiness)
+        super::hook_filter(&hook.when)?.matches_with(task, config, readiness)
     })?;
     Ok(hits.into_iter().map(|(_, hook)| hook).collect())
 }

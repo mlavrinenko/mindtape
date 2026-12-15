@@ -67,6 +67,7 @@ mod io;
 #[cfg(test)]
 pub(crate) use io::PATH_NOT_FOUND;
 mod json;
+mod place;
 #[allow(
     clippy::disallowed_methods,
     reason = "the confirmation prompt is the one stderr line that is not a Diag"
@@ -81,7 +82,9 @@ mod render;
 mod summary;
 
 use std::fmt;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+
+use place::Place;
 
 pub(crate) use filter_diag::filter;
 pub(crate) use hint::{Command, Hint, Note};
@@ -166,40 +169,6 @@ struct Tally {
     total: usize,
 }
 
-/// Where a problem sits.
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum Place {
-    /// A file, with its line and column when known.
-    File {
-        path: PathBuf,
-        line: Option<usize>,
-        col: Option<usize>,
-    },
-    /// A place with no file, such as `pack <name>:3`, already in words.
-    Words(String),
-}
-
-impl Place {
-    /// `path:line[:col]` with the path written by `path_text`: as people
-    /// read it ([`mindtape::display_path`]) or as a program does
-    /// ([`mindtape::slash_path`]).
-    fn text(&self, path_text: fn(&Path) -> String) -> String {
-        match self {
-            Self::File { path, line, col } => {
-                let mut text = path_text(path);
-                if let Some(line) = line {
-                    text.push_str(&format!(":{line}"));
-                    if let Some(col) = col {
-                        text.push_str(&format!(":{col}"));
-                    }
-                }
-                text
-            }
-            Self::Words(words) => words.clone(),
-        }
-    }
-}
-
 /// One problem, built with the methods below and printed by [`render`]. Boxed,
 /// so a `Result<_, Diag>` stays a pointer wide.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -222,6 +191,9 @@ struct Parts {
     kind: Kind,
     /// The file and line the problem sits at, or a place with no file.
     place: Option<Place>,
+    /// The `  --> ...` line printed after the message, pointing into the
+    /// author's own expression.
+    arrow: Option<String>,
     rule: Option<String>,
     what: &'static str,
     tally: Option<Tally>,
@@ -244,6 +216,7 @@ impl Diag {
         Self(Box::new(Parts {
             kind,
             place: None,
+            arrow: None,
             rule: None,
             what,
             tally: None,
@@ -321,6 +294,12 @@ impl Diag {
     /// `in filter '<expr>'` after the value.
     pub(crate) fn context(mut self, label: &'static str, value: impl Into<String>) -> Self {
         self.0.context = Some((label, value.into()));
+        self
+    }
+
+    /// The source place under the message: `  --> your filter, line 1, column 1`.
+    pub(crate) fn arrow(mut self, text: impl Into<String>) -> Self {
+        self.0.arrow = Some(text.into());
         self
     }
 

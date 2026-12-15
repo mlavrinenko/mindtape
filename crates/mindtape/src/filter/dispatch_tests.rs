@@ -199,7 +199,7 @@ fn names_term_covers_language_words_fields_and_config_names() {
 #[test]
 fn bare_words_follow_the_registry_arity() {
     for entry in crate::filter::functions() {
-        let result = Filter::parse(entry.name)
+        let result = Filter::parse_old(entry.name)
             .unwrap()
             .matches(&sample(), &Config::default());
         let bare_predicate = entry.arity.max == Some(0);
@@ -208,7 +208,7 @@ fn bare_words_follow_the_registry_arity() {
             .is_err_and(|got| got.to_string().contains("not a condition"));
         assert_eq!(refused, !bare_predicate, "{}: {result:?}", entry.name);
     }
-    let unknown = Filter::parse("nope()")
+    let unknown = Filter::parse_old("nope()")
         .unwrap()
         .matches(&sample(), &Config::default());
     assert!(unknown.is_err_and(|got| got.to_string().contains("unknown function")));
@@ -255,7 +255,7 @@ fn an_operator_or_value_the_language_lacks_is_named_as_written() {
         ("title + 1", "'+' isn't an operator the filter language has"),
         ("title = 1", "'=' isn't an operator the filter language has"),
     ] {
-        let err = Filter::parse(expr)
+        let err = Filter::parse_old(expr)
             .unwrap()
             .matches(&sample(), &Config::default())
             .unwrap_err();

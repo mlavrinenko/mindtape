@@ -9,7 +9,7 @@ use crate::config::parse_config;
 const CHANGES: &str = r#"
 [[tasks.collectors]]
 name = "changes"
-when = "!terminal"
+when = "not terminal"
 query = { section = "Changes", pattern = "(?m)^\\s*-\\s+`([^`]+)`" }
 returns = { type = "array", items = "path" }
 "#;
@@ -24,7 +24,7 @@ const POSITIONS: [(&str, &str); 11] = [
     ),
     (
         "a task rule when",
-        "[[tasks.rules]]\nname = \"r\"\nassert = '!terminal'\nwhen = '{expr}'\n",
+        "[[tasks.rules]]\nname = \"r\"\nassert = 'not terminal'\nwhen = '{expr}'\n",
     ),
     (
         "a header rule",

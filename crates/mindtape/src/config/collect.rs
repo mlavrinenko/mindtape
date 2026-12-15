@@ -287,7 +287,7 @@ pub fn returns_of(spec: &CollectorSpec) -> String {
 /// duplicates.
 #[must_use]
 pub(crate) fn validate_collectors(config: &Config) -> Vec<Problem> {
-    let probe = crate::model::Task::default();
+    let probe = crate::filter::probe_task(config);
     let mut problems = Vec::new();
     for (index, spec) in config.tasks.collectors.iter().enumerate() {
         let path = format!("tasks.collectors[{index}]");

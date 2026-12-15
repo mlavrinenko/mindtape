@@ -11,7 +11,7 @@ const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
      [tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"feat\", \"dev\"] }\nrequired = true\n\
      [tasks.fields.x-difficulty]\ntype = \"integer\"\n\
      [[tasks.rules]]\nname = \"dev-sets-difficulty\"\n\
-     when = 'x-kind == \"dev\"'\nassert = 'x-kind != \"dev\" || x-difficulty == 3'\n\
+     when = 'x-kind == \"dev\"'\nassert = 'x-kind != \"dev\" or x-difficulty == 3'\n\
      message = \"a dev chore carries difficulty 3\"\nseverity = \"error\"\n";
 
 const PINNED: &str = mindtape::typst_task!(

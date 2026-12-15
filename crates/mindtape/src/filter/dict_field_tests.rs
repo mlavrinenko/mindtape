@@ -196,6 +196,19 @@ fn a_dotted_name_without_a_dictionary_hints_at_the_enum() {
 }
 
 #[test]
+fn a_non_text_scalar_root_gets_its_declared_type_hint() {
+    let config = parse_config("[tasks.fields.x-due]\ntype = \"date\"\n").unwrap();
+    let err = Filter::parse("x-due.nope == none and true")
+        .unwrap()
+        .check_declared(&config)
+        .unwrap_err();
+    assert!(
+        matches!(&err, FilterError::UnknownPath { root, declared, .. } if root == "x-due" && declared.contains("date")),
+        "{err:?}"
+    );
+}
+
+#[test]
 fn a_list_of_records_keeps_the_not_a_field_message() {
     let config = parse_config(
         "[tasks.fields.x-points]\n\

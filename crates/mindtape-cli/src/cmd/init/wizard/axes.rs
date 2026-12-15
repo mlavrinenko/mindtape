@@ -51,7 +51,7 @@ axis!(Required ("What must every open task have?", default = None) {
         => "# required fields: nothing beyond the defaults.\n",
     Difficulty = "difficulty": "a difficulty rating"
         => "# required fields: difficulty on every open task.\n\
-            [tasks.fields.x-difficulty]\ntype = { type = \"integer\", minimum = 0, maximum = 9 }\nrequired = \"!terminal\"\n",
+            [tasks.fields.x-difficulty]\ntype = { type = \"integer\", minimum = 0, maximum = 9 }\nrequired = \"not terminal\"\n",
 });
 
 axis!(Headers ("Which sections must a task body have?", default = Off) {

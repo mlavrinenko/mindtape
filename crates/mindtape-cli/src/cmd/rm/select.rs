@@ -61,9 +61,9 @@ fn default_targets(project: &util::Project, readiness: &Readiness) -> Result<Has
 }
 
 /// Resolve one target entry: a path or exact stem, then a filter term
-/// ([`Filter::names_term`]), then a stem hash, then any other filter. Surfaces
-/// the reference error when the input does not even parse as a filter (a
-/// mistyped ref, not a filter).
+/// ([`Filter::names_term`]), then a stem hash, then any other filter. A spec
+/// that parses as a filter selects through it. One that does not surfaces the
+/// reference error (a mistyped ref, not a filter).
 ///
 /// A term goes before the stem hash because `mt rm` retires what it resolves:
 /// `done` or `has` must stay a filter even where a task's stem hash spells it.

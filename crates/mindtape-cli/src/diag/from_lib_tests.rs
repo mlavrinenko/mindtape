@@ -119,7 +119,7 @@ fn an_expr_error_carries_its_place_and_hint() {
     assert_eq!(diag.kind(), Kind::Usage);
     assert_eq!(
         plain(&diag),
-        "error: invalid filter: 'status == rate': line 2, column 7: unknown variable: rate\n\
+        "error: unknown variable: rate\n  --> your filter, line 2, column 7\n\
          hint: did you mean radius?\n"
     );
 
@@ -134,7 +134,7 @@ fn an_expr_error_carries_its_place_and_hint() {
     );
     assert_eq!(
         plain(&bare),
-        "error: invalid filter: line 1, column 3: syntax error\n"
+        "error: syntax error\n  --> your filter, line 1, column 3\n"
     );
 }
 

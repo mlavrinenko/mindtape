@@ -19,7 +19,7 @@ fn machine_config(values: &[&str]) -> Config {
         "x-machine".into(),
         FieldConfig {
             ty: crate::test_support::valued_field(Shape::atom(Atom::String), values).ty,
-            required: Requirement::Expr("!terminal".to_owned()),
+            required: Requirement::Expr("not terminal".to_owned()),
             ..FieldConfig::default()
         },
     );

@@ -24,7 +24,7 @@ const LEGEND: &str = "[tasks]\nroots = [\"tasks\"]\n\
 
 /// The WIP cap this repo's own `.mindtape/config.toml` declares, at one.
 const CAP: &str = "[[tasks.rules]]\nname = \"wip-cap\"\n\
-     when = 'status == \"wip\"'\n\
+     when = 'status != none and status.name == \"wip\"'\n\
      assert = 'tasks.filter(t => t.status != none and t.status.name == \"wip\").len() <= 1'\n\
      severity = \"error\"\n";
 

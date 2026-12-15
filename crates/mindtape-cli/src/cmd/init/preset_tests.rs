@@ -285,7 +285,8 @@ fn split_overlay_absent_is_none() {
 /// contents promoted to top level.
 #[test]
 fn split_overlay_extracts_base_and_promoted_overlay() {
-    let config = "[tasks]\nroots = [\"tasks\"]\n\n[overlay.views.mine]\nfilter = \"!terminal\"\n";
+    let config =
+        "[tasks]\nroots = [\"tasks\"]\n\n[overlay.views.mine]\nfilter = \"not terminal\"\n";
     let (base, overlay) = split_overlay(config).unwrap().unwrap();
     assert!(base.contains("roots"), "{base}");
     assert!(!base.contains("overlay"), "{base}");

@@ -3,7 +3,7 @@
 //! `[tasks.estimate] required` (and its `[tasks.fields.<name>]` siblings)
 //! takes `true`, `false`, or a filter
 //! expression that selects exactly the tasks which must carry the field. The
-//! idiom the repo uses is `required = "!terminal"`, required until the task
+//! idiom the repo uses is `required = "not terminal"`, required until the task
 //! reaches a terminal status. Anything the filter language can say is sayable
 //! here, such as `required = "x-kind == \"bug\""`.
 //!
@@ -187,7 +187,7 @@ impl RequiredRules {
 /// is one config error, instead of at evaluation time, where it would repeat per
 /// task.
 pub(crate) fn validate_requirements(config: &Config) -> Vec<Problem> {
-    let probe = Task::default();
+    let probe = crate::filter::probe_task(config);
     requirements(config)
         .into_iter()
         .filter_map(|(path, requirement)| {
@@ -217,7 +217,7 @@ fn values_whens(config: &Config) -> Vec<(String, &str)> {
 
 /// Load-time check of every `values-when` filter, like [`validate_requirements`].
 pub(crate) fn validate_values_when(config: &Config) -> Vec<Problem> {
-    let probe = Task::default();
+    let probe = crate::filter::probe_task(config);
     values_whens(config)
         .into_iter()
         .filter_map(|(path, source)| {
@@ -225,21 +225,6 @@ pub(crate) fn validate_values_when(config: &Config) -> Vec<Problem> {
             Some(problem.under(&path))
         })
         .collect()
-}
-
-/// Every filter the `[tasks]` field tables store, paired with its dotted TOML
-/// path: the `required` expressions and the `values-when` filters.
-pub(crate) fn field_filters(config: &Config) -> Vec<(String, String)> {
-    let required = requirements(config)
-        .into_iter()
-        .filter_map(|(path, requirement)| match requirement {
-            Requirement::Expr(source) => Some((path, source.clone())),
-            _ => None,
-        });
-    let when = values_whens(config)
-        .into_iter()
-        .map(|(path, source)| (path, source.to_owned()));
-    required.chain(when).collect()
 }
 
 /// Every `required` rule in `config`, paired with its dotted TOML path.

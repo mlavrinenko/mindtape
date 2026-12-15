@@ -13,7 +13,7 @@ use crate::test_support::{dep_config, dep_task};
 
 /// A config with `wip` and `done`, plus a `wip` view.
 fn with_view() -> Config {
-    dep_config("[views.wip]\nfilter = 'status == \"wip\"'\n")
+    dep_config("[views.wip]\nfilter = 'status != none and status.name == \"wip\"'\n")
 }
 
 /// Two open tasks, one blocked on the other, and one done.
@@ -102,7 +102,7 @@ fn a_status_the_legend_lacks_fails_even_with_no_tasks() {
 
 #[test]
 fn a_top_cell_is_the_first_task_of_the_listing() {
-    let board = board("[[board.columns]]\nname = \"next\"\ntop = \"!terminal\"\n");
+    let board = board("[[board.columns]]\nname = \"next\"\ntop = \"not terminal\"\n");
     let cells = board.row(&tasks(), &with_view());
     let [Cell::Top(Some(top))] = cells.as_slice() else {
         panic!("expected a top task, got {cells:?}");
@@ -123,7 +123,7 @@ fn a_top_cell_over_no_match_is_empty() {
 fn hide_reads_cells_by_column_name() {
     let board = board(
         "[board]\nhide = \"open == 0 && next == \\\"\\\"\"\n\
-         [[board.columns]]\nname = \"open\"\nfilter = \"!terminal\"\n\
+         [[board.columns]]\nname = \"open\"\nfilter = \"not terminal\"\n\
          [[board.columns]]\nname = \"next\"\ntop = \"ready\"\n",
     );
     assert!(board.hides(&[Cell::Count(0), Cell::Top(None)]));
@@ -147,7 +147,7 @@ fn an_empty_hide_hides_nothing() {
 fn sort_orders_rows_by_column_and_keeps_failures_last() {
     let board = board(
         "[board]\nsort = [\"ready:desc\", \"open\"]\n\
-         [[board.columns]]\nname = \"open\"\nfilter = \"!terminal\"\n\
+         [[board.columns]]\nname = \"open\"\nfilter = \"not terminal\"\n\
          [[board.columns]]\nname = \"ready\"\nfilter = \"ready\"\n",
     );
     let failed = Cell::Failed("column 'ready': boom".to_owned());

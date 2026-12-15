@@ -78,23 +78,31 @@ fn a_note_passed_as_a_task_gets_a_hint_to_use_m() {
 }
 
 #[test]
+fn a_misspelled_filter_name_names_its_place_and_nearest_binding() {
+    let stderr = failure(&["ls", r#"stauts == "done""#], Some(2));
+    assert_eq!(
+        stderr,
+        "error: unknown variable: stauts\n  --> your filter, line 1, column 1\n\
+         hint: did you mean status?\n"
+    );
+}
+
+#[test]
 fn an_unknown_field_in_a_filter_is_a_usage_error() {
     let stderr = failure(&["ls", "status == wip"], Some(2));
     assert_eq!(
         stderr,
-        "error: unknown field: 'wip' in filter 'status == wip'\n\
-         hint: to match text, quote it, as in status == \"wip\"\n"
+        "error: unknown variable: wip\n  --> your filter, line 1, column 11\n"
     );
 }
 
 #[test]
 fn a_filter_that_does_not_parse_is_a_usage_error_on_one_line() {
     let stderr = failure(&["ls", "foo("], Some(2));
-    assert!(
-        stderr.starts_with("error: can't parse filter: 'foo(': "),
-        "{stderr}"
+    assert_eq!(
+        stderr,
+        "error: unclosed delimiter\n  --> your filter, line 1, column 4\n"
     );
-    assert_eq!(stderr.lines().count(), 1, "{stderr}");
     assert!(!stderr.trim_end().ends_with('.'), "{stderr}");
 }
 
@@ -103,7 +111,7 @@ fn an_unclosed_parenthesis_is_said_in_plain_words() {
     let stderr = failure(&["ls", "foo("], Some(2));
     assert_eq!(
         stderr,
-        "error: can't parse filter: 'foo(': a '(' is never closed\n"
+        "error: unclosed delimiter\n  --> your filter, line 1, column 4\n"
     );
 }
 
@@ -112,8 +120,7 @@ fn a_tilde_points_at_matches() {
     let stderr = failure(&["ls", "title ~ \"x\""], Some(2));
     assert_eq!(
         stderr,
-        "error: invalid filter: 'title ~ \"x\"': '~' isn't an operator\n\
-         hint: for example: title.contains(regex(\"x\"))\n"
+        "error: the character `~` is not valid in code\n  --> your filter, line 1, column 7\n"
     );
 }
 
@@ -129,18 +136,16 @@ fn a_call_with_the_wrong_arguments_hints_a_correct_one() {
     let stderr = failure(&["ls", "stale()"], Some(2));
     assert_eq!(
         stderr,
-        "error: invalid filter: 'stale()': stale() takes the wrong number of arguments\n\
-         hint: for example: status == \"wip\"\n"
+        "error: missing argument: days\n  --> your filter, line 1, column 1\n"
     );
 }
 
 #[test]
 fn a_call_in_place_of_a_field_is_named_as_written() {
-    let stderr = failure(&["ls", "stale(30) == \"a\""], Some(2));
-    assert!(
-        stderr.ends_with(": expected a field, got 'stale(...)'\n"),
-        "{stderr}"
-    );
+    // A call in place of a field compares as a bool against text, which is a
+    // type refusal from the prelude rather than a silent match.
+    let stderr = failure(&["ls", "topo < \"a\""], Some(2));
+    assert!(stderr.contains("cannot compare"), "{stderr}");
 }
 
 #[test]
@@ -148,8 +153,8 @@ fn an_unknown_function_suggests_the_nearest() {
     let stderr = failure(&["ls", "stael(30)"], Some(2));
     assert_eq!(
         stderr,
-        "error: unknown function: 'stael' in filter 'stael(30)'\n\
-         hint: did you mean stale()?\n"
+        "error: unknown variable: stael\n  --> your filter, line 1, column 1\n\
+         hint: did you mean stale?\n"
     );
 }
 
@@ -177,6 +182,31 @@ fn a_view_naming_an_undeclared_status_fails_at_load() {
     assert!(stderr.contains("'wpi'"), "{stderr}");
     assert!(stderr.contains("hint: did you mean wip?\n"), "{stderr}");
     assert!(stderr.contains("hint: use one of: "), "{stderr}");
+}
+
+#[test]
+fn an_empty_project_still_validates_the_filter() {
+    let dir = support::scaffold_project("[tasks]\nroots = [\"tasks\"]\n");
+    let (code, stderr) = run(dir.path(), &["ls", r#"stauts == "done""#]);
+    assert_eq!(code, Some(2), "{stderr}");
+    assert_eq!(
+        stderr,
+        "error: unknown variable: stauts\n  --> your filter, line 1, column 1\n\
+         hint: did you mean status?\n"
+    );
+    let (code, stderr) = run(dir.path(), &["ls", "topo < \"eight\""]);
+    assert_eq!(code, Some(2), "{stderr}");
+    assert!(stderr.contains("cannot compare"), "{stderr}");
+    assert!(
+        stderr.contains("--> your filter, line 1, column 1"),
+        "{stderr}"
+    );
+    let (code, stderr) = run(dir.path(), &["ls", "ready()"]);
+    assert_eq!(code, Some(2), "{stderr}");
+    assert!(
+        stderr.contains("expected function, found boolean"),
+        "{stderr}"
+    );
 }
 
 #[test]

@@ -105,6 +105,11 @@ pub(super) fn render(diag: &Diag, colored: bool) -> String {
     let mut out = String::new();
     let label = diag.0.kind.label();
     push_lines(&mut out, painter, label, &message(diag));
+    if let Some(arrow) = &diag.0.arrow {
+        out.push_str("  --> ");
+        out.push_str(arrow);
+        out.push('\n');
+    }
     for hint in &diag.0.hints {
         push(&mut out, painter, "hint", &hint.to_string());
     }

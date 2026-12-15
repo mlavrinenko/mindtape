@@ -27,7 +27,7 @@ fn default_config_requires_nothing() {
 
 #[test]
 fn non_terminal_requirement_counts_as_required() {
-    let config = parse_config("[tasks.estimate]\nrequired = \"!terminal\"\n").unwrap();
+    let config = parse_config("[tasks.estimate]\nrequired = \"not terminal\"\n").unwrap();
     assert_eq!(fields(&config), vec!["estimate"]);
 }
 
@@ -148,14 +148,14 @@ fn required_assignee_with_allowed_yields_choice_slot() {
     );
 }
 
-/// A task filed at a terminal status owes nothing `required = "!terminal"`
+/// A task filed at a terminal status owes nothing `required = "not terminal"`
 /// asks, while a requirement reading another field stays, because the status
 /// alone cannot settle it.
 #[test]
 fn a_terminal_status_drops_what_only_open_tasks_need() {
     let config = parse_config(
-        "[tasks.fields.x-difficulty]\ntype = \"integer\"\nrequired = \"!terminal\"\n\
-         [tasks.estimate]\nunits = [\"days\"]\nrequired = 'status == \"proposed\" && x-kind == \"bug\"'\n",
+        "[tasks.fields.x-difficulty]\ntype = \"integer\"\nrequired = \"not terminal\"\n\
+         [tasks.estimate]\nunits = [\"days\"]\nrequired = 'status == \"proposed\" and x-kind == \"bug\"'\n",
     )
     .unwrap();
     let at = |status| {

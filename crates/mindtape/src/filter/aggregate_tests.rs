@@ -157,7 +157,7 @@ fn a_wip_cap_rule_flags_every_task_over_the_cap() {
     let cfg = crate::parse_config(
         "[[tasks.status]]\nvalue = \"wip\"\n\
          [[tasks.status]]\nvalue = \"done\"\nterminal = true\n\
-         [[tasks.rules]]\nname = \"wip-cap\"\nwhen = 'status == \"wip\"'\n\
+         [[tasks.rules]]\nname = \"wip-cap\"\nwhen = 'status != none and status.name == \"wip\"'\n\
          assert = 'tasks.filter(t => t.status != none and t.status.name == \"wip\").len() <= 1'\n\
          severity = \"error\"\n",
     )

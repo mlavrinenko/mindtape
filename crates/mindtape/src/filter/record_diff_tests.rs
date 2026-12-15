@@ -14,7 +14,7 @@ use typst_harvest::HVal;
 
 /// Both engines' answers on one source.
 fn both(expr: &str, task: &Task, config: &Config) -> (bool, bool) {
-    let filter = Filter::parse(expr).unwrap();
+    let filter = Filter::parse_old(expr).unwrap();
     let walk = filter
         .eval(task, config, &Readiness::empty(), false)
         .unwrap();
@@ -193,13 +193,13 @@ fn a_derived_integer_agrees() {
 fn a_bare_derived_field_answers_through_the_record() {
     let (config, task) = with_priority();
     assert!(
-        Filter::parse("priority == 7")
+        Filter::parse_old("priority == 7")
             .unwrap()
             .matches(&task, &config)
             .unwrap()
     );
     assert!(
-        Filter::parse("priority == \"7\"")
+        Filter::parse_old("priority == \"7\"")
             .unwrap()
             .matches(&task, &config)
             .unwrap()

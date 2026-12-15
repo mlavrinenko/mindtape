@@ -7,7 +7,14 @@ use std::collections::BTreeMap;
 
 use typst_harvest::HVal;
 
-use super::derived_tests::{config, matches, subject_with};
+use super::Filter;
+use super::derived_tests::{config, subject_with};
+use crate::config::Config;
+use crate::model::Task;
+
+fn matches(filter: &str, task: &Task, config: &Config) -> Result<bool, crate::FilterError> {
+    Filter::parse_old(filter).unwrap().matches(task, config)
+}
 
 #[test]
 fn comparing_a_record_fails() {

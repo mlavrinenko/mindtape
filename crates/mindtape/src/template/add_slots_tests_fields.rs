@@ -230,7 +230,7 @@ fn an_optional_declared_field_with_env_yields_no_slot() {
 #[test]
 fn an_assignee_slot_keeps_its_choices_and_environment() {
     let slot = slot_for(
-        "[tasks.fields.x-assignee]\ntype = { type = \"string\", enum = [\"max\", \"agent\"] }\nrequired = \"!terminal\"\nenv = \"MINDTAPE_PRINCIPAL\"\n",
+        "[tasks.fields.x-assignee]\ntype = { type = \"string\", enum = [\"max\", \"agent\"] }\nrequired = \"not terminal\"\nenv = \"MINDTAPE_PRINCIPAL\"\n",
         "x-assignee",
     );
     assert!(

@@ -289,7 +289,7 @@ fn each_state_holds_a_task_once() {
 pub(crate) const FINISH_AT_THE_TIP: &str = "[[commits.rules]]\n\
      name = \"finish-named-task-at-tip\"\n\
      scope = \"tip\"\n\
-     assert = '!(status == \"wip\")'\n\
+     assert = 'status.name != \"wip\"'\n\
      message = \"run `mt done` and commit it with the task's last work\"\n\
      severity = \"error\"\n";
 

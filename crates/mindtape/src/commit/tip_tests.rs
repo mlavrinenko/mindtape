@@ -7,7 +7,7 @@ use crate::model::Status;
 use crate::test_support::bare_task;
 
 const RULE: &str = "[[commits.rules]]\nname = \"finish\"\nscope = \"tip\"\n\
-     assert = '!(status == \"wip\")'\nmessage = \"run `mt done`\"\nseverity = \"error\"\n";
+     assert = 'status.name != \"wip\"'\nmessage = \"run `mt done`\"\nseverity = \"error\"\n";
 
 fn state(config: &Config, tasks: &[(&str, &str)]) -> ProjectState {
     let tasks = tasks

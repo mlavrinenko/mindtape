@@ -72,7 +72,7 @@ pub struct RequiredSlot<'a> {
 /// each other `x-<ns>` slot).
 ///
 /// A field counts as required unless its requirement is `false`, or `status`,
-/// the status the task lands at, settles it as not required (`"!terminal"` at
+/// the status the task lands at, settles it as not required (`"not terminal"` at
 /// `done`). The code reads any other filter expression (`"x-kind == \"bug\""`) as
 /// possibly required, since the task under scaffolding does not exist yet.
 /// Better to surface the slot and let `mt check` settle it.

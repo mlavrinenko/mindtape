@@ -144,7 +144,7 @@ fn kind_config() -> Config {
     cfg.tasks.fields.insert(
         "x-kind".into(),
         FieldConfig {
-            required: Requirement::Expr("!terminal".to_owned()),
+            required: Requirement::Expr("not terminal".to_owned()),
             ..valued_field(Shape::atom(Atom::String), &["bug", "feature"])
         },
     );
@@ -182,7 +182,7 @@ fn kind_disallowed_value_flags() {
 fn assignee_config() -> Config {
     let mut cfg = config();
     let mut field = valued_field(Shape::atom(Atom::String), &["ada", "lin"]);
-    field.required = Requirement::Expr("!terminal".to_owned());
+    field.required = Requirement::Expr("not terminal".to_owned());
     cfg.tasks.fields.insert("x-assignee".into(), field);
     cfg
 }

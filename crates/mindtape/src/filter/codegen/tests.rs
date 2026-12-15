@@ -59,6 +59,35 @@ fn an_operator_with_no_symbol_names_that_absence() {
 }
 
 #[test]
+fn a_bare_field_in_boolean_position_is_refused() {
+    let err = Emitter::bare_bool("title").unwrap_err();
+    assert!(err.to_string().contains("not a condition"), "{err}");
+}
+
+#[test]
+fn a_touch_call_generates_a_dynamic_value() {
+    assert!(generated("touches(\"src/lib.rs\")").is_ok());
+}
+
+#[test]
+fn a_clock_call_in_boolean_position_is_refused() {
+    let err = generated("now()").unwrap_err();
+    assert!(err.contains("unknown function"), "{err}");
+}
+
+#[test]
+fn date_and_comparison_call_errors_keep_their_examples() {
+    for (source, needle) in [
+        ("date() == \"x\"", "takes one field"),
+        ("date(1 + 2) == \"x\"", "date():"),
+        ("title == stale(30)", "can't be a comparison value"),
+    ] {
+        let err = generated(source).unwrap_err();
+        assert!(err.contains(needle), "{source}: {err}");
+    }
+}
+
+#[test]
 fn a_boolean_call_with_an_unknown_name_reaches_the_fallback() {
     let config = Config::default();
     let node = tree("bogus(1)");
@@ -82,11 +111,12 @@ fn quoted_escapes_control_characters() {
 fn a_match_all_filter_generates_true() {
     let generated = generate(&Filter::parse("").unwrap(), &Config::default()).unwrap();
     assert_eq!(generated.source, "true");
+    assert!(Filter::parse_old("").unwrap().tree().is_none());
 }
 
 /// `source`'s generated old-language Typst, or the refusal generation raised.
 fn generated(source: &str) -> Result<String, String> {
-    generate(&Filter::parse(source).unwrap(), &Config::default())
+    generate(&Filter::parse_old(source).unwrap(), &Config::default())
         .map(|generated| generated.source)
         .map_err(|err| err.to_string())
 }

@@ -1,83 +1,46 @@
-//! Unit tests for the native dialect's detection and view naming.
+//! Unit tests for the native dialect's parsing details and view naming.
 
-use super::{Native, looks_native, remap, rewrite, view_function_name};
+use super::{Native, remap, rewrite, view_function_name};
 use crate::config::Config;
 use crate::expr::ExprError;
 use crate::filter::views::desugar_with_map;
 
-/// Every source in `sources` must keep the old parser.
-fn old(sources: &[&str]) {
-    for source in sources {
-        assert!(!looks_native(source), "{source}");
-    }
-}
-
-/// Every source in `sources` must opt into the native dialect.
-fn native(sources: &[&str]) {
-    for source in sources {
-        assert!(looks_native(source), "{source}");
-    }
+#[test]
+fn a_parser_diagnostic_reports_its_own_line_and_column() {
+    let err = super::syntax_error("status ==\n").expect("a syntax error");
+    assert_eq!(err.line, 1, "{err:?}");
+    assert!(err.column > 1, "{err:?}");
 }
 
 #[test]
-fn markers_opt_in() {
-    native(&[
-        "a and b",
-        "a or b",
-        "not a",
-        "status == none",
-        "x in tags",
-        "priority > 5 and status == \"wip\"",
-    ]);
-    native(&[
-        "datetime(year: 2026, month: 1, day: 1)",
-        "title.contains(\"bug\")",
-        "title.starts-with(\"Fix\")",
-        "tasks.filter(t => t.terminal)",
-        "regex(\"^x\")",
-        "str(topo) < \"eight\"",
-    ]);
-    native(&[
-        "task.status.name == \"wip\"",
-        "tasks.len() > 0",
-        "task . status == none",
-        "datetime.today() > none",
-        "title == \"x\" /* outer /* inner */ and */ or true",
-    ]);
-}
-
-/// A bare `task` or `tasks` is not a marker. An old expression could spell one
-/// as an unknown field. The native record would answer that comparison false
-/// instead of refusing it.
-#[test]
-fn non_markers_stay_old() {
-    old(&["task == \"x\"", "tasks == 1", "tasks == \"x\""]);
-    old(&[
-        "x-and == \"x\"",
-        "x-in == \"x\"",
-        "x-task == \"x\"",
-        "x-or == \"x\"",
-        "x-not == \"x\"",
-    ]);
-    old(&[
-        "status == \"wip\"",
+fn old_spellings_are_refused_by_the_native_parser() {
+    for source in [
         "topo >= 7 && status != \"done\"",
         "!has(start)",
         "has_tag(\"found\")",
-        "x-kind == \"feature\"",
         "contains(\"bug\", title)",
-    ]);
-    old(&[
+    ] {
+        let err = crate::filter::Filter::parse(source)
+            .and_then(|filter| filter.check(&Config::default()))
+            .err()
+            .unwrap_or_else(|| panic!("{source} loaded as Typst"));
+        assert!(!err.to_string().is_empty(), "{source}");
+    }
+}
+
+#[test]
+fn comments_and_strings_are_not_markers() {
+    for source in [
         "title == \"a and b\"",
         "title == \"a none b\"",
         "title == \"a in b\"",
         "title == \"a task b\"",
         "title == \"x\" // and none",
         "title == \"x\" /* tasks */",
-        // Typst nests block comments; the marker after the inner close is
-        // still inside the outer comment.
         "title == \"x\" /* outer /* inner */ and none */",
-    ]);
+    ] {
+        assert!(crate::filter::Filter::parse(source).is_ok(), "{source}");
+    }
 }
 
 #[test]

@@ -110,7 +110,7 @@ fn a_built_in_violation_carries_no_severity() {
 
 #[test]
 fn when_gates_which_tasks_are_asked() {
-    let toml = format!("{IMPERATIVE}when = 'status != \"wip\"'\n");
+    let toml = format!("{IMPERATIVE}when = 'status != none and status.name != \"wip\"'\n");
     let tasks = vec![task("a", "Loader refactoring", "wip")];
     assert!(
         breaches(&tasks, &config(&toml)).is_empty(),
@@ -213,7 +213,7 @@ fn rules_run_task_by_task_in_config_order() {
 /// something about what is startable, not only about a field.
 #[test]
 fn a_rule_can_read_readiness() {
-    let toml = "[[tasks.rules]]\nname = \"no-blocked-wip\"\nassert = '!blocked'\n";
+    let toml = "[[tasks.rules]]\nname = \"no-blocked-wip\"\nassert = 'not blocked'\n";
     let mut blocked = task("a", "T", "wip");
     blocked.links = vec![crate::link::Link {
         kind: "depends-on".to_owned(),
@@ -389,11 +389,11 @@ fn fields(names: &[&str]) -> std::collections::BTreeSet<String> {
 #[test]
 fn a_rule_breach_reads_the_names_its_expressions_read() {
     let tasks = vec![task("a", "T", "wip")];
-    let toml = "[[tasks.rules]]\nname = \"r\"\nwhen = 'status == \"wip\"'\n\
-                assert = 'title == \"zzz\" && ready'\n";
+    let toml = "[[tasks.rules]]\nname = \"r\"\nwhen = 'status != none and status.name == \"wip\"'\n\
+                assert = 'title == \"zzz\" and ready'\n";
     assert_eq!(
         sole_breach(&tasks, &config(toml)).reads,
-        Some(fields(&["ready", "status", "title"]))
+        Some(fields(&["ready", "status", "status.name", "title"]))
     );
 }
 

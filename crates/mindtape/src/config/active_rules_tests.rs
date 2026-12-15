@@ -62,7 +62,7 @@ fn an_unnamed_commit_rule_reports_the_engine_advice() {
 fn body_rules_report_as_errors_with_their_own_message_or_none() {
     let listed = rules(
         "[[tasks.body.headers.rules]]\nname = \"one-problem\"\naction = \"unique\"\n\
-         path = [\"Problem\"]\nwhen = '!terminal'\nmessage = \"keep one Problem\"\n\
+         path = [\"Problem\"]\nwhen = 'not terminal'\nmessage = \"keep one Problem\"\n\
          [[tasks.body.content.rules]]\nname = \"filled\"\npath = [\"Problem\"]\n\
          assert = \"non-empty\"\n\
          [[tasks.body.content.rules]]\npath = [\"TO-BE\"]\nassert = \"non-empty\"\n",
@@ -88,7 +88,7 @@ fn body_rules_report_as_errors_with_their_own_message_or_none() {
                 "tasks.body.headers.rules.one-problem",
                 Severity::Error,
                 Some("keep one Problem"),
-                Some("!terminal"),
+                Some("not terminal"),
             ),
             (
                 RuleSection::BodyContent,
@@ -235,7 +235,7 @@ returns = { type = "array", items = "path" }
 
 [[tasks.rules]]
 name = "small-fanout"
-assert = 'len(derived.callers) <= 5'
+assert = 'derived.callers.len() <= 5'
 message = "keep the fan-out small"
 "#,
     )

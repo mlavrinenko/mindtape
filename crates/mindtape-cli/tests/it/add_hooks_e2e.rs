@@ -444,7 +444,7 @@ before = [{ set = { x-kind = "bug" } }]
 
 [[on.add]]
 name = "regression"
-when = 'old("x-kind") == "feat" && x-kind == "bug"'
+when = 'old("x-kind") == "feat" and x-kind == "bug"'
 before = [{ append = { tags = ["regression"] } }]
 "#;
     let dir = support::scaffold_project(&format!("{BASE}{extra}"));

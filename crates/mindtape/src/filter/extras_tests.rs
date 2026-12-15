@@ -101,7 +101,11 @@ fn a_missing_extra_is_unequal_to_every_value() {
     let task = sample();
     assert!(hit_with(r#"x-machine != "alpha""#, &task, &cfg));
     assert!(!hit_with(r#"x-machine == "alpha""#, &task, &cfg));
-    assert!(!hit_with(r#"x-machine < "z""#, &task, &cfg));
+    assert!(!hit_with(
+        "x-machine != none and x-machine < \"z\"",
+        &task,
+        &cfg
+    ));
     assert!(!hit_with(
         r#"x-machine != none and "alpha" in x-machine"#,
         &task,
@@ -157,7 +161,7 @@ fn a_dict_extra_stays_presence_only() {
     assert!(hit_with("x-goals != none", &task, &cfg));
     assert!(hit_with(r#""product" in x-goals"#, &task, &cfg));
     assert!(!hit_with(r#""process" in x-goals"#, &task, &cfg));
-    let err = Filter::parse(r#"x-goals == "product""#)
+    let err = Filter::parse_old(r#"x-goals == "product""#)
         .unwrap()
         .matches(&task, &cfg)
         .unwrap_err();
@@ -329,7 +333,11 @@ fn a_declared_number_reads_as_a_number() {
     // Text on a number field is a type breach the write check reports, so it
     // has no comparable value rather than comparing as text.
     let written = with_extra("x-points", text("10"));
-    assert!(!hit_with("x-points > 9", &written, &config));
+    assert!(!hit_with(
+        "x-points != none and x-points > 9",
+        &written,
+        &config
+    ));
     assert!(hit_with("x-points != 9", &written, &config));
 }
 

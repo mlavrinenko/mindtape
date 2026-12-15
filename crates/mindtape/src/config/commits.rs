@@ -59,7 +59,7 @@ use crate::commit::task_expr::{TaskScope, desugar_commit_into, task_expr_problem
 use crate::commit::tasks::CommitStates;
 use crate::config::Config;
 use crate::filter::FilterError;
-use crate::model::Task;
+
 use crate::problem::Problem;
 use crate::shell::ConfigCommand;
 use crate::validate::severity::Severity;
@@ -364,9 +364,11 @@ pub(crate) fn validate_commits(config: &Config) -> Vec<Problem> {
         let problem = |source: &str| match spec.scope {
             CommitScope::Commit => commit_expr_problem(source, config),
             CommitScope::Task => task_expr_problem(source, config),
-            CommitScope::Tip => {
-                crate::filter::expr_problem_in_set(source, &Task::default(), config)
-            }
+            CommitScope::Tip => crate::filter::expr_problem_in_set(
+                source,
+                &crate::filter::probe_task(config),
+                config,
+            ),
         };
         if let Some(problem) = problem(&spec.assertion) {
             problems.push(problem.under(&format!("{path}.assert")));

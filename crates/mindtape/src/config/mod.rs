@@ -156,7 +156,7 @@ pub use crate::config::tasks::{FieldConfig, IdConfig, IdFormat, TaskBodyConfig, 
 pub use crate::config::tasks_schema::SchemaConfig;
 pub use crate::config::templates::{FallbackSeverity, TemplatesConfig};
 pub use crate::config::typst::{LocalPackage, TypstConfig};
-pub use crate::config::views::{ViewSpec, validate_view_statuses, validate_views};
+pub use crate::config::views::{ViewSpec, validate_views};
 pub use crate::config::{retired::RetiredConfig, tags::TagsConfig};
 
 /// The embedded config floor holds canonical default values for the sections

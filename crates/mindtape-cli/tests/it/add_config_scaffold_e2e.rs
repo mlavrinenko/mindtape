@@ -47,7 +47,7 @@ fn injects_config_required_int_slot() {
 /// each defaulted from the field's example. A single string slot would demand
 /// a value `--set` refuses, since a record field is a hand edit.
 const RECORD_REQUIRED_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
-     [tasks.fields.x-priority]\ntype = { type = \"object\", properties = { impact = \"integer\", confidence = \"number\", ease = \"integer\" } }\nrequired = \"!terminal\"\nexamples = [{ impact = 3, confidence = 0.9, ease = 6 }]\n";
+     [tasks.fields.x-priority]\ntype = { type = \"object\", properties = { impact = \"integer\", confidence = \"number\", ease = \"integer\" } }\nrequired = \"not terminal\"\nexamples = [{ impact = 3, confidence = 0.9, ease = 6 }]\n";
 
 #[test]
 fn add_splices_a_required_record_field_as_leaf_slots() {
@@ -167,8 +167,8 @@ const PRODUCTION_GOALS: &str = "+ #Helps(adopter, to: guide-the-implementer)[bec
 const ESTIMATE_REQUIRED_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
      [tasks.fields.x-kind]\ntype = \"string\"\n\
      [tasks.fields.x-difficulty]\ntype = \"integer\"\n\
-     [tasks.fields.x-priority]\ntype = { type = \"object\", additionalProperties = true }\nrequired = \"!terminal\"\n\
-     [tasks.estimate]\nunits = [\"src-files\"]\nrequired = \"!terminal\"\n\
+     [tasks.fields.x-priority]\ntype = { type = \"object\", additionalProperties = true }\nrequired = \"not terminal\"\n\
+     [tasks.estimate]\nunits = [\"src-files\"]\nrequired = \"not terminal\"\n\
      example = { src-files = 2 }\n\
      [[tasks.rules]]\nassert = \"estimate.src-files <= 5\"\nseverity = \"error\"\n";
 

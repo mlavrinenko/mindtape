@@ -111,7 +111,7 @@ fn validate_hooks<H: HookFields>(
     config: &Config,
     prepare: impl Fn(&str) -> String,
 ) -> Vec<Problem> {
-    let probe = Task::default();
+    let probe = crate::filter::probe_task(config);
     let mut problems = Vec::new();
     for (index, hook) in hooks.iter().enumerate() {
         let (_, when, before) = hook.parts();

@@ -1,11 +1,10 @@
 //! The Typst-native engine, exercised through the public `Filter` API: bare
 //! fields, `and`/`or`/`not`, `none`, real booleans, the record and the set,
-//! views, `has_tag`, `count`, `old`, and the diagnostics with the author's own
-//! line and column.
+//! views, `old`, and the diagnostics with the author's own line and column.
 //!
-//! A native source needs one marker from [`super::native::looks_native`].
-//! A test writes `and true` where the rest of the expression has none. The
-//! marker is a real part of the expression, not a toggle.
+//! Every source parses as Typst. A test writes `and true` where the rest of
+//! the expression has none. The marker is a real part of the expression, not
+//! a toggle.
 
 #![allow(clippy::unwrap_used)]
 
@@ -389,8 +388,10 @@ fn old_reads_the_draft_on_a_native_source() {
 
 #[test]
 fn a_native_syntax_error_carries_its_line_and_column() {
-    let (_, place) = expr_error(failed("(status == none"));
-    assert_eq!(place, (1, 1));
+    let Err(FilterError::Expr(err)) = Filter::parse("(status == none") else {
+        panic!("a syntax error parsed");
+    };
+    assert_eq!((err.line, err.column), (1, 1));
 }
 
 #[test]

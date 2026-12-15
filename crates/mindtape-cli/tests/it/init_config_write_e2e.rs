@@ -128,7 +128,7 @@ color = \"green\"
 terminal = true
 
 [tasks.fields.x-weight]\ntype = \"integer\"\n\n[overlay.views.mine]
-filter = \"!terminal\"
+filter = \"not terminal\"
 ";
 
 /// A preset whose entire body sits under `[overlay]`: the base is empty, so the

@@ -247,7 +247,7 @@ pub fn validate_add_hooks(config: &Config, root: &Path) -> Result<(), String> {
     let known: Vec<&str> = names.iter().map(String::as_str).collect();
     let mut checker = Checker {
         known: &known,
-        probe: Task::default(),
+        probe: crate::filter::probe_task(config),
         config,
         root,
         problems: Vec::new(),

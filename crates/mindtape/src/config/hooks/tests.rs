@@ -276,7 +276,7 @@ when = 'into("done")'
 before = [{ run = "true", gate = true }]
 
 [[on.flip]]
-when = 'into("wip") && status == "accepted"'
+when = 'into("wip") and status.name == "accepted"'
 before = [{ show = "starting" }]
 "#;
 
@@ -443,7 +443,7 @@ fn a_valid_hook_passes_validation() {
 #[test]
 fn a_runless_gate_passes_validation() {
     let config = config_with(
-        "[[on.flip]]\nwhen = 'into(\"wip\") && stale(30)'\n\
+        "[[on.flip]]\nwhen = 'into(\"wip\") and stale(30)'\n\
          before = [{ gate = true, message = \"re-read the scope\" }]\n",
     );
     assert!(validate_flip_hooks(&config).is_empty());

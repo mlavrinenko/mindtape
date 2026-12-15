@@ -58,7 +58,7 @@ fn load_cold(c: &mut Criterion) {
 
 /// Parsing a filter expression, the cost every `mt ls <filter>` pays once.
 fn filter_parse(c: &mut Criterion) {
-    let expr = "not terminal and (start == none or start <= now()) and derived.priority >= 3 and \"bench\" in tags";
+    let expr = "not terminal and (start == none or start <= date(now())) and derived.priority >= 3 and \"bench\" in tags";
     c.bench_function("filter/parse", |b| {
         b.iter(|| black_box(Filter::parse(black_box(expr)).unwrap()));
     });

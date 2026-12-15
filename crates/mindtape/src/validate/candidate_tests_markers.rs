@@ -22,7 +22,7 @@ roots = [\"tasks\"]
 
 [[tasks.rules]]
 name = \"goal-marker\"
-when = \"!terminal\"
+when = \"not terminal\"
 check = { typst = \"check.typ\", function = \"check-markers\", field = \"markers\" }
 message = \"rate a goal in the body\"
 severity = \"error\"

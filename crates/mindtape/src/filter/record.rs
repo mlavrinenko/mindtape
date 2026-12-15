@@ -39,6 +39,7 @@ use typst_harvest::HVal;
 use crate::config::Config;
 use crate::expr::{Compiled, task_value, tasks_value, timestamp};
 use crate::filter::codegen::Dyn;
+use crate::filter::error_map::{enrich_compile_error, public_error};
 use crate::filter::{Filter, FilterError};
 use crate::graph::ready::Readiness;
 use crate::model::Task;
@@ -106,15 +107,26 @@ pub(crate) fn answer_ctx(
 ) -> Result<bool, FilterError> {
     filter.check_statuses(&ctx.config.tasks.status)?;
     let answer = filter.query.borrow_mut().answer(filter, ctx);
-    match answer {
+    let answer = match answer {
         Err(FilterError::Expr(mut err)) => {
             if let Some(native) = filter.native() {
                 native.relocate(&mut err);
             }
+            enrich_compile_error(&mut err, ctx.config);
             Err(FilterError::Expr(err))
         }
         other => other,
-    }
+    };
+    answer.map_err(|err| public_error(err, ctx.config))
+}
+
+/// Compile `filter`'s Typst query against `config` without calling it. The
+/// compile diagnostic lands in the author's own source.
+///
+/// # Errors
+/// Whatever `record_native::prepare` or the Typst compile refuses.
+pub(crate) fn compile(filter: &Filter, config: &Config) -> Result<(), FilterError> {
+    filter.query.borrow_mut().prepare(filter, config)
 }
 
 /// The one compiled function a filter keeps, keyed by the prelude, the
@@ -237,9 +249,6 @@ impl Query {
         if self.key.as_deref() == Some(key.as_str()) {
             return Ok(());
         }
-        if filter.native().is_some() {
-            filter.check_declared(config)?;
-        }
         let mut params: Vec<String> = PARAMS.iter().map(|name| (*name).to_owned()).collect();
         for index in 0..prepared.dyns.len() {
             params.push(format!("__mt_dyn_{index}"));
@@ -247,6 +256,9 @@ impl Query {
         let refs: Vec<&str> = params.iter().map(String::as_str).collect();
         let compiled =
             Compiled::with_preludes(&prepared.source, &refs, &prelude.module, &prepared.call)?;
+        if filter.native().is_some() {
+            filter.check_declared(config)?;
+        }
         self.changed = vec![None; prepared.dyns.len()];
         self.tasks_cache = None;
         self.reads_tasks = prepared.reads_tasks;

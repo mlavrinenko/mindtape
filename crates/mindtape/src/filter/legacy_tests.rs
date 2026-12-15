@@ -53,7 +53,7 @@ fn eval_with(
     let readiness = Readiness::empty();
     let mut ctx = Ctx::in_state(task, config, &readiness, true, false);
     ctx.old = old;
-    let filter = Filter::parse(expr).unwrap();
+    let filter = Filter::parse_old(expr).unwrap();
     crate::filter::eval_bool(filter.tree.as_ref().unwrap(), &ctx)
 }
 
@@ -148,6 +148,7 @@ fn retired_predicate_refusals_keep_their_old_messages() {
         ("links == \"x\"", "a comparison reads a scalar"),
         ("has(links, \"x\")", "not text"),
         ("x-record == \"x\"", "holds a dict"),
+        ("x-missing == \"x\"", "undeclared x-field"),
     ] {
         fails(expr, needle);
     }

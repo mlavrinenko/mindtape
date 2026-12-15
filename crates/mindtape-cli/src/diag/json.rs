@@ -18,6 +18,8 @@ pub struct ProblemJson {
     pub line: Option<usize>,
     /// The text the plain report starts with, `/`-separated like `file`.
     pub place: Option<String>,
+    /// The source location after the `-->` arrow, or `null`.
+    pub arrow: Option<String>,
     /// The rule that refused the task, or `null`.
     pub rule: Option<String>,
     /// The problem's message, without its place or rule.
@@ -43,6 +45,7 @@ impl From<&Diag> for ProblemJson {
                 .place
                 .as_ref()
                 .map(|place| place.text(mindtape::slash_path)),
+            arrow: diag.0.arrow.clone(),
             rule: diag.0.rule.clone(),
             message: render::text(diag),
             hints: diag.0.hints.iter().map(ToString::to_string).collect(),
@@ -81,9 +84,23 @@ mod tests {
             diag.to_json(),
             json!({
                 "severity": "error", "file": "tasks/a.typ", "line": 7,
-                "place": "tasks/a.typ:7", "rule": "rules.x",
+                "place": "tasks/a.typ:7", "arrow": null, "rule": "rules.x",
                 "message": "bad title", "hints": [], "notes": [],
             })
+        );
+    }
+
+    #[test]
+    fn a_filter_arrow_survives_json() {
+        let diag = Diag::usage("unknown variable: stauts").arrow("your filter, line 1, column 1");
+        let json = diag.to_json();
+        assert_eq!(
+            json.get("message"),
+            Some(&json!("unknown variable: stauts"))
+        );
+        assert_eq!(
+            json.get("arrow"),
+            Some(&json!("your filter, line 1, column 1"))
         );
     }
 
@@ -93,7 +110,7 @@ mod tests {
             Diag::warning("careful").to_json(),
             json!({
                 "severity": "warning", "file": null, "line": null, "place": null,
-                "rule": null, "message": "careful", "hints": [], "notes": [],
+                "arrow": null, "rule": null, "message": "careful", "hints": [], "notes": [],
             })
         );
     }

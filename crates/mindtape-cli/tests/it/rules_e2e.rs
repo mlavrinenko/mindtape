@@ -1,10 +1,5 @@
-//! End-to-end tests for `[[tasks.rules]]`
-//! (`truth/tasks/2026-09/validate-every-task-against-config-declared-rules.typ`):
-//! a project-declared assertion in the filter language, evaluated inside the
-//! validation pass every command shares.
-//!
-//! A rule that fired only in `mt check` would be a convention nobody keeps.
-//! The tests assert `mt add` too.
+//! End-to-end tests for `[[tasks.rules]]`: a project-declared assertion in the
+//! filter language, evaluated inside the validation pass every command shares.
 #![allow(clippy::unwrap_used, clippy::disallowed_methods)]
 
 use mindtape::test_support::write_file;
@@ -143,7 +138,10 @@ fn an_unnamed_rule_is_identified_by_its_index() {
 
 #[test]
 fn when_excludes_the_offending_task() {
-    let rule = format!("{}when = 'status != \"wip\"'\n", imperative_rule("error"));
+    let rule = format!(
+        "{}when = 'status != none and status.name != \"wip\"'\n",
+        imperative_rule("error")
+    );
     let dir = project(&rule, "Loader refactoring");
     let (ok, text) = check(dir.path());
     assert!(
@@ -276,7 +274,7 @@ fn mt_flip_refuses_a_write_that_breaches_an_error_rule() {
     // until the flip that closes it — the gate is the write, not the history.
     let rule = "[[tasks.rules]]\n\
                 name = \"closed-work-is-owned\"\n\
-                assert = '!terminal || x-assignee == \"ada\"'\n\
+                assert = 'not terminal or x-assignee == \"ada\"'\n\
                 severity = \"error\"\n";
     let dir = project(rule, "Refactor the loader");
     support::check_ok(dir.path());
