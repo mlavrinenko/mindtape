@@ -607,7 +607,6 @@
   "7829bcfdd2b0392a": "a test tail: the second editor buffer and its three assertions; the expected step text and the preceding assertion differ, so a helper would only move them into arguments",
   "7838b5fc31f306ea": "a test or scanner window shared between scan_tests.rs:7-13 and scan_tests.rs:76-80; the inputs and expected names differ, so a helper would only move them into arguments",
   "783df3366de0776a": "a renamed window of 16 lines in mindtape-cli/tests/it/breach_location_e2e.rs at 22-37 and 59-74, opening 'links: depends-on(\\\"nope.typ\\\"),\\n)\\n\"'; the surrounding names and values differ, so a helper would only move them into arguments",
-  "784e1f93167447a6": "two name-check branches at condition_names.rs:65-73 and 82-90; the receiver and candidate lists differ, so a helper would only move them into arguments",
   "78872c7628fa6b54": "a status fixture with a note; the note text and surrounding round trip differ, so a helper would only move them into arguments",
   "78a929d8e1e871d7": "a window spanning the `strings` helper's closing brace and the next test's header and body; the test names, the body fixtures and the expected lists differ, so a helper would only move them into arguments",
   "78b6848e71b02736": "a run of one-line assertions; the predicate and each literal differ, so a helper would only move them into arguments",

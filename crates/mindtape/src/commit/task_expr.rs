@@ -8,7 +8,10 @@
 //!
 //! - `head(<expr>)`, `staged(<expr>)`, `worktree(<expr>)`: a Typst filter
 //!   expression over the task as that state holds it, against that state's
-//!   whole task set. The wrapper returns the expression's value, so
+//!   whole task set. In a hook, `head` reads `HEAD` (`HEAD^` under amend) and
+//!   `staged` reads the index. In a range check, `head` reads the parent tree
+//!   and `staged` reads the commit's tree. `worktree` exists only when
+//!   checking the working tree. The wrapper returns the expression's value, so
 //!   `worktree(status.name) == staged(status.name)` compares two states.
 //! - `into("s")`: the staged status is `s` and the head status is not.
 //! - `exists`, inside a wrapper: whether the state holds the task's file.
@@ -62,8 +65,8 @@ impl<'a> TaskScope<'a> {
         commit.refs.iter().any(|stem| stem == self.stem)
     }
 
-    /// `retires-other`: `HEAD` holds a task, not this one, that the staged
-    /// state does not.
+    /// `retires-other`: the head state holds a task, not this one, that the
+    /// staged state does not.
     pub(crate) fn retires_other(&self) -> bool {
         self.states.head.tasks.iter().any(|task| {
             let stem = task_stem(task);

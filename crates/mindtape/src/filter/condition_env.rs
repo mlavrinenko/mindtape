@@ -53,11 +53,12 @@ pub struct ConditionEnv {
     /// command), which compares unequal to every real format name.
     pub format: String,
     /// The column the renderer resolves, backing `column.empty`,
-    /// `column.contested`, `column.named` and `column.blocked`. All-false for a
-    /// caller that resolves no column at all, such as an `[[ls.rules]]`
-    /// condition picking the listing bundle. That is the same convention
-    /// `format`'s empty string follows, and the thing that keeps
-    /// `column.named` acyclic: see [`ColumnFacts::named`].
+    /// `column.contested`, `column.named` and `column.blocked`. A caller that
+    /// resolves no column at all, such as an `[[ls.rules]]` condition picking
+    /// the listing bundle, passes [`ColumnFacts::default()`]: there
+    /// `column.empty` is `true` (no cell text) and the other three are `false`.
+    /// That is the same convention `format`'s empty string follows, and the
+    /// thing that keeps `column.named` acyclic: see [`ColumnFacts::named`].
     pub column: ColumnFacts,
 }
 
@@ -111,7 +112,7 @@ pub struct ColumnFacts {
     /// render order before it decides any column's visibility, so this can
     /// never read back the decision it is an input to. An `[[ls.rules]]`
     /// condition, the one place that also chooses a `columns` override, sees
-    /// the all-false default rather than a live answer. So the cascade cannot
+    /// the default (`false`) rather than a live answer. So the cascade cannot
     /// close a loop through it either.
     pub named: bool,
     /// `column.blocked`: at least one listed task waits on an unmet dependency.

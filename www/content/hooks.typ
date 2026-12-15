@@ -37,8 +37,9 @@ lists tasks or runs a command, and a gate can refuse the write.
 = Hook timing
 
 `when` is a #link(u("/filters/"))[filter expression] over the task as it
-stands before the write, so `status == "wip"` matches a task leaving `wip`.
-`into("name")` matches a flip that stamps the status `name`. `into_terminal()`
+stands before the write, and `status.name == "wip"` matches a task leaving
+`wip`. `into("name")` matches a flip that stamps the status `name`.
+`into_terminal()`
 matches a flip into any status the legend marks `terminal = true`. A hook that
 acts on a closed task references the class, not each status. An empty `when`
 matches every write. `mt` checks each `into()` against the

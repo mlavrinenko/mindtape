@@ -42,6 +42,7 @@
 //! Typst's own file-not-found diagnostic, since the world's root stays empty.
 
 use std::path::PathBuf;
+use std::sync::OnceLock;
 
 use typst::Library;
 use typst::World as _;
@@ -163,6 +164,28 @@ impl Compiled {
         };
         outcome.map_err(|diags| placed(&self.world, &diags, self.head, &self.source))
     }
+}
+
+/// Every name the Typst standard library binds in its global module, cached
+/// once per process. The condition validator accepts these as standard Typst
+/// functions, types and methods without keeping its own list.
+pub(crate) fn global_names() -> &'static [String] {
+    static NAMES: OnceLock<Vec<String>> = OnceLock::new();
+    NAMES.get_or_init(|| {
+        let mut names: Vec<String> = synthetic_world(String::new())
+            .map(|world| {
+                world
+                    .library()
+                    .global
+                    .scope()
+                    .iter()
+                    .map(|(name, _)| name.as_str().to_owned())
+                    .collect()
+            })
+            .unwrap_or_default();
+        names.sort();
+        names
+    })
 }
 
 /// The eval-only world, with `datetime.today()` reading the pinned clock so

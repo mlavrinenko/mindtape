@@ -160,6 +160,16 @@ fn a_place_round_trips_through_its_byte_offset() {
     );
 }
 
+/// The validator reads the names Typst binds globally, and standard functions
+/// and types work without a hand-kept list.
+#[test]
+fn the_global_names_include_standard_typst_functions() {
+    let names = super::global_names();
+    for name in ["lower", "upper", "regex", "datetime", "str", "int", "float"] {
+        assert!(names.iter().any(|known| known == name), "missing {name}");
+    }
+}
+
 /// The pinned world forwards every world method and answers `today` from the
 /// clock [`crate::date`] owns.
 #[test]

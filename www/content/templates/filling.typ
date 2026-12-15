@@ -118,7 +118,7 @@ otherwise. A later `-f` file replaces an earlier one, and `null` clears it.
   its `[tasks.fields.<name>]` `env` names, as this repo's `x-assignee` reads
   `MINDTAPE_PRINCIPAL`. A requirement that depends only on the status reads
   the status the task lands at, and `--status done` skips the slot for a field
-  with `required = "!terminal"`. A required record gets one slot per leaf.
+  with `required = "not terminal"`. A required record gets one slot per leaf.
 
 = The destination file
 
@@ -161,9 +161,9 @@ out every scaffold comment.
 
 `mt add` checks the task against your project's rules before it writes, and a
 refused add doesn't write a file. `[add] verify-when` decides whether a run
-checks, as a #link(u("/conditions/"))[condition] over the run's
-own facts: `tty()`, `stdin_tty()`, `env("NAME")`, `on_branch("glob")`, `now()`
-and `weekday()`. Absent, every run checks.
+checks, as a #link(u("/conditions/"))[condition] over the ambient record:
+`branch`, `tty`, `stdin-tty`, `today`, `format`, `env`, `column` and
+`on_branch("glob")`. Absent, every run checks.
 
 #slice-block(
   "templates-config",
@@ -178,7 +178,7 @@ and `weekday()`. Absent, every run checks.
 
 A person at a terminal files an incomplete task, and a script or an agent still
 gets the refusal. The default expression reads both streams, because
-#link(u("/conditions/"))[`tty()` alone] would call a harness a person.
+#link(u("/conditions/"))[`tty` alone] would call a harness a person.
 `--verify` and `--no-verify` override the expression for one call.
 
 A run that skips the check leaves an unfilled required slot as its `slot(...)`

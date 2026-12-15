@@ -51,7 +51,7 @@ read-display-when-as-typst done
 read-a-commit-as-a-typst-record                         done
 score-a-formula-in-typst done
 filter-board-columns-through-typst done
-rewrite-the-condition-and-commit-docs-for-typst
+rewrite-the-condition-and-commit-docs-for-typst done
 delete-evalexpr
 ```
 

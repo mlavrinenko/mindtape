@@ -43,35 +43,48 @@ three states:
   columns: 2,
   table.header([Reads], [Holds]),
   [`head(<expr>)`],
-  [The task as of `HEAD`, before the commit, or of `HEAD^` under `git commit --amend`.],
+  [The task before the commit's change. In a hook or working-tree check it is
+    `HEAD`, or `HEAD^` under `git commit --amend`. In an `mt check --commits`
+    range check it is the parent tree.],
 
   [`staged(<expr>)`],
-  [The task as it stands in the index, which the commit records.],
+  [The task after the commit's change. In a hook or working-tree check it is
+    the index, which the commit records. In a range check it is the commit's
+    own tree.],
 
-  [`worktree(<expr>)`], [The task as it stands on disk.],
+  [`worktree(<expr>)`],
+  [The task as it stands on disk. A hook or working-tree check reads it. A
+    range check has no working tree.],
+
   [`named`], [Whether the trailer lists the task.],
-  [`retires_other`],
-  [Whether the commit retires a task other than this one: `HEAD` has it and
-    the index doesn't, as after `mt rm`. A change to its file, which
-    `records_other` reads, is not a retirement.],
+  [`retires-other`],
+  [Whether the commit retires a task other than this one. The head state holds
+    it and the staged state doesn't. In a hook the head state is `HEAD` (or
+    `HEAD^` under `git commit --amend`), and it holds a task the index lacks.
+    In a range check the head state is the parent tree, and it holds a task the
+    commit's tree lacks. A rename drops the old stem and `mt rm` removes the
+    task. Both count. A change to its file, which `records-other` reads, is not
+    a retirement.],
 
-  [`records_other`],
+  [`records-other`],
   [Whether the commit changes a task file other than this one, as a record
     correction does. The task's own flip is not another file, so a close that
     changes nothing else still fails.],
 )
 
-A wrapper takes any #link(u("/filters/"))[filter expression] and evaluates it
-against the project in that state, so `ready`, `blocked` and
-`count(...)` read the tasks as they stand there. Inside a wrapper, `exists` is
-false if the state has no file for the task, so
-`head(exists) && !staged(exists)` is a deletion. As one side of a comparison,
-a wrapper is the field's value in that state, as in
-`worktree(status) == staged(status)`. `mt` refuses a bare task field, because
-a reader could not tell which state the rule means.
+A wrapper takes one #link(u("/filters/"))[filter expression] and evaluates it
+against that state's task record and task set, so `ready`, `blocked` and
+`tasks.filter(...).len()` read the tasks as they stand there. Inside a wrapper,
+`exists` is false if the state has no file for the task, so
+`head(exists) and not staged(exists)` is a deletion. As a value in a
+comparison, a wrapper is the field's value in that state, as in
+`worktree(status.name) == staged(status.name)`. `mt` refuses a bare task field,
+because a reader could not tell which state the rule means.
 
-`into("s")` means `staged(status == "s") && !head(status == "s")`: the commit
-moves the task into status `s`.
+`into("done")` is a prelude function. It matches when
+`staged(status.name == "done") and not head(status.name == "done")`, the
+commit that moves the task into status `done`. Pass any configured status name
+as the argument.
 
 A compared state may import a prelude this `mt` does not support. The hook then
 warns and skips every task-scope rule. The `Refs` trailer check still runs, and
@@ -79,9 +92,9 @@ so do the commit-scope rules. `mt check --commits` skips a commit whose own
 tree or parent tree imports an unsupported prelude, because a task rule cannot
 read a state whose prelude does not load.
 
-The `mindtape:tasks` pack's `flip-task-with-its-work` uses `retires_other` so
+The `mindtape:tasks` pack's `flip-task-with-its-work` uses `retires-other` so
 that a cleanup task closes in the commit that runs `mt rm` on other tasks,
-though that commit stages nothing but task files. `records_other` lets a
+though that commit stages nothing but task files. `records-other` lets a
 record correction through: a task whose only work is one line of another
 task's record starts and closes in the commit that edits it. The rule also
 lets a task of `x-kind: "milestone"` close alone, because a milestone ends
@@ -102,12 +115,12 @@ task as it stands at the tip, the range's newest commit. Only
 `mt check --commits` runs it, since `mt check --commit-msg` checks one commit
 with no range. A tip rule
 is an ordinary #link(u("/filters/"))[filter expression], like a
-`[[tasks.rules]]` one: `status`, `ready` and `count(...)` read the tip's tasks,
-and there are no commit fields or state wrappers. The `mindtape:tasks` pack
-has `finish-named-task-at-tip`, which asserts `!(status == "wip")`, and the
-config above has the same rule as `finish-named-tasks`. `mt` checks a task
-named in two commits once, and a breach leads with the tip's id and gives the
-task. Here a branch starts a task
+`[[tasks.rules]]` one: `status.name`, `ready`, `blocked` and
+`tasks.filter(...).len()` read the tip's tasks, and there are no commit fields
+or state wrappers. The `mindtape:tasks` pack has `finish-named-task-at-tip`,
+which asserts `status.name != "wip"`, and the config above has the same rule as
+`finish-named-tasks`. `mt` checks a task named in two commits once, and a
+breach leads with the tip's id and gives the task. Here a branch starts a task
 and never finishes it:
 
 #terminal("commit-tip")
@@ -124,7 +137,7 @@ To refuse a branch at merge time, run `mt check --commits main..HEAD` in the
 A hook doesn't run under `git commit --no-verify`, so check the commits a
 push contains in CI too. `mt check --commits <range>` checks every commit
 `git rev-list` lists for the range, oldest first, with the same trailer check
-and rules. The only difference is `in_range`, which is true here.
+and rules. The only difference is `in-range`, which is true here.
 
 `mt` reads each commit against its first parent, and skips a merge by default,
 as above. Pass `--check-merges` to read it like any other commit. The newest
@@ -134,9 +147,10 @@ apply to the tree the range ends on. `subject` and `refs` come from the message,
 reads the commit's tree and `head(...)` the parent's. A task ref must give a
 task the commit's tree holds. A past commit has no working tree, so `mt` skips
 a rule that calls `worktree(...)` or `changed(...)`, and says so once.
-`count(files, …)` reads the commit's own files, so it still runs. `mt` skips a
-commit whose tree or parent tree imports an unsupported prelude version, with
-one warning per version naming the version and the set. Its refs never reach
+`count_paths(files, …)` reads the commit's own files, so it still runs. `mt`
+skips a commit whose tree or parent tree imports an unsupported prelude
+version, with one warning per version naming the version and the set. Its
+refs never reach
 the rules. A skipped tip state also skips the tip rules. `mt` lists
 only commits with something to report, each with its lines indented below it:
 

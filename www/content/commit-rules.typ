@@ -103,31 +103,32 @@ rule once per commit, over these fields:
   table.header([Field], [Holds]),
   [`subject`], [The message's first line.],
   [`refs`],
-  [The trailer's `refs` holds task stems and external refs as written. A line
-    may list more than one, split on commas or whitespace.],
+  [The task stems and external refs from the configured trailer, as written in
+    an array. A line may list more than one, split on commas or whitespace.],
 
   [`trailers`],
-  [Every trailer line of the message, whatever its key, as `Key: value`.
-    `matches(trailers, "^Changelog: none$")` finds one.],
+  [Every trailer line of the message, whatever its key, as `Key: value` in an
+    array. `trailers.any(t => t.contains(regex("^Changelog: none$")))` finds
+    one.],
 
   [`files`],
-  [Every staged path, relative to the repository's top level. A rename gives
-    both its paths. Under `git commit --amend` the paths are diffed against
-    the parent of the commit being replaced, so an amend that adds a task's
-    flip to its work commit still sees the work.],
+  [Every changed path, relative to the repository's top level, in an array. A
+    rename gives both its paths. Under `git commit --amend` the paths are
+    diffed against the parent of the commit being replaced, so an amend that
+    adds a task's flip to its work commit still sees the work.],
 
-  [`tasks_only`],
-  [Whether the commit stages at least one file and every staged file is a
+  [`tasks-only`],
+  [Whether the commit changes at least one file and every changed file is a
     task file: a regular `.typ` file under a `[tasks] roots` entry, outside
     every reserved `.mindtape`/`.git` component and template dir. It is
     decided by path, so a markerless `.typ` counts, a tracked-deleted path
     counts, and a symlink does not.],
 
-  [`in_range`],
+  [`in-range`],
   [Whether the commit is read from a range: true under
     `mt check --commits`, false under `mt check --commit-msg`.],
 
-  [`is_merge`],
+  [`is-merge`],
   [Whether the commit has more than one parent. A merge is skipped unless
     `--check-merges` asks for it.],
 )
@@ -138,21 +139,28 @@ for `mt check --commit-msg`, and each commit's tree for
 #link(u("/concepts/#which-files-count-as-tasks"))[Which files count as tasks]
 admits it under that state's `[[tasks.roots]]` and `[templates] dirs`.
 
-The operators come from the #link(u("/filters/"))[filter language]. The
-functions are `has(field)`, `miss(field)` and `matches(field, "regex")`. Over a
-list, `matches` is true if any entry matches, so
-`!matches(files, "^services/")` means the commit changes nothing under
-`services/`.
+The operators come from the #link(u("/filters/"))[filter language]. `subject`
+is a string, `refs`, `files` and `trailers` are arrays of strings, and
+`tasks-only`, `in-range` and `is-merge` are booleans. `and`, `or` and `not`
+combine, `regex("…")` matches a pattern, and Typst string and array methods
+apply directly. For example, `not files.any(f => f.contains(regex("^services/")))`
+means the commit changes nothing under `services/`. `refs.len() > 0` requires
+one ref, and `trailers.any(t => t.contains(regex("^Changelog: none$")))` finds
+that trailer line.
 
-`count(files, "glob"…)` is a number: how many of the commit's files the globs
-admit, with the same `"!glob"` excludes as `changed()`. It sits on the left of
-a comparison, so `count(files, "!docs/**") <= 1` caps the commit at one file
-outside `docs/`. A rename counts once, as in `changed()`, while `has` and
-`matches` still see both of its paths. `"@name"` reads a `[dicts.name]` path
-set the same way `changed()` does. `subject` also compares with a string.
+`count_paths(files, "glob"…)` is a prelude function. It counts how many of the
+commit's files the globs admit, with the same `"!glob"` excludes as
+`changed()`. It reads only `files`, and every glob and `"@name"` path set is a
+positional string literal. `"@name"` reads a `[dicts.name]` path set, such as
+`"@source"`, the same way `changed()` does. It returns a number, and
+`count_paths(files, "!docs/**") <= 1` caps the commit at one file outside
+`docs/`. A rename counts once, at its destination, while `files` and its
+filters still see both paths.
 
 If a commit-scope rule reads a task field, `mt` refuses it when it loads the
-config, and lists the fields a commit rule can read.
+config. The refusal lists the fields a commit rule can read and names
+`scope = "task"` with `staged(...)`, `head(...)` or `worktree(...)` for a task
+field.
 
 A breach names the message file and the rule. Here a migration has no
 `Refs:` trailer, and then the same commit names its task:
@@ -161,9 +169,9 @@ A breach names the message file and the rule. Here a migration has no
 
 `subject` is also how a rule exempts a commit autosquash will drop. The
 `mindtape:tasks` pack's `name-task-in-refs-trailer` adds
-`!matches(subject, "^(fixup|squash|amend)! ")` to its `when`, so a
+`not subject.contains(regex("^(fixup|squash|amend)! "))` to its `when`, so a
 `git commit --fixup` needs no `Refs:`. The pack's `squash-every-autosquash-commit` is
-the other half. It reads `in_range`, so the hook lets a fixup through and
+the other half. It reads `in-range`, so the hook lets a fixup through and
 `mt check --commits` refuses one that was not squashed.
 
 Rules merge by `name` across #link(u("/config/#layers"))[config layers] and

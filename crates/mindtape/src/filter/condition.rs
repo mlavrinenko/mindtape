@@ -21,8 +21,9 @@
 //! - `column`: a dictionary of the listing facts a column's `when` decides
 //!   against, with keys `empty`, `contested`, `named` and `blocked`. See
 //!   [`ColumnFacts`] for what each means and what they answer for a caller
-//!   resolving no column. `column.empty` is true when no cell of the column
-//!   carries text, so `not column.empty` is the old non-empty test.
+//!   resolving no column: `column.empty` is `true` there and the other three
+//!   are `false`. `column.empty` is true when no cell of the column carries
+//!   text. `not column.empty` is the non-empty test.
 //! - `on_branch("glob")`: a prelude function over `branch`. Glob-matches the
 //!   current branch with the same [`globset`] matcher
 //!   [`crate::loader::derive`] uses for `derive-tags` globs. `false` when not a
@@ -30,11 +31,13 @@
 //!   Each literal call compiles ahead of the query, and the function returns
 //!   the precomputed boolean.
 //!
-//! The expression returns a bool. A name Typst cannot resolve, a value of the
-//! wrong type and a bad key is a compile-time error placed at the author's own
-//! line and column. [`Condition::parse`] compiles the query once and dry-runs
-//! it against [`ConditionEnv::probe`]. A malformed condition fails config load
-//! rather than a render.
+//! The expression returns a bool. Standard Typst globals and methods are
+//! available, while a task field and a misspelled name fail before the compile
+//! even in a short-circuited branch. A name Typst cannot resolve, a value of
+//! the wrong type and a bad key is a compile-time error placed at the author's
+//! own line and column. [`Condition::parse`] compiles the query once and
+//! dry-runs it against [`ConditionEnv::probe`]. A malformed condition fails
+//! config load rather than a render.
 //!
 //! Purity: this module never reads the clock or the filesystem itself.
 //! [`ConditionEnv`] carries every fact it needs (mirrors [`crate::at`]'s
@@ -51,9 +54,7 @@ use globset::GlobMatcher;
 use thiserror::Error;
 use typst::foundations::{Datetime, Dict, Value};
 
-use super::condition_names::{
-    BUILTINS, COLUMN_KEYS, COLUMN_METHODS, ROOT_NAMES, expr_at, seed_env_literals, validate_names,
-};
+use super::condition_names::{expr_at, name_hint, seed_env_literals, validate_names};
 use crate::expr::{Compiled, ExprError};
 use crate::filter::Arity;
 use crate::filter::condition_env::{ColumnFacts, ConditionEnv};
@@ -250,19 +251,9 @@ pub(crate) fn problem(at: &str, err: &ConditionError) -> Problem {
     let mut problem = Problem::new(format!("{at}: {err}"));
     if let ConditionError::Expr(expr) = err
         && let Some(name) = expr.message.strip_prefix("unknown variable: ")
+        && let Some(near) = name_hint(name)
     {
-        let near = if let Some(key) = name.strip_prefix("column.") {
-            let mut keys: Vec<&str> = COLUMN_KEYS.to_vec();
-            keys.extend(COLUMN_METHODS);
-            crate::suggest::nearest_owned(key, &keys)
-        } else {
-            let mut names: Vec<&str> = ROOT_NAMES.to_vec();
-            names.extend(BUILTINS);
-            crate::suggest::nearest_owned(name, &names)
-        };
-        if let Some(near) = near {
-            problem = problem.hint(format!("did you mean {near}?"));
-        }
+        problem = problem.hint(format!("did you mean {near}?"));
     }
     problem
 }
@@ -382,3 +373,7 @@ fn walk_on_branch(
 #[cfg(test)]
 #[path = "condition_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "condition_globals_tests.rs"]
+mod globals_tests;

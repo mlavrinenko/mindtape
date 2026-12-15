@@ -1,13 +1,14 @@
-//! The static free-name scan behind the formula collector and the board's
-//! `hide` expression: parse a Typst source with `typst-syntax` and collect the
-//! free names it reads.
+//! The static free-name scan behind the formula collector, the board's `hide`
+//! expression and a condition: parse a Typst source with `typst-syntax` and
+//! collect the free names it reads.
 //!
 //! The scan walks the syntax tree in scope. `let` bindings, closure parameters,
 //! loop patterns and destructuring names bind only where they belong. A field
 //! name refers to a slot, a named argument key is not a read, and an assignment
 //! is no expression. A formula also skips bare callees and Typst module roots,
 //! and refuses the prelude's `round` leaf. A board's `hide` reads a bare callee
-//! and any module root a column shadows.
+//! and any module root a column shadows. A condition reads a bare callee too,
+//! and records every `column.<field>` access for its key check.
 
 use std::collections::BTreeSet;
 
@@ -50,11 +51,32 @@ pub(crate) fn hide_identifiers(source: &str) -> Result<BTreeSet<String>, ExprErr
     Ok(scan.seen)
 }
 
+/// One name a condition source reads, with the byte offset it starts at: a
+/// free identifier, or a field of the ambient `column` dictionary.
+pub(crate) enum ConditionName {
+    /// A free identifier read, including a bare callee.
+    Read { name: String, start: usize },
+    /// A `column.<field>` access on the ambient `column` dictionary itself.
+    Column { field: String, start: usize },
+}
+
+/// Every free identifier and `column.<field>` access `root` reads, in source
+/// order. Local bindings in scope are not reads.
+pub(crate) fn scan_condition(
+    source: &str,
+    root: &LinkedNode<'_>,
+) -> Result<Vec<ConditionName>, ExprError> {
+    let mut scan = LeafScan::condition(source);
+    scan.walk(root)?;
+    Ok(scan.condition)
+}
+
 /// Which surface's free-name rules the walk applies.
 #[derive(Clone, Copy)]
 enum ScanMode {
     Formula,
     Hide,
+    Condition,
 }
 
 /// One walk over a source, collecting free bare names.
@@ -62,6 +84,8 @@ struct LeafScan<'a> {
     source: &'a str,
     leaves: Vec<String>,
     seen: BTreeSet<String>,
+    /// Condition reads in source order, with their start offsets.
+    condition: Vec<ConditionName>,
     /// Lexical scopes, innermost last. Each `let` and closure parameter binds a
     /// name in the scope it belongs to.
     scopes: Vec<BTreeSet<String>>,
@@ -69,14 +93,16 @@ struct LeafScan<'a> {
 }
 
 impl<'a> LeafScan<'a> {
-    /// A formula scan with one empty scope.
     fn new(source: &'a str) -> Self {
         Self::with_mode(source, ScanMode::Formula)
     }
 
-    /// A `hide` scan with one empty scope.
     fn hide(source: &'a str) -> Self {
         Self::with_mode(source, ScanMode::Hide)
+    }
+
+    fn condition(source: &'a str) -> Self {
+        Self::with_mode(source, ScanMode::Condition)
     }
 
     /// A scan in `mode` with one empty scope.
@@ -85,6 +111,7 @@ impl<'a> LeafScan<'a> {
             source,
             leaves: Vec::new(),
             seen: BTreeSet::new(),
+            condition: Vec::new(),
             scopes: vec![BTreeSet::new()],
             mode,
         }
@@ -176,7 +203,18 @@ impl<'a> LeafScan<'a> {
             return Ok(());
         };
         let name = ident.as_str();
-        if self.bound(name) || self.seen.contains(name) {
+        if self.bound(name) {
+            return Ok(());
+        }
+        if matches!(self.mode, ScanMode::Condition) {
+            let range = node.range();
+            self.condition.push(ConditionName::Read {
+                name: name.to_owned(),
+                start: range.start,
+            });
+            return Ok(());
+        }
+        if self.seen.contains(name) {
             return Ok(());
         }
         if matches!(self.mode, ScanMode::Formula) && PRELUDE_NAMES.contains(&name) {
@@ -205,7 +243,7 @@ impl<'a> LeafScan<'a> {
             .filter(|child| !child.get().kind().is_trivia());
         if let Some(callee) = children.next() {
             let bare = matches!(callee.get().cast::<ast::Expr>(), Some(ast::Expr::Ident(_)));
-            if matches!(self.mode, ScanMode::Hide) || !bare {
+            if matches!(self.mode, ScanMode::Hide | ScanMode::Condition) || !bare {
                 self.walk(&callee)?;
             }
         }
@@ -227,6 +265,16 @@ impl<'a> LeafScan<'a> {
         }
         if let Some(child) = linked_child(node, target.to_untyped()) {
             self.walk(&child)?;
+        }
+        if matches!(self.mode, ScanMode::Condition)
+            && matches!(&target, ast::Expr::Ident(ident) if ident.as_str() == "column")
+            && let Some(field) = linked_child(node, access.field().to_untyped())
+        {
+            let start = field.range().start;
+            self.condition.push(ConditionName::Column {
+                field: access.field().as_str().to_owned(),
+                start,
+            });
         }
         Ok(())
     }
@@ -336,12 +384,15 @@ impl<'a> LeafScan<'a> {
     /// Refuse a destructuring assignment or a binary assignment, naming the
     /// target the formula tried to assign.
     fn assignment(&mut self, node: &LinkedNode) -> Result<(), ExprError> {
+        if matches!(self.mode, ScanMode::Condition) {
+            return self.children(node);
+        }
         let name = assignment_name(node);
         let (line, column) =
             crate::expr::line_column(self.source, node.range().start).unwrap_or((1, 1));
         let subject = match self.mode {
             ScanMode::Formula => "a formula",
-            ScanMode::Hide => "hide",
+            ScanMode::Hide | ScanMode::Condition => "hide",
         };
         Err(ExprError {
             message: format!("assigns `{name}`, and {subject} is an expression, not a statement"),

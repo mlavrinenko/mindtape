@@ -93,12 +93,13 @@ answer (its `id` and `file`, its `path` and `dir`, the graph facts and the
 derived values), plus `template`. `mt` refuses a field value that does not fit
 the field, or a derived `dir` outside every root.
 
-A `when` reads the same draft, so it refuses those unsafe fields too. It also
-refuses `ready()`, `blocked()` and `count(...)`: their answer depends on the
-filed set, which does not include the task yet. An `old("field")` in `when`
-reads the task before any hook ran, so a later hook can test what an earlier
-one changed. It reads only, works wherever a value belongs
-(`matches(old("title"), …)` too), and exists only in an `[[on.add]]` `when`.
+A `when` reads the same draft, and it refuses those unsafe fields too. It also
+refuses `ready` and `blocked`: their answer depends on the filed set, which
+does not include the task yet. An `old("field")` in `when` reads the task
+before any hook ran, and a later hook can test what an earlier one changed. It
+reads only, works wherever a value belongs, as in
+`old("title").contains(regex("^Add"))`, and exists only in an `[[on.add]]`
+`when`.
 It refuses every field the draft cannot answer, including `id`, `path`, `dir`,
 `file`, `depth`, `topo`, `blocks`, `children`, `progress` and every
 `derived.<name>`.

@@ -34,7 +34,7 @@ mod value;
 
 pub use self::bindings::{binding_names, bindings};
 pub use self::compiled::Compiled;
-pub(crate) use self::compiled::{byte_offset, line_column};
+pub(crate) use self::compiled::{byte_offset, global_names, line_column};
 pub use self::error::ExprError;
 pub(crate) use self::value::resolved;
 pub(crate) use self::value::timestamp;

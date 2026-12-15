@@ -33,10 +33,10 @@ each task's stem and hash.
 
 `file` is the task's path, relative to the working directory and in your
 platform's #link(u("/cli/#paths"))[separator]. Its cell is
-never empty, so `nonempty()` can't hide it. It shows when stdout isn't a
-terminal, because a saved stem hash could become ambiguous once a new task's
-hash shares its prefix. On a terminal it shows when you name it, as in
-`--columns slug#,title,file`:
+never empty, and `not column.empty` always holds. It shows when you name it,
+as in `--columns slug#,title,file`. It also shows when stdout isn't a terminal
+and the format is `table`, because a saved stem hash could become ambiguous
+once a new task's hash shares its prefix:
 
 #terminal("ls-file-when")
 

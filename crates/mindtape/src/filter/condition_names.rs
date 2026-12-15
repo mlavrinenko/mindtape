@@ -1,7 +1,11 @@
 //! Static name and environment checks for condition expressions, split out of
 //! `condition.rs` for the line cap.
 
-use crate::expr::ExprError;
+use std::sync::OnceLock;
+
+use crate::collect::{ConditionName, scan_condition};
+use crate::config::Config;
+use crate::expr::{ExprError, global_names, record_keys};
 use crate::filter::condition::ConditionError;
 use crate::filter::condition_env::ConditionEnv;
 
@@ -22,86 +26,102 @@ pub(super) const ROOT_NAMES: [&str; 8] = [
 pub(super) const COLUMN_KEYS: [&str; 4] = ["empty", "contested", "named", "blocked"];
 pub(super) const COLUMN_METHODS: [&str; 6] = ["at", "keys", "len", "values", "pairs", "contains"];
 
-/// Typst names a condition may read besides the ambient record and locals.
-pub(super) const BUILTINS: [&str; 8] = [
-    "datetime", "type", "str", "int", "float", "repr", "len", "contains",
+/// Common standard Typst names a hint may suggest and a condition may read
+/// besides the ambient record, task locals and the globals the library exposes.
+/// The global module lists functions and types. Method-style names such as
+/// `len` and `contains` stay here because the module omits them. The rest give
+/// the nearest hint a useful vocabulary beyond the ambient record.
+pub(super) const BUILTINS: [&str; 11] = [
+    "datetime", "type", "str", "int", "float", "repr", "len", "contains", "lower", "upper", "regex",
 ];
 
+/// Task record roots a condition must never read, even when the Typst standard
+/// library binds a global with the same name (`path`, `start`, `title`).
+fn task_field_names() -> &'static [String] {
+    static NAMES: OnceLock<Vec<String>> = OnceLock::new();
+    NAMES.get_or_init(|| {
+        let config = Config::default();
+        record_keys(&config)
+            .into_iter()
+            .map(str::to_owned)
+            .collect()
+    })
+}
+
+/// Every name a condition may read: the ambient record, the extra standard
+/// Typst names and every global the library binds, minus task fields that
+/// share a global name.
+pub(super) fn known_names() -> &'static [&'static str] {
+    static NAMES: OnceLock<Vec<&'static str>> = OnceLock::new();
+    NAMES.get_or_init(|| {
+        let fields = task_field_names();
+        let mut names: Vec<&'static str> = ROOT_NAMES.to_vec();
+        names.extend(BUILTINS);
+        for name in global_names() {
+            if !fields.iter().any(|field| field == name) {
+                names.push(name.as_str());
+            }
+        }
+        names
+    })
+}
+
+/// The nearest-name hint for an unknown condition variable. A `column` key or
+/// method compares against the column dictionary's own words. Any other name
+/// compares against the small ambient and common-standard vocabulary. The whole
+/// Typst global scope is too broad to guess from a typo, and a task field
+/// always returns `None`.
+pub(super) fn name_hint(name: &str) -> Option<String> {
+    if let Some(key) = name.strip_prefix("column.") {
+        let mut candidates: Vec<&str> = COLUMN_KEYS.to_vec();
+        candidates.extend(COLUMN_METHODS);
+        return crate::suggest::nearest_owned(key, &candidates);
+    }
+    if task_field_names().iter().any(|field| field == name) {
+        return None;
+    }
+    let mut candidates: Vec<&str> = ROOT_NAMES.to_vec();
+    candidates.extend(BUILTINS);
+    crate::suggest::nearest_owned(name, &candidates)
+}
+
 /// Reject a name the ambient record does not bind, even in a branch the probe
-/// short-circuits. A `column` key must be one the dictionary carries.
+/// short-circuits. A `column` key must be one the dictionary carries. Task
+/// fields stay rejected when a Typst global shares their name.
 pub(super) fn validate_names(
     source: &str,
     root: &typst_syntax::LinkedNode<'_>,
 ) -> Result<(), ConditionError> {
-    let mut leaves = Vec::new();
-    collect_leaves(root, &mut leaves);
-    let mut locals: Vec<String> = Vec::new();
-    for pair in leaves.windows(2) {
-        if let [first, second] = pair
-            && first.0 == "let"
-        {
-            locals.push(second.0.clone());
-        }
-    }
-    for (text, start, end) in &leaves {
-        if text == "let" {
-            continue;
-        }
-        let before = source[..*start].trim_end();
-        let after = source[*end..].trim_start();
-        if after.starts_with(':') {
-            continue;
-        }
-        if let Some(receiver_text) = before.strip_suffix('.') {
-            let recv_end = receiver_text.trim_end();
-            let recv_start = recv_end
-                .rfind(|c: char| !(c.is_alphanumeric() || c == '_' || c == '-'))
-                .map_or(0, |index| index + 1);
-            let receiver = &recv_end[recv_start..];
-            if receiver == "column"
-                && !COLUMN_KEYS.contains(&text.as_str())
-                && !COLUMN_METHODS.contains(&text.as_str())
-            {
-                let mut candidates: Vec<&str> = COLUMN_KEYS.to_vec();
-                candidates.extend(COLUMN_METHODS);
+    for entry in scan_condition(source, root)? {
+        match entry {
+            ConditionName::Column { field, start, .. } => {
+                if COLUMN_KEYS.contains(&field.as_str()) || COLUMN_METHODS.contains(&field.as_str())
+                {
+                    continue;
+                }
+                let hint = name_hint(&format!("column.{field}"));
                 return Err(expr_with_hint(
                     source,
-                    *start,
-                    format!("unknown variable: column.{text}"),
-                    crate::suggest::nearest_owned(text, &candidates),
+                    start,
+                    format!("unknown variable: column.{field}"),
+                    hint,
                 ));
             }
-            continue;
+            ConditionName::Read { name, start, .. } => {
+                if known_names().contains(&name.as_str()) {
+                    continue;
+                }
+                let hint = name_hint(&name);
+                return Err(expr_with_hint(
+                    source,
+                    start,
+                    format!("unknown variable: {name}"),
+                    hint,
+                ));
+            }
         }
-        if ROOT_NAMES.contains(&text.as_str())
-            || BUILTINS.contains(&text.as_str())
-            || locals.contains(text)
-        {
-            continue;
-        }
-        let mut candidates: Vec<&str> = ROOT_NAMES.to_vec();
-        candidates.extend(BUILTINS);
-        return Err(expr_with_hint(
-            source,
-            *start,
-            format!("unknown variable: {text}"),
-            crate::suggest::nearest_owned(text, &candidates),
-        ));
     }
     Ok(())
-}
-
-/// All identifier leaves under `node`, in order, with their byte ranges.
-fn collect_leaves(node: &typst_syntax::LinkedNode<'_>, out: &mut Vec<(String, usize, usize)>) {
-    let raw = node.get();
-    if raw.kind() == typst_syntax::SyntaxKind::Ident || raw.leaf_text().as_str() == "let" {
-        let range = node.range();
-        out.push((raw.leaf_text().to_string(), range.start, range.end));
-        return;
-    }
-    for child in node.children() {
-        collect_leaves(&child, out);
-    }
 }
 
 /// Seed `probe.env` with literal `env.at("KEY"...)` names so the load dry run

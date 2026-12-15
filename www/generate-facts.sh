@@ -133,11 +133,6 @@ jq '{arrays: .rule_arrays}' "$OUT/cli.json" | emit rule-arrays.json
 # crates/mindtape-cli/src/render/headers.rs. /columns/ renders the table.
 jq '{examples: .header_examples}' "$OUT/cli.json" | emit header-examples.json
 
-# condition-functions.json
-# The condition grammar's names with their arity and kind, off the registry in
-# crates/mindtape/src/filter/condition.rs that `predicate` and
-# `resolve_function` dispatch. /conditions/ doesn't hold a name by hand.
-jq '{functions: .condition_functions}' "$OUT/cli.json" | emit condition-functions.json
 
 # ls-column-whens.json
 # Each built-in column with the `when` the embedded floor gives it, off
