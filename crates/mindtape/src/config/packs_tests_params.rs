@@ -9,7 +9,7 @@ use super::tests::layer;
 use crate::config::ConfigError;
 use crate::config::layers::{LayerSource, load_config_layered_from};
 use crate::config::packs_toml::read_array;
-use crate::test_support::{home_and_project, tempdir, write_file};
+use crate::test_support::{home_and_project, pack_config, tempdir, write_file};
 
 /// A pack capping `estimate.src-files` at its `max-files` parameter.
 const BUDGET: &str = "[params]\nmax-files = 5\n\n\
@@ -175,26 +175,13 @@ fn every_expression_key_of_the_pack_is_rewritten() {
 }
 
 #[test]
-fn a_formula_reads_a_hyphen_before_param_as_a_minus_and_still_loads() {
-    let (_tmp, home, project) = home_and_project();
-    write_file(
-        &project,
-        "team.toml",
-        "[params]\nw = 1\n\n[tasks.fields.x-priority]\ntype = { type = \"object\", \
+fn a_formula_spaces_a_hyphen_before_param_as_subtraction_and_loads() {
+    let pack = "[params]\nw = 1\n\n[tasks.fields.x-priority]\ntype = { type = \"object\", \
          properties = { ease = \"integer\" } }\n\n\
          [[tasks.collectors]]\nname = \"half\"\n\
          query = { formula = 'round(ease-param(\"w\"))', field = \"x-priority\" }\n\
-         returns = \"integer\"\n",
-    );
-    write_file(
-        &project,
-        ".mindtape/config.toml",
-        "extends = [\"./team.toml\"]\n",
-    );
-
-    let config = load_config_layered_from(&project, Some(&home), None)
-        .unwrap()
-        .0;
+         returns = \"integer\"\n";
+    let config = pack_config("team.toml", pack);
     let half = config
         .tasks
         .collectors
@@ -204,7 +191,7 @@ fn a_formula_reads_a_hyphen_before_param_as_a_minus_and_still_loads() {
     let crate::config::CollectorQuery::Formula(query) = &half.query else {
         panic!("a formula query");
     };
-    assert_eq!(query.formula, "round(ease-1)");
+    assert_eq!(query.formula, "round(ease - 1)");
 }
 
 #[test]

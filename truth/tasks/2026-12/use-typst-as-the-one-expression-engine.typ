@@ -49,7 +49,7 @@ rewrite-the-filters-page-for-typst
 run-the-ls-conditions-on-typst                              done
 read-display-when-as-typst done
 read-a-commit-as-a-typst-record                         done
-score-a-formula-in-typst
+score-a-formula-in-typst done
 filter-board-columns-through-typst
 rewrite-the-condition-and-commit-docs-for-typst
 delete-evalexpr

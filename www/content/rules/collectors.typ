@@ -102,9 +102,9 @@ not match `returns` is a `Collector` violation at `derived.<name>`, so it fails
 `mt check` like any other breach.
 
 A formula collector scores a record. `field` names an `x-` record declared in
-`[tasks.fields]`, and each key of that record is a variable in an
-#link("https://docs.rs/evalexpr")[`evalexpr`] expression. A record of `impact`,
-`confidence` and `ease` becomes one number a rule can bound:
+`[tasks.fields]`, and `query.formula` is a Typst expression over its keys, read
+as bare names. A record of `impact`, `confidence` and `ease` becomes one number
+a rule can bound:
 
 #raw(
   render-slices(
@@ -119,14 +119,21 @@ A formula collector scores a record. `field` names an `x-` record declared in
   block: true,
 )
 
-The expression parses when the config loads, so a typo is one config error
-about the collector rather than one problem per task. A formula is an
-expression, not a statement, and config load refuses an assignment. A missing
-record, a `field` that is not a record, and a record without a key the formula
-reads each give one `Collector` violation at `derived.<name>`. A leaf that is
-not a number, a boolean or text gives one too. Each fails `mt check` like any
-other breach. A key the formula never reads is not a variable, so a record may
-carry a sub-record or a list beside the numbers it scores.
+Config load parses the expression, runs the static leaf scan and compiles it.
+A syntax error, an assignment, a read of the reserved `round` leaf, or module
+misuse the scan can see is one config error about the collector. That is one
+error rather than one problem per task. A leaf the record lacks is runtime
+data, so it is a per-task `Collector` violation at `derived.<name>`. `if`, comparisons,
+arithmetic and string methods are Typst's own, and `round` names `calc.round`,
+the one prelude alias. A formula cannot read a leaf named `round`, though the
+record may carry that key when no formula reads it. A field access on a Typst
+module such as `calc` or `datetime` reads the standard library rather than the
+record. A missing record, a `field` that is not a record, and a record without
+a key the formula reads each give one `Collector` violation at
+`derived.<name>`. A leaf that is not a number, a boolean or text gives one too.
+Each fails `mt check` like any other breach. A key the formula never reads is
+not a parameter, so a record may carry a sub-record or a list beside the
+numbers it scores.
 
 `returns` is a type expression. The atoms are `boolean`, `integer`, `number`,
 `string`, `path`, `date` and `date-time`, and `path` and `date` are bare-string

@@ -11,7 +11,7 @@
   x-difficulty: 2,
   tags: ("mt", "stateless"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 11),
+  status: done(2026, 12, 14),
   links: depends-on(
     "swap-every-filter-to-the-typst-record.typ",
   ),
@@ -41,8 +41,12 @@ returns = "number"
 == Changes
 
 - `crates/mindtape/src/collect/formula.rs`: `CompiledFormula::new` compiles one query over a prelude holding the `round` alias, and `evaluate` calls it with the record's leaves.
+- `crates/mindtape/src/collect/formula_scan.rs`: the static leaf scan, which also skips set/show rule targets, refuses a leaf named `round` and an assignment.
 - `crates/mindtape/src/config/collect_formula.rs`: the load check compiles instead of parsing.
-- `crates/mindtape/src/collect/formula_tests.rs`: 25 expressions rewritten.
+- `crates/mindtape/src/config/params.rs`: a parameter rewrite spaces a hyphen as Typst subtraction.
+- `crates/mindtape/src/collect/formula_tests.rs` and `formula_scan_tests.rs`: 25 expressions rewritten, with cases for the leaf scan, set/show rules, assignment refusal and module reads.
+- `crates/mindtape/src/packs/`, `www/content/priority.typ` and `www/content/rules/collectors.typ`: the pack formulas and the formula docs use Typst.
+- As built, a field access on a Typst module reads the standard library rather than the record. Config load refuses a formula that reads a leaf named `round`, with a hint to rename it.
 
 
 == Out of scope

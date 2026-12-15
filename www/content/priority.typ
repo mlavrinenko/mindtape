@@ -53,11 +53,12 @@ scores compare.
   block: true,
 )
 
-`query.field` names the record, and each key of the record is a variable in
-`query.formula`. `returns` bounds the score, and `display` maps it to a label
-and a colour, so `mt ls` shows the band rather than the number. The record's
-`required` and the collector's `when` both read `"!terminal"`, so an open task
-is scored and a closed one is exempt.
+`query.field` names the record, and each key of the record is a bare name in
+`query.formula`, a Typst expression with `round` naming `calc.round`. `returns`
+bounds the score, and `display` maps it to a label and a colour, so `mt ls`
+shows the band rather than the number. The record's `required` and the
+collector's `when` both read `"not terminal"`, so an open task is scored and a
+closed one is exempt.
 #link(u("/rules/collectors/"))[Collectors] covers every key.
 
 = The task
@@ -107,8 +108,8 @@ collector.
 
 Declare `[tasks.fields.x-priority]` with the inputs you want, their types and
 bounds, and add a `[[tasks.collectors]]` entry whose `query.formula` scores
-them. A formula reads each key of the record as a variable. A key the record
-does not carry is a collector problem on every task that has one, naming the
-key, rather than a task that scores zero. A collector whose `display` pins one
-score per entry sorts each task into a category, and each category has a fixed
-score on the scale.
+them. A formula reads each key of the record as a bare Typst name. A key the
+record does not carry is a collector problem on every task that has one, naming
+the key, rather than a task that scores zero. A collector whose `display` pins
+one score per entry sorts each task into a category, and each category has a
+fixed score on the scale.

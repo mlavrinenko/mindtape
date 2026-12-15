@@ -1,28 +1,36 @@
-//! The `formula` collector query reads an evalexpr expression over one record
+//! The `formula` collector query reads a Typst expression over one record
 //! field's leaves, and this module holds its load-time check.
 //!
 //! The query carries the record in `field` and the expression in `formula`.
-//! Each key of that record is a variable, so
+//! Each key of that record is a bare name, so
 //! `round(impact * confidence * ease * 0.09)` reads an `x-priority` record of
-//! `impact`, `confidence` and `ease`. The collection itself lives in
-//! [`crate::collect`]. This module is config shape and the load-time checks. A
-//! field no task can satisfy is one config error about the collector, and so is
-//! an expression that does not parse or assigns a variable. Neither becomes one
-//! problem per task.
+//! `impact`, `confidence` and `ease`. `round` is the one prelude alias, bound to
+//! `calc.round`, and `if`, comparisons and arithmetic are Typst's own. The
+//! collection itself lives in [`crate::collect`]. This module holds config shape
+//! and the load-time checks.
+//!
+//! Config load parses the formula, runs the static leaf scan, and compiles it.
+//! A syntax error, an assignment, a read of the reserved `round` leaf, or a
+//! module misuse the scan can see is one config error about the collector.
+//! A `field` no task can satisfy is one too. An unknown record leaf is not a
+//! load error, because record keys are runtime data. It surfaces as a per-task
+//! `Problem` at `derived.<name>` with the nearest-key hint. A formula cannot
+//! read a leaf named `round` because the prelude owns it. A record may carry
+//! that key when no formula reads it.
 
-use evalexpr::{DefaultNumericTypes, Node, Operator, build_operator_tree};
 use serde::{Deserialize, Serialize};
 
+use crate::collect::formula::compile_formula;
 use crate::config::Config;
 use crate::config::collect::validate_field;
 use crate::problem::Problem;
 
-/// An evalexpr expression over the leaves of one record field.
+/// A Typst expression over the leaves of one record field.
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
 pub struct FormulaQuery {
-    /// The expression to evaluate, in evalexpr syntax. Each key of the record
-    /// `field` names is a variable.
+    /// The Typst expression to evaluate. Each key of the record `field` names
+    /// is a bare name, and `round` names `calc.round`.
     #[schemars(extend("x-expression" = "formula"))]
     pub formula: String,
     /// The record field whose keys the formula reads, such as `x-priority`.
@@ -30,7 +38,7 @@ pub struct FormulaQuery {
 }
 
 /// A formula query's load-time checks: `field` names a declared `x-` record
-/// root, and the expression parses and reads rather than assigns.
+/// root, and the expression compiles.
 pub(crate) fn validate_formula(
     query: &FormulaQuery,
     path: &str,
@@ -38,33 +46,13 @@ pub(crate) fn validate_formula(
     problems: &mut Vec<Problem>,
 ) {
     validate_record_field(query, path, config, problems);
-    match parse_tree(&query.formula) {
-        Ok(tree) => {
-            if let Some(name) = assigned(&tree) {
-                problems.push(Problem::new(format!(
-                    "{path}.query.formula: assigns `{name}`; a formula is an expression, not a \
-                     statement"
-                )));
-            }
+    if let Err(err) = compile_formula(&query.formula) {
+        let mut problem = Problem::new(format!("{path}.query.formula: {err}"));
+        if let Some(hint) = &err.hint {
+            problem = problem.hint(hint.clone());
         }
-        Err(err) => problems.push(Problem::new(format!("{path}.query.formula: {err}"))),
+        problems.push(problem);
     }
-}
-
-/// Parse `expr` into the tree a formula evaluates. The message quotes the
-/// expression. A config error then points at the one that failed.
-fn parse_tree(expr: &str) -> Result<Node<DefaultNumericTypes>, String> {
-    build_operator_tree::<DefaultNumericTypes>(expr)
-        .map_err(|err| format!("invalid expression '{expr}': {err}"))
-}
-
-/// The first variable `tree` assigns, if it assigns one. A formula is an
-/// expression, so an assignment has no meaning here.
-fn assigned(tree: &Node<DefaultNumericTypes>) -> Option<&str> {
-    tree.iter().find_map(|node| match node.operator() {
-        Operator::VariableIdentifierWrite { identifier } => Some(identifier.as_str()),
-        _ => None,
-    })
 }
 
 /// A formula reads a record, so `field` names a declared `x-` root. A canonical

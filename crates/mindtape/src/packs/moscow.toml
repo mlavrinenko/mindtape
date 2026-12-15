@@ -23,7 +23,7 @@ examples = [{ level = "must" }]
 [[tasks.collectors]]
 name = "priority"
 when = "not terminal"
-query = { formula = "if(level == \"must\", 9, if(level == \"should\", 6, if(level == \"could\", 3, 0)))", field = "x-priority" }
+query = { formula = "if level == \"must\" { 9 } else if level == \"should\" { 6 } else if level == \"could\" { 3 } else { 0 }", field = "x-priority" }
 returns = { type = "integer", minimum = 0, maximum = 9 }
 display = [
   { when = "value == 9", value = "🔴 must", color = "red" },

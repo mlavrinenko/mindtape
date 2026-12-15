@@ -1,4 +1,4 @@
-//! The `formula` collector: an evalexpr expression over one record field's
+//! The `formula` collector: a Typst expression over one record field's
 //! leaves, the problems it reports, and the pack that carries it.
 //!
 //! `truth/tasks/2026-12/let-a-collector-score-a-record.typ`.
@@ -10,9 +10,8 @@ use std::collections::BTreeMap;
 use typst_harvest::HVal;
 
 use crate::config::Config;
-use crate::config::layers::load_config_layered_from;
 use crate::model::Task;
-use crate::test_support::{FORMULA_PACK, home_and_project, write_file};
+use crate::test_support::{FORMULA_PACK, pack_config};
 use crate::validate::{ViolationKind, validate};
 
 /// A task carrying `x-priority` with `impact`, `confidence` and `ease`.
@@ -63,16 +62,19 @@ fn with_query(config: Config, formula: &str, atom: crate::config::Atom) -> Confi
 
 /// The one problem a config declaring `query` reports at load. The config
 /// declares the record `x-priority`, so only the query's own problem shows.
-fn query_refusal(query: &str) -> String {
+fn query_problem(query: &str) -> Result<String, String> {
     let text = format!(
         "[tasks.fields.x-priority]\ntype = {{ type = \"object\", properties = {{ impact = \"integer\" }} }}\n\n\
          [[tasks.collectors]]\nname = \"priority\"\nquery = {query}\nreturns = \"integer\"\n"
     );
-    crate::config::parse_config(&text)
-        .unwrap()
-        .validate()
-        .unwrap_err()
-        .text
+    match crate::config::parse_config(&text).unwrap().validate() {
+        Ok(()) => Err(format!("the query accepted: {query}")),
+        Err(err) => Ok(err.text),
+    }
+}
+
+fn query_refusal(query: &str) -> String {
+    query_problem(query).unwrap()
 }
 
 /// The one `Collector` violation `config` reports for `task`.
@@ -164,13 +166,13 @@ fn a_number_returns_keeps_the_fraction() {
     assert_eq!(whole.derived["priority"], HVal::Float(9.0));
 }
 
-/// A boolean leaf and a text leaf bind as variables, and a text result
+/// A boolean leaf and a text leaf bind as bare names, and a text result
 /// publishes as text.
 #[test]
 fn a_boolean_and_a_text_leaf_bind_as_variables() {
     let config = with_query(
         config(),
-        "if(flag, label, \"none\")",
+        "if flag { label } else { \"none\" }",
         crate::config::Atom::String,
     );
     let task = with_leaf(
@@ -210,11 +212,53 @@ fn a_fractional_result_of_an_integer_returns_is_a_collector_problem() {
     );
 }
 
-/// A tuple result is a problem: a collector publishes one value.
+/// An array result is a problem: a collector publishes one value.
 #[test]
 fn a_tuple_result_is_a_collector_problem() {
     let problem = problem_of("(impact, ease)", 10, 0.9, 8);
+    assert!(problem.contains("returned (10, 8)"), "{problem}");
     assert!(problem.contains("publishes one value"), "{problem}");
+}
+
+/// A runtime error reaches the collector problem with Typst's message and
+/// hint, and an error without a hint still reports its message.
+#[test]
+fn a_runtime_error_carries_its_message_and_hint() {
+    let hinted = annotated_raw(
+        &with_formula(config(), "eval(\"#let\")"),
+        scored(10, 0.9, 8),
+    );
+    let problem = &hinted.collector_problems[0];
+    assert!(
+        problem.text.contains("formula `eval(\"#let\")` failed: "),
+        "{}",
+        problem.text
+    );
+    assert_eq!(
+        problem.hint.as_deref(),
+        Some("you are already in code mode")
+    );
+    let plain = annotated_raw(&with_formula(config(), "1 / 0"), scored(10, 0.9, 8));
+    assert_eq!(plain.collector_problems[0].hint, None);
+    assert!(
+        plain.collector_problems[0]
+            .text
+            .contains("cannot divide by zero")
+    );
+}
+
+/// A misspelled leaf points at the nearest key the record carries.
+#[test]
+fn a_missing_leaf_suggests_the_nearest_key() {
+    let config = with_formula(config(), "impact + eas");
+    let task = annotated_raw(&config, scored(10, 0.9, 8));
+    let problem = &task.collector_problems[0];
+    assert!(
+        problem.text.contains("`x-priority` has no `eas` key"),
+        "{}",
+        problem.text
+    );
+    assert_eq!(problem.hint.as_deref(), Some("did you mean `ease`?"));
 }
 
 /// A leaf the formula never reads is not a variable, so a record may carry a
@@ -270,8 +314,7 @@ fn a_nested_leaf_the_formula_reads_is_a_collector_problem_naming_the_key() {
     assert!(problem.contains("a number, a boolean or text"), "{problem}");
 }
 
-/// A variable the record does not carry is a problem that states the key, not
-/// the "not bound to anything by context" text evalexpr writes.
+/// A leaf the record does not carry is a problem that states the key.
 #[test]
 fn a_missing_leaf_is_a_collector_problem_naming_the_key() {
     let problem = problem(&config(), without_leaf(scored(10, 0.9, 8), "ease"));
@@ -300,10 +343,10 @@ fn a_formula_problem_is_a_collector_violation() {
     assert!(violation.is_fatal());
 }
 
-/// A formula that does not parse is one config error about the collector, not
-/// one problem per task.
+/// A formula that does not compile is one config error about the collector,
+/// not one problem per task.
 #[test]
-fn a_formula_that_does_not_parse_is_a_config_error() {
+fn a_formula_that_does_not_compile_is_a_config_error() {
     let problem = query_refusal(r#"{ formula = "round(impact *", field = "x-priority" }"#);
     assert!(
         problem.starts_with("tasks.collectors[0].query.formula: "),
@@ -342,16 +385,52 @@ fn a_canonical_field_is_refused() {
     );
 }
 
-/// A formula is an expression, so an assignment is a config error rather than
-/// a per-task one.
+/// Old evalexpr syntax is not Typst, so config load refuses it rather than
+/// failing on every task.
+#[test]
+fn old_formula_syntaxes_are_config_errors() {
+    for formula in [
+        "if(urgent && important, 9, 0)",
+        "urgent && important",
+        "!urgent || important",
+        "score = impact * confidence; score",
+    ] {
+        let query = format!(r#"{{ formula = "{formula}", field = "x-priority" }}"#);
+        let problem = query_problem(&query).expect("the query should fail to load");
+        assert!(
+            problem.starts_with("tasks.collectors[0].query.formula: "),
+            "{formula}: {problem}"
+        );
+        assert!(problem.contains("line 1, column"), "{formula}: {problem}");
+    }
+}
+
+/// An assignment reports its target and says a formula is no statement.
 #[test]
 fn an_assignment_is_a_config_error() {
+    let problem = query_refusal(
+        r#"{ formula = "score = impact * confidence; score", field = "x-priority" }"#,
+    );
+    assert!(problem.contains("assigns `score`"), "{problem}");
+    assert!(problem.contains("not a statement"), "{problem}");
+    let Err(err) = super::compile_formula("(a, b) = (impact, confidence)") else {
+        panic!("a destructuring assignment compiled");
+    };
+    assert!(err.message.contains("assigns `a`"), "{}", err.message);
+}
+
+/// A record leaf named `round` cannot shadow the prelude alias.
+#[test]
+fn a_leaf_named_round_is_reserved_with_a_hint() {
+    let problem = query_refusal(r#"{ formula = "round * 2", field = "x-priority" }"#);
+    assert!(problem.contains("formula prelude's function"), "{problem}");
+    let Err(err) = super::compile_formula("round * 2") else {
+        panic!("round as a leaf compiled");
+    };
+    assert_eq!((err.line, err.column), (1, 1));
     assert_eq!(
-        query_refusal(
-            r#"{ formula = "score = impact * confidence; score", field = "x-priority" }"#
-        ),
-        "tasks.collectors[0].query.formula: assigns `score`; a formula is an expression, not a \
-         statement"
+        err.hint.as_deref(),
+        Some("rename the leaf in the record and the formula")
     );
 }
 
@@ -374,10 +453,10 @@ fn a_formula_query_writes_back_as_its_table() {
     assert!(text.contains("field = \"x-priority\""), "{text}");
 }
 
-/// A formula that does not parse publishes nothing when the config never went
-/// through the load check, as a config built in code does not.
+/// A formula that does not compile publishes nothing when the config never
+/// went through the load check, as a config built in code does not.
 #[test]
-fn an_unparsed_formula_publishes_nothing() {
+fn an_uncompiled_formula_publishes_nothing() {
     let config = with_formula(config(), "round(impact *");
     let task = annotated_raw(&config, scored(10, 0.9, 8));
     assert!(!task.derived.contains_key("priority"));
@@ -388,16 +467,7 @@ fn an_unparsed_formula_publishes_nothing() {
 /// file the layered loader resolves, not a config built in code.
 #[test]
 fn a_pack_carries_the_formula() {
-    let (_tmp, home, project) = home_and_project();
-    write_file(&project, "team/pack.toml", FORMULA_PACK);
-    write_file(
-        &project,
-        ".mindtape/config.toml",
-        "extends = [\"./team/pack.toml\"]\n",
-    );
-    let config = load_config_layered_from(&project, Some(&home), None)
-        .unwrap()
-        .0;
+    let config = pack_config("team/pack.toml", FORMULA_PACK);
     assert!(config.validate().is_ok(), "{:?}", config.validate());
     let task = annotated(&config, scored(10, 0.9, 8));
     assert_eq!(task.derived["priority"], HVal::Int(6));

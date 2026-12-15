@@ -22,7 +22,7 @@ examples = [{ urgent = true, important = true }]
 [[tasks.collectors]]
 name = "priority"
 when = "not terminal"
-query = { formula = "if(urgent && important, 9, if(important, 6, if(urgent, 3, 0)))", field = "x-priority" }
+query = { formula = "if urgent and important { 9 } else if important { 6 } else if urgent { 3 } else { 0 }", field = "x-priority" }
 returns = { type = "integer", minimum = 0, maximum = 9 }
 display = [
   { when = "value == 9", value = "🔥 do", color = "red" },

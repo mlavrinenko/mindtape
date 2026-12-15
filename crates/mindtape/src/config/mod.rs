@@ -10,7 +10,7 @@
 //! - `active_add.rs`/`active_rules.rs`: hooks and rules with the origin each came from.
 //! - `add.rs`: `[add]`. `add_hooks*.rs`: `[[on.add]]` defaults, tests and destinations.
 //! - `collect.rs`: `[[tasks.collectors]]`, the derived-field queries.
-//! - `collect_formula.rs`: the `formula` query and its load-time parse check.
+//! - `collect_formula.rs`: the `formula` query and its load-time compile check.
 //! - `comments.rs`: `[tasks.comments]`, policy over review comments.
 //! - `commits.rs`: `[commits]` and `[[commits.rules]]`.
 //! - `defaults.toml`: the embedded floor every config layers over.

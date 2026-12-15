@@ -7,7 +7,7 @@
 //! per match. The string is the pattern's first capture group when it has one,
 //! else the whole match, or the capture group `group` names. A missing section
 //! is an empty list. An ast-grep collector reuses [`crate::query`] and returns
-//! one path per file it matches. A formula collector evaluates an evalexpr
+//! one path per file it matches. A formula collector evaluates a Typst
 //! expression over the leaves of one record field. A task the `when` excludes
 //! carries no field at all.
 //!
@@ -34,7 +34,8 @@ use crate::graph::ready::Readiness;
 use crate::model::Task;
 
 mod astgrep;
-mod formula;
+pub(crate) mod formula;
+mod formula_scan;
 mod typst;
 use formula::CompiledFormula;
 use typst::CompiledTypst;

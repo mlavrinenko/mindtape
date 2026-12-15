@@ -75,7 +75,7 @@ const PACKS: [Pack; 4] = [
     },
     Pack {
         name: "eisenhower",
-        formula: "if(urgent && important, 9, if(important, 6, if(urgent, 3, 0)))",
+        formula: "if urgent and important { 9 } else if important { 6 } else if urgent { 3 } else { 0 }",
         leaves: &[("important", BOOLEAN), ("urgent", BOOLEAN)],
         bands: &[
             ("value == 9", "🔥 do", "red"),
@@ -88,7 +88,7 @@ const PACKS: [Pack; 4] = [
     },
     Pack {
         name: "moscow",
-        formula: "if(level == \"must\", 9, if(level == \"should\", 6, if(level == \"could\", 3, 0)))",
+        formula: "if level == \"must\" { 9 } else if level == \"should\" { 6 } else if level == \"could\" { 3 } else { 0 }",
         leaves: &[("level", LEVEL)],
         bands: &[
             ("value == 9", "🔴 must", "red"),

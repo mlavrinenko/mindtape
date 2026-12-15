@@ -12,9 +12,10 @@
 //! [`crate::filter::expr::join_kebab_names`] does, so `title ==
 //! "param(\"x\")"` stays as written. It reaches only the keys
 //! [`expression_keys`] reads from the config schema: a rule's `message` is
-//! prose, not an expression. A key in a language that reads `a-b` as one
-//! name, as the filter language does, takes `my-param("x")` for a name, and
-//! a formula reads it as `my - param("x")`.
+//! prose, not an expression. In a language that joins kebab names, such as the
+//! filter and commit rules, `my-param("x")` is one name and stays untouched.
+//! A Typst expression reads a hyphen as subtraction. The rewrite spaces the
+//! value: `ease-param("w")` becomes `ease - 1`.
 
 use std::collections::BTreeMap;
 
@@ -346,7 +347,12 @@ fn rewrite_calls(
             if name == "param"
                 && let Some((argument, after)) = call_argument(tail)?
             {
-                out.push_str(&lookup(&argument).ok_or(CallError::Unknown(argument))?);
+                let value = lookup(&argument).ok_or(CallError::Unknown(argument))?;
+                if joins_kebab {
+                    out.push_str(&value);
+                } else {
+                    push_typst_value(&mut out, &value, after);
+                }
                 rest = after;
                 in_run = false;
             } else {
@@ -367,6 +373,28 @@ fn rewrite_calls(
 
 fn is_name_char(ch: char) -> bool {
     ch.is_alphanumeric() || ch == '_' || ch == '.'
+}
+
+/// Push `value` into `out`, keeping a neighboring hyphen or name character from
+/// gluing to it as one Typst identifier. `ease-param("w")` then rewrites to
+/// `ease - 1` rather than `ease-1`.
+fn push_typst_value(out: &mut String, value: &str, after: &str) {
+    if out.ends_with('-') {
+        let before = out[..out.len() - 1].chars().next_back();
+        if before.is_some_and(is_typst_name_char) {
+            out.truncate(out.len() - 1);
+            out.push_str(" - ");
+        }
+    }
+    out.push_str(value);
+    if after.chars().next().is_some_and(is_typst_name_char) {
+        out.push(' ');
+    }
+}
+
+/// Whether `ch` continues a Typst identifier, which includes a hyphen.
+fn is_typst_name_char(ch: char) -> bool {
+    ch.is_alphanumeric() || ch == '_' || ch == '-'
 }
 
 /// The byte length of the name `text` starts with. With `joins_kebab`, a

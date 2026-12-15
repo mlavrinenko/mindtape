@@ -86,7 +86,7 @@ pub enum CollectorQuery {
     Typst(TypstQuery),
     /// An ast-grep pattern over the working tree, through the shared engine.
     AstGrep(AstGrepQuery),
-    /// An evalexpr expression over the leaves of one record field.
+    /// A Typst expression over the leaves of one record field.
     Formula(FormulaQuery),
 }
 

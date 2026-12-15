@@ -397,6 +397,26 @@ query = { formula = \"round(impact * confidence * ease * 0.09)\", field = \"x-pr
 returns = { type = \"integer\", minimum = 0, maximum = 9 }
 ";
 
+/// The config a project builds from `pack` at `path` and its `extends` entry.
+///
+/// # Panics
+/// Panics if the config fails to load, a test-fixture bug.
+#[must_use]
+#[allow(clippy::unwrap_used)]
+pub fn pack_config(path: &str, pack: &str) -> Config {
+    let tmp = tempdir();
+    let project = tmp.path().join("project");
+    write_file(&project, path, pack);
+    write_file(
+        &project,
+        ".mindtape/config.toml",
+        format!("extends = [\"./{path}\"]\n"),
+    );
+    crate::load_config_layered_from(&project, Some(tmp.path()), None)
+        .unwrap()
+        .0
+}
+
 /// The minimal legend any dependency-graph fixture needs. It holds an open
 /// `wip` and a terminal `done`, with `extra` appended for a project that also
 /// declares, say, a custom blocking link kind. Shared by `graph/ready_tests.rs`

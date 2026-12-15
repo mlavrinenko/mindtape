@@ -8,13 +8,19 @@ fn rewrite(expr: &str) -> Result<String, CallError> {
     rewrite_calls(expr, true, |name| (name == "p").then(|| "7".to_owned()))
 }
 
+/// `expr` in Typst, where a hyphen around a value separates subtraction.
+fn rewrite_typst(expr: &str) -> Result<String, CallError> {
+    rewrite_calls(expr, false, |name| (name == "p").then(|| "7".to_owned()))
+}
+
 #[test]
-fn a_formula_reads_a_hyphen_before_param_as_a_minus() {
-    let lookup = |name: &str| (name == "p").then(|| "7".to_owned());
-    assert_eq!(
-        rewrite_calls("ease-param(\"p\")", false, lookup).unwrap(),
-        "ease-7"
-    );
+fn a_typst_formula_spaces_a_hyphen_around_param_as_subtraction() {
+    for (expr, expected) in [
+        ("ease-param(\"p\")", "ease - 7"),
+        ("param(\"p\")-ease", "7 -ease"),
+    ] {
+        assert_eq!(rewrite_typst(expr).unwrap(), expected, "{expr}");
+    }
 }
 
 #[test]

@@ -266,7 +266,7 @@
         },
         {
           "$ref": "#/$defs/FormulaQuery",
-          "description": "An evalexpr expression over the leaves of one record field."
+          "description": "A Typst expression over the leaves of one record field."
         }
       ],
       "description": "The query a collector runs."
@@ -1119,14 +1119,14 @@
     },
     "FormulaQuery": {
       "additionalProperties": false,
-      "description": "An evalexpr expression over the leaves of one record field.",
+      "description": "A Typst expression over the leaves of one record field.",
       "properties": {
         "field": {
           "description": "The record field whose keys the formula reads, such as `x-priority`.",
           "type": "string"
         },
         "formula": {
-          "description": "The expression to evaluate, in evalexpr syntax. Each key of the record\n`field` names is a variable.",
+          "description": "The Typst expression to evaluate. Each key of the record `field` names\nis a bare name, and `round` names `calc.round`.",
           "type": "string",
           "x-expression": "formula"
         }

@@ -7,10 +7,10 @@ groups:
       crates/mindtape/src/packs/commits.toml: 45da16a725eaa0c7552cd45174b476c77c9af3e4d30c0c1cb44cc6c162f22fd3
       crates/mindtape/src/packs/dates.toml: 2694059b4ec173c8f2e6594714fdb139197789fda99b75d506b3c9de5796f4d5
       crates/mindtape/src/packs/dogfood.toml: badc38557a29572e84121f38a0a32d9238303b21f8453bb6b4c19ce84a8fb364
-      crates/mindtape/src/packs/eisenhower.toml: 57342ef24dd8f61727c2bf8380e302a0c7316443eb20485c7d41337c09d6828a
+      crates/mindtape/src/packs/eisenhower.toml: 880191807595c35ad04955312e26b3c34a2f64ff0aa37b0ed9131178f13a3aa0
       crates/mindtape/src/packs/flow.toml: dc2bc7309ec08c9de8037110b6f41e3722f049e7ead764f3b01eb1266cd0bf5f
       crates/mindtape/src/packs/ice.toml: 82e19432a64713e07b0948869aaa3e70fc8245198aeb6df107adb20e0b217dea
-      crates/mindtape/src/packs/moscow.toml: 0358a95e508405faa17b1e03e2448083189e89cb54101af5801a5ba332684aec
+      crates/mindtape/src/packs/moscow.toml: 1113427663d0ec46e90fa93f3e71e3fb62a13829cadf16185fe6b5dd2ce56363
       crates/mindtape/src/packs/rice.toml: 63bab660aa0edad9d03676601a779491f687812b94fb531693617cc93305e86f
       crates/mindtape/src/packs/tasks.toml: b8bb9a38485bbe532a6d30c18f7f0658746c2e434be8cff52c7bc214f39e6219
       crates/mindtape/src/packs/tweaks.toml: c783274d7d410b4ff075c535b9379d6861d487cd32ab308dec9ae423fd9631c3
