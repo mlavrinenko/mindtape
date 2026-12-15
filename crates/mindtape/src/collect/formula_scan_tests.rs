@@ -5,7 +5,7 @@
 
 use typst_syntax::{LinkedNode, SyntaxKind, SyntaxNode};
 
-use super::{LeafScan, formula_leaves};
+use super::{LeafScan, formula_leaves, hide_identifiers};
 use crate::expr::ExprError;
 
 type FallbackRead<'a> = fn(&mut LeafScan<'a>, &LinkedNode<'_>) -> Result<(), ExprError>;
@@ -160,4 +160,44 @@ fn set_and_show_rules_do_not_read_their_target() {
         formula_leaves("show heading.where(level: 1): it => impact").unwrap(),
         ["impact"]
     );
+}
+
+/// A hide scan reads free names, including a bare callee a column shadows, and
+/// skips fields, methods, named keys and local bindings.
+#[test]
+fn hide_reads_free_names_and_skips_fields_keys_and_locals() {
+    for (source, expected) in [
+        ("\"x\".len() > 0", &[][..]),
+        ("len(\"x\")", &["len"][..]),
+        ("abc.contains(x)", &["abc", "x"][..]),
+        ("calc.abs(x)", &["calc", "x"][..]),
+        ("str(width: inner)", &["inner", "str"][..]),
+        ("(key: value).key", &["value"][..]),
+        (
+            "{ let f = len => len + other; f(len) }",
+            &["len", "other"][..],
+        ),
+        ("{ let at = 1; at + other }", &["other"][..]),
+        ("{ for len in xs { len } }", &["xs"][..]),
+        ("{ set text(size: other); len }", &["len", "other"][..]),
+        ("{ show heading: it => it; other }", &["other"][..]),
+        ("round(x) + len + len", &["len", "round", "x"][..]),
+    ] {
+        let got: Vec<String> = hide_identifiers(source).unwrap().into_iter().collect();
+        let expected: Vec<String> = expected.iter().map(|name| (*name).to_owned()).collect();
+        assert_eq!(got, expected, "{source}");
+    }
+}
+
+/// The scan refuses a hide assignment with its target and place.
+#[test]
+fn a_hide_assignment_is_refused_with_its_place() {
+    let err = hide_identifiers("len += 1").unwrap_err();
+    assert!(
+        err.message
+            .contains("assigns `len`, and hide is an expression, not a statement"),
+        "{}",
+        err.message
+    );
+    assert_eq!((err.line, err.column), (1, 1));
 }

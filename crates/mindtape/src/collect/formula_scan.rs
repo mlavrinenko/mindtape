@@ -1,12 +1,13 @@
-//! The static leaf scan behind the formula collector: parse a formula's source
-//! with `typst-syntax` and collect the free record leaf names it reads.
+//! The static free-name scan behind the formula collector and the board's
+//! `hide` expression: parse a Typst source with `typst-syntax` and collect the
+//! free names it reads.
 //!
 //! The scan walks the syntax tree in scope. `let` bindings, closure parameters,
-//! loop patterns and destructuring names bind only where they belong. A bare
-//! callee refers to a function, a field name refers to a slot, and a field
-//! access on a Typst module reads the library. `round` is the prelude alias, so
-//! a formula cannot read a record leaf of that name, and an assignment is no
-//! expression.
+//! loop patterns and destructuring names bind only where they belong. A field
+//! name refers to a slot, a named argument key is not a read, and an assignment
+//! is no expression. A formula also skips bare callees and Typst module roots,
+//! and refuses the prelude's `round` leaf. A board's `hide` reads a bare callee
+//! and any module root a column shadows.
 
 use std::collections::BTreeSet;
 
@@ -38,7 +39,25 @@ pub(super) fn formula_leaves(source: &str) -> Result<Vec<String>, ExprError> {
     Ok(scan.leaves)
 }
 
-/// One walk over a formula source, collecting free bare names.
+/// The free identifiers a board `hide` source reads. Fields, methods, named
+/// keys and local bindings are not reads. A bare callee is a read because a
+/// column parameter shadows a Typst function of the same name.
+pub(crate) fn hide_identifiers(source: &str) -> Result<BTreeSet<String>, ExprError> {
+    let root = typst_syntax::parse_code(source);
+    let linked = LinkedNode::new(&root);
+    let mut scan = LeafScan::hide(source);
+    scan.walk(&linked)?;
+    Ok(scan.seen)
+}
+
+/// Which surface's free-name rules the walk applies.
+#[derive(Clone, Copy)]
+enum ScanMode {
+    Formula,
+    Hide,
+}
+
+/// One walk over a source, collecting free bare names.
 struct LeafScan<'a> {
     source: &'a str,
     leaves: Vec<String>,
@@ -46,16 +65,28 @@ struct LeafScan<'a> {
     /// Lexical scopes, innermost last. Each `let` and closure parameter binds a
     /// name in the scope it belongs to.
     scopes: Vec<BTreeSet<String>>,
+    mode: ScanMode,
 }
 
 impl<'a> LeafScan<'a> {
-    /// A scan with one empty scope.
+    /// A formula scan with one empty scope.
     fn new(source: &'a str) -> Self {
+        Self::with_mode(source, ScanMode::Formula)
+    }
+
+    /// A `hide` scan with one empty scope.
+    fn hide(source: &'a str) -> Self {
+        Self::with_mode(source, ScanMode::Hide)
+    }
+
+    /// A scan in `mode` with one empty scope.
+    fn with_mode(source: &'a str, mode: ScanMode) -> Self {
         Self {
             source,
             leaves: Vec::new(),
             seen: BTreeSet::new(),
             scopes: vec![BTreeSet::new()],
+            mode,
         }
     }
 
@@ -148,7 +179,7 @@ impl<'a> LeafScan<'a> {
         if self.bound(name) || self.seen.contains(name) {
             return Ok(());
         }
-        if PRELUDE_NAMES.contains(&name) {
+        if matches!(self.mode, ScanMode::Formula) && PRELUDE_NAMES.contains(&name) {
             let (line, column) =
                 crate::expr::line_column(self.source, node.range().start).unwrap_or((1, 1));
             return Err(ExprError {
@@ -174,7 +205,7 @@ impl<'a> LeafScan<'a> {
             .filter(|child| !child.get().kind().is_trivia());
         if let Some(callee) = children.next() {
             let bare = matches!(callee.get().cast::<ast::Expr>(), Some(ast::Expr::Ident(_)));
-            if !bare {
+            if matches!(self.mode, ScanMode::Hide) || !bare {
                 self.walk(&callee)?;
             }
         }
@@ -191,7 +222,7 @@ impl<'a> LeafScan<'a> {
             return self.children(node);
         };
         let target = access.target();
-        if module_root(&target) {
+        if matches!(self.mode, ScanMode::Formula) && module_root(&target) {
             return Ok(());
         }
         if let Some(child) = linked_child(node, target.to_untyped()) {
@@ -308,8 +339,12 @@ impl<'a> LeafScan<'a> {
         let name = assignment_name(node);
         let (line, column) =
             crate::expr::line_column(self.source, node.range().start).unwrap_or((1, 1));
+        let subject = match self.mode {
+            ScanMode::Formula => "a formula",
+            ScanMode::Hide => "hide",
+        };
         Err(ExprError {
-            message: format!("assigns `{name}`, and a formula is an expression, not a statement"),
+            message: format!("assigns `{name}`, and {subject} is an expression, not a statement"),
             hint: None,
             line,
             column,

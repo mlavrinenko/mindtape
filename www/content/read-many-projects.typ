@@ -75,7 +75,7 @@ per project:
 #terminal("across-board")
 
 Each cell runs under its project's own config, so shop's `todo` and blog's
-`draft` both count as open. The columns ask `!terminal`, `ready` and
+`draft` both count as open. The columns ask `not terminal`, `ready` and
 `blocked`, never a status name. The #link(u("/cli/board/"))[board page]
 covers the hidden rows and the `⚠` row of a project whose config won't load.
 

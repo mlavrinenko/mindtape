@@ -92,7 +92,7 @@
           ]
         },
         "hide": {
-          "description": "An expression over the cells. The board hides a row the expression holds\nfor. An empty expression leaves every row visible.",
+          "description": "A Typst expression over the cells. Each column name Typst reads as an\nidentifier binds to its count as a number or its top task's title, and\nan empty top binds as `\"\"`. The board hides a row the expression holds\nfor. A failed cell the expression reads leaves the row visible. An\nempty expression leaves every row visible.",
           "type": [
             "string",
             "null"

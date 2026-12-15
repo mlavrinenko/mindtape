@@ -1,25 +1,29 @@
-//! The board holds one row per project and one cell per `[[board.columns]]`
-//! entry.
+//! The board holds one row per project and one cell per `[[board.columns]]` entry.
 //!
 //! A column is a `filter`, whose cell counts the project's matching tasks, or
 //! a `top`, whose cell is the first matching task in the project's default
-//! order. Each runs under the project's own config, so `@view` reads the
-//! project's view, and `fallback` stands in when the project lacks one.
-//! `hide` and `sort` read the cells by column name.
+//! order. Each is a Typst expression under the project's own config, so `@view`
+//! reads the project's view, and `fallback` stands in when the project lacks
+//! one. `hide` is a Typst expression over the cells. A column name Typst reads
+//! as an identifier binds to its count as a number or its top task's title.
+//! An empty top binds as `""`. A failed cell the expression reads leaves the
+//! row visible. `sort` reads the cells by column name.
 //!
 //! The built-in columns are `board.toml`. `[board]` overrides them key by key,
-//! and `[at.<name>.board]` overrides that for one set. A layer that sets
-//! `columns` starts with no `sort` or `hide` but its own.
+//! and `[at.<name>.board]` for one set. A `columns` layer drops `sort` and `hide`.
 
+use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
+use std::rc::Rc;
 
-use evalexpr::{DefaultNumericTypes, Node, Operator, Value, build_operator_tree};
 use serde::Deserialize;
+use typst::foundations::Value;
 
+use crate::collect::hide_identifiers;
 use crate::config::Config;
-use crate::filter::expr::{compare_ordering, connective, describe, restore_name, unwrap_root};
+use crate::expr::Compiled;
 use crate::filter::{Filter, FilterError};
 use crate::graph::ready::Readiness;
 use crate::model::Task;
@@ -37,8 +41,11 @@ pub struct BoardSpec {
     /// Row order: `column`, `column:asc` or `column:desc`, ties broken by
     /// the next entry and then by set order.
     pub sort: Option<Vec<String>>,
-    /// An expression over the cells. The board hides a row the expression holds
-    /// for. An empty expression leaves every row visible.
+    /// A Typst expression over the cells. Each column name Typst reads as an
+    /// identifier binds to its count as a number or its top task's title, and
+    /// an empty top binds as `""`. The board hides a row the expression holds
+    /// for. A failed cell the expression reads leaves the row visible. An
+    /// empty expression leaves every row visible.
     pub hide: Option<String>,
 }
 
@@ -64,13 +71,189 @@ impl BoardColumn {
     }
 }
 
+/// Holds one column's parsed filter and its fallback. The shared filter query
+/// compiles both against each project's config.
+#[derive(Debug, Clone)]
+struct ColumnQuery {
+    main: Filter,
+    fallback: Option<Filter>,
+}
+
+impl ColumnQuery {
+    /// Parse `column`'s filter and fallback at board load.
+    fn parse(column: &BoardColumn) -> Result<Self, String> {
+        let name = &column.name;
+        let main = parse_column_filter(name, column.expr())?;
+        let fallback = column
+            .fallback
+            .as_deref()
+            .map(|expr| parse_column_filter(name, expr))
+            .transpose()?;
+        Ok(Self { main, fallback })
+    }
+
+    /// Returns the filter this row runs. It is the fallback when the column
+    /// references a view the project's config lacks, and the column's own
+    /// filter otherwise.
+    fn active(&self, config: &Config) -> &Filter {
+        match &self.fallback {
+            Some(fallback)
+                if self
+                    .main
+                    .view_refs()
+                    .iter()
+                    .any(|view| !config.views.contains_key(view)) =>
+            {
+                fallback
+            }
+            _ => &self.main,
+        }
+    }
+}
+
+/// Parses one column's filter, prefixing a parse error with the column key.
+fn parse_column_filter(name: &str, expr: &str) -> Result<Filter, String> {
+    Filter::parse(expr).map_err(|err| format!("column '{name}': {err}"))
+}
+
+/// Holds the compiled `hide` expression over the cells. The Typst function
+/// takes one parameter per column whose name is a plain Typst identifier.
+struct HideQuery {
+    /// Each bound column's cell index and name, in parameter order.
+    columns: Vec<(usize, String)>,
+    /// Every free identifier the expression reads, so a read of a failed cell
+    /// is an error.
+    reads: BTreeSet<String>,
+    query: RefCell<Compiled>,
+}
+
+impl std::fmt::Debug for HideQuery {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("HideQuery").field(&self.columns).finish()
+    }
+}
+
+impl HideQuery {
+    /// Compiles `source` as a function of `columns`. A column whose name Typst
+    /// cannot read as an identifier stays unbound, and reading it fails
+    /// compilation.
+    fn parse(source: &str, columns: &[BoardColumn]) -> Result<Self, String> {
+        let reads = hide_identifiers(source).map_err(|err| format!("hide: {err}"))?;
+        let mut bound = Vec::new();
+        let mut params = Vec::new();
+        for (index, column) in columns.iter().enumerate() {
+            if hide_binds(&column.name) {
+                bound.push((index, column.name.clone()));
+                params.push(column.name.as_str());
+            }
+        }
+        let query = Compiled::new(source, &params).map_err(|err| format!("hide: {err}"))?;
+        Ok(Self {
+            columns: bound,
+            reads,
+            query: RefCell::new(query),
+        })
+    }
+
+    /// Calls the expression over `cells`. A failed or missing cell the
+    /// expression reads is an error. The row then stays visible.
+    fn call(&self, cells: &[Cell]) -> Result<Value, String> {
+        let mut args = Vec::with_capacity(self.columns.len());
+        for (index, name) in &self.columns {
+            let cell = cells.get(*index);
+            if self.reads.contains(name) {
+                match cell {
+                    Some(Cell::Failed(message)) => return Err(message.clone()),
+                    None => return Err(format!("the row has no cell '{name}'")),
+                    _ => {}
+                }
+            }
+            args.push(cell.map_or(Value::None, hidden_value));
+        }
+        self.query
+            .borrow_mut()
+            .call(&args)
+            .map_err(|err| err.to_string())
+    }
+
+    /// Answers whether the expression holds for `cells`.
+    fn eval(&self, cells: &[Cell]) -> Result<bool, String> {
+        match self.call(cells)? {
+            Value::Bool(flag) => Ok(flag),
+            other => Err(format!("must answer a bool, not {}", other.ty())),
+        }
+    }
+
+    /// Probes representative cells (counts of `1`, top titles of `task title`)
+    /// and rejects runtime or non-bool errors. An empty probe catches unknown names a branch hides.
+    fn probe(&self, cells: &[Cell]) -> Result<(), String> {
+        self.eval(cells).map(|_| ())?;
+        let empty = cells.iter().map(|cell| match cell {
+            Cell::Top(_) => Cell::Top(None),
+            _ => Cell::Count(0),
+        });
+        match self.call(&empty.collect::<Vec<_>>()) {
+            Err(err) if err.starts_with("unknown variable: ") => Err(err),
+            _ => Ok(()),
+        }
+    }
+}
+
+/// The value `hide` reads for one cell: a count as a number, a top cell as its
+/// task's title, and an empty top as empty text.
+fn hidden_value(cell: &Cell) -> Value {
+    match cell {
+        Cell::Count(count) => Value::Float(count_f64(*count)),
+        Cell::Top(top) => {
+            let title = top.as_ref().map_or("", |top| top.title.as_str());
+            Value::Str(title.into())
+        }
+        Cell::Failed(_) => Value::None,
+    }
+}
+
+/// Whether Typst reads `name` as one plain identifier a parameter can bind. A
+/// pattern, assignment, literal or keyword stays unbound.
+fn hide_binds(name: &str) -> bool {
+    let root = typst_syntax::parse_code(&format!("let {name} = none"));
+    let (errors, _warnings) = root.errors_and_warnings();
+    if !errors.is_empty() {
+        return false;
+    }
+    let mut idents = Vec::new();
+    collect_idents(&root, &mut idents);
+    matches!(idents.as_slice(), [only] if only == name)
+}
+
+/// Collect every identifier leaf under `node`.
+fn collect_idents(node: &typst_syntax::SyntaxNode, out: &mut Vec<String>) {
+    if node.kind() == typst_syntax::SyntaxKind::Ident {
+        out.push(node.leaf_text().as_str().to_owned());
+    }
+    for child in node.children() {
+        collect_idents(child, out);
+    }
+}
+
 /// A resolved, checked board.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct Board {
     columns: Vec<BoardColumn>,
+    /// Each column's parsed filter and fallback, in column order.
+    queries: Vec<ColumnQuery>,
     sort: Vec<String>,
     hide: Option<String>,
+    /// The compiled `hide` expression, when the board has one.
+    hide_query: Option<Rc<HideQuery>>,
 }
+
+impl PartialEq for Board {
+    fn eq(&self, other: &Self) -> bool {
+        self.columns == other.columns && self.sort == other.sort && self.hide == other.hide
+    }
+}
+
+impl Eq for Board {}
 
 /// One cell of a project's row.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -94,41 +277,61 @@ pub struct TopTask {
     pub file: PathBuf,
 }
 
-/// A value `hide` compares.
-enum HideValue {
-    Number(f64),
-    Text(String),
-}
-
 impl Board {
-    /// Layer `specs` from the bottom up over the built-in board, then check
-    /// the result.
+    /// Layer `specs` from the bottom up over the built-in board, then check it.
     ///
     /// # Errors
-    /// A message that references the first malformed column, sort spec or
-    /// `hide`.
+    /// A message that references the first malformed column, sort spec or `hide`.
     pub(crate) fn resolve(specs: &[Option<&BoardSpec>]) -> Result<Self, String> {
         let shipped: BoardSpec = toml::from_str(SHIPPED).map_err(|err| err.to_string())?;
-        let mut board = Self {
-            columns: shipped.columns.unwrap_or_default(),
-            sort: shipped.sort.unwrap_or_default(),
-            hide: shipped.hide,
-        };
+        let mut columns = shipped.columns.unwrap_or_default();
+        let mut sort = shipped.sort.unwrap_or_default();
+        let mut hide = shipped.hide;
         for spec in specs.iter().flatten() {
             // New columns drop the sort and hide below, which read the old ones.
-            if let Some(columns) = &spec.columns {
-                board.columns.clone_from(columns);
-                board.sort.clear();
-                board.hide = None;
+            if let Some(new_columns) = &spec.columns {
+                columns.clone_from(new_columns);
+                sort.clear();
+                hide = None;
             }
-            if let Some(sort) = &spec.sort {
-                board.sort.clone_from(sort);
+            if let Some(new_sort) = &spec.sort {
+                sort.clone_from(new_sort);
             }
-            if let Some(hide) = &spec.hide {
-                board.hide = Some(hide.clone()).filter(|hide| !hide.trim().is_empty());
+            if let Some(new_hide) = &spec.hide {
+                hide = Some(new_hide.clone()).filter(|hide| !hide.trim().is_empty());
             }
         }
-        board.check()?;
+        let queries = check_columns(&columns)?;
+        for spec in &sort {
+            sort_key(&columns, spec)?;
+        }
+        let hide_query = hide
+            .as_deref()
+            .map(|source| HideQuery::parse(source, &columns))
+            .transpose()?
+            .map(Rc::new);
+        let board = Self {
+            columns,
+            queries,
+            sort,
+            hide,
+            hide_query,
+        };
+        let dry: Vec<Cell> = board
+            .columns
+            .iter()
+            .map(|column| match column.top {
+                Some(_) => Cell::Top(Some(TopTask {
+                    id: "probe".to_owned(),
+                    title: "task title".to_owned(),
+                    file: "probe.typ".into(),
+                })),
+                None => Cell::Count(1),
+            })
+            .collect();
+        if let Some(hide) = &board.hide_query {
+            hide.probe(&dry).map_err(|err| format!("hide: {err}"))?;
+        }
         Ok(board)
     }
 
@@ -150,68 +353,15 @@ impl Board {
         self.hide.as_deref()
     }
 
-    fn check(&self) -> Result<(), String> {
-        let mut seen = BTreeSet::new();
-        for column in &self.columns {
-            let name = &column.name;
-            if name.is_empty() {
-                return Err("a column needs a `name`".to_owned());
-            }
-            if !seen.insert(name.as_str()) {
-                return Err(format!("column '{name}' appears twice"));
-            }
-            if column.filter.is_some() == column.top.is_some() {
-                return Err(format!("column '{name}' needs one of `filter` and `top`"));
-            }
-            for expr in [Some(column.expr()), column.fallback.as_deref()]
-                .into_iter()
-                .flatten()
-            {
-                Filter::parse(expr).map_err(|err| format!("column '{name}': {err}"))?;
-            }
-        }
-        for spec in &self.sort {
-            self.sort_key(spec)?;
-        }
-        let dry: Vec<Cell> = self
-            .columns
-            .iter()
-            .map(|column| match column.top {
-                Some(_) => Cell::Top(None),
-                None => Cell::Count(0),
-            })
-            .collect();
-        self.eval_hide(&dry).map(drop)
-    }
-
-    /// `spec`'s column index and whether it sorts descending.
-    fn sort_key(&self, spec: &str) -> Result<(usize, bool), String> {
-        let (name, direction) = spec.split_once(':').unwrap_or((spec, "asc"));
-        let descending = match direction {
-            "asc" => false,
-            "desc" => true,
-            other => {
-                return Err(format!(
-                    "sort '{spec}': direction '{other}' is not asc or desc"
-                ));
-            }
-        };
-        let index = self
-            .columns
-            .iter()
-            .position(|column| column.name == name)
-            .ok_or_else(|| format!("sort '{spec}': no column '{name}'"))?;
-        Ok((index, descending))
-    }
-
     /// One project's cells, one per column, under its own `config`.
     #[must_use]
     pub fn row(&self, tasks: &[Task], config: &Config) -> Vec<Cell> {
         let readiness = Readiness::compute(tasks, config);
         self.columns
             .iter()
-            .map(|column| {
-                cell(column, tasks, config, &readiness)
+            .zip(&self.queries)
+            .map(|(column, query)| {
+                cell(column, query, tasks, config, &readiness)
                     .unwrap_or_else(|err| Cell::Failed(format!("column '{}': {err}", column.name)))
             })
             .collect()
@@ -230,7 +380,7 @@ impl Board {
         let keys: Vec<(usize, bool)> = self
             .sort
             .iter()
-            .filter_map(|spec| self.sort_key(spec).ok())
+            .filter_map(|spec| sort_key(&self.columns, spec).ok())
             .collect();
         rows.sort_by(|left, right| {
             let (left, right) = (cells(left), cells(right));
@@ -242,99 +392,64 @@ impl Board {
     }
 
     fn eval_hide(&self, cells: &[Cell]) -> Result<bool, String> {
-        let Some(hide) = &self.hide else {
+        let Some(hide) = &self.hide_query else {
             return Ok(false);
         };
-        let tree = build_operator_tree::<DefaultNumericTypes>(hide)
-            .map_err(|err| format!("hide: {err}"))?;
-        self.eval_node(&tree, cells)
-            .map_err(|err| format!("hide: {err}"))
+        hide.eval(cells).map_err(|err| format!("hide: {err}"))
     }
+}
 
-    fn eval_node(&self, node: &Node<DefaultNumericTypes>, cells: &[Cell]) -> Result<bool, String> {
-        if let Some(result) = connective(node, &|child| self.eval_node(child, cells), |msg| msg) {
-            return result;
+/// Validate the columns and parse each one's filter expressions.
+fn check_columns(columns: &[BoardColumn]) -> Result<Vec<ColumnQuery>, String> {
+    let mut seen = BTreeSet::new();
+    let mut queries = Vec::with_capacity(columns.len());
+    for column in columns {
+        let name = &column.name;
+        if name.is_empty() {
+            return Err("a column needs a `name`".to_owned());
         }
-        let op = node.operator();
-        let [left, right] = node.children() else {
-            return Err(format!("expected a comparison, got {}", describe(node)));
-        };
-        if !matches!(
-            op,
-            Operator::Eq
-                | Operator::Neq
-                | Operator::Lt
-                | Operator::Gt
-                | Operator::Leq
-                | Operator::Geq
-        ) {
-            return Err(format!("expected a comparison, got {}", describe(node)));
+        if !seen.insert(name.as_str()) {
+            return Err(format!("column '{name}' appears twice"));
         }
-        let (left, right) = (self.value(left, cells)?, self.value(right, cells)?);
-        let ordering = match (left, right) {
-            (HideValue::Number(left), HideValue::Number(right)) => left.partial_cmp(&right),
-            (HideValue::Text(left), HideValue::Text(right)) => Some(left.cmp(&right)),
-            _ => None,
-        };
-        Ok(compare_ordering(op, ordering))
+        if column.filter.is_some() == column.top.is_some() {
+            return Err(format!("column '{name}' needs one of `filter` and `top`"));
+        }
+        queries.push(ColumnQuery::parse(column)?);
     }
+    Ok(queries)
+}
 
-    /// Hold one comparison side: a column's cell or a literal.
-    fn value(&self, node: &Node<DefaultNumericTypes>, cells: &[Cell]) -> Result<HideValue, String> {
-        match unwrap_root(node).operator() {
-            Operator::VariableIdentifierRead { identifier } => {
-                let name = restore_name(identifier);
-                let index = self
-                    .columns
-                    .iter()
-                    .position(|column| column.name == name)
-                    .ok_or_else(|| format!("no column '{name}'"))?;
-                match cells.get(index) {
-                    Some(Cell::Count(count)) => Ok(HideValue::Number(count_f64(*count))),
-                    Some(Cell::Top(top)) => Ok(HideValue::Text(
-                        top.as_ref()
-                            .map(|top| top.title.clone())
-                            .unwrap_or_default(),
-                    )),
-                    Some(Cell::Failed(message)) => Err(message.clone()),
-                    None => Err(format!("the row has no cell '{name}'")),
-                }
-            }
-            Operator::Const {
-                value: Value::Int(number),
-            } => Ok(HideValue::Number(int_f64(*number))),
-            Operator::Const {
-                value: Value::Float(number),
-            } => Ok(HideValue::Number(*number)),
-            Operator::Const {
-                value: Value::String(text),
-            } => Ok(HideValue::Text(text.clone())),
-            _ => Err(format!(
-                "expected a column or a value, got {}",
-                describe(node)
-            )),
+/// `spec`'s column index and whether it sorts descending, over `columns`.
+fn sort_key(columns: &[BoardColumn], spec: &str) -> Result<(usize, bool), String> {
+    let (name, direction) = spec.split_once(':').unwrap_or((spec, "asc"));
+    let descending = match direction {
+        "asc" => false,
+        "desc" => true,
+        other => {
+            return Err(format!(
+                "sort '{spec}': direction '{other}' is not asc or desc"
+            ));
         }
-    }
+    };
+    let index = columns
+        .iter()
+        .position(|column| column.name == name)
+        .ok_or_else(|| format!("sort '{spec}': no column '{name}'"))?;
+    Ok((index, descending))
 }
 
 /// Build one cell: the column's filter, or its fallback when the project lacks
 /// a view the filter names.
 fn cell(
     column: &BoardColumn,
+    query: &ColumnQuery,
     tasks: &[Task],
     config: &Config,
     readiness: &Readiness,
 ) -> Result<Cell, FilterError> {
-    let mut filter = Filter::parse(column.expr())?;
-    if let Some(fallback) = &column.fallback
-        && filter
-            .view_refs()
-            .iter()
-            .any(|view| !config.views.contains_key(view))
-    {
-        filter = Filter::parse(fallback)?;
-    }
+    let filter = query.active(config);
     filter.check_statuses(&config.tasks.status)?;
+    filter.compile(config)?;
     let mut matched = Vec::new();
     for task in tasks {
         if filter.matches_with(task, config, readiness)? {
@@ -375,11 +490,10 @@ const fn count_f64(count: usize) -> f64 {
     count as f64
 }
 
-#[allow(clippy::cast_precision_loss)]
-const fn int_f64(number: i64) -> f64 {
-    number as f64
-}
-
 #[cfg(test)]
 #[path = "board_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "board_hide_tests.rs"]
+mod hide_tests;

@@ -116,11 +116,16 @@
   ),
   "board": (
     prose: [A column is a `[[board.columns]]` entry in `at.toml`. A `filter`
-      column counts the tasks it matches, and a `top` column shows the first
-      match in the project's default order. Every filter runs under that
-      project's own config. A cell that fails prints `?` with a note under the
-      table, and a project whose config won't load is a `⚠` row, after which
-      `mt` exits 1. This is the board `mt` provides.
+      column counts the tasks its Typst expression matches, and a `top`
+      column shows the first match in the project's default order. Every
+      filter runs under that project's own config. `hide` is Typst over the
+      cells. Only a column name that is a single Typst identifier binds. A
+      count holds how many tasks matched, a top holds its task's title, and
+      an empty top holds empty text. A failed cell the expression reads
+      leaves the row visible. A cell that
+      fails prints `?` with a note under the table, and a project whose config
+      won't load is a `⚠` row, after which `mt` exits 1. This is the board
+      `mt` provides.
 
       #shipped-board
 

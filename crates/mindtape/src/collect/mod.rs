@@ -38,6 +38,7 @@ pub(crate) mod formula;
 mod formula_scan;
 mod typst;
 use formula::CompiledFormula;
+pub(crate) use formula_scan::hide_identifiers;
 use typst::CompiledTypst;
 
 /// A collector compiled once for a run: the spec, its parsed `when`, and the

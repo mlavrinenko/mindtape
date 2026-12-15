@@ -11,7 +11,7 @@
   x-difficulty: 2,
   tags: ("mt", "stateless"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 11),
+  status: done(2026, 12, 14),
   links: depends-on(
     "swap-every-filter-to-the-typst-record.typ",
   ),
@@ -39,9 +39,14 @@ top = 'not terminal and priority >= 7'
 
 == Changes
 
-- `crates/mindtape/src/at/board.rs`: the inline tree becomes a compiled query of the task record and of the cell record.
-- `crates/mindtape/src/at/board_tests.rs`: 22 expressions rewritten.
-- `crates/mindtape/src/at/board.toml`: the built-in columns in Typst. Its `ready` and `blocked` filters keep working, since the swap binds both.
+- `crates/mindtape/src/at/board.rs`: a column's `filter`, `top` and `fallback` parse at board load into the shared `Filter` query. `hide` compiles once into a `Compiled` query with one parameter per column whose name is one plain Typst identifier. A probe with representative placeholder cells rejects runtime errors and non-bool answers at load.
+- `crates/mindtape/src/collect/formula_scan.rs` and `crates/mindtape/src/collect/mod.rs`: the free-name scan gains a `hide` mode that skips fields, methods, named keys and local bindings while reading a bare callee. `hide` uses it so a failed column named like a method is not read.
+- `crates/mindtape/src/at/board_tests.rs` and `crates/mindtape/src/at/board_hide_tests.rs`: 39 board tests use Typst, including regressions for non-identifier column names, method and field names, failed-cell reads, placeholder-only runtime failures, fallback parse errors and status precedence.
+- `crates/mindtape/src/filter/expr.rs`: stale comments drop the claim that `connective` and the old-language helpers serve conditions.
+- `schema/at.schema.json` and `www/utils/cli-notes.typ`: `hide` docs state the Typst surface, with counts as numbers, top cells as titles, an empty top as `""`, only single-identifier column names bound, and failed-cell reads visible.
+- `crates/mindtape/src/at/board.toml`: already carried the approved Typst spelling (`not terminal`, `ready`, `blocked`, `open == 0`), with no edit needed.
+- `www/content/read-many-projects.typ`: the board's built-in columns read `not terminal`.
+- As built, a column's syntax error fails `at.toml` load with its column key and line/column. A name unknown to one project fails that cell with the same column key and location. `hide` binds only a single-identifier column name. A count reads as a number, a top as its task title, and an empty top as `""`. A failed cell a free read names leaves the row visible. Load rejects `hide` syntax, assignments, unknown names and a non-bool answer. Load probes `hide` with a count of `1` and a top title of `task title`, so input-independent runtime errors fail load. A second empty probe still catches an unknown name a short-circuited branch hides. An empty top still keeps the row visible at runtime.
 
 
 == Out of scope

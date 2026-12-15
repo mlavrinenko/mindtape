@@ -1,11 +1,10 @@
-//! Shared `evalexpr` syntax-tree helpers, used purely as a parser by both
-//! [`crate::filter`] (task-field comparisons) and [`crate::filter::condition`]
-//! (environment-predicate comparisons). `evalexpr` never evaluates these
-//! trees itself: both callers walk the parsed [`Node`] by hand.
+//! Shared `evalexpr` syntax-tree helpers for the old-language filter path,
+//! which parses a task-field query into an [`evalexpr`] [`Node`]. `evalexpr`
+//! never evaluates these trees itself: the old walker and its tests walk the
+//! parsed tree by hand. New filters compile as Typst.
 //!
-//! These helpers return error messages as plain `String`s. Each caller wraps
-//! them into its own error type (`FilterError`, `ConditionError`) so the two
-//! languages keep independent error surfaces while sharing the walk logic.
+//! These helpers return error messages as plain `String`s. Callers wrap them
+//! into their own error type (`FilterError`).
 
 use std::borrow::Cow;
 
@@ -216,11 +215,12 @@ pub(crate) fn call_args(children: &[Node<DefaultNumericTypes>]) -> Vec<&Node<Def
     }
 }
 
-/// The boolean connectives every expression walker shares (a root wrapper,
-/// `&&`, `||` and `!`), evaluating each child through `eval`. The walk
-/// evaluates both sides of a binary connective and never short-circuits, so a
-/// load-time dry run reaches every call. `None` for any other node, which the
-/// caller evaluates itself.
+/// The boolean connectives the old-language filter walker shares (a root
+/// wrapper, `&&`, `||` and `!`), evaluating each child through `eval`. The
+/// walk evaluates both sides of a binary connective and never short-circuits,
+/// so a load-time dry run reaches every call. `None` for any other node, which
+/// the caller evaluates itself. Test-only because filters are Typst.
+#[cfg(test)]
 pub(crate) fn connective<E>(
     node: &Node<DefaultNumericTypes>,
     eval: &dyn Fn(&Node<DefaultNumericTypes>) -> Result<bool, E>,
@@ -248,7 +248,7 @@ pub(crate) fn connective<E>(
 
 /// Apply a comparison operator to a resolved ordering. `None` (incomparable
 /// operands) only satisfies `!=`, matching how a missing field or a
-/// type-mismatched comparison behaves elsewhere in both languages.
+/// type-mismatched comparison behaves elsewhere in a filter.
 pub(crate) fn compare_ordering(
     op: &Operator<DefaultNumericTypes>,
     ordering: Option<std::cmp::Ordering>,
@@ -272,9 +272,9 @@ pub(crate) fn compare_ordering(
 /// current local instant, or `ago("1 day")`, the local date or timestamp that
 /// span before it) or a literal. The code rejects any other function name
 /// at this position. This is the filter language's narrower "field ==
-/// `literal-or-date()`" grammar. The condition language resolves its comparison
-/// sides differently (either side may be a value-producing call), so it does
-/// not use this helper.
+/// `literal-or-date()`" grammar. Conditions are Typst and resolve their
+/// comparison sides differently (either side may be a value-producing call),
+/// so they do not use this helper.
 ///
 /// # Errors
 /// Returns a message if `node` is neither a date call nor a literal.
