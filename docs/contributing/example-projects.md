@@ -8,6 +8,8 @@ How `just check-examples` validates every example project against this checkout�
 
 Other tools run `mt` against the example projects. `api-service` feeds the docs generator and the skill’s triage evals, and `minimal` feeds the skill’s trap evals. A config format change can break an example without any error, so `just check-examples` runs `mt check` on each one.
 
+The gate also compares an overdue query and its date column across two projects. One imports `mindtape:dates`. The other declares the field and the color rule in a local pack. A third run renames the field to check that the color follows the rule rather than the spelling `x-due`.
+
 When you add an example, add it to the list in `.just/scripts/check-examples.sh` and to the `examples` scope in `.mmz/config.yaml`. mmz re-runs the gate only when a file in that scope changes. mmz then stops checking an example outside the scope.
 
 ## Validation against this checkout

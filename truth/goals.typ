@@ -41,8 +41,8 @@
   keep-the-engine-agnostic: goal(
     to: "keep the engine agnostic",
     from: "keeping the engine agnostic",
-    title: "A project owns its policy",
-    acid-test: [Every status, tag, rule, path and threshold is a config key, and a rule's function is the project's own Typst. Rust owns the vocabulary the schema spells as an enum, the canonical field names and the reserved `markers` input.],
+    title: "A project defines its own work",
+    acid-test: [A project decides what a task looks like, what its fields mean and how work happens. It can build every practice we ship with the same public tools we use. Show how in config or Typst. If it cannot, the engine lacks a primitive.],
   ),
   adopt-in-one-line: goal(
     to: "adopt in one line",

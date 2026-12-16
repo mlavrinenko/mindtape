@@ -11,7 +11,7 @@
   x-difficulty: 5,
   tags: ("mt", "stateless"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 17),
+  status: wip(2026, 12, 17),
   links: parent(
     "let-projects-define-their-tasks-and-share-their-practices.typ",
   ),
