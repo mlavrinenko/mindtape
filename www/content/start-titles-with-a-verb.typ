@@ -62,4 +62,4 @@ which provides the rule and a `verbs` dictionary, so it only declares
 `[dicts.verbs]`. That replaces the pack's dictionary by name, so keep the
 `include` line when you add words.
 
-This repo gets the rule from the pack in #own-config.
+This repo declares its own title rule in #own-config.

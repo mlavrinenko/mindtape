@@ -62,6 +62,7 @@ scopes:
   # every task file imports (edits to lib/prelude.typ bust the test cache).
   policy:
     - ".mindtape/config.toml"
+    - "contrib/ask-refactoring/*.sh"
     - ".mindtape/templates/**"
     - "schema/**"
     - "lib/**"
@@ -563,6 +564,11 @@ scopes:
     - ".just/scripts/fmt-fixture-check.sh"
   script-check-examples:
     - ".just/scripts/check-examples.sh"
+    - "contrib/golden.sh"
+    - "truth/golden/**"
+    - "truth/prelude/**"
+    - "truth/*.typ"
+    - ".mindtape/actors.toml"
   script-skill-evals-check:
     - ".just/scripts/skill-evals-check.sh"
   # The harness itself. No rule names it: a model run is not memoized, and

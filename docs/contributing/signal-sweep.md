@@ -23,9 +23,7 @@ The mutants arm has no threshold. It reads `outcomes.json` from whichever sweep 
 
 ## How it’s built
 
-`contrib/ask-refactoring.sh` holds the flag handling, the re-run guard, the shared `stem_for` and the driver. Each arm is one file under `contrib/ask-refactoring/` that defines `score_<arm>`, `signal_<arm>` and `emit_<arm>`. To add an arm, add a file there, its name in `ARMS`, and a `.mindtape/templates/sweep-*.typ` template. The config already declares the tags and the guard. A new arm then needs only its template and arm file.
-
-The templates have the same structure, and the `sweep-templates` outdatty group keeps them in step. They don’t share it through a Typst `#import`. The import would end up in every task the sweep writes and tie a tracked task file to a path outside the tasks root.
+`contrib/ask-refactoring.sh` holds the flag handling, the re-run guard, the shared `stem_for` and the driver. Each arm is one file under `contrib/ask-refactoring/` that defines `score_<arm>`, `signal_<arm>` and `emit_<arm>`. Each arm fills `implementation-change`. The `sweep-templates` outdatty group tracks the scripts that supply its slots. The score selects preview rows only. A filed task carries the signal and its remedy.
 
 ## The design rules
 
@@ -34,7 +32,7 @@ The templates have the same structure, and the `sweep-templates` outdatty group 
 - One task per finding. Each task goes to its own agent and has its own scope and remedy.
 - No two arms file the same finding, because a duplicate pair would block the next sweep until both close.
 - The signal sets what the sweep files again, and no ledger records past findings. To silence a finding for good, write an override with its reason in the signal’s own config. The dry arm is the one arm whose signal is a written record. The reasons file says which tolerated clones are debt, and a reason that says no helper removes the clone silences it for good.
-- The remedy is the refactorer’s call. Each template offers two correct answers: do the work, or write the override that says why not.
+- The remedy is the refactorer’s call. Either do the work or write the override that says why not.
 
 The sweep isn’t an mmz arm or part of `just check`. It has to read the tree fresh on every run, so it never uses a cached result.
 

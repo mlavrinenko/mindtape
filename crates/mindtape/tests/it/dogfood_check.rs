@@ -28,8 +28,6 @@ fn dogfood_truth_tasks_pass_validation() {
     let outcome = mindtape::load_project(&root, &config);
     assert!(outcome.errors.is_empty(), "{:#?}", outcome.errors);
 
-    // Only what fails `mt check` counts: a warn rule such as `keep-work-inside-changes-plan`
-    // reads the git working tree, so it fires on whatever is in flight.
     let violations: Vec<_> = mindtape::validate(&outcome.tasks, &config)
         .into_iter()
         .filter(mindtape::Violation::is_fatal)
@@ -51,7 +49,7 @@ fn dogfood_config_rejects_an_unknown_kind() {
     let config = config();
     let item = first_task(&config);
 
-    for known in KINDS {
+    for known in KINDS.into_iter().chain(["ux-change", "dx-change"]) {
         let violations = validate_with_kind(&item, &config, known);
         assert!(
             !violations.iter().any(|v| v.field == "x-kind"),
@@ -127,15 +125,9 @@ fn dogfood_config_requires_kind_on_open_tasks_only() {
     assert!(!kind_flagged(&closed), "a closed task without kind");
 }
 
-/// A sweep template files one kind of finding, so it stamps that kind into
-/// the `task.with(…)` head. `task.typ` files anything, so it leaves `kind` out
-/// and `mt add` splices a choice over the configured vocabulary instead of a
-/// second copy of it. `tweak.typ` files anything too, done, where the commit
-/// subject carries the kind. The match uses the head's own two-space indent. A
-/// body `slot(…, kind: "text")` argument sits there too, but never in the head,
-/// which opens at `#show: task.with(` and ends at the first `)` line after it.
+/// The two outcome forms fix the kind. Only implementation work asks for one.
 #[test]
-fn dogfood_templates_stamp_a_known_kind_or_leave_it_to_config() {
+fn dogfood_templates_stamp_a_known_kind_or_offer_work_kinds() {
     let config = config();
     let allowed = config
         .tasks
@@ -147,30 +139,21 @@ fn dogfood_templates_stamp_a_known_kind_or_leave_it_to_config() {
         .constraints()
         .enum_literals();
     let dir = root().join(".mindtape/templates");
-    for entry in std::fs::read_dir(&dir).unwrap() {
-        let path = entry.unwrap().path();
-        let source = std::fs::read_to_string(&path).unwrap();
-        let kind = source
-            .lines()
-            .skip_while(|line| !line.starts_with("#show: task.with("))
-            .take_while(|line| *line != ")")
-            .find_map(|line| line.strip_prefix("  x-kind: \""))
-            .and_then(|rest| rest.strip_suffix("\","));
-        let generic =
-            ["task.typ", "tweak.typ"].contains(&path.file_name().unwrap().to_str().unwrap());
-        match kind {
-            None => assert!(generic, "{} stamps no kind", mindtape::display_path(path)),
-            Some(kind) => {
-                assert!(
-                    !generic
-                        && allowed
-                            .iter()
-                            .any(|value| value
-                                == &mindtape::config::FieldLiteral::Str(kind.to_owned())),
-                    "{} stamps `{kind}`; allowed {allowed:?}",
-                    mindtape::display_path(path)
-                );
-            }
-        }
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 3);
+    for kind in ["ux-change", "dx-change"] {
+        let source = std::fs::read_to_string(dir.join(format!("{kind}.typ"))).unwrap();
+        assert!(source.contains(&format!(r#"x-kind: "{kind}""#)));
+        assert!(allowed.contains(&mindtape::config::FieldLiteral::Str(kind.to_owned())));
+    }
+    let source = std::fs::read_to_string(dir.join("implementation-change.typ")).unwrap();
+    let slot = mindtape::discover_slots(&source)
+        .into_iter()
+        .find(|slot| slot.name == "kind")
+        .unwrap();
+    let choices = slot.choices.unwrap();
+    assert_eq!(choices.len(), KINDS.len());
+    for kind in KINDS {
+        let value = mindtape::config::FieldLiteral::Str(kind.to_owned());
+        assert!(choices.contains(&value) && allowed.contains(&value));
     }
 }

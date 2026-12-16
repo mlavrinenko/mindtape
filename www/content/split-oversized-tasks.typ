@@ -76,4 +76,4 @@ The budget rule in `mindtape:budget` compares the files git reports changed
 with the same count, so `mt check` warns you when the work outgrows the plan.
 #link(u("/estimates/"))[Estimates] shows that budget.
 
-This repo caps its own tasks the same way in #own-config.
+This repo defines which paths count as source in #own-config.

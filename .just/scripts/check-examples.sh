@@ -66,3 +66,60 @@ EOF
 done
 diff -u "$dates/builtin/list" "$dates/local/list"
 diff -u "$dates/builtin/cell" "$dates/renamed/cell"
+
+export MT=./target/debug/mt
+bash contrib/golden.sh
+
+# Isolate the project rules from the real backlog and its external hooks.
+project="$dates/filing"
+mkdir -p "$project/.mindtape" "$project/truth/tasks" "$project/truth/prelude"
+cp -r .mindtape/templates .mindtape/actors.toml "$project/.mindtape/"
+cp -r truth/prelude/* "$project/truth/prelude/"
+cp truth/*.typ "$project/truth/"
+cp -r lib "$project/"
+awk '/^\[\[on.flip\]\]$/ { skip=1 } /^\[\[on.add\]\]$/ { skip=0 } !skip' .mindtape/config.toml > "$project/.mindtape/config.toml"
+file() { "$MT" -w "$project" "$@"; }
+refuse() {
+    local rule=$1
+    shift
+    if "$@" >"$dates/result" 2>&1 || ! grep -Fq "$rule" "$dates/result"; then
+        cat "$dates/result" >&2
+        echo "expected a refusal from $rule" >&2
+        exit 1
+    fi
+}
+file add -t ux-change --describe=json | jq '[.slots[] | {key:.name,value:.example}] | from_entries' > "$dates/ux.json"
+file add -t ux-change --name example --verify -f "$dates/ux.json" >/dev/null
+ux=$(find "$project/truth/tasks" -name example.typ)
+bash contrib/golden.sh "$ux"
+sed 's/Export the report  todo/Export the report  wrong/' "$ux" > "$dates/wrong.typ"
+refuse wrong bash contrib/golden.sh "$dates/wrong.typ"
+sed 's|b/truth/golden/report.txt|b/other.txt|' "$ux" > "$dates/outside.typ"
+refuse 'only text patches' bash contrib/golden.sh "$dates/outside.typ"
+mkdir "$project/truth/tasks/2000-01"
+mv "$ux" "$project/truth/tasks/2000-01/"
+file add 'Show the status' --name work --verify -- kind=feat tags+=stateless as-is=Title to-be=Status >/dev/null
+work=$(find "$project/truth/tasks" -name work.typ)
+refuse scope-before-work file wip work
+printf '\n== Out of scope\n\nKeep all other columns.\n' >> "$work"
+cp "$work" "$dates/before"
+refuse implement-approved-changes file wip work
+cmp "$work" "$dates/before"
+file accepted example >/dev/null
+file wip example >/dev/null
+refuse deliver-the-change file 'done' example
+file link work implements example >/dev/null
+file wip work >/dev/null
+file 'done' work >/dev/null
+file 'done' example >/dev/null
+file check -q
+file add 'Fix the empty list' --name regression --verify -- kind=fix 'as-is=+ Run the listing. It crashes.' 'to-be=Show an empty table.' >/dev/null
+fix=$(find "$project/truth/tasks" -name regression.typ)
+printf '\n== Out of scope\n\nKeep all columns.\n' >> "$fix"
+refuse environment-for-fix file wip regression
+printf '\n== Environment\n\nLinux.\n' >> "$fix"
+refuse require-recovery file wip regression
+file set regression tags+=stateless >/dev/null
+file wip regression >/dev/null
+sed -i 's/status: done(/status: cancelled(/' "$work"
+refuse deliver-the-change file check -q

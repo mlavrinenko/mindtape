@@ -148,11 +148,8 @@ fn files_at_the_status_the_template_names() {
     assert!(written.contains("status: todo("), "{written}");
 }
 
-/// The real `.mindtape/templates/task.typ` this repo carries, so a drift in its
-/// shape fails this test rather than only surfacing at dogfood `mt check`
-/// time. It has no `estimate` slot: `add` splices a required estimate in from
-/// `[tasks.estimate] example`.
-const PRODUCTION_TEMPLATE: &str = include_str!("../../../../.mindtape/templates/task.typ");
+/// The project form has goals but leaves the estimate to the adopting config.
+const PRODUCTION_TEMPLATE: &str = include_str!("../../../../.mindtape/templates/dx-change.typ");
 
 /// The goal verdicts the production template's `goals` slot requires. It rates
 /// every goal once, with one helps, and the template supplies the heading. The
@@ -162,12 +159,10 @@ const PRODUCTION_GOALS: &str = "+ #Helps(adopter, to: guide-the-implementer)[bec
 
 /// Mirrors a project's `[tasks.estimate]`: required on every non-terminal
 /// task, capped at 5 `src-files` by a rule, no minimum, and an example that
-/// fills the spliced slot. The production template writes `x-priority`. The
-/// config declares that record, as the repo's own config does.
+/// fills the spliced slot.
 const ESTIMATE_REQUIRED_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
      [tasks.fields.x-kind]\ntype = \"string\"\n\
-     [tasks.fields.x-difficulty]\ntype = \"integer\"\n\
-     [tasks.fields.x-priority]\ntype = { type = \"object\", additionalProperties = true }\nrequired = \"not terminal\"\n\
+     [tasks.fields.x-assignee]\ntype = \"string\"\n\
      [tasks.estimate]\nunits = [\"src-files\"]\nrequired = \"not terminal\"\n\
      example = { src-files = 2 }\n\
      [[tasks.rules]]\nassert = \"estimate.src-files <= 5\"\nseverity = \"error\"\n";
@@ -203,14 +198,6 @@ fn add_splices_a_required_estimate_into_the_production_template() {
             "as-is=+ A step.",
             "--set",
             "to-be=- An end state.",
-            "--set",
-            "changes=- `a.rs`: a change.",
-            "--set",
-            "out-of-scope=- Nothing.",
-            "--set",
-            "dogfood=Not applicable.",
-            "--set",
-            "kind=test",
             "--set",
             "estimate=(src-files: 2)",
             "--set",

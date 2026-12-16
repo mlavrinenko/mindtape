@@ -99,7 +99,7 @@ score_size() {
       | [
           $path,
           $kind,
-          ([$members[] | "+ 🔴 #raw(\"\(.path)\") stands at \(.lines) of its \(.limit)-line budget: \(.limit - .lines) lines of headroom left, \(pct)% of the cap spent."] | join("\n")),
+          ([$members[] | "+ #raw(\"\(.path)\") stands at \(.lines) of its \(.limit)-line budget: \(.limit - .lines) lines of headroom left, \(pct)% of the cap spent."] | join("\n")),
           (if $is_test then "test" else "production" end),
           ($impact | tostring),
           ($confidence | tostring),
@@ -139,10 +139,7 @@ seam_for() {
     esac
 }
 
-# The first two Scope bullets, spliced into the `remedy` slot as real markup
-# (`kind: "raw"`). This is the kind axis and nothing else: what counts as
-# a remedy here, and what a split has to amount to for it to have been one. The
-# bullets after it in the template are kind-neutral and stay literal there.
+# The expected result depends on the kind of file under its cap.
 #
 # Prose is a different remedy, not the Rust one reworded. Its rule lives once,
 # in docs/contributing/documentation.md, so this links to it.
@@ -188,7 +185,7 @@ EOF
 
 emit_size() {
     local path="$1" kind="$2" measured="$3" flavour="$4"
-    local impact="$5" confidence="$6" ease="$7" difficulty="$8"
+    local impact="$5" confidence="$6" ease="$7"
 
     local title="split or re-cap $path"
     [ "$kind" = prose ] && title="rewrite $path under its cap"
@@ -197,8 +194,6 @@ emit_size() {
 
     local seam remedy
     seam="$(seam_for "$kind" "$flavour")"
-    # Trailing newline stripped by the substitution. The spliced bullets abut
-    # the literal ones after the slot and the Scope reads as one list.
     remedy="$(remedy_for "$kind" "$path")"
 
     local tags=(--set 'tags+=swept' --set 'tags+=size' --set 'tags+=stateless')
@@ -206,19 +201,17 @@ emit_size() {
 
     local args=(
         add "$title"
-        -t sweep-size
+        -t implementation-change
+        --set kind=refactor
         --name "$(stem_for size "$path")"
-        --set "measured=$measured"
-        --set "seam=$seam"
-        --set "remedy=$remedy"
-        --set "impact=$impact"
-        --set "confidence=$confidence"
-        --set "ease=$ease"
-        --set "x-difficulty=$difficulty"
-        --set "goals=$(goals_with_one_helps maintainer keep-changes-safe 'a file under its cap changes without reading its neighbors')"
+        --set "as-is=$measured
+
+$seam"
+        --set "to-be=$remedy"
         "${tags[@]}"
     )
 
     local advice; advice=$(printf '%s\n' 'the stem is taken, so this finding was filed before and closed' 'without the file shrinking — reopen it, or write the override')
-    file_finding size "$(stem_for size "$path")" "[$kind $flavour, ice($impact, $confidence, $ease)]" "$advice" "${args[@]}"
+    file_finding size "$(stem_for size "$path")" "[$kind $flavour, ice($impact, $confidence, $ease)]" "$advice" \
+        "$(awk 'BEGIN {print ARGV[1] * ARGV[2] * ARGV[3]}' "$impact" "$confidence" "$ease")" "${args[@]}"
 }

@@ -152,23 +152,20 @@ emit_dry() {
     [ "$more" -gt 0 ] && listed="$shown
   - and $more more, which \`just advisory ask-refactoring\` lists again on its next run"
 
-    local measured="+ 🔴 This clone appears $copies times across $files $([ "$files" -eq 1 ] && echo file || echo files), $tokens jscpd tokens at most. Extracting it saves about $gain tokens net of the helper and its calls.
+    local measured="+ This clone appears $copies times across $files $([ "$files" -eq 1 ] && echo file || echo files), $tokens jscpd tokens at most. Extracting it saves about $gain tokens net of the helper and its calls.
 $listed"
 
-    local remedy="- \`$path\` and every other file the AS-IS lists: extract a helper and call it from each copy, or mark the copies as intended with \`// jscpd:ignore-start\` and \`// jscpd:ignore-end\` and a comment saying why the match is a coincidence. Either way, re-mint the baseline with \`just lint::dry-baseline\` in the same commit."
+    local remedy="- \`$path\` and every other file in AS-IS: extract a helper and call it from each copy, or mark the copies as intended with \`// jscpd:ignore-start\` and \`// jscpd:ignore-end\` and a comment saying why the match is a coincidence. Either way, re-mint the baseline with \`just lint::dry-baseline\` in the same commit."
 
     local args=(
         add "extract the clone at $path:$line ($copies copies)"
-        -t sweep-dry
+        -t implementation-change
+        --set kind=refactor
         --name "$stem"
-        --set "measured=$measured"
-        --set "snippet=$(printf '```rust\n%s\n```' "$fragment")"
-        --set "remedy=$remedy"
-        --set "impact=$impact"
-        --set "confidence=0.6"
-        --set "ease=$ease"
-        --set "x-difficulty=2"
-        --set "goals=$(goals_with_one_helps maintainer keep-changes-safe 'a clone the gate tolerates lives in one helper, or carries a comment saying why it matches, and the baseline shrinks')"
+        --set "as-is=$measured
+
+$(printf '```rust\n%s\n```' "$fragment")"
+        --set "to-be=$remedy"
         --set 'tags+=swept' --set 'tags+=dry' --set 'tags+=stateless'
     )
     local advice
@@ -176,5 +173,6 @@ $listed"
         'the stem is taken, so this clone was filed before and closed' \
         'without the baseline losing it — reopen it, or mark the copies with' \
         '`jscpd:ignore-start` and a comment saying why, then `just lint::dry-baseline`')"
-    file_finding dry "$stem" "[$copies copies, gain $gain]" "$advice" "${args[@]}"
+    file_finding dry "$stem" "[$copies copies, gain $gain]" "$advice" \
+        "$(awk 'BEGIN {print ARGV[1] * ARGV[2] * ARGV[3]}' "$impact" "0.6" "$ease")" "${args[@]}"
 }

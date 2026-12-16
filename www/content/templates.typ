@@ -100,10 +100,8 @@ well as a string, so a body section's example reads as markup, as in the
 template above. Typst removes the indentation every line shares, the closing
 fence's line included, and ignores the language tag.
 
-A raw slot can stand for a whole body section, heading included. This
-repository's templates put one `goals` slot after `Dogfood`, and its value
-carries the `== Goals` heading with every goal verdict. The template body
-leaves the heading to the slot:
+A raw slot can hold a whole section. This repository's `ux-change` template
+puts the `goals` slot under `== Goals`:
 
 #slice-block(
   "own-template",

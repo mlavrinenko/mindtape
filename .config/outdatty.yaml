@@ -977,36 +977,22 @@ groups:
     dependents:
       - www/content/cli/config.typ
 
-  # The six `just advisory ask-refactoring` templates share one shape: the same
-  # task.with header, the same "filed from a signal, nothing recorded that it
-  # did" paragraph, and the same remedy-is-your-call Scope. A Typst `#import`
-  # would share it, but the import survives into every task the sweep writes
-  # and binds a tracked artifact to a path outside the tasks root, so a task
-  # file stops being self-contained. This group shares the shape as a drift gate
-  # instead.
-  #
-  # sweep-size.typ is the source because it is the arm that exists and is
-  # exercised, and the other four are its dependents. The arm scripts under
-  # contrib/ask-refactoring/ are dependents too. Each fills its template's slots
-  # by name, so a renamed or retyped slot breaks the sweep silently. They are
-  # tracked per arm and not through the entry script, because
-  # contrib/ask-refactoring.sh holds the driver and fills no slot, so tracking
-  # it would watch a file that cannot break this way while missing the five that
-  # can.
-  #
-  # One shape difference is intended and is not drift: sweep-size.typ carries
-  # the first two Scope bullets in a `remedy` slot, and the siblings write theirs
-  # literally. linecop caps several languages, so what a remedy is differs per
-  # finding there: carve a Rust module, rewrite prose. cargo-mutants
-  # and llvm-cov only ever report Rust, so a slot in those templates would have
-  # exactly one filler and would hide the prose from the reader for nothing.
+  # The filing guide describes which project form to use and when.
+  - name: task-templates
+    source:
+      - .mindtape/templates/implementation-change.typ
+      - .mindtape/templates/dx-change.typ
+      - .mindtape/templates/ux-change.typ
+    dependents:
+      - docs/src/agents.typ
+      - docs/src/contributing.typ
+      - www/content/templates.typ
+
+  # All signal producers fill the same implementation form.
   - name: sweep-templates
     source:
-      - .mindtape/templates/sweep-size.typ
+      - .mindtape/templates/implementation-change.typ
     dependents:
-      - .mindtape/templates/sweep-mutants.typ
-      - .mindtape/templates/sweep-undertested.typ
-      - .mindtape/templates/sweep-dry.typ
       - contrib/ask-refactoring/size.sh
       - contrib/ask-refactoring/mutants.sh
       - contrib/ask-refactoring/undertested.sh
@@ -1020,23 +1006,6 @@ groups:
       - .just/scripts/cover.sh
     dependents:
       - contrib/ask-refactoring/undertested.sh
-
-  # The per-kind task templates copy task.typ and add one section each (fix,
-  # feat, docs, dev, decision), and the stateful variants copy their stateless
-  # sibling and add Rollback, so a change to the common sections lands in all
-  # nine.
-  - name: task-templates
-    source:
-      - .mindtape/templates/task.typ
-    dependents:
-      - .mindtape/templates/fix.typ
-      - .mindtape/templates/fix-stateful.typ
-      - .mindtape/templates/feat.typ
-      - .mindtape/templates/feat-stateful.typ
-      - .mindtape/templates/docs.typ
-      - .mindtape/templates/dev.typ
-      - .mindtape/templates/dev-stateful.typ
-      - .mindtape/templates/decision.typ
 
   # Each page in the docs site's Recipes group explains, in prose, one block
   # of examples/api-service's config, the session generate-api-service.sh

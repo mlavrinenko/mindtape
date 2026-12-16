@@ -148,8 +148,8 @@ stem_for() {
 # which override clears it). The rest are the `mt` args (`add` and on). Shared, so
 # an arm's emit only builds its args and words its own advice. Every arm uses it.
 file_finding() {
-    local arm="$1" stem="$2" summary="$3" advice="$4"
-    shift 4
+    local arm="$1" stem="$2" summary="$3" advice="$4" score="$5"
+    shift 5
     # The `swept` tag is the whole destination: the repo's `[[on.add]]` hook
     # files a swept task in `truth/tasks/swept/`, so one batch stays one
     # removable folder and the script specifies no path.
@@ -169,10 +169,6 @@ file_finding() {
     else
         # Dry: queue the finding under its ICE score. `report_arm` renders
         # only the top ones, since `mt add --print` costs a second apiece.
-        local score
-        score="$(printf '%s\n' "$@" | awk -F= '
-            /^(impact|confidence|ease)=/ { v[$1] = $2 }
-            END { printf "%.2f", v["impact"] * v["confidence"] * v["ease"] }')"
         queued=$((queued + 1))
         printf '%s\0' "$@" >"$queue/$queued.args"
         printf '%s\t%s\t%s\t%s\n' "$score" "$queued" "$stem" "$summary" >>"$queue/$arm.tsv"
@@ -204,19 +200,11 @@ skip_arm() {
     : >"$queue/$1.skipped"
 }
 
-# ── the goals block ─────────────────────────────────────────────────────────
-#
-# Every filed task carries one, and its goal names come from the registries
-# rather than from a second copy here. goals.sh reads them at source time, so a
-# missing tool or an empty registry fails the sweep before an arm runs.
-# shellcheck source=contrib/ask-refactoring/goals.sh
-. "$repo/contrib/ask-refactoring/goals.sh"
-
 # ── the arms ────────────────────────────────────────────────────────────────
 #
 # Each file defines `score_<arm>`, `signal_<arm>` and `emit_<arm>`, with the
 # reasoning behind its numbers. To add an arm, add a file, its name in `ARMS`
-# and a template.
+# and a signal tag.
 ARMS=(size undertested mutants dry)
 
 for arm in "${ARMS[@]}"; do

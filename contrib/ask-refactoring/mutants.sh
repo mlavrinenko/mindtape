@@ -159,7 +159,7 @@ signal_mutants() {
 
 emit_mutants() {
     local path="$1" function="$2" line="$3" mutation="$4"
-    local impact="$5" confidence="$6" ease="$7" difficulty="$8"
+    local impact="$5" confidence="$6" ease="$7"
     local location="$9"
 
     # The stem carries the mutation's span as well as its description. The description alone is
@@ -173,21 +173,15 @@ emit_mutants() {
 
     local args=(
         add "pin $function in $path"
-        -t sweep-mutants
+        -t implementation-change
+        --set kind=test
         --name "$stem"
-        --set "path=$path"
-        --set "function=$function"
-        --set "line=$line"
-        --set "mutation=$mutation"
-        --set "scope=$(mutants_scope)"
-        --set "impact=$impact"
-        --set "confidence=$confidence"
-        --set "ease=$ease"
-        --set "x-difficulty=$difficulty"
-        --set "goals=$(goals_with_one_helps maintainer keep-changes-safe 'a line that decides something gets a test that fails when it breaks')"
+        --set "as-is=The tests pass after this mutation at \`$path:$line\` in \`$function\`: \`$mutation\`."
+        --set "to-be=Add a test that catches the mutation. $(mutants_scope)"
         --set 'tags+=swept' --set 'tags+=mutants' --set 'tags+=stateless'
     )
 
     local advice; advice=$(printf '%s\n' 'the stem is taken, so this mutant was filed before and closed' 'without being killed — reopen it, or add it to' '`.config/mutants.toml` `exclude_re` with its reason')
-    file_finding mutants "$stem" "[ice($impact, $confidence, $ease)]" "$advice" "${args[@]}"
+    file_finding mutants "$stem" "[ice($impact, $confidence, $ease)]" "$advice" \
+        "$(awk 'BEGIN {print ARGV[1] * ARGV[2] * ARGV[3]}' "$impact" "$confidence" "$ease")" "${args[@]}"
 }

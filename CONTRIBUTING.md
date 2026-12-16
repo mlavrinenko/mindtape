@@ -69,17 +69,17 @@ A worktree gets commits, not your working tree. Commit before you flip a task an
 ## Commit messages
 
 - Use Conventional Commits, in the language of the earlier commits.
-- End the message with a `Refs: <stem>` footer naming the task the commit works on. You can omit it only when the commit changes nothing but task files under `truth/tasks/`. Any other file needs it, `.mindtape/config.toml` too. A merge commit needs none. `mt check` skips merges by default.
-- File a task in its own `task:` commit, with no `Refs:`. The exception is a change to one source file that’s too small to plan. Use `mt add -t tweak` in the commit that makes the change, so `mt add` creates the task as done. Name the task in `Refs:`.
-- Stage a status flip with the work it claims: `mt wip` with the first work commit, `mt done` with the last. `mt check` refuses a commit holding only a flip, and one that references a task that isn’t `wip` in the staged tree.
+- End with `Refs: <stem>` unless you merge or change only `truth/tasks/`.
+- File a task in its own `task:` commit without `Refs:`. Use `mt add --describe` for implementation work. Before `mt wip`, state what must stay unchanged under `Out of scope`. Include `Rollback` unless the work carries the `stateless` tag. Give a fix numbered steps, the expected result and, before work starts, an `Environment` section.
+- Stage `mt wip` with the first work commit and `mt done` with the last.
 - If a commit changes product code (`crates/**` and `lib/**`, tests excepted), it also adds an entry under `[Unreleased]` in `CHANGELOG.md`. If there’s nothing to announce, add a `Changelog: none` trailer instead. The commit-msg hook and CI refuse the commit otherwise, whatever its type.
-- A `decision` task or a milestone has no code of its own. It can close in a commit that changes only task files, with a `Refs:` footer naming it.
+- Use `mt add -t ux-change` for a new user experience and `mt add -t dx-change` for this repo’s tools. Rate every goal on both. The owner accepts the example before work starts. Link each implementation with `mt link <work> implements <change>`. Use `parent` for splits.
 
 [docs/contributing/commit-messages.md](docs/contributing/commit-messages.md) says what checks these rules, and why `Refs:` names a stem.
 
 ## Findings and the signal sweep
 
-When you see a problem outside your task, file it with `mt add --template finding` (tag `found`) before you report, and don’t fix it in passing. The template requires a `surfaced-by` link to the task where you found it.
+When you see a problem outside your task, file it with `mt add` (tag `found`) before you report it. Supply the `surfaced-by` link in `links` and leave the fix for its own commit.
 
 `just advisory ask-refactoring` reads quality signals no gate enforces and prints one task per finding. Add `--write` to file them. The arms and their scoring are in [docs/contributing/signal-sweep.md](docs/contributing/signal-sweep.md).
 
@@ -113,4 +113,4 @@ Edit a doc’s Typst source, rewrite a file whole when you touch it, state each 
 
 - A new CLI command is a module under `crates/mindtape-cli/src/cmd/` with an `Args` struct and a `run` function, wired into `cli/mod.rs`. Use `cmd/add/` as a model.
 - A new domain capability goes in `crates/mindtape`, re-exported from its `lib.rs`. Keep task concepts out of `typst-harvest`, which is a general Typst crate other tools use.
-- Record an architectural or tooling decision as a `decision` task under `truth/tasks/`. There are no ADRs.
+- Bring consequential architectural choices to the owner before implementation.

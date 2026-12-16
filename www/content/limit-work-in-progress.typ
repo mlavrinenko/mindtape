@@ -52,4 +52,4 @@ done. On `done`, it makes `mt done` refuse a milestone with an open child.
 waiting task and what it waits on. #link(u("/statuses/"))[Statuses] covers
 terminal and unblocked statuses.
 
-This repo caps its own work in progress the same way in #own-config.
+This repo exempts `ux-change` from the cap on implementation work in #own-config.

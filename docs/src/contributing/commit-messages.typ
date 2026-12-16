@@ -40,8 +40,7 @@ drops it.
 `.githooks/commit-msg` refuses a message that names your `$HOME` or the
 checkout, as the pre-commit hook refuses such a file
 (#link("docs/contributing/gates.md")[docs/contributing/gates.md] says why). Then it runs `mt check --commit-msg`, which applies the
-per-commit `[[commits.rules]]` of the `mindtape:tasks` pack
-(`crates/mindtape/src/packs/tasks.toml`).
+per-commit `[[commits.rules]]` in `.mindtape/config.toml`.
 
 `mt check` skips a merge commit by default. A merge only joins commits that
 each went through `mt check` on their own, and its index repeats the merged
@@ -58,10 +57,8 @@ branch. Pass `--check-merges` to check one anyway.
   #just.land().
 - `flip-task-with-its-work` checks each task a commit flips into `wip` or
   `done`. The commit's `Refs:` must refer to the task. The commit must also change
-  a file outside the task root. Three commits are exempt from the second half.
-  One retires another task with `mt rm`. One is for a task of kind `decision`,
-  which has no code to commit with it. One is for a milestone, which ends
-  through its leaves.
+  a file outside the task root. A change to another task, a `ux-change`
+  or a milestone may close in a task-only commit.
 - `finish-named-task-at-tip` is a `scope = "tip"` rule, which runs only
   under `mt check --commits <range>`. It refuses a range whose commits refer to a
   task that's still `wip` in the newest commit, and prints the stems. So you
@@ -75,7 +72,7 @@ one more rule:
 - `start-named-task-in-its-commit` refuses a commit whose `Refs:` task is
   neither `wip` nor terminal in the staged tree. A task still `proposed` fails it, and so
   does a flip you left unstaged. The rule refuses early because the repair
-  afterwards means rewriting commits. A decision that closes in a task-only
+  afterwards means rewriting commits. A milestone that closes in a task-only
   commit passes, since its staged status is `done`.
 
 `mt check --commit-msg` also refuses a `Refs:` value that's a path to a task,
@@ -86,11 +83,20 @@ opaque. A value may list more than one ref, split on commas or whitespace. A
 ref that contains either goes in double quotes, or escapes that character
 with a backslash.
 
+Before closing a `ux-change`, run `bash contrib/golden.sh <task-file>`.
+It applies the fenced diff under `TO-BE` to a copy of `truth/golden/` and
+compares the result with a real run. Each text file starts with a command
+like `$ mt -w examples/own-kind ls --columns title`, then its output. Use
+literal arguments, not shell expressions. Apply the same patch to the tree,
+run #just.check(), then close the task. Commit the task and golden files
+together, apart from code. The hook compares the staged change with the
+approved example. A change to an approved example needs fresh approval.
+
 Last, `.just/scripts/outdatty-review-trailer.sh` requires a re-record to have
 the `Docs-Unaffected:` footer CONTRIBUTING.md's Dependency Drift section asks
 for. It refuses a commit whose staged `.config/outdatty.lock` changes a group's
 source hash while the commit changes none of that group's dependents, unless a
-footer names the group. A dependent hash that the re-record includes doesn't
+footer lists the group. A dependent hash that the re-record includes doesn't
 count, since no one edited that file. A merge commit passes, because the
 merged commits have their own footers. A rebase pick doesn't run a hook at all.
 

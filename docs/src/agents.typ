@@ -134,9 +134,9 @@ Rust types. When an output changes shape, bump its version and run
 
 = Task definition language (lib/prelude.typ)
 
-`mt add` writes a task file, and `mt` changes it.
-`mt config show --resolved` prints this repo's shape. An open task imports
-`truth/prelude/2/lib.typ`, rates every goal under `== Goals` after `Dogfood`
-with `#Helps`, `#Hinders` or `#Neutral`, and opens `AS-IS` with the essence on
-one plain line, then the steps. Edit only the body, an `x-priority` record or
-`estimate`, then run `mt check`.
+Use `mt add`, `mt link` and `mt flip`. See `mt templates` and
+`mt add -t ux-change --describe`. The owner approves behavior through a
+fenced diff under `TO-BE`, not a plan. Link the work with `implements`,
+not `parent` (splits only). Use `dx-change` for the harness
+and `implementation-change` for work, including a standalone `fix` to restore
+agreed behavior. Rate goals only on the first two forms. Run `mt check`.

@@ -31,18 +31,14 @@ This page covers how `mt` adopts and merges a pack.
 `extends` in any #link(u("/config/#layers"))[config layer] declares the packs
 that layer adopts. If the layer declares a rule with the same `name` as a
 pack's rule, it replaces that rule where the pack put it. #mindtape's own
-`.mindtape/config.toml` adopts `mindtape:tasks` and, after it,
-`mindtape:dogfood`, so a task can carry a Dogfood section. It adopts the other
-#link(u("/packs/built-in/"))[built-in packs] too, `mindtape:budget` with
-`max-files` set to 5. It keeps only its
-own policy: the allowlist that names `Dogfood` and `Goals`, its goal check, its
-tag list, its actors, its path sets and its close gate:
+`.mindtape/config.toml` adopts packs for status transitions, work in progress
+and commits. The project defines the shape of its own tasks:
 
 #let parts = (
   ("extends", "the adoption, at the top of the file"),
   (
     "allow-only-declared-sections",
-    "the project's own rule, which replaces both packs' allowlist and names Dogfood and Goals",
+    "the sections a UX change can carry",
   ),
 )
 

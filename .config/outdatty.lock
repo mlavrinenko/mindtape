@@ -343,7 +343,7 @@ groups:
       .just/meta.just: 50f81441c79a969597f3538652bcd95391806d272137b9bb5ac16388ca8a45fe
       .just/mutants.just: 2fc963a8cf93ea6a7ddea17132d68ae6a349489af89a4a83455fdd99386dd6d0
       .just/outdatty.just: fb95f90850c8179bb3fba01a8ae90e2fe703c1c551cb8181892bd24b03f95866
-      .just/scripts/check-examples.sh: 19af0a966e3d9a5eee71f13bd6813b00ad400c2112300718c1873046c3aee85c
+      .just/scripts/check-examples.sh: 85be394720448f0dfe4e8624cd82cfb5b159e534de68e04992ce5fe1516d13ac
       .just/scripts/clippy.sh: d586661b1bca816bcdf145d4fdd785125624d5b79e78f493b65811c66fb87df4
       .just/scripts/dry-reasons.sh: 9d4fd7e54d91f97df09efd1e47f8f9ffe7309811fb6397d3da50392e2fd4e4e2
       .just/scripts/wt-carry-lcov.sh: 97a4ef31a342a808c516133529368b33c6f976f8fb0cf5c573902ff4d0229d28
@@ -356,8 +356,8 @@ groups:
       nix/dev/vale-grammars.nix: 85993191fcba292d43062397720bc1990089d62a986529daa3bd9936e1166738
       nix/dev/vale.nix: 86aa6e042b719684294a2533b6f2f7dcd0b1bdd53906e58ebacbe6bf0f285bac
     dependents:
-      docs/src/agents.typ: 09d51bbd4fea7b1eb37081481f7d8326f2f4ae83054cba03e1801f77dac7e716
-      docs/src/contributing.typ: b2437330b499e3e6e18f916b74639ad9b144733ecee7f9d700a9adf7b495b572
+      docs/src/agents.typ: 2d6b525be08e6a6ed29d0abb5380763225e04c721cafa50e034bd53140320bd3
+      docs/src/contributing.typ: 258ba7c37e6ac6020676162329267f87b6a3f3c0746e30494202d0a192e58867
       docs/src/contributing/coverage-crap.typ: 65539e3bdc7d0041c4f7376ae5cab0040d59ddebc915104d88a803cee96c06a2
       docs/src/contributing/crap-baseline.typ: 07406188acce4909e9a893d47453e4b54547f0a98035e8ec37955420be958c61
       docs/src/contributing/docs-site-build.typ: 1b066bc48b0a020dbb4dfc9f7b5e72b0ab26f13324ad2377e6a2633a47c576d0
@@ -365,7 +365,7 @@ groups:
       docs/src/contributing/example-projects.typ: f4a6d84f7a12c605de47e6a09b5201ad52d26a33d88a5cc02b88b314fa3746f0
       docs/src/contributing/gates.typ: 5b174cd646030b5757d91b89e9565cce9c5cdcad9c3765b548e8832f49126594
       docs/src/contributing/mutation-testing.typ: f36778b2af5e2af51105d606e374e4ff25e93adc2931244ec788b4d70902ba50
-      docs/src/contributing/signal-sweep.typ: 49972d644b2d4fb3bd38bd934cb8a284df5e0469a714675e36fd5953c4024d6c
+      docs/src/contributing/signal-sweep.typ: 025249e02bad95c0157f86681d1800d6cc5e5e278faf9b8b5d2ec295a0ddf645
       docs/src/contributing/windows.typ: d19d7853f501ffaaf49f885c87f657d517d4e475f6683e532983c51441a47022
       www/content/internals.typ: 149bbdc69f1d00412221d1f92f941314790c3c70faf0fc1b15339833e6184e98
       www/content/quickstart.typ: e5ba00283aae770cd0c781c2dbfab55cb21aef5e8d609adc9a23e365f0bfdec1
@@ -452,14 +452,14 @@ groups:
       docs/src/contributing/gates.typ: 5b174cd646030b5757d91b89e9565cce9c5cdcad9c3765b548e8832f49126594
   githooks-docs:
     source:
-      .githooks/commit-msg: 4f385b9ac1487f7230b11bb92cc269d055af19f3ea983ba2037ba99c8bc6516b
+      .githooks/commit-msg: 79d503f1883bfab45c0d6cc0bae1937f9faa18efb6cfdae8cdf0cbd1ce87aef7
       .githooks/local-paths: 3fed9f65a80f886ec6fa219ac250234b875faa01a6aab6ecc229cc83264e205e
       .githooks/pre-commit: 14b990351d7a7e6f02cbae59c8c2c00da81e35ef25cfe5fc85ab3423176af227
       .just/scripts/outdatty-review-trailer.sh: a645af24f532f8e2e21d4267de2658415af9832432e248be582ecc277282a7ee
     dependents:
-      docs/src/contributing.typ: 42c03688be4906026b144893e749c642ab3fd13b0fcf1b62ca835666a526da7b
-      docs/src/contributing/commit-messages.typ: fad91cf24ea6a0f21a4cb053989aef3e1135db045c1ae4d5baae652e984338d2
-      docs/src/contributing/gates.typ: 1e4aa90714f09aa53b0ffd900db73d860ce9477527605f88f96a911f2f62ea6a
+      docs/src/contributing.typ: 258ba7c37e6ac6020676162329267f87b6a3f3c0746e30494202d0a192e58867
+      docs/src/contributing/commit-messages.typ: accd496c6c4d76772c181fcdc3cd4fac33a1c8594708c46dce49aa470b49a804
+      docs/src/contributing/gates.typ: 5b174cd646030b5757d91b89e9565cce9c5cdcad9c3765b548e8832f49126594
   goals-recipe:
     source:
       examples/goals/.mindtape/config.toml: 73a41b94ea07bdbed0c89d3ab0dc4dbf843faeda7f2489e63bf9290499f34e78
@@ -593,27 +593,21 @@ groups:
       docs/src/contributing/gates.typ: 1e4aa90714f09aa53b0ffd900db73d860ce9477527605f88f96a911f2f62ea6a
   sweep-templates:
     source:
-      .mindtape/templates/sweep-size.typ: 56102d78cafa16dc72fc5e7852cc1feb480268206e703f13bcfd02f570fe6eec
+      .mindtape/templates/implementation-change.typ: 5d01b7057f6032abae7d09d2d0a83a0210f3a285539f3f573dc1c408e75fee3b
     dependents:
-      .mindtape/templates/sweep-dry.typ: e3e34c6f4ec2f747e99e1a0c82832707f1ae12a6410c06e3b931e8e5615251b6
-      .mindtape/templates/sweep-mutants.typ: 9ce66a57d6e5b91e8e385b34d7e098f589591db65cdb7c59597258198cbddad2
-      .mindtape/templates/sweep-undertested.typ: deb2946247babc4e5cce2888ff7e481eb4dba873804d98998c4a9e92f5137b6f
-      contrib/ask-refactoring/dry.sh: cc9897d18b4613ec2ea13034a0aa3146ae2c1fb7868c09cae9c193c106e759e0
-      contrib/ask-refactoring/mutants.sh: 3523f7db5461d8a2f64debac5c58447a7e69655199f8218ce72bad437643f71e
-      contrib/ask-refactoring/size.sh: c1a8541d67e095d2660b26c50eef508e6f89e47db30508fdcf4bfb0ebf326f4d
-      contrib/ask-refactoring/undertested.sh: 05d8991c1bad08452f0a6bb7292deefed4f07b46f4f3b2247f639143a8813ef2
+      contrib/ask-refactoring/dry.sh: 1bc414aef8b410eb96badb97702251c3e22d42acf3440befcbfe85e4b67a850c
+      contrib/ask-refactoring/mutants.sh: 36be118b430cf0be9a4cabfb91c50274884a8190f7afe063a3f254eef8ac1f59
+      contrib/ask-refactoring/size.sh: cd44ca8c7dd5154f6838dc47dd580041fcc97241a17560f262bc844a31606c42
+      contrib/ask-refactoring/undertested.sh: a2c95860f1180e12a6768f56d35fd982350a280c1de6a8f3a5683fda3af097eb
   task-templates:
     source:
-      .mindtape/templates/task.typ: 265904d3c1daca85c55651c8d6789faa92f48c021489b8cf3b01d8e6959dbac9
+      .mindtape/templates/dx-change.typ: a04bfdca3564976666389407ace0013ef371ab26479d13ec158883514ee7a350
+      .mindtape/templates/implementation-change.typ: 5d01b7057f6032abae7d09d2d0a83a0210f3a285539f3f573dc1c408e75fee3b
+      .mindtape/templates/ux-change.typ: ac60c6aaea1d8823d4c723e62d931ce4a12d27892752939124b7973948085ec0
     dependents:
-      .mindtape/templates/decision.typ: 99e264c31cf81efd5c6bf71e580eb9271f795792748feb7834a0a30b7b09dca8
-      .mindtape/templates/dev-stateful.typ: e690bd71428431d1c63f1ed232db0216340cf73ef910b174f912cc587f798bc3
-      .mindtape/templates/dev.typ: 4a5d795e1c48cc6afdac26f1c858454ac7e55c37036f201c9d11da03bfe97c74
-      .mindtape/templates/docs.typ: 4d2f40ef206e22e1a1fe986fa71b73d9eab38096ec2912793ff2552de0a43f0b
-      .mindtape/templates/feat-stateful.typ: 870e6bbc4110aaab2b0d4d6cd3aec41f1ade58b1e0d935751860fd10392c209d
-      .mindtape/templates/feat.typ: e7f14a0eae9907f9da8cf165ae1c0da571f70428aeb0319e7265789924155b05
-      .mindtape/templates/fix-stateful.typ: 5688c55aadb55a3d46d69ec1b2ed5249035781da941017839af968519b998ec0
-      .mindtape/templates/fix.typ: 81b136b7397080c058762cf08cb7490c190a9df0e99870b52053688176bc24eb
+      docs/src/agents.typ: 2d6b525be08e6a6ed29d0abb5380763225e04c721cafa50e034bd53140320bd3
+      docs/src/contributing.typ: 258ba7c37e6ac6020676162329267f87b6a3f3c0746e30494202d0a192e58867
+      www/content/templates.typ: 90b3f6a49a4306134ede3f44f5042c4bb948b72358ad7c649d50882123afe16a
   typst-pkg-version:
     source:
       lib/typst.toml: ee64baa718e7e9f5da1b33f530385c77500298e4b5a77bc6285dc6d2bb5faf9d

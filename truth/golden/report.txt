@@ -1,0 +1,5 @@
+$ mt -w examples/own-kind ls --columns title
+TITLE
+Export the report
+
+1 of 1 task · default view (not terminal and (start == none or start <= date(now())))

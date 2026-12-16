@@ -92,4 +92,4 @@ a task by hand, `mt check` runs the same rules on it. #link(u("/packs/"))[Packs]
 lists every rule in the pack and shows how to drop one, and
 #link(u("/rules/"))[Rules] covers body rules.
 
-This repo extends the same pack in #own-config.
+This repo defines a different shape in #own-config.

@@ -3,25 +3,14 @@
 # White-listed: Mindtape constrains only what is declared here. Omit a section
 # to accept the defaults and the prelude's full status shortcut set.
 
-# The practice ships as packs (`crates/mindtape/src/packs/`) rather than living
-# here by hand: the task shape (`mindtape:tasks`), the Dogfood section
-# (`mindtape:dogfood`), the status legend and the stale-WIP gate
-# (`mindtape:flow`), ICE priority (`mindtape:ice`), the WIP caps, the size
-# budget, tweaks and the commit rules. What stays local is only what is true
-# of THIS repo: the goal block (the `give-every-goal-verdict` rule, below), the
-# tag list, the actor dictionary, the path sets and the close gate.
+# The project owns its forms. Keep the shared workflow and commit checks.
 # docs:slice packs/extends
-extends = [
-  { pack = "mindtape:tasks", with = { statefulness = true, examples = true } },
-  "mindtape:dogfood",
-  "mindtape:flow",
-  "mindtape:ice",
-  "mindtape:wip-caps",
-  { pack = "mindtape:budget", with = { max-files = 5 } },
-  "mindtape:tweaks",
-  "mindtape:commits",
-]
+extends = ["mindtape:flow", "mindtape:wip-caps", "mindtape:commits"]
 # docs:end
+
+[templates]
+default = "implementation-change"
+check-defaults = true
 
 # The backlog imports `@local/mindtape` from this checkout's own `lib/`, so a
 # worktree evaluates its tasks against its branch's prelude, whatever `mt
@@ -50,32 +39,12 @@ derive-tags = true
 [tasks.derive-tags]
 collect = []
 
-# The goal block every open task rates. The declaration is what lets a task
-# write the name at all: an `x-` field must be declared here or retired.
-[tasks.fields.x-goals]
-type = { type = "object", additionalProperties = true }
+# Older tasks keep their original kinds and goal records.
+[tasks.fields.x-kind]
+type = { type = "string", enum = ["ux-change", "dx-change", "feat", "fix", "refactor", "docs", "test", "dev", "milestone", "decision"] }
+required = "not terminal"
+examples = ["test"]
 
-# Who is working the task. The only distinction this backlog needs is
-# human-vs-model: `max` holds the work no agent can finish — a render loaded in
-# a browser, a decision the maintainer owns — and `agent` holds everything
-# else. Which MODEL takes an agent task is the reader's routing policy, read off
-# `x-difficulty`, which is why one `agent` actor is enough and no vendor or model
-# name belongs here either.
-#
-# `required = "not terminal"` mirrors estimate: an open task
-# says who is working it, a closed one is exempt, so finishing work never means
-# backfilling a name onto history. The allowed names come from `[dicts.actors]`,
-# so a misspelling cannot reach a task; `[tasks.retired]` lets a terminal task
-# keep the old core `assignee:` spelling while an open one must migrate.
-#
-# No template declares `x-assignee`, so `mt add` splices in a choice slot over
-# these two names backed by `$MINDTAPE_PRINCIPAL`. Unset, the variable is an
-# unknown actor rather than a default: an interactive add prompts, and a
-# non-interactive one fails naming the slot. That is deliberate — the harness
-# that guesses here is the harness that silently files the human's work as the
-# agent's. Agents pass `--set x-assignee=agent` (and `--set x-assignee=max`
-# when they are filing work FOR the maintainer, which the sweep templates
-# hardcode because a swept finding is agent work by construction).
 [tasks.fields.x-assignee]
 type = { type = "string", enum = ["@dicts.actors"] }
 required = "not terminal"
@@ -92,79 +61,136 @@ noun = "due date"
 examples = ["2026-12-31"]
 display = [{ when = "value < datetime.today() and not terminal", color = "red" }]
 
-# The task packs cap a section's word count. Count prose here, so a quoted
-# command or a code listing does not spend the budget the cap is about; a rule
-# that wants to count code still sets its own `count`.
-[tasks.body.content]
-words = { count = "prose" }
+[tasks.comments]
+policy = "forbid"
 
-# A content rule does not fire on a missing section, so `keep-one-goals-section`
-# is what requires one; this rule only refuses an empty one.
-[[tasks.body.content.rules]]
-name = "write-goals-section"
-path = ["Goals"]
-assert = "non-empty"
-when = "not terminal"
-message = "write the goal block under `Goals`; an empty section rates nothing"
-
-[[tasks.body.content.rules]]
-name = "cap-goals-at-160-words"
-path = ["Goals"]
-assert = { words = { max = 160, count = "text" } }
-when = "not terminal"
-message = "cut the goal reasons to under 160 words"
-
-# The project's own allowlist replaces both packs' rule. It names every section
-# this backlog uses, including `Dogfood` from the dogfood pack and `Goals` from
-# the marker rule above, so one list answers for both.
 # docs:slice packs/allow-only-declared-sections
 [[tasks.body.headers.rules]]
 name = "allow-only-declared-sections"
 action = "allowlist"
-allowed = [
-  { match = "^(AS-IS|Environment|TO-BE|Source of truth|Changes|Alternatives|Rollback|Out of scope|Dogfood|Goals)$" },
-]
-when = "not terminal"
-message = "limit an open task to AS-IS, TO-BE, Changes, Out of scope, Dogfood and Goals, plus its kind's own section"
+allowed = [{ match = "^(AS-IS|TO-BE|Goals)$" }]
+when = 'x-kind == "ux-change"'
+message = "keep only the problem, the expected result and the goal verdicts on a UX change"
 # docs:end
+
+[[tasks.body.headers.rules]]
+name = "work-sections"
+action = "allowlist"
+allowed = [{ match = "^(AS-IS|TO-BE|Environment|Changes|Out of scope|Rollback|Goals)$" }]
+when = 'not terminal and x-kind != "ux-change"'
+message = "use AS-IS and TO-BE, with Environment for fixes, Goals for DX and scope and recovery for work"
+
+[[tasks.body.headers.rules]]
+name = "require-problem"
+action = "unique"
+path = ["AS-IS"]
+when = 'not terminal or x-kind in ("ux-change", "dx-change")'
+message = "describe the problem under AS-IS"
+
+[[tasks.body.headers.rules]]
+name = "require-result"
+action = "unique"
+path = ["TO-BE"]
+when = 'not terminal or x-kind in ("ux-change", "dx-change")'
+message = "give the expected result under TO-BE"
 
 [[tasks.body.headers.rules]]
 name = "keep-one-goals-section"
 path = ["Goals"]
 action = "unique"
-when = "not terminal"
-message = "rate every goal under one `== Goals` heading"
+when = 'x-kind in ("ux-change", "dx-change")'
+message = "rate every goal under Goals"
 
 [[tasks.body.headers.rules]]
-name = "put-goals-after-dogfood"
-action = "order"
-before = ["Dogfood"]
-after = ["Goals"]
-when = "not terminal"
-message = "move Goals after Dogfood"
+name = "scope-before-work"
+path = ["Out of scope"]
+action = "unique"
+when = 'status != none and status.name == "wip" and x-kind != "ux-change"'
+message = "before mt wip, state what must stay unchanged under Out of scope"
 
-# An estimate is optional here. The size rules read `derived.changes`, the
-# first backticked path on every Changes bullet, so a new task declares its
-# plan once. `units` stays so a task filed before that collector keeps its
-# `estimate.src-files`, and `required = false` keeps every open task valid
-# without a backfill. See `crates/mindtape/src/packs/budget.toml`.
-[tasks.estimate]
-required = false
-example = { src-files = 1 }
+[[tasks.body.headers.rules]]
+name = "environment-for-fix"
+path = ["Environment"]
+action = "unique"
+when = 'x-kind == "fix" and status.name == "wip"'
+message = "before mt wip, give the version and platform under Environment"
 
-# A task rates its goals with body markers: `#Helps`, `#Hinders` and
-# `#Neutral` under `== Goals`. The check reads the reserved `markers` input, so
-# a verdict reaches it as a Typst value rather than a header dict. One verdict
-# per goal in truth/goals.typ and truth/process-goals.typ, with the audience the
-# registry declares, a reason on a helps or hinders, and at least one helps. A
-# task that helps no goal is refused, so nothing unjustified gets filed. Every
-# open task gets this check, whatever fields it carries: a reopened task that
-# still has `x-goals` must move its goals into `== Goals`. Closed history keeps
-# the field as data.
+[[tasks.body.headers.rules]]
+name = "environment-only-for-fix"
+path = ["Environment"]
+action = "forbid"
+when = 'not terminal and x-kind != "fix"'
+message = "keep Environment for a regression"
+
+[[tasks.body.headers.rules]]
+name = "require-recovery"
+path = ["Rollback"]
+action = "unique"
+when = 'status != none and status.name == "wip" and x-kind != "ux-change" and not ("stateless" in tags)'
+message = "before mt wip, give a recovery plan under Rollback or explicitly tag the work stateless"
+
+[[tasks.body.content.rules]]
+name = "write-the-section"
+path = [{ match = "^(AS-IS|TO-BE|Goals|Environment|Out of scope|Rollback|Changes)$" }]
+assert = "non-empty"
+when = 'not terminal or x-kind in ("ux-change", "dx-change")'
+message = "fill the section or remove it"
+
+[[tasks.body.content.rules]]
+name = "approved-example"
+path = ["TO-BE"]
+when = 'x-kind == "ux-change" and status.name in ("accepted", "wip", "done")'
+assert = { must-match = '(?s)^\s*```diff\n--- (a/truth/golden/[^\n]+|/dev/null)\n\+\+\+ b/truth/golden/[^\n]+\n@@ .*\n```\s*$' }
+message = "show the approved result as a fenced diff against truth/golden/"
+
+[[tasks.body.content.rules]]
+name = "reproduce-a-fix"
+path = ["AS-IS"]
+assert = { must-match = '(?m)^\+\s+\S' }
+when = 'not terminal and x-kind == "fix"'
+message = "give numbered reproduction steps and the actual result under AS-IS"
+
 [[tasks.rules]]
 name = "give-every-goal-verdict"
-when = "not terminal"
+when = 'x-kind in ("ux-change", "dx-change")'
 check = { typst = "truth/lib.typ", function = "check-goal-over", field = "markers" }
+severity = "error"
+
+[[tasks.rules]]
+name = "state-is-unambiguous"
+when = "not terminal"
+assert = 'not ("stateful" in tags and "stateless" in tags)'
+message = "do not combine stateful and stateless"
+severity = "error"
+
+[[tasks.rules]]
+name = "use-a-change-form"
+when = "not terminal"
+assert = 'x-kind != "decision" and status != none'
+message = "use a change template and give the task a status"
+severity = "error"
+
+[[tasks.rules]]
+name = "keep-one-task-in-progress"
+when = 'status != none and status.name == "wip" and x-kind not in ("milestone", "ux-change")'
+assert = 'tasks.filter(t => t.status != none and t.status.name == "wip" and t.x-kind not in ("milestone", "ux-change")).len() <= 1'
+message = "finish the current work before starting another task"
+severity = "error"
+
+# Only the two canonical relative paths mt link writes between our flat month
+# folders qualify. Do not equate basenames or silently accept another spelling.
+[[tasks.rules]]
+name = "implement-approved-changes"
+when = '(status != none and status.name == "wip" and x-kind == "feat") or (not terminal and links.any(l => l.kind == "implements"))'
+assert = '''x-kind != "ux-change" and links.any(l => l.kind == "implements") and links.filter(l => l.kind == "implements").all(l => tasks.any(t => t.x-kind == "ux-change" and t.status.name in ("accepted", "wip") and t.path == (if l.task.starts-with("../") { "truth/tasks/" + l.task.slice(3) } else { dir + "/" + l.task })))'''
+message = "link the work to an accepted UX change with `mt link <work> implements <change>`"
+severity = "error"
+
+[[tasks.rules]]
+name = "deliver-the-change"
+when = 'x-kind == "ux-change" and status.name == "done"'
+assert = '''{ let work = tasks.filter(t => t.links.any(l => l.kind == "implements" and path == (if l.task.starts-with("../") { "truth/tasks/" + l.task.slice(3) } else { t.dir + "/" + l.task }))); work.any(t => t.status.name == "done") and work.all(t => t.terminal) }'''
+message = "finish the linked implementation work before closing the UX change"
 severity = "error"
 
 # The backlog is one folder per filing month, plus `swept/` for a sweep batch.
@@ -186,16 +212,26 @@ assert = 'dir == "truth/tasks/swept"'
 message = "file a swept task in `truth/tasks/swept/`"
 severity = "error"
 
-# A finding names the task that surfaced it. The template makes the slot
-# required; this rule holds a hand-edited, imported or copied finding to the
-# same bar while it is open, and a template that files one. Closed findings
-# are history, so `not terminal` keeps them out of the backfill.
+# Keep the source of a finding even when an agent files it by hand.
 [[tasks.rules]]
 name = "link-finding-to-what-surfaced-it"
 when = 'not terminal and "found" in tags'
 assert = 'links.any(l => l.kind == "surfaced-by")'
 message = "link the finding to the task that surfaced it with `mt link <finding> surfaced-by <task>`"
 severity = "error"
+
+[[tasks.rules]]
+name = "start-title-with-verb"
+assert = 'lower(title.split().first(default: "").trim(regex("[^\\p{L}\\p{N}]"))) in verbs'
+when = "not terminal"
+message = "start the title with an imperative verb"
+severity = "error"
+
+[[tasks.links.kinds]]
+name = "implements"
+acyclic = true
+blocking = false
+validate = "local-task-path"
 
 # The edge a finding carries. Not `parent`: a parent waits for its children to
 # close, and an out-of-scope finding may never close. `max = 1` because one
@@ -206,6 +242,11 @@ max = 1
 blocking = false
 acyclic = true
 validate = "local-task-path"
+
+[tasks.estimate]
+required = false
+example = { src-files = 1 }
+units = ["src-files"]
 
 [tasks.tags]
 # Area labels for the backlog. Empty would accept any tag.
@@ -219,14 +260,9 @@ allowed = [
   "docs",
   "tooling",
   "gating",
-  # What a change does to state, not how far it reaches: `stateful` requires a
-  # Rollback section, and a task without it must carry none. `stateless` says
-  # so explicitly; the pack's `statefulness` parameter, on here, makes one of
-  # the two required.
   "stateful",
   "stateless",
-  # Waivers for the pack's optional example rules: `no-repro` waives the
-  # fenced repro in AS-IS, `no-ui-ux` the fenced example in TO-BE.
+  # Legacy tags remain readable on closed tasks.
   "no-repro",
   "no-ui-ux",
   # Provenance, written by `just advisory ask-refactoring` (contrib/ask-refactoring.sh)
@@ -239,55 +275,17 @@ allowed = [
   "mutants",
   "coverage",
   "dry",
-  # Provenance for the human/agent channel: `found` marks a task filed with
-  # `mt add --template finding` — an out-of-scope observation, not a signal
-  # a script emitted. `mt ls '"found" in tags'` is the whole outstanding list,
-  # and `mt check` holds each open one to a `surfaced-by` edge.
   "found",
-  # Written by `mt add --template tweak` and by nothing else: a change too
-  # small to plan, filed done in the commit that makes it. `file-tweak-done`
-  # holds it to that and `keep-tweak-to-one-source-file` caps its commit at one
-  # source file.
   "tweak",
 ]
 
 [tasks.retired]
-fields = ["assignee", "difficulty", "priority", "due"]
+fields = ["assignee", "difficulty", "priority", "due", "x-priority", "x-difficulty", "x-goals"]
 
 [dicts.actors]
 path = ".mindtape/actors.toml"
 
-# `mt check` warns (never fails) once the working tree outgrows the paths the
-# in-flight task's Changes section names. `keep-work-inside-changes-plan`
-# counts the distinct paths in that plan inside the `source` set below. Only
-# source counts, so
-# every other path is a `!` exclude. Nobody hand-edits generated output —
-# `docs-md-check` / `docs-check` fail the build if anyone tries — and
-# everything else excluded is touched by every task by process (a status flip,
-# a docs page, a test, `CHANGELOG.md`), never by the design decision the plan
-# is meant to size. Counting either against a task's plan turns a truthful
-# Changes section into one an author has to inflate just to keep an advisory
-# warning quiet, which trains everyone to stop reading it. For the same reason
-# a filed Changes section is not rewritten: it records the decomposition as
-# planned.
-#
-# - README.md, CONTRIBUTING.md, AGENTS.md, skills/mindtape/SKILL.md and
-#   docs/contributing/*.md: rendered from docs/src/**.typ by `just docs-md`.
-# - www/generated/**: derived facts and captured CLI output, rebuilt by
-#   `just docs-gen`.
-# - .config/outdatty.lock: a review watermark `just outdatty::update` rewrites.
-# - docs/src/**, www/content/**: the docs every task touches by process.
-# - CHANGELOG.md: the entry every task's commit carries.
-# - truth/tasks/**: a task's own file, which `mt flip` writes.
-# - crates/*/tests/**, **/*test*.rs: red-first coverage, not the change.
-# - examples/**: fixture projects the docs, gates and skill evals read.
-# - .config/crap-baseline.json, .config/jscpd-baseline.json: gate baselines
-#   `just crap::baseline` and `just lint::dry-baseline` re-mint as the code
-#   moves.
-#
-# The list is the `source` path set below, which
-# `keep-tweak-to-one-source-file` reads too, so the two rules agree on what a
-# source file is.
+# The commit budget counts source files, not plans, tests or generated output.
 [dicts.source]
 case = "exact"
 values = [
@@ -322,6 +320,9 @@ values = [
   "!**/*test*.rs",
 ]
 
+[dicts.verbs]
+include = ["mindtape-verbs", "mindtape-dev-verbs"]
+
 # The default listing keeps a date column and a date ordering. A declared field
 # lands in the tail of the table, so the column reads after the title. There is
 # no priority collector here, so the chain leaves that key out.
@@ -348,7 +349,6 @@ when = "not column.empty"
 # the `.config/linecop.yaml` override that makes the finding stop existing.
 [views.ask-refactoring]
 filter = '"swept" in tags and not terminal'
-sort = ["derived.priority:desc"]
 description = "Open findings from the last `just advisory ask-refactoring` sweep"
 
 # The two working lists: `mt ls @owner` is what the maintainer still has to do
@@ -361,19 +361,17 @@ description = "Open findings from the last `just advisory ask-refactoring` sweep
 # LISTING is called `owner`.
 [views.owner]
 filter = 'x-assignee == "max" and not terminal'
-sort = ["derived.priority:desc"]
 description = "Open tasks waiting on the maintainer"
 
 [views.agent]
 filter = 'x-assignee == "agent" and not terminal'
-sort = ["derived.priority:desc"]
 description = "Open tasks an agent can take"
 
 # What is stuck and on what: `why` names each blocked task's unfinished
 # dependencies, so unblocking starts from one listing rather than a link walk.
 [views.blocked]
 filter = "blocked"
-sort = ["blocks:desc", "derived.priority:desc"]
+sort = ["blocks:desc"]
 columns = ["slug#", "title", "why"]
 description = "Blocked tasks and what each waits on"
 
@@ -432,6 +430,11 @@ description = "Terminal tasks whose file changed yesterday"
 # it stands BEFORE the write, so a bare `terminal` would test the status being
 # left, not the one being entered.
 [[on.flip]]
+name = "accept-before-starting-a-ux-change"
+when = 'x-kind == "ux-change" and into("wip") and status.name == "proposed"'
+before = [{ gate = true, message = "have the owner accept the example before starting work" }]
+
+[[on.flip]]
 name = "close-only-on-fresh-gate"
 when = 'into("done") or into("cancelled") or into("failed")'
 before = [
@@ -481,7 +484,7 @@ before = [{ dir = "truth/tasks/swept" }]
 [commits]
 run = ["bash", ".just/scripts/check-commit-prose.sh"]
 
-# Replaces the tasks pack's rule by name to exempt the commit `just release`
+# Exempt the commit `just release`
 # makes, whose subject is set in .config/release.toml. It dates CHANGELOG.md
 # and bumps the version, which is work on no task.
 [[commits.rules]]
@@ -492,14 +495,54 @@ assert = "refs.len() > 0"
 message = "name the task this commit works on in a `Refs: <stem>` footer"
 severity = "error"
 
+[[commits.rules]]
+name = "squash-every-autosquash-commit"
+scope = "commit"
+when = "in-range"
+assert = 'not subject.contains(regex("^(fixup|squash|amend)! "))'
+message = "squash this commit first: git rebase -i --autosquash <target>"
+severity = "error"
+
+[[commits.rules]]
+name = "flip-task-with-its-work"
+scope = "task"
+when = 'into("wip") or into("done")'
+assert = 'named and (not tasks-only or retires-other or records-other or staged(x-kind == "ux-change") or staged(x-kind == "milestone"))'
+message = "start or close a task in a commit that carries its work; only a UX change or milestone closes through other work"
+severity = "error"
+
+[[commits.rules]]
+name = "finish-named-task-at-tip"
+scope = "tip"
+assert = 'status.name != "wip"'
+message = "run `mt done <stem>` and commit it with the task's last work"
+severity = "error"
+
+[[commits.rules]]
+name = "promote-verified-examples"
+scope = "task"
+when = 'into("done") and staged(x-kind == "ux-change")'
+assert = 'head(exists) and head(status.name in ("accepted", "wip")) and count_paths(files, "truth/golden/**") > 0 and count_paths(files, "!truth/golden/**", "!truth/tasks/**") == 0'
+message = "close one approved UX change with its golden patch, separately from the implementation"
+severity = "error"
+
+[[commits.rules]]
+name = "keep-work-small"
+when = 'count_paths(files, "@source") > 5'
+assert = "false"
+message = "consider splitting work that touches more than five source files"
+severity = "warn"
+
+[[commits.rules]]
+name = "protect-approved-outcome"
+scope = "task"
+when = 'head(exists) and head(x-kind == "ux-change" and status != none and status.name in ("accepted", "wip", "done"))'
+assert = 'staged(exists) and staged(x-kind == "ux-change") and (staged(status.name == "proposed") or (head(body) == staged(body) and head(title) == staged(title)))'
+message = "return a changed UX example to draft for approval"
+severity = "error"
+
 [add]
 header = ""
 comments = false
 
-# A person at a terminal files an incomplete task and gets a note naming
-# `mt check`; an agent, whose run has no terminal, still gets the refusal. Both
-# streams are read because a harness can show output on a terminal while
-# handing its shell `/dev/null`, and `tty` alone would call that a person.
-# The policy is one condition, so a project that wants the old behavior
-# everywhere deletes this line, and one that wants it nowhere writes `false`.
-verify-when = "not tty or not stdin-tty"
+verify-when = "true"

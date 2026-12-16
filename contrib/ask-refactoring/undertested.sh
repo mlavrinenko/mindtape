@@ -207,7 +207,7 @@ signal_undertested() {
 emit_undertested() {
     local path="$1" function="$2" complexity="$3" percent="$4"
     local cc_floor="$5" cov_floor="$6"
-    local impact="$7" confidence="$8" ease="$9" difficulty="${10}"
+    local impact="$7" confidence="$8" ease="$9"
 
     # Stem from the file and the function name, never the line: the mutants arm's
     # rule, for its reason. A function keeps its identity across the edits above
@@ -219,19 +219,11 @@ emit_undertested() {
 
     local args=(
         add "cover $function in $path"
-        -t sweep-undertested
+        -t implementation-change
+        --set kind=test
         --name "$stem"
-        --set "path=$path"
-        --set "function=$function"
-        --set "complexity=$complexity"
-        --set "percent=$percent"
-        --set "cc_floor=$cc_floor"
-        --set "cov_floor=$cov_floor"
-        --set "impact=$impact"
-        --set "confidence=$confidence"
-        --set "ease=$ease"
-        --set "x-difficulty=$difficulty"
-        --set "goals=$(goals_with_one_helps maintainer keep-changes-safe 'a complex function nobody exercises gets a test that fails when it breaks')"
+        --set "as-is=In \`$path\`, \`$function\` has complexity $complexity and $percent% coverage. The limits are $cc_floor and $cov_floor%."
+        --set "to-be=Exercise the missing paths or document the exclusion. Check the function with \`just mmz cover\`."
         # `coverage`, not a further signal tag: the tag says which advisory tool
         # noticed the finding (see the `[tasks.tags]` comment in the config),
         # and that is llvm-cov.
@@ -239,5 +231,6 @@ emit_undertested() {
     )
 
     local advice; advice=$(printf '%s\n' 'the stem is taken, so this function was filed before and closed' 'without its coverage rising — reopen it, or exclude the file in' '`CRAP_EXCLUDES` in .just/crap.just with a written reason')
-    file_finding undertested "$stem" "[ice($impact, $confidence, $ease)]" "$advice" "${args[@]}"
+    file_finding undertested "$stem" "[ice($impact, $confidence, $ease)]" "$advice" \
+        "$(awk 'BEGIN {print ARGV[1] * ARGV[2] * ARGV[3]}' "$impact" "$confidence" "$ease")" "${args[@]}"
 }
