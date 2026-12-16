@@ -2,12 +2,11 @@
 //! and called per task.
 //!
 //! A filter such as `status.name == "wip"` or `"found" in tags`
-//! reaches a task as the Typst record [`crate::expr::task_value`] builds.
-//! The author's source runs unchanged over that record, and
-//! [`crate::filter::prelude`] plus `native_prelude.rs` define every word the
-//! language documents. The query compiles once with
-//! [`Compiled::with_preludes`], keyed by the module and call preludes, the
-//! source and the git root. Every task call reuses it.
+//! reads the same values as [`crate::expr::task_value`]. A query that only
+//! names bare fields gets a projection of that record. A query that names
+//! `task` gets it whole. [`crate::filter::prelude`] selects the definitions
+//! the source and its views need. Each filter compiles once per configuration
+//! with [`Compiled::with_preludes`] and reuses the result across rows.
 //!
 //! # Values the caller injects
 //!
@@ -37,27 +36,46 @@ use typst_harvest::HVal;
 use crate::config::Config;
 use crate::expr::{Compiled, task_value, tasks_value, timestamp};
 use crate::filter::error_map::{enrich_compile_error, public_error};
+use crate::filter::prelude::{Inputs, Key};
 use crate::filter::record_native::Dyn;
 use crate::filter::{Filter, FilterError};
 use crate::graph::ready::Readiness;
 use crate::model::Task;
 
-/// The parameters every compiled query takes, in order. One parameter per
-/// computed value follows them.
-///
-/// The last three carry whether a commit state exists and the local day and
-/// instant `date()` / `now()` / `ago()` read.
-const PARAMS: [&str; 10] = [
-    "task",
-    "__mt_tasks",
-    "__mt_old",
-    "__mt_now",
-    "__mt_terminal",
-    "__mt_ready",
-    "__mt_blocked",
-    "__mt_exists_state",
-    "__mt_today",
-    "__mt_now_stamp",
+/// Keep parameter names beside their readers so the wrapper and its caller
+/// agree on order even when most of the parameters are absent.
+type Reader = fn(&mut Query, &crate::filter::Ctx<'_>) -> Value;
+
+const PARAMS: [(&str, Reader); 10] = [
+    ("task", |query, ctx| {
+        crate::expr::project(ctx.task, ctx.config, |name| query.inputs.field(name))
+    }),
+    ("__mt_tasks", |query, ctx| {
+        if query.reads_tasks {
+            query.tasks_argument(ctx)
+        } else {
+            Value::Array(Array::new())
+        }
+    }),
+    ("__mt_old", |_, ctx| {
+        ctx.old
+            .map_or(Value::None, |old| task_value(old, ctx.config))
+    }),
+    ("__mt_now", |_, _| Value::Str(crate::date::now_iso().into())),
+    ("__mt_terminal", |_, ctx| {
+        Value::Bool(ctx.task.is_terminal(&ctx.config.tasks.status.terminal()))
+    }),
+    ("__mt_ready", |_, ctx| {
+        Value::Bool(ctx.readiness.is_ready(ctx.task))
+    }),
+    ("__mt_blocked", |_, ctx| {
+        Value::Bool(ctx.readiness.is_blocked(ctx.task))
+    }),
+    ("__mt_exists_state", |_, ctx| {
+        Value::Bool(ctx.exists.unwrap_or(false))
+    }),
+    ("__mt_today", |_, _| today_value()),
+    ("__mt_now_stamp", |_, _| stamp_value()),
 ];
 
 /// The per-filter compiled-query cache, shared by a clone.
@@ -133,15 +151,14 @@ pub(crate) fn compile(filter: &Filter, config: &Config) -> Result<(), FilterErro
     filter.query.borrow_mut().prepare(filter, config)
 }
 
-/// The one compiled function a filter keeps, keyed by the prelude, the source
-/// and the git root. A later call with the same key reuses it. A different
-/// config rebuilds it.
+/// The compiled function and its inputs for one filter and configuration.
 #[derive(Default)]
 pub(crate) struct Query {
-    key: Option<String>,
+    key: Option<Key>,
+    inputs: Inputs,
     compiled: Option<Compiled>,
     dyns: Vec<Dyn>,
-    /// Whether the query reads the loaded set. A call passes it when set.
+    /// A local binding named `tasks` does not need the loaded set.
     reads_tasks: bool,
     /// Whether the query reads the bare `tasks` array, which has no answer
     /// without a loaded set.
@@ -160,8 +177,6 @@ pub(crate) struct Query {
     /// Every view source parsed once, keyed by the text, so a listing does not
     /// scan each view per task.
     views: BTreeMap<String, Filter>,
-    /// The config-dependent prelude sections, built once per config.
-    prelude: crate::filter::prelude::Cache,
 }
 
 impl Query {
@@ -188,28 +203,12 @@ impl Query {
             // read. Refuse instead of answering every task false.
             crate::filter::predicates::exists(ctx)?;
         }
-        // `tasks` is the loaded set only for a query that reads it. Building
-        // one record per task on every call would make a listing quadratic,
-        // so pass the empty set until the source names `tasks` or calls
-        // `count(...)`.
-        let tasks = if self.reads_tasks {
-            self.tasks_argument(ctx)
-        } else {
-            Value::Array(Array::new())
-        };
-        let mut args = vec![
-            task_value(ctx.task, ctx.config),
-            tasks,
-            ctx.old
-                .map_or(Value::None, |old| task_value(old, ctx.config)),
-            Value::Str(crate::date::now_iso().into()),
-            Value::Bool(ctx.task.is_terminal(&ctx.config.tasks.status.terminal())),
-            Value::Bool(ctx.readiness.is_ready(ctx.task)),
-            Value::Bool(ctx.readiness.is_blocked(ctx.task)),
-            Value::Bool(ctx.exists.unwrap_or(false)),
-            today_value(),
-            stamp_value(),
-        ];
+        let mut args = Vec::new();
+        for (name, read) in PARAMS {
+            if self.inputs.reads(name) {
+                args.push(read(self, ctx));
+            }
+        }
         let count = self.dyns.len();
         for index in 0..count {
             args.push(self.dynamic(index, ctx)?);
@@ -221,45 +220,36 @@ impl Query {
         compiled.call(&args).map_err(type_error)
     }
 
-    /// Compile `filter` against `config` when the source or preludes differ.
-    ///
-    /// The key carries the module and call preludes, the source and the git
-    /// root. The preludes cover the declared fields and dictionaries. The
-    /// source covers the views and the config-dependent prelude facts. The
-    /// root covers `changed()`.
+    /// The filter and its clones share one immutable source. Check the config
+    /// before building view functions, dictionaries or the query wrapper.
     fn prepare(&mut self, filter: &Filter, config: &Config) -> Result<(), FilterError> {
         use crate::filter::record_native;
 
-        let prelude = self.prelude.source(config);
-        let prepared = record_native::prepare(filter, config, prelude.call, &mut self.views)?;
-        let mut key = String::with_capacity(
-            prelude.module.len() + prepared.call.len() + prepared.source.len() + 64,
-        );
-        key.push_str(&prelude.module);
-        key.push('\0');
-        key.push_str(&prepared.call);
-        key.push('\0');
-        key.push_str(&prepared.source);
-        key.push('\0');
-        key.push_str(&crate::slash_path(config.git.root()));
-        if self.key.as_deref() == Some(key.as_str()) {
+        if self.key.as_ref().is_some_and(|key| key.matches(config)) {
             return Ok(());
         }
-        let mut params: Vec<String> = PARAMS.iter().map(|name| (*name).to_owned()).collect();
+        let prepared = record_native::prepare(filter, config, &mut self.views)?;
+        let prelude = prepared.prelude;
+        let mut params: Vec<_> = PARAMS
+            .into_iter()
+            .filter(|(name, _)| prelude.inputs.reads(name))
+            .map(|(name, _)| name.to_owned())
+            .collect();
         for index in 0..prepared.dyns.len() {
             params.push(format!("__mt_dyn_{index}"));
         }
         let refs: Vec<&str> = params.iter().map(String::as_str).collect();
         let compiled =
-            Compiled::with_preludes(&prepared.source, &refs, &prelude.module, &prepared.call)?;
+            Compiled::with_preludes(&prepared.source, &refs, &prelude.module, &prelude.call)?;
         filter.check_declared(config)?;
         self.tasks_cache = None;
+        self.inputs = prelude.inputs;
         self.reads_tasks = prepared.reads_tasks;
         self.uses_tasks = prepared.uses_tasks;
         self.reads_exists = prepared.reads_exists;
         self.dyns = prepared.dyns;
         self.compiled = Some(compiled);
-        self.key = Some(key);
+        self.key = Some(Key::new(config));
         #[cfg(test)]
         {
             self.compiles += 1;

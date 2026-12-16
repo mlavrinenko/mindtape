@@ -74,23 +74,45 @@ const OWN_KEYS: [&str; 5] = ["estimate", "body", "note", "derived", "terminal"];
 /// One task as the record a query reads.
 #[must_use]
 pub fn task_value(task: &Task, config: &Config) -> Value {
+    project(task, config, |_| true)
+}
+
+/// A query that never sees `task` itself needs only the fields its bare
+/// bindings read. Keep their values and order identical to the whole record.
+pub(crate) fn project(task: &Task, config: &Config, reads: impl Fn(&str) -> bool) -> Value {
     let mut record = Dict::new();
-    record.insert("status".into(), status_value(task, config));
-    for def in FIELDS.iter().filter(|def| top_level(def)) {
-        record.insert(def.name.into(), field_value(def, task, config));
+    if reads("status") {
+        record.insert("status".into(), status_value(task, config));
+    }
+    for def in FIELDS {
+        if reads(def.name) && top_level(def) {
+            record.insert(def.name.into(), field_value(def, task, config));
+        }
     }
     for field in COLLECTIONS {
-        record.insert(field.name.into(), resolved((field.get)(task), None));
+        if reads(field.name) {
+            record.insert(field.name.into(), resolved((field.get)(task), None));
+        }
     }
-    record.insert("estimate".into(), estimate_value(task));
-    record.insert("body".into(), prose_value(task, fields::BODY_FIELD));
-    record.insert("note".into(), prose_value(task, fields::NOTE_FIELD));
-    record.insert("derived".into(), Value::Dict(derived_value(task, config)));
-    record.insert(
-        "terminal".into(),
-        Value::Bool(task.is_terminal(&config.tasks.status.terminal())),
-    );
-    for name in extra_keys(config) {
+    if reads("estimate") {
+        record.insert("estimate".into(), estimate_value(task));
+    }
+    if reads("body") {
+        record.insert("body".into(), prose_value(task, fields::BODY_FIELD));
+    }
+    if reads("note") {
+        record.insert("note".into(), prose_value(task, fields::NOTE_FIELD));
+    }
+    if reads("derived") {
+        record.insert("derived".into(), Value::Dict(derived_value(task, config)));
+    }
+    if reads("terminal") {
+        record.insert(
+            "terminal".into(),
+            Value::Bool(task.is_terminal(&config.tasks.status.terminal())),
+        );
+    }
+    for name in extra_keys(config).filter(|name| reads(name)) {
         record.insert(name.into(), extra_value(task, name, config));
     }
     Value::Dict(record)

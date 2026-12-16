@@ -625,6 +625,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`mt ls` and `mt check` no longer prepare the same filter for every task.**
+  A query builds only the fields and helpers it needs. A query that reads
+  `task` still gets the whole record.
+
 - **The docs budget runs as a gate.** `just docs::budget` carried the `gate`
   tag, but no `just check` arm ran it: `docs::check` called the script in its
   own body, and mmz records a pass only for the recipe it runs. The record

@@ -405,7 +405,7 @@ groups:
       crates/mindtape/src/filter/native.rs: 2256324509c0625b62989c0f48189a9ac1e0931a66e15ad609d5c9ed3aca6877
       crates/mindtape/src/filter/native_prelude.rs: 218cd8ca1f0d6d069bdb69ee9d4feec2c391daea1db05d57be02f6ce9cb911bb
       crates/mindtape/src/filter/predicates.rs: f82e4fbdf00dc06e648098a7d5b07a49563dd2f95f1526f2f8e1ac5402d26167
-      crates/mindtape/src/filter/record.rs: d011e2628310a17078e620f1a4ec05d023ff30fe52323bc05fd899d60e3600ae
+      crates/mindtape/src/filter/record.rs: 9dd8b4467d6af0600f62e62eed7fe9b48daadc35f87ec1547fddf328efd451bb
       crates/mindtape/src/filter/views.rs: 930947dc7058fbd63b3b6bfe4f2642c644dd1137c5345e2010edc938881e9c7e
     dependents:
       skills/mindtape/references/filters.md: 00ea7fd8e76e06abc338aeb8a08c99b970324997fd94a7bd5a280bcf885c3d37

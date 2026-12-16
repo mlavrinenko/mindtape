@@ -1,9 +1,8 @@
 //! Assembling the one compiled query: the word prelude, the view functions,
 //! the computed values and the author's source that calls them.
 //!
-//! The author's own text runs unchanged. It compiles with the same module and
-//! call preludes, so a diagnostic inside the author's text subtracts the same
-//! head and reports the author's line and column.
+//! The author's own text runs unchanged. The compiler accounts for the
+//! selected prelude when reporting the author's line and column.
 //!
 //! # Order
 //!
@@ -19,6 +18,7 @@ use crate::filter::Filter;
 use crate::filter::FilterError;
 use crate::filter::native;
 use crate::filter::native_scan::Scan;
+use crate::filter::prelude::{self, Prelude};
 
 /// A value the caller computes on its own and passes as one parameter.
 #[derive(Clone)]
@@ -44,13 +44,12 @@ pub(crate) enum Dyn {
     },
 }
 
-/// Everything [`crate::filter::record::Query`] needs to compile and call the
-/// query, besides the prelude's module section.
+/// Everything [`crate::filter::record::Query`] needs to compile and call the query.
 pub(super) struct Prepared {
     /// The source the query function returns: the author's own Typst.
     pub(super) source: String,
-    /// The call prelude, after the field bindings section.
-    pub(super) call: String,
+    /// Only the declarations and inputs this query or its views use.
+    pub(super) prelude: Prelude,
     /// The precomputed values, in parameter order.
     pub(super) dyns: Vec<Dyn>,
     /// Whether the query reads the loaded set. A call passes it when set.
@@ -62,8 +61,7 @@ pub(super) struct Prepared {
     pub(super) reads_exists: bool,
 }
 
-/// Build the query for `filter` under `config`, with `call` the prelude's
-/// bindings section.
+/// Build the query for `filter` under `config`.
 ///
 /// # Errors
 /// A view the config does not declare, a view cycle, a call with an argument
@@ -71,7 +69,6 @@ pub(super) struct Prepared {
 pub(super) fn prepare(
     filter: &Filter,
     config: &Config,
-    call: String,
     parsed_views: &mut std::collections::BTreeMap<String, Filter>,
 ) -> Result<Prepared, FilterError> {
     let views = native::view_functions(filter, config, parsed_views)?;
@@ -90,17 +87,18 @@ pub(super) fn prepare(
     let calls = native::dynamics(&scans)?;
     let dyns = native::values(&calls);
 
-    let mut call = call;
-    call.push_str(&native::words(config));
-    call.push_str(&native::dynamic_dispatch(&calls));
-    call.push_str(&views.call);
-
     let source = main.map_or_else(|| "true".to_owned(), |native| native.source.clone());
+    let prelude = prelude::select(
+        config,
+        &source,
+        &views.call,
+        &native::dynamic_dispatch(&calls),
+    );
     let reads_exists = main.is_some_and(|native| native.scan.reads_exists)
         || views.native_scans.iter().any(|scan| scan.reads_exists);
     Ok(Prepared {
         source,
-        call,
+        prelude,
         dyns,
         reads_tasks: main.is_some_and(|native| native.scan.reads_tasks()) || views.reads_tasks,
         uses_tasks: main.is_some_and(|native| native.scan.uses_tasks()) || views.uses_tasks,

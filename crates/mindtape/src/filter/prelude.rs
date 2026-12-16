@@ -15,105 +15,158 @@
 //! set, the pre-hook draft, `now()`, the readiness predicates, the commit state,
 //! the local day and instant, and one `__mt_dyn_<n>` per precomputed value.
 
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
 use std::sync::Arc;
 
-use crate::config::{Config, Dicts};
+use typst_syntax::{SyntaxKind, SyntaxNode};
+
+use crate::config::{Config, Dicts, FieldConfig, Legend, Shape};
 use crate::filter::typst_source::quoted;
 
-/// The prelude sections that only change with the config. A filter's
-/// [`crate::filter::record::Query`] keeps them. A listing then builds them
-/// once.
-///
-/// The module section uses the shared [`Arc`] the config owns as its key. A
-/// different compiled dictionary set has a different identity. The call
-/// section uses the exact `x-<ns>` and collector names it writes as its key.
-#[derive(Default)]
-pub(crate) struct Cache {
-    module: Option<(Arc<Dicts>, String)>,
-    call: Option<(Vec<String>, Vec<String>, String)>,
+/// A filter owns its source. Compare the other inputs before generating any
+/// Typst. Include both the shapes `check_declared` validates and the legend
+/// the cached `tasks` array uses.
+pub(super) struct Key {
+    dicts: Arc<Dicts>,
+    fields: BTreeMap<String, FieldConfig>,
+    derived: Vec<(String, Shape)>,
+    units: Vec<String>,
+    views: Vec<(String, String)>,
+    legend: Legend,
+    root: PathBuf,
 }
 
-/// The two prelude sections. `module` runs once at compile time: the
-/// dictionaries, the regexes and every pure helper. `call` runs inside the
-/// query function on every task: the bare field bindings, `status`, and the
-/// helpers that read those bindings or `__mt_old`.
-pub(crate) struct Prelude {
-    pub(crate) module: String,
-    pub(crate) call: String,
-}
-
-impl Cache {
-    /// The prelude source for `config`, reusing the sections that did not
-    /// change.
-    pub(crate) fn source(&mut self, config: &Config) -> Prelude {
-        let shared = config.dict_cache.shared();
-        let module = match &self.module {
-            Some((cached, text)) if Arc::ptr_eq(cached, &shared) => text.clone(),
-            _ => {
-                let text = module_source(config);
-                self.module = Some((shared, text.clone()));
-                text
-            }
-        };
-        let extras: Vec<String> = config
-            .tasks
-            .fields
-            .keys()
-            .filter(|name| crate::model::fields::is_extra(name))
-            .cloned()
-            .collect();
-        let derived: Vec<String> = config
-            .tasks
-            .collectors
-            .iter()
-            .map(|spec| spec.name.clone())
-            .collect();
-        let call = match &self.call {
-            Some((cached_extras, cached_derived, text))
-                if cached_extras == &extras && cached_derived == &derived =>
-            {
-                text.clone()
-            }
-            _ => {
-                let text = call_source(config);
-                self.call = Some((extras, derived, text.clone()));
-                text
-            }
-        };
-        Prelude { module, call }
-    }
-}
-
-/// The module prelude holds the regexes and every pure helper.
-fn module_source(_config: &Config) -> String {
-    let mut module = String::with_capacity(TEXT.len() + COMPARE.len() + WORDS.len() + 512);
-    module.push_str(&add_unsafe());
-    module.push_str(TEXT);
-    module.push_str(COMPARE);
-    module.push_str(WORDS);
-    // The module prelude is markup, not a code block: each top-level `let`
-    // needs its `#` to define a module binding the query closes over.
-    let mut markup = String::with_capacity(module.len() + 64);
-    for line in module.lines() {
-        if line.starts_with("let ") {
-            markup.push('#');
+impl Key {
+    pub(super) fn new(config: &Config) -> Self {
+        Self {
+            dicts: config.dict_cache.shared(),
+            fields: config.tasks.fields.clone(),
+            derived: derived(config)
+                .map(|(name, shape)| (name.clone(), shape.clone()))
+                .collect(),
+            units: config.tasks.estimate.units.clone(),
+            views: views(config)
+                .map(|(name, body)| (name.clone(), body.clone()))
+                .collect(),
+            legend: config.tasks.status.clone(),
+            root: config.git.root().to_owned(),
         }
-        markup.push_str(line);
-        markup.push('\n');
     }
-    markup
+
+    pub(super) fn matches(&self, config: &Config) -> bool {
+        Arc::ptr_eq(&self.dicts, &config.dict_cache.shared())
+            && self.root == config.git.root()
+            && self.fields == config.tasks.fields
+            && self.legend == config.tasks.status
+            && self.units == config.tasks.estimate.units
+            && self
+                .derived
+                .iter()
+                .map(|(name, shape)| (name, shape))
+                .eq(derived(config))
+            && self
+                .views
+                .iter()
+                .map(|(name, body)| (name, body))
+                .eq(views(config))
+    }
 }
 
-/// The call prelude holds the bare field bindings, the status helpers, `tasks`,
-/// and the helpers that read them or `__mt_old`.
-fn call_source(config: &Config) -> String {
-    let bindings = crate::expr::bindings(config);
-    let mut call = String::with_capacity(bindings.len() + STATUS.len() + LOCAL_OLD.len() + 64);
-    call.push_str(&bindings);
-    call.push_str(STATUS);
-    call.push_str("let tasks = __mt_tasks\n");
-    call.push_str(LOCAL_OLD);
-    call
+fn derived(config: &Config) -> impl Iterator<Item = (&String, &Shape)> {
+    config
+        .tasks
+        .collectors
+        .iter()
+        .map(|spec| (&spec.name, &spec.returns))
+}
+
+fn views(config: &Config) -> impl Iterator<Item = (&String, &String)> {
+    config.views.iter().map(|(name, spec)| (name, &spec.filter))
+}
+
+pub(super) struct Prelude {
+    pub(super) module: String,
+    pub(super) call: String,
+    pub(super) inputs: Inputs,
+}
+
+/// An identifier in a local binding or member name can keep an extra input.
+/// Missing a read would change the answer, so prefer that conservative choice.
+#[derive(Default)]
+pub(super) struct Inputs {
+    names: BTreeSet<String>,
+    whole_task: bool,
+}
+
+impl Inputs {
+    pub(super) fn reads(&self, name: &str) -> bool {
+        self.names.contains(name)
+    }
+
+    pub(super) fn field(&self, name: &str) -> bool {
+        self.whole_task || self.reads(name)
+    }
+
+    fn collect(&mut self, node: &SyntaxNode) {
+        if matches!(node.kind(), SyntaxKind::Ident | SyntaxKind::MathIdent) {
+            self.names.insert(node.leaf_text().to_string());
+        }
+        for child in node.children() {
+            self.collect(child);
+        }
+    }
+
+    /// Only generated declarations start with `let` in column one. Walk them
+    /// backwards: each selected declaration may read earlier bindings. Never
+    /// split a user's source or a view body, which can contain arbitrary Typst.
+    fn select(&mut self, generated: &str, prefix: &str) -> String {
+        let mut selected = Vec::new();
+        for declaration in generated.rsplit("\nlet ") {
+            let name = declaration.split([' ', '(']).next().unwrap_or_default();
+            if self.reads(name) {
+                let line = format!("let {declaration}\n");
+                self.collect(&typst_syntax::parse_code(&line));
+                selected.push(line);
+            }
+        }
+        let mut output = String::new();
+        for declaration in selected.into_iter().rev() {
+            output.push_str(prefix);
+            output.push_str(&declaration);
+        }
+        output
+    }
+}
+
+/// A view can pass `task` to a closure or read a computed key. Only project
+/// fields when `task` is absent from both the query and all reachable views.
+pub(super) fn select(config: &Config, source: &str, views: &str, dispatch: &str) -> Prelude {
+    let mut inputs = Inputs::default();
+    inputs.collect(&typst_syntax::parse_code(source));
+    if inputs.reads("in_view") {
+        inputs.collect(&typst_syntax::parse_code(views));
+    }
+    inputs.whole_task = inputs.reads("task");
+
+    let mut bindings = String::from("\n");
+    bindings.push_str(&crate::expr::bindings(config));
+    bindings.push_str(STATUS);
+    bindings.push_str("let tasks = __mt_tasks\n");
+    bindings.push_str(LOCAL_OLD);
+    bindings.push_str(&crate::filter::native::words(config));
+    bindings.push_str(dispatch);
+    let mut call = inputs.select(&bindings, "");
+    if inputs.reads("in_view") {
+        call.push_str(views);
+    }
+    let helpers = ["\n", &add_unsafe(), TEXT, COMPARE, WORDS].concat();
+    let module = inputs.select(&helpers, "#");
+    Prelude {
+        module,
+        call,
+        inputs,
+    }
 }
 
 /// The roots an `old("field")` read refuses: the identity, destination and
@@ -134,7 +187,7 @@ fn add_unsafe() -> String {
 /// the `old()` draft reader call. `native_prelude` binds `status` to the status
 /// record. A comparison spells `status.name == "wip"`.
 const STATUS: &str = "\
-let __status = task.at(\"status\", default: none)
+let __status = status
 let status_date = if __status == none { none } else { __status.at(\"date\", default: none) }
 let status_note = if __status == none { none } else { __status.at(\"note\", default: none) }
 let status_index = if __status == none { none } else { __status.at(\"index\", default: none) }
