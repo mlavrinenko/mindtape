@@ -17,7 +17,7 @@ const SLOT_TEMPLATE: &str = mindtape::typst_task!(
     r#"(
   title: slot("title", prompt: "Task title", example: "Fix the login redirect"),
   x-weight: slot("weight", kind: "int", default: 5),
-  links: related("anchor.typ")[#slot("why", kind: "text", example: "same session store")],
+  links: edge("related", "anchor.typ")[#slot("why", kind: "text", example: "same session store")],
 )
 
 == Summary

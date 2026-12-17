@@ -16,7 +16,7 @@
     `(files: count(2, grep("fn parse")))`. See
     #link(u("/estimates/"))[Estimates].],
   "links": [Typed edges to other tasks, joined with `+`:
-    `depends-on("a.typ") + related("b.typ")[why]`. See
+    `edge("depends-on", "a.typ") + edge("related", "b.typ")[why]`. See
     #link(u("/links/"))[Task links].],
   "waits-on": [What the task waits on outside the repo, as `checker:id`
     strings: `("locked:acme-pay@2.4.0",)`. The project configures a command for

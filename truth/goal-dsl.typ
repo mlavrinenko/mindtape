@@ -109,14 +109,33 @@
 // The goals this task leaves alone. One marker per goal, each carrying the
 // goal's own audience, since one neutral call spans both registries. The card
 // shows the goal names, so a reader sees what the task leaves alone.
+// `Neutral(<n>)` is the repo-only shorthand for exactly `n` remaining goals.
 #let Neutral(..goals) = {
   assert(
     goals.named().len() == 0,
     message: "Neutral() takes goal values as positional arguments",
   )
+  let values = goals.pos()
+  if values.len() == 1 and type(values.at(0)) == int {
+    let count = values.at(0)
+    assert(
+      count >= 0,
+      message: "Neutral(" + str(count) + ") takes a non-negative count",
+    )
+    let marker = _goal-marker-of((
+      effect: "neutral",
+      count: count,
+      reason: none,
+    ))
+    return marker + [Neutral: #count remaining]
+  }
+  assert(
+    values.all(value => type(value) != int),
+    message: "Neutral() takes goal values or one remaining-goal count",
+  )
   let markers = ()
   let names = ()
-  for value in goals.pos() {
+  for value in values {
     assert(
       type(value) == dictionary and "name" in value and "audience" in value,
       message: "Neutral() takes goal values from goal-calls.typ, not "
@@ -259,6 +278,7 @@
   let messages = ()
   let rated = ()
   let helped = false
+  let neutral-count = none
   let values = markers
     .filter(marker => type(marker) == dictionary)
     .map(marker => marker.at("value", default: none))
@@ -267,6 +287,17 @@
         and value.at("marker", default: none) == _goal-marker
     ))
   for value in values {
+    if "count" in value {
+      let count = value.at("count", default: none)
+      if type(count) != int or count < 0 {
+        messages.push("Neutral() takes a non-negative integer count")
+      } else if neutral-count == none {
+        neutral-count = count
+      } else {
+        messages.push("the neutral goal count is given twice")
+      }
+      continue
+    }
     let name = value.at("goal", default: none)
     if type(name) != str {
       messages.push("a goal marker names no goal")
@@ -288,8 +319,20 @@
       helped = true
     }
   }
-  for name in known.keys() {
-    if name not in rated {
+  let remaining = known.keys().filter(name => name not in rated)
+  if neutral-count != none {
+    if remaining.len() != neutral-count {
+      messages.push(
+        "Neutral("
+          + str(neutral-count)
+          + ") expects "
+          + str(neutral-count)
+          + " remaining goals, found "
+          + str(remaining.len()),
+      )
+    }
+  } else {
+    for name in remaining {
       messages.push("goal `" + name + "` is not rated")
     }
   }

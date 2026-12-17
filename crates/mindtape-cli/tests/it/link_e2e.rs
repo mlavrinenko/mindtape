@@ -80,7 +80,7 @@ fn a_written_edge_leaves_the_project_valid() {
 
     let written = source(dir.path(), "wire-oauth");
     assert!(
-        written.contains(r#"depends-on("pick-a-provider.typ")"#),
+        written.contains(r#"edge("depends-on", "pick-a-provider.typ")"#),
         "{written}"
     );
     // The point of serializing through the prelude's own helpers: the file
@@ -101,12 +101,9 @@ fn an_adjacency_map_arrives_on_stdin() {
 
     let written = source(dir.path(), "wire-oauth");
     assert!(
-        written.contains(r#"depends-on("pick-a-provider.typ")"#),
-        "{written}"
-    );
-    assert!(
-        written.contains(r#"related("write-docs.typ")[same release]"#),
-        "{written}"
+        written.contains(r#"edge("depends-on", "pick-a-provider.typ")"#)
+            && written.contains(r#"edge("related", "write-docs.typ")[same release]"#),
+        "links missing: {written}"
     );
     support::check_ok(dir.path());
 }
@@ -121,7 +118,7 @@ fn a_json_adjacency_map_reads_the_same_way() {
         r#"{"wire-oauth": {"depends-on": ["pick-a-provider"]}}"#,
     );
     assert!(
-        source(dir.path(), "wire-oauth").contains(r#"depends-on("pick-a-provider.typ")"#),
+        source(dir.path(), "wire-oauth").contains(r#"edge("depends-on", "pick-a-provider.typ")"#),
         "{}",
         source(dir.path(), "wire-oauth")
     );
@@ -220,7 +217,7 @@ fn a_failing_entry_still_lets_the_rest_land() {
     // `related` with no note was refused; the unrelated entry still landed.
     assert!(!source(dir.path(), "wire-oauth").contains("links:"));
     assert!(
-        source(dir.path(), "write-docs").contains(r#"depends-on("pick-a-provider.typ")"#),
+        source(dir.path(), "write-docs").contains(r#"edge("depends-on", "pick-a-provider.typ")"#),
         "{}",
         source(dir.path(), "write-docs")
     );
@@ -242,7 +239,7 @@ fn replace_drops_the_edges_the_map_omits() {
 
     let written = source(dir.path(), "wire-oauth");
     assert!(
-        written.contains(r#"depends-on("write-docs.typ")"#),
+        written.contains(r#"edge("depends-on", "write-docs.typ")"#),
         "{written}"
     );
     assert!(!written.contains("pick-a-provider"), "{written}");
@@ -287,7 +284,7 @@ fn a_cycle_already_on_disk_does_not_block_an_unrelated_edge() {
     ] {
         let text = source(dir.path(), stem).replace(
             "status: wip(2026, 6, 1),",
-            &format!("status: wip(2026, 6, 1),\n  links: depends-on(\"{target}.typ\"),"),
+            &format!("status: wip(2026, 6, 1),\n  links: edge(\"depends-on\", \"{target}.typ\"),"),
         );
         std::fs::write(dir.path().join("tasks").join(format!("{stem}.typ")), text).unwrap();
     }

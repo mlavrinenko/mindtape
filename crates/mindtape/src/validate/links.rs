@@ -146,7 +146,7 @@ fn kind_field(link: &Link) -> String {
 fn unknown_kind_message(link: &Link) -> String {
     if link.kind.is_empty() {
         format!(
-            "link target `{}` has no kind; use a helper like depends-on(...), related(...), or edge(kind, ...)",
+            "link target `{}` has no kind; use edge(kind, ...) like edge(\"depends-on\", ...)",
             link.task
         )
     } else {

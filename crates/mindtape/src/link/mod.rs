@@ -1,9 +1,9 @@
 //! Typed relation edges: the `links:` field's model, kind registry, and config.
 //!
 //! A task's `links:` field is a flat array of edges, each shaped
-//! `(task: "stem.typ", kind: "…", note: none)` by a prelude helper
-//! (`depends-on`, `parent`, `recurred-from`, `supersedes`, `duplicates`,
-//! `related`, or the generic `edge(kind, ..targets)`). [`Link`] is the parsed
+//! `(task: "stem.typ", kind: "…", note: none)` by the prelude's generic
+//! `edge(kind, ..targets)` helper (a project may also define shorthand helpers
+//! over it). [`Link`] is the parsed
 //! Rust projection of one edge, and [`parse_links`] projects the whole marker
 //! field. Six kinds come built-in and immutable ([`BUILTIN_KINDS`]). A project
 //! or consumer (such as speconaut) layers extra kinds on top through
@@ -50,8 +50,8 @@ pub struct Link {
 /// bare string, say) reports a [`crate::model::marker::ShapeError`] into `errors`
 /// rather than silently coercing to no edges.
 ///
-/// The parser flattens a nested entry rather than dropping it. Each prelude
-/// helper returns an array, so `links: (depends-on("a.typ"), depends-on("b.typ"))`,
+/// The parser flattens a nested entry rather than dropping it. Each edge call
+/// returns an array, so `links: (edge("depends-on", "a.typ"), edge("depends-on", "b.typ"))`,
 /// the array spelling of the `+` concatenation, arrives as an array of arrays.
 /// The prelude normalizes that at the source, but the prelude comes as a
 /// versioned Typst package installed per machine (`mt install`). A project still
@@ -98,7 +98,7 @@ fn collect_links(
         } else {
             errors.push(crate::model::marker::shape_error(
                 &format!("links{}", index_path(path)),
-                "an edge like depends-on(\"other.typ\")",
+                "an edge like edge(\"depends-on\", \"other.typ\")",
                 item,
             ));
         }

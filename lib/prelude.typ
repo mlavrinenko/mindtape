@@ -99,28 +99,28 @@
 )
 #let moscow(level) = framework("moscow", level: level)
 
-// Typed relation edges. Each helper packages one or more plain stem-string
-// targets into edges of a fixed kind — `depends-on("a.typ", "b.typ")` yields
-// two edges — and the whole call already IS the flat array `links:` expects
-// (no wrapping tuple needed); combine several kinds with `+`:
-// `links: depends-on("a.typ") + related("b.typ")[why]`. A trailing content
-// block is the note, uniform with the status `_mk` idiom. Helpers take plain
-// strings, never `link(...)`: the Rust layer resolves the string directly,
-// and the render re-wraps it in `link()` for a clickable PDF. `edge` is the
-// generic escape hatch for a project's config-declared custom kind; the six
-// named helpers below are pure sugar over it.
+// Typed relation edges. `edge(kind, ..targets)` packages one or more plain
+// stem-string targets into edges of a fixed kind — `edge("depends-on",
+// "a.typ", "b.typ")` yields two edges — and the whole call already IS the flat
+// array `links:` expects (no wrapping tuple needed); combine several kinds
+// with `+`: `links: edge("depends-on", "a.typ") + edge("related",
+// "b.typ")[why]`. A trailing content block is the note, uniform with the
+// status `_mk` idiom. Targets are plain strings, never `link(...)`: the Rust
+// layer resolves the string directly, and the render re-wraps it in `link()`
+// for a clickable PDF. A project may define its own shorthand helpers over
+// `edge` in its prelude.
 //
 // Targets and the note are told apart by type, so every argument that is
 // neither is an error rather than a silent drop. That asymmetry is the point:
-// `depends-on(link("a.typ"))` passes content, content reads as the note, and
-// the call yields zero edges — a loss nothing downstream can see, since the
-// marker then carries an empty `links` and `mt check` has no dependency left
-// to complain about (the task even reports ready). Anything that DOES reach
-// the marker — an unknown kind, an unresolvable stem, a missing required note
-// — stays the Rust layer's to report, where the config lives. The prelude
-// asserts only where the mistake destroys the value before the marker is
-// written. Assert messages evaluate eagerly, so each one stays total on the
-// passing path too (hence `at(0, default: none)` over `at(0)`).
+// `edge("depends-on", link("a.typ"))` passes content, content reads as the
+// note, and the call yields zero edges — a loss nothing downstream can see,
+// since the marker then carries an empty `links` and `mt check` has no
+// dependency left to complain about (the task even reports ready). Anything
+// that DOES reach the marker — an unknown kind, an unresolvable stem, a
+// missing required note — stays the Rust layer's to report, where the config
+// lives. The prelude asserts only where the mistake destroys the value before
+// the marker is written. Assert messages evaluate eagerly, so each one stays
+// total on the passing path too (hence `at(0, default: none)` over `at(0)`).
 #let edge(kind, ..args) = {
   assert(
     type(kind) == str and kind != "",
@@ -159,25 +159,20 @@
     targets.len() > 0,
     message: "`"
       + kind
-      + "()` needs at least one target, e.g. `"
+      + "()` needs at least one target, e.g. `edge(\""
       + kind
-      + "(\"other.typ\")`"
+      + "\", \"other.typ\")`"
       + hint,
   )
   let note = notes.at(0, default: none)
   targets.map(t => (task: t, kind: kind, note: note))
 }
-#let depends-on(..args) = edge("depends-on", ..args)
-#let parent(..args) = edge("parent", ..args)
-#let recurred-from(..args) = edge("recurred-from", ..args)
-#let supersedes(..args) = edge("supersedes", ..args)
-#let duplicates(..args) = edge("duplicates", ..args)
-#let related(..args) = edge("related", ..args)
 
-// Normalize `links:` to the flat edge array the marker promises. Each helper
-// already RETURNS an array, so `+` between two of them is array concatenation
-// — which means the array spelling an author reaches for first,
-// `links: (depends-on("a.typ"), depends-on("b.typ"))`, is an array of arrays,
+// Normalize `links:` to the flat edge array the marker promises. Each edge
+// call already RETURNS an array, so `+` between two of them is array
+// concatenation — which means the array spelling an author reaches for first,
+// `links: (edge("depends-on", "a.typ"), edge("depends-on", "b.typ"))`, is an
+// array of arrays,
 // and every entry in it is an array the Rust layer's per-entry parse cannot
 // read. Nesting has exactly one possible meaning here (concatenation, the same
 // thing `+` spells), so flattening it loses nothing and leaves nothing to

@@ -4,7 +4,7 @@
   title: "Import XLSX files",
   status: proposed(2026, 7, 2),
   x-priority: (impact: 5, confidence: 1, ease: 5),
-  links: depends-on("add-a-dry-run-flag.typ"),
+  links: edge("depends-on", "add-a-dry-run-flag.typ"),
 )
 
 = Summary

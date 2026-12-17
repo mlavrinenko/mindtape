@@ -55,7 +55,7 @@ mistakes the syntax invites and what `mt check` prints for each.
 
 The first line imports #pkg, the #mindtape prelude. The `: *` brings in every
 name the prelude defines: `task`, the status functions such as `wip`, and the
-link functions such as `depends-on`.
+link function `edge`.
 
 `@local` means the Typst packages installed on this machine. This `mt` reads
 the prelude at #versions, and it embeds a copy of each. A task file loads
@@ -134,7 +134,7 @@ markup. A note passed as a string fails:
 
 == Join links with `+`
 
-Each link function returns an array of links, and `+` joins two arrays into
+Each `edge(...)` call returns an array of links, and `+` joins two arrays into
 one. A comma ends the `links` field instead. The second call then turns into
 an unnamed argument of `task`:
 

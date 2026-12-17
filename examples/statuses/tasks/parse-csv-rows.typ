@@ -4,7 +4,7 @@
   title: "Parse CSV rows",
   status: done(2026, 6, 28),
   x-priority: (impact: 7, confidence: 1, ease: 5),
-  links: parent("ship-the-csv-importer.typ"),
+  links: edge("parent", "ship-the-csv-importer.typ"),
 )
 
 = Summary

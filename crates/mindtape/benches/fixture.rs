@@ -108,7 +108,7 @@ fn task_source(index: usize) -> String {
         _ => "wip",
     };
     let links = if index > 1 && index.is_multiple_of(3) {
-        format!("  links: depends-on(\"{}\"),\n", stem(index - 1))
+        format!("  links: edge(\"depends-on\", \"{}\"),\n", stem(index - 1))
     } else {
         String::new()
     };

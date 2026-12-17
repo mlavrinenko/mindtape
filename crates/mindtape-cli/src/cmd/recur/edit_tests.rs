@@ -37,7 +37,7 @@ const SOURCE_WITH_LINKS: &str = mindtape::typst_task!(
   title: "Water plants",
   status: done(2026, 6, 1),
   priority: 3,
-  links: depends-on("other.typ"),
+  links: edge("depends-on", "other.typ"),
   recur: every(weeks: 1),
 )
 "#
@@ -50,7 +50,7 @@ const SOURCE_ALREADY_SPAWNED: &str = mindtape::typst_task!(
   title: "Water plants",
   status: done(2026, 6, 1),
   priority: 3,
-  links: depends-on("other.typ") + recurred-from("chore.typ"),
+  links: edge("depends-on", "other.typ") + edge("recurred-from", "chore.typ"),
   recur: every(weeks: 1),
 )
 "#
@@ -61,7 +61,7 @@ const SOURCE_NOTED_LINKS: &str = mindtape::typst_task!(
     r#"(
   title: "Water plants",
   status: done(2026, 6, 1),
-  links: related("other.typ")[same _room_] + recurred-from("chore.typ"),
+  links: edge("related", "other.typ")[same _room_] + edge("recurred-from", "chore.typ"),
   recur: every(weeks: 1),
 )
 "#
@@ -74,12 +74,12 @@ const SOURCE_BODY_EDGE_CALL: &str = mindtape::typst_task!(
   title: "Water plants",
   status: done(2026, 6, 1),
   priority: 3,
-  links: depends-on("other.typ") + recurred-from("chore.typ"),
+  links: edge("depends-on", "other.typ") + edge("recurred-from", "chore.typ"),
   recur: every(weeks: 1),
 )
 
 == Body
-#related("body.typ")
+#edge("related", "body.typ")
 "#
 );
 
@@ -166,14 +166,16 @@ fn status_due_start_edits_stamps_the_initial_legend_value() {
 fn set_recurred_from_creates_links_when_absent() {
     let edit = set_recurred_from(SOURCE_NO_RECUR_LINKS, "chore").unwrap();
     let result = apply_edits(SOURCE_NO_RECUR_LINKS, vec![edit]).unwrap();
-    assert!(result.contains(r#"links: recurred-from("chore.typ"),"#));
+    assert!(result.contains(r#"links: edge("recurred-from", "chore.typ"),"#));
 }
 
 #[test]
 fn set_recurred_from_preserves_existing_edges() {
     let edit = set_recurred_from(SOURCE_WITH_LINKS, "chore").unwrap();
     let result = apply_edits(SOURCE_WITH_LINKS, vec![edit]).unwrap();
-    assert!(result.contains(r#"depends-on("other.typ") + recurred-from("chore.typ")"#));
+    assert!(
+        result.contains(r#"edge("depends-on", "other.typ") + edge("recurred-from", "chore.typ")"#)
+    );
 }
 
 /// Spawning from an occurrence that is itself a spawn replaces its own
@@ -185,8 +187,32 @@ fn set_recurred_from_replaces_the_predecessors_own_edge() {
     let edit = set_recurred_from(SOURCE_ALREADY_SPAWNED, "chore-2026-06-08").unwrap();
     let result = apply_edits(SOURCE_ALREADY_SPAWNED, vec![edit]).unwrap();
     assert!(
-        result
-            .contains(r#"links: depends-on("other.typ") + recurred-from("chore-2026-06-08.typ")"#),
+        result.contains(
+            r#"links: edge("depends-on", "other.typ") + edge("recurred-from", "chore-2026-06-08.typ")"#
+        ),
+        "{result}"
+    );
+    assert!(
+        !result.contains(r#"edge("recurred-from", "chore.typ")"#),
+        "the older hop must not survive: {result}"
+    );
+}
+
+#[test]
+fn set_recurred_from_replaces_a_legacy_named_edge() {
+    // A historical occurrence written before the named helpers moved into the
+    // project prelude. Its legacy `recurred-from(...)` still names the hop to
+    // replace, and the legacy `depends-on(...)` beside it must survive.
+    let source = SOURCE_WITH_LINKS.replace(
+        r#"edge("depends-on", "other.typ")"#,
+        r#"depends-on("other.typ") + recurred-from("chore.typ")"#,
+    );
+    let edit = set_recurred_from(&source, "chore-2026-06-08").unwrap();
+    let result = apply_edits(&source, vec![edit]).unwrap();
+    assert!(
+        result.contains(
+            r#"links: depends-on("other.typ") + edge("recurred-from", "chore-2026-06-08.typ")"#
+        ),
         "{result}"
     );
     assert!(
@@ -203,7 +229,7 @@ fn set_recurred_from_keeps_a_noted_edge_verbatim() {
     let edit = set_recurred_from(SOURCE_NOTED_LINKS, "chore-2026-06-08").unwrap();
     let result = apply_edits(SOURCE_NOTED_LINKS, vec![edit]).unwrap();
     assert!(
-        result.contains(r#"related("other.typ")[same _room_]"#),
+        result.contains(r#"edge("related", "other.typ")[same _room_]"#),
         "{result}"
     );
 }
@@ -217,15 +243,15 @@ fn set_recurred_from_ignores_edges_outside_the_links_value() {
     let edit = set_recurred_from(SOURCE_BODY_EDGE_CALL, "chore-2026-06-08").unwrap();
     let result = apply_edits(SOURCE_BODY_EDGE_CALL, vec![edit]).unwrap();
     assert!(
-        !result.contains(r#"recurred-from("chore.typ")"#),
+        !result.contains(r#"edge("recurred-from", "chore.typ")"#),
         "the older hop must not survive: {result}"
     );
     assert!(
-        result.contains(r#"recurred-from("chore-2026-06-08.typ")"#),
+        result.contains(r#"edge("recurred-from", "chore-2026-06-08.typ")"#),
         "{result}"
     );
     assert!(
-        result.contains(r#"related("body.typ")"#),
+        result.contains(r#"edge("related", "body.typ")"#),
         "the body edge must be left untouched: {result}"
     );
 }

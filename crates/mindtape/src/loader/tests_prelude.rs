@@ -107,32 +107,36 @@ fn assert_canonical_edges(task: &Task) {
     assert_eq!(related[0].note.as_deref(), Some("why"));
 }
 
-/// The `links:` DSL: variadic helpers, the trailing-note idiom, and combining
-/// many kinds with `+`.
+/// The `links:` DSL: variadic `edge(...)` calls, the trailing-note idiom, and
+/// combining many kinds with `+`.
 #[test]
 fn real_prelude_parses_typed_links_end_to_end() {
-    let task = task_with_links("depends-on(\"a.typ\", \"b.typ\") + related(\"c.typ\")[why]");
+    let task = task_with_links(
+        "edge(\"depends-on\", \"a.typ\", \"b.typ\") + edge(\"related\", \"c.typ\")[why]",
+    );
     assert_canonical_edges(&task);
 }
 
-/// The array spelling of the same thing. Every helper returns an array, so
+/// The array spelling of the same thing. Every edge call returns an array, so
 /// writing `links:` as the tuple every other multi-valued field takes nests one
 /// level. It then reaches the model as zero edges, validating clean while the
 /// dependency graph sat empty. A task that loads with no links here is the
 /// regression.
 #[test]
 fn real_prelude_reads_array_form_links_as_the_same_edges_as_concatenation() {
-    let task = task_with_links("(depends-on(\"a.typ\", \"b.typ\"), related(\"c.typ\")[why])");
+    let task = task_with_links(
+        "(edge(\"depends-on\", \"a.typ\", \"b.typ\"), edge(\"related\", \"c.typ\")[why])",
+    );
     assert_canonical_edges(&task);
 }
 
-/// The partial-loss shape, one helper concatenated with a tuple holding another.
-/// This kept exactly one of the two edges, which is worse than losing both:
-/// `mt ls blocked` still lists the task, just against half its blockers.
+/// The partial-loss shape, one edge call concatenated with a tuple holding
+/// another. This kept exactly one of the two edges, which is worse than losing
+/// both: `mt ls blocked` still lists the task, just against half its blockers.
 #[test]
 fn real_prelude_reads_links_mixing_concatenation_and_the_array_form() {
     let task = task_with_links(
-        "depends-on(\"a.typ\") + (depends-on(\"b.typ\"), (related(\"c.typ\")[why],))",
+        "edge(\"depends-on\", \"a.typ\") + (edge(\"depends-on\", \"b.typ\"), (edge(\"related\", \"c.typ\")[why],))",
     );
     assert_canonical_edges(&task);
 }
@@ -171,7 +175,7 @@ fn real_prelude_carries_every_core_field_to_the_marker() {
            status: wip(2026, 6, 14)[note],\n  \
            x-kind: \"bug\",\n  \
            estimate: (days: 2),\n  \
-           links: depends-on(\"a.typ\"),\n  \
+           links: edge(\"depends-on\", \"a.typ\"),\n  \
            tags: (\"mt\",),\n  \
            start: on(2026, 6, 20),\n  \
            reviewed: on(2026, 6, 25),\n  \
@@ -292,13 +296,13 @@ fn real_prelude_still_refuses_what_the_sink_refused() {
 }
 
 /// The regression this file guards: `link()` returns content, content is the
-/// note, so `depends-on(link("a.typ"))` must yield an edge in the array. With
-/// no edge, nothing downstream sees the loss: the marker carries an empty
-/// `links`, `mt check` passes, and the task reports ready. The helper
+/// note, so `edge("depends-on", link("a.typ"))` must yield an edge in the
+/// array. With no edge, nothing downstream sees the loss: the marker carries an
+/// empty `links`, `mt check` passes, and the task reports ready. The edge call
 /// must name itself and say why the target vanished.
 #[test]
 fn real_prelude_rejects_a_link_target_in_an_edge_helper() {
-    let message = prelude_eval_error("links: depends-on(link(\"a.typ\"))");
+    let message = prelude_eval_error("links: edge(\"depends-on\", link(\"a.typ\"))");
     assert!(
         message.contains("`depends-on()` needs at least one target")
             && message.contains("`link(...)` is content"),
@@ -306,31 +310,31 @@ fn real_prelude_rejects_a_link_target_in_an_edge_helper() {
     );
 }
 
-/// Every other argument shape the helpers would otherwise drop on the floor.
-/// Each is an authoring mistake whose value never reaches the marker. The Rust
+/// Every other argument shape `edge` would otherwise drop on the floor. Each
+/// is an authoring mistake whose value never reaches the marker. The Rust
 /// layer then has nothing to validate, since the prelude is the only layer that
-/// can still see it. The error specifies the offending helper in each case.
+/// can still see it. The error specifies the offending edge kind in each case.
 #[test]
 fn real_prelude_rejects_argument_shapes_that_would_be_dropped() {
     let cases = [
         (
-            "links: depends-on()",
+            "links: edge(\"depends-on\")",
             "`depends-on()` needs at least one target",
         ),
         (
-            "links: related(\"a.typ\")[one][two]",
+            "links: edge(\"related\", \"a.typ\")[one][two]",
             "`related()` takes at most one note block",
         ),
         (
-            "links: depends-on(42)",
+            "links: edge(\"depends-on\", 42)",
             "`depends-on()` target must be a plain stem string",
         ),
         (
-            "links: parent(none)",
+            "links: edge(\"parent\", none)",
             "`parent()` target must be a plain stem string",
         ),
         (
-            "links: depends-on(\"a.typ\", note: [n])",
+            "links: edge(\"depends-on\", \"a.typ\", note: [n])",
             "`depends-on()` takes no named arguments",
         ),
         (

@@ -15,8 +15,8 @@
   tags: ("backend",),
   // docs:end
   // docs:slice links
-  links: depends-on("add-a-session-store.typ")
-    + related("log-failed-logins.typ")[same handler],
+  links: edge("depends-on", "add-a-session-store.typ")
+    + edge("related", "log-failed-logins.typ")[same handler],
   // docs:end
 )
 

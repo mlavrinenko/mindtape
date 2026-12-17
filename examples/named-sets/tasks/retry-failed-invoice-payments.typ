@@ -7,7 +7,7 @@
   x-priority: (impact: 6, confidence: 1, ease: 5),
   tags: ("billing",),
   x-team: "payments",
-  links: depends-on("rotate-the-signing-keys.typ"),
+  links: edge("depends-on", "rotate-the-signing-keys.typ"),
 )
 
 = Summary

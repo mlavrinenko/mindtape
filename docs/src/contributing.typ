@@ -142,8 +142,9 @@ sibling worktree's install doesn't fail #just.check().
 - End with `Refs: <stem>` unless you merge or change only `truth/tasks/`.
 - File a task in its own `task:` commit without `Refs:`. Use
   `mt add --describe` for implementation work. Before `mt wip`, state what
-  must stay unchanged under `Out of scope`. Include `Rollback` unless the
-  work carries the `stateless` tag. Give a fix numbered steps, the expected
+  must stay unchanged under `Out of scope`. If no persistent state changes, tag the work
+  `stateless` and omit `Rollback`. Otherwise number the steps to restore
+  the previous state and verify it under `Rollback`. Give a fix numbered steps, the expected
   result and, before work starts, an `Environment` section.
 - Stage `mt wip` with the first work commit and `mt done` with the last.
 - If a commit changes product code (`crates/**` and `lib/**`, tests
@@ -151,7 +152,8 @@ sibling worktree's install doesn't fail #just.check().
   there's nothing to announce, add a `Changelog: none` trailer instead. The
   commit-msg hook and CI refuse the commit otherwise, whatever its type.
 - Use `mt add -t ux-change` for a new user experience and `mt add -t dx-change`
-  for this repo's tools. Rate every goal on both. The owner accepts the
+  for this repo's tools. Rate every goal on both. `#Neutral(10)`
+  rates exactly ten remaining goals. The owner accepts the
   example before work starts. Link each implementation with
   `mt link <work> implements <change>`. Use `parent` for splits.
 

@@ -1,13 +1,13 @@
 //! `links:` field emission: group edges by kind, then by note, into one
-//! prelude helper call per (kind, note) group, joined with ` + `. This is the
-//! DSL-call-level mirror of `lib/prelude.typ`'s own `_links-by-kind` grouping,
-//! which operates on the already-evaluated marker for the rendered card.
-//! Edges of the same kind but different notes need separate calls, since a
-//! helper's trailing content block applies its note to every target in that
+//! `edge(kind, ..targets)` call per (kind, note) group, joined with ` + `. This
+//! is the DSL-call-level mirror of `lib/prelude.typ`'s own `_links-by-kind`
+//! grouping, which operates on the already-evaluated marker for the rendered
+//! card. Edges of the same kind but different notes need separate calls, since
+//! a call's trailing content block applies its note to every target in that
 //! one call. A kind can then legally appear more than once in the joined
 //! expression.
 
-use crate::link::{Link, is_builtin_kind};
+use crate::link::Link;
 
 use super::format::typ_str;
 
@@ -30,7 +30,7 @@ pub(super) fn emit_links(links: &[Link]) -> Option<String> {
     Some(format!("links: {}", calls.join(" + ")))
 }
 
-/// The helper calls for one kind, grouped by note in first-seen order. A kind
+/// The edge calls for one kind, grouped by note in first-seen order. A kind
 /// whose edges carry different notes emits one call per distinct note.
 fn kind_calls(kind: &str, links: &[Link]) -> Vec<String> {
     let mut notes: Vec<Option<&str>> = Vec::new();
@@ -53,21 +53,15 @@ fn kind_calls(kind: &str, links: &[Link]) -> Vec<String> {
         .collect()
 }
 
-/// One helper call. A built-in kind uses its own name directly
-/// (`depends-on(...)`), and any other kind uses the generic
-/// `edge("kind", ...)` escape hatch. A trailing `[note]` content block follows
-/// when `note` carries a value.
+/// One `edge("kind", ..targets)` call. A trailing `[note]` content block
+/// follows when `note` carries a value.
 fn call(kind: &str, targets: &[&str], note: Option<&str>) -> String {
     let args = targets
         .iter()
         .map(|target| typ_str(target))
         .collect::<Vec<_>>()
         .join(", ");
-    let mut out = if is_builtin_kind(kind) {
-        format!("{kind}({args})")
-    } else {
-        format!("edge({}, {args})", typ_str(kind))
-    };
+    let mut out = format!("edge({}, {args})", typ_str(kind));
     if let Some(note) = note {
         out.push('[');
         out.push_str(&escape_note(note));

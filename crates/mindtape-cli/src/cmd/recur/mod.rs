@@ -314,7 +314,7 @@ fn guard_double_spawn(project: &Project, task: &Task, force: bool) -> Result<()>
 }
 
 /// Build the new occurrence's file content: `source` (X's own) rewritten with
-/// status/due/start, a `recurred-from(predecessor_stem)` edge, and the
+/// status/due/start, an `edge("recurred-from", predecessor_stem)` edge, and the
 /// carried-forward `count` (decremented).
 fn spawn_source(
     source: &str,

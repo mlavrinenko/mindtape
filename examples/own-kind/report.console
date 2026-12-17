@@ -1,4 +1,4 @@
-$ mt -w examples/own-kind ls --columns title
+$ mt ls --columns title
 TITLE
 Export the report
 

@@ -24,11 +24,11 @@ fn archive_config(dir: &str) -> String {
 /// Alpha links to beta, so the move has an outbound edge to repoint as well as
 /// the inbound one beta holds.
 const ALPHA: &str = mindtape::typst_task!(
-    "(\n  title: \"Alpha\",\n  status: wip(2026, 6, 1),\n  links: related(\"beta.typ\")[why],\n)\n\n== Summary\n\nBody.\n"
+    "(\n  title: \"Alpha\",\n  status: wip(2026, 6, 1),\n  links: edge(\"related\", \"beta.typ\")[why],\n)\n\n== Summary\n\nBody.\n"
 );
 
 const BETA: &str = mindtape::typst_task!(
-    "(\n  title: \"Beta\",\n  status: proposed(2026, 6, 1),\n  links: depends-on(\"alpha.typ\"),\n)\n\n== Summary\n\nBody.\n"
+    "(\n  title: \"Beta\",\n  status: proposed(2026, 6, 1),\n  links: edge(\"depends-on\", \"alpha.typ\"),\n)\n\n== Summary\n\nBody.\n"
 );
 
 /// Flip `alpha` to `done` under `config`, returning the tempdir and the
@@ -64,7 +64,7 @@ fn an_inbound_edge_follows_the_file() {
     let (_dir, root) = flipped(&archive_config("tasks/.archive"));
     let beta = read(&root, "tasks/beta.typ");
     assert!(
-        beta.contains(r#"depends-on(".archive/alpha.typ")"#),
+        beta.contains(r#"edge("depends-on", ".archive/alpha.typ")"#),
         "{beta}"
     );
 }
@@ -76,7 +76,10 @@ fn an_inbound_edge_follows_the_file() {
 fn an_outbound_edge_follows_the_file() {
     let (_dir, root) = flipped(&archive_config("tasks/.archive"));
     let alpha = read(&root, "tasks/.archive/alpha.typ");
-    assert!(alpha.contains(r#"related("../beta.typ")"#), "{alpha}");
+    assert!(
+        alpha.contains(r#"edge("related", "../beta.typ")"#),
+        "{alpha}"
+    );
 }
 
 /// A task already in the destination is a no-op: the flip lands, and nothing
@@ -86,7 +89,7 @@ fn a_task_already_in_the_destination_stays() {
     let (_dir, root) = flipped(&archive_config("tasks"));
     let alpha = read(&root, "tasks/alpha.typ");
     assert!(alpha.contains("status: done("), "{alpha}");
-    assert!(alpha.contains(r#"related("beta.typ")"#), "{alpha}");
+    assert!(alpha.contains(r#"edge("related", "beta.typ")"#), "{alpha}");
 }
 
 /// A batch that moves two tasks moves both. The second task's walk reads the
@@ -115,7 +118,7 @@ fn a_two_task_batch_moves_both() {
 #[test]
 fn a_self_link_follows_the_file() {
     let source = mindtape::typst_task!(
-        "(\n  title: \"Alpha\",\n  status: wip(2026, 6, 1),\n  links: related(\"alpha.typ\")[self],\n)\n\n== Summary\n\nBody.\n"
+        "(\n  title: \"Alpha\",\n  status: wip(2026, 6, 1),\n  links: edge(\"related\", \"alpha.typ\")[self],\n)\n\n== Summary\n\nBody.\n"
     );
     let (dir, project) = setup(
         &[("alpha.typ", source), ("beta.typ", BETA)],
@@ -123,7 +126,7 @@ fn a_self_link_follows_the_file() {
     );
     crate::cmd::flip::run_with(&project, &flip_args("done", &["alpha"])).unwrap();
     let moved = read(dir.path(), "tasks/.archive/alpha.typ");
-    assert!(moved.contains(r#"related("alpha.typ")"#), "{moved}");
+    assert!(moved.contains(r#"edge("related", "alpha.typ")"#), "{moved}");
 }
 
 /// A destination file that already exists is a refusal, and the refusal leaves
@@ -300,7 +303,7 @@ fn only_an_edge_to_a_loaded_task_is_repointed() {
             ..mindtape::Task::default()
         },
     ];
-    let source = "#show: task.with(\n  links: related(\"beta.typ\")[why],\n)\n\n#link(\"https://example.com\")[site]\n";
+    let source = "#show: task.with(\n  links: edge(\"related\", \"beta.typ\")[why],\n)\n\n#link(\"https://example.com\")[site]\n";
     let edits = outbound_edits(
         source,
         Path::new("tasks/alpha.typ"),

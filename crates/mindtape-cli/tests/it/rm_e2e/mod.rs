@@ -1,7 +1,7 @@
 //! End-to-end test for `mt rm` retargeting `links:` edges onto SWHID tombstones.
 //!
 //! Lives here (not an inline `#[path]` unit test) so it exercises the real
-//! prelude edge helpers (`depends-on`, `related`, `edge`), a real git repo, and
+//! prelude `edge(...)` calls, a real git repo, and
 //! the compiled `mt` binary end-to-end. The repo matters because the tombstone
 //! pins the retired file's last-touch commit. The suite then proves `mt check`
 //! stays green once the survivor's inbound edges point at the tombstone. Mirrors
@@ -47,7 +47,7 @@ const LIVE: &str = mindtape::typst_task!(
     "(\n  \
 title: \"Live\",\n  \
 status: wip(2026, 6, 1),\n  \
-links: depends-on(\"gone.typ\") + related(\"gone.typ\")[why] + edge(\"blocks\", \"gone.typ\"),\n\
+links: edge(\"depends-on\", \"gone.typ\") + edge(\"related\", \"gone.typ\")[why] + edge(\"blocks\", \"gone.typ\"),\n\
 )\n\n== Summary\n\nBody.\n"
 );
 
@@ -80,7 +80,7 @@ const LIVE_A: &str = mindtape::typst_task!(
     "(\n  \
 title: \"Live A\",\n  \
 status: wip(2026, 6, 1),\n  \
-links: depends-on(\"gone-a.typ\"),\n\
+links: edge(\"depends-on\", \"gone-a.typ\"),\n\
 )\n\n== Summary\n\nBody.\n"
 );
 
@@ -88,7 +88,7 @@ const LIVE_B: &str = mindtape::typst_task!(
     "(\n  \
 title: \"Live B\",\n  \
 status: wip(2026, 6, 1),\n  \
-links: depends-on(\"gone-b.typ\"),\n\
+links: edge(\"depends-on\", \"gone-b.typ\"),\n\
 )\n\n== Summary\n\nBody.\n"
 );
 

@@ -109,8 +109,8 @@ pub fn status_due_start_edits(
 }
 
 /// Point `links:` at `predecessor_stem` with a single
-/// `recurred-from("<stem>.typ")` edge, creating the argument when absent and
-/// preserving every edge of any other kind.
+/// `edge("recurred-from", "<stem>.typ")` edge, creating the argument when
+/// absent and preserving every edge of any other kind.
 ///
 /// It replaces rather than appends, and the difference is the whole point. A
 /// spawn's source is its predecessor's source, so an occurrence spawned from an
@@ -123,7 +123,7 @@ pub fn status_due_start_edits(
 /// Returns an error when `source` carries no `task.with(…)` call.
 pub fn set_recurred_from(source: &str, predecessor_stem: &str) -> Result<Edit> {
     let call = task_with(source)?;
-    let edge = format!("recurred-from(\"{predecessor_stem}.typ\")");
+    let edge = format!("edge(\"recurred-from\", \"{predecessor_stem}.typ\")");
     let value_text = match call.named("links") {
         Some(existing) => without_recurred_from(source, &existing.value_range, &edge)
             .unwrap_or_else(|| format!("{} + {edge}", existing.value)),
@@ -135,7 +135,8 @@ pub fn set_recurred_from(source: &str, predecessor_stem: &str) -> Result<Edit> {
 /// The `links:` value in `range` rewritten as every edge call that is not
 /// `recurred-from`, then `edge`. The rewrite copies each surviving call's text
 /// verbatim, which lets a note's markup pass through untouched rather than
-/// being re-rendered.
+/// being re-rendered. It handles both `recurred-from(...)` and
+/// `edge("recurred-from", ...)`.
 ///
 /// `None` when there is nothing to replace (no `recurred-from` in there, so the
 /// plain append is already right and byte-identical). It is also `None` when the
@@ -148,7 +149,8 @@ fn without_recurred_from(source: &str, range: &Range<usize>, edge: &str) -> Opti
         .into_iter()
         .filter(|call| call.range.start >= range.start && call.range.end <= range.end)
         .collect();
-    if !calls.iter().any(|call| call.name == "recurred-from") {
+    let recurred = recurred_from_ranges(source, range);
+    if recurred.is_empty() {
         return None;
     }
     let mut gaps = String::new();
@@ -164,11 +166,34 @@ fn without_recurred_from(source: &str, range: &Range<usize>, edge: &str) -> Opti
 
     let mut kept: Vec<&str> = calls
         .iter()
-        .filter(|call| call.name != "recurred-from")
+        .filter(|call| !recurred.contains(&call.range))
         .map(|call| source.get(call.range.clone()))
         .collect::<Option<Vec<_>>>()?;
     kept.push(edge);
     Some(kept.join(" + "))
+}
+
+/// The calls inside `range` that are `recurred-from` edges, whether written as
+/// the old named helper or the generic `edge("recurred-from", ...)`.
+fn recurred_from_ranges(source: &str, range: &Range<usize>) -> Vec<Range<usize>> {
+    let generic: Vec<Range<usize>> = find_calls(source, "edge")
+        .into_iter()
+        .filter(|call| {
+            call.positional(0).is_some_and(|arg| {
+                arg.value == "recurred-from"
+                    && source.as_bytes().get(arg.value_range.start) == Some(&b'"')
+            })
+        })
+        .map(|call| call.range)
+        .collect();
+    mindtape::link_edges(source)
+        .into_iter()
+        .filter(|call| call.range.start >= range.start && call.range.end <= range.end)
+        .filter(|call| {
+            call.name == "recurred-from" || (call.name == "edge" && generic.contains(&call.range))
+        })
+        .map(|call| call.range)
+        .collect()
 }
 
 /// Decrement the recur rule's `count:` in place, when the task set one

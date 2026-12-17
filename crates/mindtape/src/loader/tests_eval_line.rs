@@ -49,7 +49,7 @@ fn an_unexpected_argument_names_the_argument_line() {
 fn an_assert_inside_the_prelude_names_the_task_files_call() {
     let error = load_error(crate::typst_task!(
         "(\n  title: \"T\",\n  \
-           links: depends-on(link(\"a.typ\")),\n)\n"
+           links: edge(\"depends-on\", link(\"a.typ\")),\n)\n"
     ));
     assert!(
         error.message.contains("`depends-on()`"),
@@ -99,8 +99,8 @@ fn an_assert_inside_the_show_rule_names_the_task_call() {
     let error = load_error(crate::typst_task!(
         "(\n  \
            title: \"T\",\n  \
-           links: depends-on(\"a.typ\"),\n    \
-           related(\"b.typ\")[why],\n\
+           links: edge(\"depends-on\", \"a.typ\"),\n    \
+           edge(\"related\", \"b.typ\")[why],\n\
          )\n"
     ));
     assert!(

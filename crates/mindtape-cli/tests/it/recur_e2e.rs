@@ -60,7 +60,7 @@ pub(crate) fn tasks_dir_entries(dir: &Path) -> Vec<String> {
 /// The `(stem, source)` of the task whose `recurred-from` edge names `stem`,
 /// one hop forward along a spawn chain.
 fn successor_of(dir: &Path, stem: &str) -> Option<(String, String)> {
-    let edge = format!(r#"recurred-from("{stem}.typ")"#);
+    let edge = format!(r#"edge("recurred-from", "{stem}.typ")"#);
     tasks_dir_entries(dir).into_iter().find_map(|name| {
         let source = std::fs::read_to_string(dir.join("tasks").join(&name)).ok()?;
         source
@@ -201,7 +201,7 @@ fn spawn_writes_a_new_file_linked_back_to_the_predecessor() {
         .unwrap();
     let spawned = std::fs::read_to_string(dir.path().join("tasks").join(spawned_name)).unwrap();
     assert!(
-        spawned.contains(r#"recurred-from("water-plants.typ")"#),
+        spawned.contains(r#"edge("recurred-from", "water-plants.typ")"#),
         "{spawned}"
     );
     assert!(spawned.contains("status: proposed("), "{spawned}");
@@ -332,11 +332,11 @@ fn a_second_hop_names_only_its_immediate_predecessor() {
         .unwrap();
     let source = std::fs::read_to_string(dir.path().join("tasks").join(&second)).unwrap();
     assert!(
-        source.contains(&format!(r#"recurred-from("{first_stem}.typ")"#)),
+        source.contains(&format!(r#"edge("recurred-from", "{first_stem}.typ")"#)),
         "{source}"
     );
     assert!(
-        !source.contains(r#"recurred-from("water-plants.typ")"#),
+        !source.contains(r#"edge("recurred-from", "water-plants.typ")"#),
         "the older hop must not be carried forward: {source}"
     );
 

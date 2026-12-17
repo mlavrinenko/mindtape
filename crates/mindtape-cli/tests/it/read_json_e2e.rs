@@ -16,7 +16,10 @@ fn graph_json_lists_nodes_and_typed_edges() {
     let text = std::fs::read_to_string(&beta).unwrap();
     std::fs::write(
         &beta,
-        text.replace("status:", "links: depends-on(\"alpha.typ\"),\n  status:"),
+        text.replace(
+            "status:",
+            "links: edge(\"depends-on\", \"alpha.typ\"),\n  status:",
+        ),
     )
     .unwrap();
 

@@ -1,18 +1,24 @@
 #import "/truth/prelude/2/lib.typ": *
 
 #show: task.with(
-  title: slot(
-    "title",
-    prompt: "What work needs doing?",
-    example: "Test the empty listing",
-  ),
   x-kind: slot(
     "kind",
     choices: ("feat", "fix", "refactor", "docs", "test", "dev", "milestone"),
     example: "test",
   ),
+  title: slot(
+    "title",
+    prompt: "What work needs doing?",
+    example: "Test the empty listing",
+  ),
   x-assignee: "agent",
-  tags: slot("tags", kind: "list", default: ()),
+  tags: slot(
+    "tags",
+    kind: "list",
+    default: (),
+    prompt: "No persistent state? Add `stateless`. Otherwise, under Rollback, number how to restore the previous state and how to verify it before `mt wip`.",
+    example: ("mt", "stateless"),
+  ),
   links: slot(
     "links",
     kind: "links",

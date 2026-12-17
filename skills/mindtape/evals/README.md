@@ -191,6 +191,6 @@ been rerun.
 
 **Eval 5.** `mt flip --list` showed the legend has no `blocked` status. The
 executor filed `upstream-design-system-release.typ` and linked `add-dark-mode`
-to it with `depends-on("upstream-design-system-release.typ")[the release has not
-shipped yet]`. `mt check` printed `ok: 6 tasks`, `mt ls` marks `add-dark-mode`
+to it with `edge("depends-on", "upstream-design-system-release.typ")[the release
+has not shipped yet]`. `mt check` printed `ok: 6 tasks`, `mt ls` marks `add-dark-mode`
 blocked, and no status was invented. All five assertions passed.

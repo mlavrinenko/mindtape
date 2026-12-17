@@ -3,7 +3,7 @@
 //!
 //! This lives here rather than as an inline `#[path]` unit test, so it runs the
 //! compiled `mt` binary end-to-end. It exercises the real prelude edge helpers
-//! (`depends-on`, `related`, `edge`) and a git repo, where the move goes
+//! (`edge("depends-on", ...)`, `edge("related", ...)`, `edge("blocks", ...)`) and a git repo, where the move goes
 //! through `git mv`, then proves `mt check` stays green. That is the whole
 //! point: a rename that missed an inbound edge leaves a dangling one.
 #![allow(clippy::unwrap_used, clippy::disallowed_methods)]
@@ -34,12 +34,12 @@ status: wip(2026, 6, 1),\n\
 );
 
 /// Three inbound edges to `old`, one per shape the retarget must reach: a plain
-/// `depends-on`, the note-bearing `related`, and a custom kind through `edge`.
+/// a `depends-on` edge, a note-bearing `related` edge, and a custom kind.
 const REFERRER: &str = mindtape::typst_task!(
     "(\n  \
 title: \"Referrer\",\n  \
 status: wip(2026, 6, 1),\n  \
-links: depends-on(\"old.typ\") + related(\"old.typ\")[why] + edge(\"blocks\", \"old.typ\"),\n\
+links: edge(\"depends-on\", \"old.typ\") + edge(\"related\", \"old.typ\")[why] + edge(\"blocks\", \"old.typ\"),\n\
 )\n\n== Summary\n\nBody.\n"
 );
 
@@ -50,7 +50,7 @@ const NESTED: &str = mindtape::typst_task!(
     "(\n  \
 title: \"Nested\",\n  \
 status: wip(2026, 6, 1),\n  \
-links: depends-on(\"../old.typ\"),\n\
+links: edge(\"depends-on\", \"../old.typ\"),\n\
 )\n\n== Summary\n\nBody.\n"
 );
 

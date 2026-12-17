@@ -7,7 +7,7 @@
   x-due: datetime(year: 2026, month: 10, day: 15),
   x-assignee: "ada",
   tags: ("backend", "security"),
-  links: depends-on("pick-a-session-store.typ"),
+  links: edge("depends-on", "pick-a-session-store.typ"),
 )
 
 == AS-IS

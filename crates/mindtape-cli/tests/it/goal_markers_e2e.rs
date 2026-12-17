@@ -379,3 +379,89 @@ fn a_body_with_no_goal_marker_breaches() {
         assert!(text.contains("helps no goal"), "{case}: {text}");
     }
 }
+
+/// [`COMPLETE`] reduced to one helps and the ten-goal shorthand.
+fn shorthand() -> String {
+    let mut lines: Vec<&str> = COMPLETE
+        .lines()
+        .filter(|line| !line.contains("keep-changes-safe") && !line.contains("#Neutral("))
+        .collect();
+    lines.push("+ #Neutral(10).");
+    lines.join("\n")
+}
+
+/// Assert `body` breaches with `fragment` in the check output.
+fn breach(dir: &Path, body: &str, fragment: &str) {
+    let (ok, text) = check(dir, body);
+    assert!(!ok, "{body} must breach: {text}");
+    assert!(text.contains(fragment), "expected {fragment:?}: {text}");
+}
+
+#[test]
+fn the_neutral_count_shorthand_is_exact() {
+    let shorthand = shorthand();
+    let dir = support::goal_project(CONFIG);
+    let (ok, text) = check(dir.path(), &shorthand);
+    assert!(ok, "ten remaining goals match #Neutral(10): {text}");
+
+    let mixed = shorthand.replace(
+        "+ #Neutral(10).",
+        "+ #Neutral(guide-the-implementer).\n+ #Neutral(9).",
+    );
+    let (ok, text) = check(dir.path(), &mixed);
+    assert!(ok, "explicit neutral goals leave nine remaining: {text}");
+
+    for count in [0, 9, 11] {
+        let body = shorthand.replace("#Neutral(10)", &format!("#Neutral({count})"));
+        let expected = format!("expects {count} remaining goals, found 10");
+        breach(dir.path(), &body, &expected);
+    }
+
+    breach(
+        dir.path(),
+        &format!("{shorthand}+ #Neutral(10)."),
+        "the neutral goal count is given twice",
+    );
+    breach(dir.path(), "== Goals\n\n+ #Neutral(11).", "helps no goal");
+    breach(
+        dir.path(),
+        &format!(
+            "{shorthand}+ #Helps(adopter, to: read-tasks-at-a-glance)[because a second verdict rates it again]."
+        ),
+        "`read-tasks-at-a-glance` is rated twice",
+    );
+    breach(
+        dir.path(),
+        &format!(
+            "{shorthand}+ #metadata((marker: \"goal\", audience: \"adopter\", goal: \"keep-some-files\", effect: \"neutral\", reason: none))."
+        ),
+        "unknown goal `keep-some-files`",
+    );
+
+    let registry = dir.path().join("truth/goals.typ");
+    let original = std::fs::read_to_string(&registry).unwrap();
+    write_file(
+        dir.path(),
+        "truth/goals.typ",
+        format!(
+            "{original}\n#let goals = goals + (\n  keep-another-file: goal(\n    to: \"keep another file\",\n    from: \"keeping another file\",\n  ),\n)\n"
+        ),
+    );
+    breach(
+        dir.path(),
+        &shorthand,
+        "expects 10 remaining goals, found 11",
+    );
+    write_file(dir.path(), "truth/goals.typ", &original);
+
+    for (line, fragment) in [
+        ("+ #Neutral(-1).", "non-negative count"),
+        (
+            "+ #Neutral(10, read-tasks-at-a-glance).",
+            "one remaining-goal count",
+        ),
+        ("+ #Neutral(count: 10).", "positional arguments"),
+    ] {
+        breach(dir.path(), &format!("== Goals\n\n{line}"), fragment);
+    }
+}

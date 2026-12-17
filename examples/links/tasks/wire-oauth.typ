@@ -6,9 +6,9 @@
   x-priority: (impact: 8, confidence: 1, ease: 5),
   tags: ("auth", "backend"),
   // docs:slice depends-on-related
-  links: depends-on("pick-a-provider.typ")
-    + parent("auth-epic.typ")
-    + related("write-docs.typ")[the docs ship in the same release],
+  links: edge("depends-on", "pick-a-provider.typ")
+    + edge("parent", "auth-epic.typ")
+    + edge("related", "write-docs.typ")[the docs ship in the same release],
   // docs:end
 )
 

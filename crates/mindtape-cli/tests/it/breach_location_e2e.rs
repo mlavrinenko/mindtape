@@ -19,7 +19,7 @@ fn check_text(source: &str) -> String {
 fn a_dangling_link_is_reported_at_its_links_line() {
     let text = check_text(mindtape::typst_task!(
         "(\n  title: \"Set up CI\",\n  status: wip(2026, 6, 1),\n  \
-         links: depends-on(\"nope.typ\"),\n)\n"
+         links: edge(\"depends-on\", \"nope.typ\"),\n)\n"
     ));
     assert!(
         text.contains(&support::shown(
@@ -34,7 +34,7 @@ fn a_dangling_link_is_reported_at_its_links_line() {
 fn a_cycle_is_reported_at_the_links_line_of_its_first_member() {
     let text = check_text(mindtape::typst_task!(
         "(\n  title: \"Set up CI\",\n  status: wip(2026, 6, 1),\n  \
-         links: depends-on(\"setup-ci.typ\"),\n)\n"
+         links: edge(\"depends-on\", \"setup-ci.typ\"),\n)\n"
     ));
     assert!(
         text.contains(&support::shown(

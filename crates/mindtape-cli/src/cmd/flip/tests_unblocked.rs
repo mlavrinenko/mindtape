@@ -14,7 +14,7 @@ const DEP: &str =
 
 const WAITER: &str = mindtape::typst_task!(
     "(\n  title: \"Waiter\",\n  status: proposed(2026, 6, 1),\n  \
-links: depends-on(\"dep.typ\"),\n)\n"
+links: edge(\"depends-on\", \"dep.typ\"),\n)\n"
 );
 
 /// The dependency and the task waiting on it, under [`UNBLOCKED_CONFIG`].

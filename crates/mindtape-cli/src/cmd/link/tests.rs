@@ -67,7 +67,7 @@ fn a_single_edge_lands() {
     let (dir, project) = setup();
     run_with(&project, &parse(&["alpha", "depends-on", "beta"])).unwrap();
     assert!(
-        source(dir.path(), "alpha").contains(r#"depends-on("beta.typ")"#),
+        source(dir.path(), "alpha").contains(r#"edge("depends-on", "beta.typ")"#),
         "{}",
         source(dir.path(), "alpha")
     );
@@ -78,7 +78,7 @@ fn several_targets_land_in_one_call() {
     let (dir, project) = setup();
     run_with(&project, &parse(&["alpha", "depends-on", "beta", "gamma"])).unwrap();
     assert!(
-        source(dir.path(), "alpha").contains(r#"depends-on("beta.typ", "gamma.typ")"#),
+        source(dir.path(), "alpha").contains(r#"edge("depends-on", "beta.typ", "gamma.typ")"#),
         "{}",
         source(dir.path(), "alpha")
     );
@@ -107,8 +107,11 @@ fn merging_keeps_the_edges_already_there() {
     )
     .unwrap();
     let out = source(dir.path(), "alpha");
-    assert!(out.contains(r#"depends-on("beta.typ")"#), "{out}");
-    assert!(out.contains(r#"related("gamma.typ")[same theme]"#), "{out}");
+    assert!(out.contains(r#"edge("depends-on", "beta.typ")"#), "{out}");
+    assert!(
+        out.contains(r#"edge("related", "gamma.typ")[same theme]"#),
+        "{out}"
+    );
 }
 
 #[test]
@@ -168,12 +171,12 @@ fn apply_reads_an_adjacency_map_from_a_file() {
     .unwrap();
     run_with(&project, &parse(&["--apply", map.to_str().unwrap()])).unwrap();
     assert!(
-        source(dir.path(), "alpha").contains(r#"depends-on("beta.typ", "gamma.typ")"#),
+        source(dir.path(), "alpha").contains(r#"edge("depends-on", "beta.typ", "gamma.typ")"#),
         "{}",
         source(dir.path(), "alpha")
     );
     assert!(
-        source(dir.path(), "beta").contains(r#"related("gamma.typ")[pair]"#),
+        source(dir.path(), "beta").contains(r#"edge("related", "gamma.typ")[pair]"#),
         "{}",
         source(dir.path(), "beta")
     );
@@ -193,7 +196,7 @@ fn a_failing_entry_does_not_hold_back_the_rest() {
     let err = run_with(&project, &parse(&["--apply", map.to_str().unwrap()])).unwrap_err();
     crate::diag::assert_plain(&err, "error: linked 1 of 2 tasks; 1 failed\n");
     assert!(!source(dir.path(), "alpha").contains("links:"));
-    assert!(source(dir.path(), "beta").contains(r#"depends-on("gamma.typ")"#));
+    assert!(source(dir.path(), "beta").contains(r#"edge("depends-on", "gamma.typ")"#));
 }
 
 #[test]
@@ -210,7 +213,7 @@ fn replace_makes_the_map_the_complete_edge_set() {
     .unwrap();
 
     let out = source(dir.path(), "alpha");
-    assert!(out.contains(r#"parent("gamma.typ")"#), "{out}");
+    assert!(out.contains(r#"edge("parent", "gamma.typ")"#), "{out}");
     assert!(!out.contains("depends-on"), "{out}");
 }
 

@@ -481,7 +481,7 @@ fn a_task_named_like_a_template_collides_with_nothing() {
 fn a_link_to_a_backlog_task_is_not_a_template_breach() {
     let linked = template("\"fix\"").replace(
         "  x-kind:",
-        "  links: related(\"anchor.typ\")[same session],\n  x-kind:",
+        "  links: edge(\"related\", \"anchor.typ\")[same session],\n  x-kind:",
     );
     let dir = scaffold(&linked);
     add_task(dir.path(), "anchor", "Anchor");

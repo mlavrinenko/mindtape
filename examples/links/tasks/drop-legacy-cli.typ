@@ -7,7 +7,7 @@
   tags: ("cli",),
   // docs:slice supersedes-and-edge
   links: (
-    supersedes("legacy-cli.typ"),
+    edge("supersedes", "legacy-cli.typ"),
     edge("discharged-by", "https://github.com/acme/api/pull/42"),
   ),
   // docs:end

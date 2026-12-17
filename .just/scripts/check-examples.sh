@@ -69,6 +69,7 @@ diff -u "$dates/builtin/cell" "$dates/renamed/cell"
 
 export MT=./target/debug/mt
 bash contrib/golden.sh
+python3 contrib/test_golden.py
 
 # Isolate the project rules from the real backlog and its external hooks.
 project="$dates/filing"
@@ -91,11 +92,11 @@ refuse() {
 file add -t ux-change --describe=json | jq '[.slots[] | {key:.name,value:.example}] | from_entries' > "$dates/ux.json"
 file add -t ux-change --name example --verify -f "$dates/ux.json" >/dev/null
 ux=$(find "$project/truth/tasks" -name example.typ)
-bash contrib/golden.sh "$ux"
-sed 's/Export the report  todo/Export the report  wrong/' "$ux" > "$dates/wrong.typ"
-refuse wrong bash contrib/golden.sh "$dates/wrong.typ"
-sed 's|b/truth/golden/report.txt|b/other.txt|' "$ux" > "$dates/outside.typ"
-refuse 'only text patches' bash contrib/golden.sh "$dates/outside.typ"
+python3 contrib/golden.py "$ux"
+sed 's/Export the report  todo/Export the report  wrong/' "$ux" > "$project/wrong.typ"
+refuse wrong python3 contrib/golden.py "$project/wrong.typ"
+sed 's|examples/own-kind/report.console|b/other.txt|' "$ux" > "$project/outside.typ"
+refuse 'unsupported example path' python3 contrib/golden.py "$project/outside.typ"
 mkdir "$project/truth/tasks/2000-01"
 mv "$ux" "$project/truth/tasks/2000-01/"
 file add 'Show the status' --name work --verify -- kind=feat tags+=stateless as-is=Title to-be=Status >/dev/null
@@ -119,7 +120,18 @@ printf '\n== Out of scope\n\nKeep all columns.\n' >> "$fix"
 refuse environment-for-fix file wip regression
 printf '\n== Environment\n\nLinux.\n' >> "$fix"
 refuse require-recovery file wip regression
+cp "$fix" "$dates/no-plan"
+printf '\n== Rollback\n\nRevert if necessary.\n' >> "$fix"
+refuse rollback-numbered-steps file wip regression
+cp "$dates/no-plan" "$fix"
+printf '\n== Rollback\n\n+ Restore the old config.\n+ Compare the restored task count.\n' >> "$fix"
+file wip regression >/dev/null
+cp "$dates/no-plan" "$fix"
 file set regression tags+=stateless >/dev/null
+cp "$fix" "$dates/stateless"
+printf '\n== Rollback\n\nNothing.\n' >> "$fix"
+refuse refuse-rollback-when-stateless file check -q
+cp "$dates/stateless" "$fix"
 file wip regression >/dev/null
 sed -i 's/status: done(/status: cancelled(/' "$work"
 refuse deliver-the-change file check -q

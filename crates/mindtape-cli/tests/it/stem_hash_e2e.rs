@@ -209,7 +209,7 @@ fn a_link_target_takes_a_stem_hash() {
 
         assert_eq!(
             links_of(dir.path(), "alpha"),
-            "links: depends-on(\"bravo.typ\"),",
+            "links: edge(\"depends-on\", \"bravo.typ\"),",
             "--apply: {apply}"
         );
     }

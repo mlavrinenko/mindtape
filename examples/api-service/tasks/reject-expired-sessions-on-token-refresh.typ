@@ -6,7 +6,7 @@
   status: wip(2026, 9, 30),
   estimate: (src-files: 1),
   tags: ("stateless",),
-  links: parent("harden-session-tokens.typ"),
+  links: edge("parent", "harden-session-tokens.typ"),
 )
 
 == AS-IS

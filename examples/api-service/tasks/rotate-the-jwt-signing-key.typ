@@ -8,10 +8,11 @@
   tags: ("auth", "security", "stateful"),
   x-due: on(2026, 10, 5),
   recur: every(days: 90),
-  links: related(
+  links: edge(
+    "related",
     "throttle-failed-logins-per-ip.typ",
   )[both change how login tokens are checked]
-    + parent("harden-session-tokens.typ"),
+    + edge("parent", "harden-session-tokens.typ"),
 )
 
 == AS-IS

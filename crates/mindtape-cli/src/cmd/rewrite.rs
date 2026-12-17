@@ -127,8 +127,8 @@ fn inbound_edits(
 
 /// Point every target literal that references a matched task at `stem`, in
 /// place. The edit replaces the quoted literal and moves nothing around it, so
-/// a `related(…)` note, an `edge(…)` kind and the sibling edges of a sum
-/// survive byte for byte.
+/// a note, an `edge(…)` kind and the sibling edges of a sum survive byte for
+/// byte.
 fn stem_edits(source: &str, matched: &HashSet<String>, stem: &str) -> Vec<typst_edit::Edit> {
     mindtape::link_target_spans(source)
         .into_iter()
@@ -214,7 +214,7 @@ pub fn retarget_raw(raw: &str, stem: &str) -> String {
 }
 
 /// Which byte ranges of `source` to strip to unlink every task `strip` names.
-/// That covers whole edge-helper calls (`depends-on("gone.typ") + related(...)[note]`)
+/// That covers whole edge calls (`edge("depends-on", "gone.typ") + edge("related", "gone.typ")[note]`)
 /// and whole `link("gone.typ")` calls, each extended across a `+` operator (and
 /// its whitespace) so no dangling operator survives. Returns the merged ranges
 /// and how many edges the strip removed.

@@ -1,4 +1,4 @@
-//! `mt link`'s pure half: render edges as prelude helper calls, and reconcile
+//! `mt link`'s pure half: render edges as `edge(...)` calls, and reconcile
 //! them with the `links:` a task already carries.
 //!
 //! No I/O and no project here. A source string, the task's evaluated edges, and
@@ -10,7 +10,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::diag::Result;
-use mindtape::link::{Link, is_builtin_kind};
+use mindtape::link::Link;
 use mindtape::{escape_markup, is_history_pointer, normalize_link};
 use typst_edit::Edit;
 
@@ -30,7 +30,7 @@ pub struct EdgeSpec {
     /// is a task file, while a kind pointing outside the backlog holds a URL or
     /// a commit that appending `.typ` would corrupt.
     pub target: String,
-    /// Free-form note, rendered as the helper's trailing content block.
+    /// Free-form note, rendered as the edge call's trailing content block.
     pub note: Option<String>,
 }
 
@@ -65,14 +65,13 @@ pub struct LinkEdit {
     pub removed: usize,
 }
 
-/// Render `edges` as a `links:` value built from the prelude's own typed
-/// helpers, `+`-joined.
+/// Render `edges` as a `links:` value built from the prelude's generic
+/// `edge(...)` helper, `+`-joined.
 ///
-/// A built-in kind uses its named helper (`depends-on("a.typ")`). Every other
-/// configured kind goes through the generic `edge("kind", "a.typ")`, because
-/// the prelude binds one helper per built-in and nothing per custom kind. A
-/// custom kind written as a bare call would be an unknown identifier, and the
-/// file would not eval.
+/// Every kind goes through `edge("kind", "a.typ")`. The shared prelude binds
+/// only the generic helper. A project may define its own named shortcuts, but
+/// `mt` cannot assume one exists. A kind written as a bare call would be an
+/// unknown identifier, and the file would not eval.
 ///
 /// Consecutive note-less edges of one kind collapse into a single variadic
 /// call, which is the shape the DSL page documents and a human writes. A noted
@@ -97,16 +96,12 @@ pub fn render_edges(edges: &[EdgeSpec]) -> String {
     calls.join(" + ")
 }
 
-/// Render the accumulated run as one helper call and clear it.
+/// Render the accumulated run as one `edge(...)` call and clear it.
 fn flush(run: &mut Vec<&EdgeSpec>, out: &mut Vec<String>) {
     if let Some(first) = run.first() {
         let targets: Vec<String> = run.iter().map(|edge| quote(&edge.target)).collect();
         let args = targets.join(", ");
-        let mut call = if is_builtin_kind(&first.kind) {
-            format!("{}({args})", first.kind)
-        } else {
-            format!("edge({}, {args})", quote(&first.kind))
-        };
+        let mut call = format!("edge({}, {args})", quote(&first.kind));
         if let Some(note) = first
             .note
             .as_deref()

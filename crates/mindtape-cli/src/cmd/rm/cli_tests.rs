@@ -115,7 +115,7 @@ fn report_plan_with_rewrites_includes_rewrite_section() {
         mindtape::typst_task!("(\n  title: \"Gone\",\n  status: done(2026, 6, 1),\n)\n\nBody.\n"),
         Some(mindtape::typst_task!(
             "(\n  title: \"Live\",\n  status: wip(2026, 6, 1),\n  \
-             links: depends-on(\"gone.typ\"),\n)\n\nBody.\n"
+             links: edge(\"depends-on\", \"gone.typ\"),\n)\n\nBody.\n"
         )),
     );
     mt(&root)
@@ -154,7 +154,7 @@ fn report_applied_with_rewrites_includes_rewrite_section() {
         mindtape::typst_task!("(\n  title: \"Gone\",\n  status: done(2026, 6, 1),\n)\n\nBody.\n"),
         Some(mindtape::typst_task!(
             "(\n  title: \"Live\",\n  status: wip(2026, 6, 1),\n  \
-             links: depends-on(\"gone.typ\"),\n)\n\nBody.\n"
+             links: edge(\"depends-on\", \"gone.typ\"),\n)\n\nBody.\n"
         )),
     );
     mt(&root)
@@ -194,7 +194,7 @@ fn run_dry_run_strips_a_dirty_task_instead_of_refusing() {
         mindtape::typst_task!("(\n  title: \"Gone\",\n  status: done(2026, 6, 1),\n)\n\nBody.\n"),
         Some(mindtape::typst_task!(
             "(\n  title: \"Live\",\n  status: wip(2026, 6, 1),\n  \
-             links: depends-on(\"gone.typ\"),\n)\n\nBody.\n"
+             links: edge(\"depends-on\", \"gone.typ\"),\n)\n\nBody.\n"
         )),
     );
     // Dirty the eligible file.

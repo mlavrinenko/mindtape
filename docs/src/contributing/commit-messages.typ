@@ -83,14 +83,20 @@ opaque. A value may list more than one ref, split on commas or whitespace. A
 ref that contains either goes in double quotes, or escapes that character
 with a backslash.
 
-Before closing a `ux-change`, run `bash contrib/golden.sh <task-file>`.
-It applies the fenced diff under `TO-BE` to a copy of `truth/golden/` and
-compares the result with a real run. Each text file starts with a command
-like `$ mt -w examples/own-kind ls --columns title`, then its output. Use
-literal arguments, not shell expressions. Apply the same patch to the tree,
-run #just.check(), then close the task. Commit the task and golden files
-together, apart from code. The hook compares the staged change with the
-approved example. A change to an approved example needs fresh approval.
+For a `ux-change`, show the resulting files under `TO-BE`. Follow each
+code block with its path, like `#label("examples/own-kind/report.console")`.
+Use one block per file: a task in `tasks/`, `.mindtape/config.toml` or a
+`.console` transcript in an existing example project. A transcript starts
+with a command like `$ mt ls --columns title` and shows its captured output.
+Use `ls` or `templates`. The directory selects the project, not `-w`.
+
+Review the hooks with `mt allow`. Acceptance checks that the examples would
+change. Run `python3 contrib/golden.py <task-file>` to try the files on a
+copy. Typst supplies the paths and text. The check runs `mt check` in each
+project and compares its transcripts with real output. A successful run
+prints a patch. Pipe it to `git apply`, run #just.check(), then close the task. The close hook checks the files
+again. Commit only the task and its examples. The commit hook compares the
+index with the approved files. Return a changed proposal to draft.
 
 Last, `.just/scripts/outdatty-review-trailer.sh` requires a re-record to have
 the `Docs-Unaffected:` footer CONTRIBUTING.md's Dependency Drift section asks

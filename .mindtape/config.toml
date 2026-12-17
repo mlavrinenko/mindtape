@@ -127,7 +127,14 @@ name = "require-recovery"
 path = ["Rollback"]
 action = "unique"
 when = 'status != none and status.name == "wip" and x-kind != "ux-change" and not ("stateless" in tags)'
-message = "before mt wip, give a recovery plan under Rollback or explicitly tag the work stateless"
+message = "before mt wip, give numbered restore and verification steps under Rollback, or tag the work stateless"
+
+[[tasks.body.headers.rules]]
+name = "refuse-rollback-when-stateless"
+path = ["Rollback"]
+action = "forbid"
+when = 'not terminal and "stateless" in tags'
+message = "remove Rollback or drop the stateless tag; a stateless task has no rollback plan"
 
 [[tasks.body.content.rules]]
 name = "write-the-section"
@@ -140,8 +147,8 @@ message = "fill the section or remove it"
 name = "approved-example"
 path = ["TO-BE"]
 when = 'x-kind == "ux-change" and status.name in ("accepted", "wip", "done")'
-assert = { must-match = '(?s)^\s*```diff\n--- (a/truth/golden/[^\n]+|/dev/null)\n\+\+\+ b/truth/golden/[^\n]+\n@@ .*\n```\s*$' }
-message = "show the approved result as a fenced diff against truth/golden/"
+assert = { must-match = '(?m)^#label\(' }
+message = "label each TO-BE block with its path under examples/"
 
 [[tasks.body.content.rules]]
 name = "reproduce-a-fix"
@@ -149,6 +156,13 @@ path = ["AS-IS"]
 assert = { must-match = '(?m)^\+\s+\S' }
 when = 'not terminal and x-kind == "fix"'
 message = "give numbered reproduction steps and the actual result under AS-IS"
+
+[[tasks.body.content.rules]]
+name = "rollback-numbered-steps"
+path = ["Rollback"]
+assert = { must-match = '(?ms)^[ \t]*(?:\+|\d+\.)[ \t]+\S.*?^[ \t]*(?:\+|\d+\.)[ \t]+\S' }
+when = 'status != none and status.name == "wip" and x-kind != "ux-change" and not ("stateless" in tags)'
+message = "write Rollback as numbered steps: restore the previous state, then verify the restore"
 
 [[tasks.rules]]
 name = "give-every-goal-verdict"
@@ -435,6 +449,14 @@ when = 'x-kind == "ux-change" and into("wip") and status.name == "proposed"'
 before = [{ gate = true, message = "have the owner accept the example before starting work" }]
 
 [[on.flip]]
+when = 'x-kind == "ux-change" and into("accepted")'
+before = [{ run = 'python3 contrib/golden.py --review "$MINDTAPE_TASK_FILE"', gate = true, message = "show a change to an example under TO-BE" }]
+
+[[on.flip]]
+when = 'x-kind == "ux-change" and into("done")'
+before = [{ run = 'python3 contrib/golden.py --close "$MINDTAPE_TASK_FILE"', gate = true, message = "apply the approved files under examples/ and verify their results" }]
+
+[[on.flip]]
 name = "close-only-on-fresh-gate"
 when = 'into("done") or into("cancelled") or into("failed")'
 before = [
@@ -522,8 +544,8 @@ severity = "error"
 name = "promote-verified-examples"
 scope = "task"
 when = 'into("done") and staged(x-kind == "ux-change")'
-assert = 'head(exists) and head(status.name in ("accepted", "wip")) and count_paths(files, "truth/golden/**") > 0 and count_paths(files, "!truth/golden/**", "!truth/tasks/**") == 0'
-message = "close one approved UX change with its golden patch, separately from the implementation"
+assert = 'head(exists) and head(x-kind == "ux-change" and status.name in ("accepted", "wip")) and count_paths(files, "examples/**") > 0 and count_paths(files, "!examples/**", "!truth/tasks/**") == 0'
+message = "close one approved UX change with its examples, separately from the implementation"
 severity = "error"
 
 [[commits.rules]]

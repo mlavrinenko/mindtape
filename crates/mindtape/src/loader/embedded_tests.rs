@@ -171,7 +171,7 @@ fn every_supported_snapshot_carries_the_task_fields() {
         let source = format!(
             "#import \"@local/mindtape:{}\": *\n\
              #show: task.with(\n  title: \"Snapshot\",\n  status: wip(2026, 6, 14)[reproduced],\n  \
-             estimate: (days: 2),\n  links: depends-on(\"other.typ\"),\n  \
+             estimate: (days: 2),\n  links: edge(\"depends-on\", \"other.typ\"),\n  \
              tags: (\"backend\",),\n  x-test: (ok: true),\n)\n",
             snapshot.version
         );
@@ -224,6 +224,23 @@ fn the_current_snapshot_carries_the_ast_grep_helper() {
         PRELUDE.contains("#let ast_grep("),
         "0.9.0 must ship `ast_grep`"
     );
+}
+
+/// The shared prelude defines only `edge`. The six named link helpers are
+/// project sugar, so a project that defines none does not get them.
+#[test]
+fn the_current_snapshot_ships_no_named_link_helpers() {
+    for helper in [
+        "#let depends-on(",
+        "#let parent(",
+        "#let recurred-from(",
+        "#let supersedes(",
+        "#let duplicates(",
+        "#let related(",
+    ] {
+        assert!(!PRELUDE.contains(helper), "0.10.0 must not ship `{helper}`");
+    }
+    assert!(PRELUDE.contains("#let edge("), "0.10.0 must ship `edge`");
 }
 
 /// The current snapshot carries the mechanism, not this repository's goal

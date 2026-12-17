@@ -5,6 +5,11 @@
 //   #Helps(adopter, to: read-tasks-at-a-glance)[why]
 //   #Hinders(maintainer, from: keep-changes-safe)[why]
 //   #Neutral(guide-the-implementer, beat-markdown)
+//   #Neutral(10)
+//
+// `#Neutral(10)` is this repo's shorthand for exactly 10 remaining goals left
+// neutral. It is not a silent default: the check refuses it when the number of
+// goals no other verdict rates is not 10. Explicit goal values still work.
 //
 // The registry keys and these bindings are the kebab names.
 

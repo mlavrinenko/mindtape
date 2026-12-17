@@ -80,7 +80,7 @@ fn a_valid_edge_stages_a_rewrite() {
     assert_eq!(plan.staged.len(), 1);
     let staged = plan.staged.first().unwrap();
     assert!(
-        staged.updated.contains(r#"depends-on("beta.typ")"#),
+        staged.updated.contains(r#"edge("depends-on", "beta.typ")"#),
         "{}",
         staged.updated
     );
@@ -342,7 +342,7 @@ fn plan_nested_to(files: &[(&str, &str)], target: impl Fn(&Project) -> String) -
 fn assert_writes(plan: &super::Plan, literal: &str) {
     assert!(plan.problems.is_empty(), "{:?}", plan.problems);
     let updated = &plan.staged.first().unwrap().updated;
-    let edge = format!("depends-on(\"{literal}\")");
+    let edge = format!("edge(\"depends-on\", \"{literal}\")");
     assert!(updated.contains(&edge), "{updated}");
 }
 

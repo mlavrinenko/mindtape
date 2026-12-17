@@ -13,7 +13,7 @@ const EPIC: &str =
 
 const CHILD: &str = mindtape::typst_task!(
     "(\n  title: \"Child\",\n  status: proposed(2026, 6, 1),\n  \
-links: parent(\"epic.typ\"),\n)\n"
+links: edge(\"parent\", \"epic.typ\"),\n)\n"
 );
 
 /// The epic and its child, under [`UNBLOCKED_CONFIG`].

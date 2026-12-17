@@ -91,9 +91,9 @@ fn parse_links_non_array_reports_shape_error_not_silent_empty() {
 
 #[test]
 fn parse_links_flattens_the_array_spelling_of_concatenation() {
-    // `links: (depends-on("a.typ"), depends-on("b.typ"))` — each helper returns
-    // an array, so the array spelling nests. Every edge survives; the `+` form
-    // and this one differ only in source text.
+    // `links: (edge("depends-on", "a.typ"), edge("depends-on", "b.typ"))` —
+    // each edge call returns an array, so the array spelling nests. Every edge
+    // survives; the `+` form and this one differ only in source text.
     let arr = HVal::Array(vec![
         HVal::Array(vec![edge("a.typ", "depends-on", None)]),
         HVal::Array(vec![edge("b.typ", "depends-on", None)]),
@@ -111,9 +111,9 @@ fn parse_links_flattens_the_array_spelling_of_concatenation() {
 
 #[test]
 fn parse_links_keeps_a_nested_entry_mixed_with_a_flat_one() {
-    // The partial-loss case: `depends-on("a.typ") + (depends-on("b.typ"),)`
-    // used to keep exactly one of two edges — half a dependency graph, which is
-    // harder to notice than none of it.
+    // The partial-loss case: `edge("depends-on", "a.typ") + (edge("depends-on",
+    // "b.typ"),)` used to keep exactly one of two edges — half a dependency
+    // graph, which is harder to notice than none of it.
     let arr = HVal::Array(vec![
         edge("a.typ", "depends-on", None),
         HVal::Array(vec![HVal::Array(vec![edge(
@@ -145,7 +145,7 @@ fn parse_links_reports_a_non_edge_entry_by_position() {
     assert_eq!(errors[0].field, "links[1][0]");
     assert_eq!(
         errors[0].message,
-        "expected an edge like depends-on(\"other.typ\"), found a number"
+        "expected an edge like edge(\"depends-on\", \"other.typ\"), found a number"
     );
 }
 

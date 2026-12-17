@@ -240,7 +240,7 @@ pub fn get(name: &str) -> Option<&'static FieldDef> {
 pub const BODY_FIELD: &str = "body";
 
 /// Every `links[].note` on a task, concatenated for substring matching.
-/// Link notes are prose (`related("x")[why]`) but live on `links[].note`, not
+/// Link notes are prose (`edge("related", "x")[why]`) but live on `links[].note`, not
 /// in [`BODY_FIELD`]. It is text-only like `body`, so it joins the same tier
 /// rather than entering [`FIELDS`].
 pub const NOTE_FIELD: &str = "note";

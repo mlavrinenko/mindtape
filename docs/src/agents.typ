@@ -135,8 +135,8 @@ Rust types. When an output changes shape, bump its version and run
 = Task definition language (lib/prelude.typ)
 
 Use `mt add`, `mt link` and `mt flip`. See `mt templates` and
-`mt add -t ux-change --describe`. The owner approves behavior through a
-fenced diff under `TO-BE`, not a plan. Link the work with `implements`,
+`mt add -t ux-change --describe`. The owner approves
+labelled example files under `TO-BE`, not a plan. Link the work with `implements`,
 not `parent` (splits only). Use `dx-change` for the harness
 and `implementation-change` for work, including a standalone `fix` to restore
 agreed behavior. Rate goals only on the first two forms. Run `mt check`.

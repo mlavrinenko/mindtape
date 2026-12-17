@@ -22,7 +22,7 @@ Here's a real task.
   status: proposed(2026, 9, 28),
   estimate: (src-files: 2),
   tags: ("stateless",),
-  links: depends-on("add-redis-client.typ"),
+  links: edge("depends-on", "add-redis-client.typ"),
 )
 
 == AS-IS

@@ -1,6 +1,5 @@
-//! Parse-plane scan for a task's outbound link targets: the byte spans that
-//! name another task by string literal, across both `link("…")` calls and the
-//! `links:` edge helpers (`depends-on(...)`, `related(...)`, `edge(kind, ...)`, …).
+//! Locate quoted task targets in `link("…")` and `edge(kind, ...)` calls.
+//! Older files and project preludes also use helpers such as `depends-on`.
 //!
 //! The cleanup path (`mt rm`) rewrites a retired task's inbound references into
 //! SWHID tombstones. It locates them here on the parse plane (no eval, no
@@ -30,9 +29,10 @@ pub struct TargetSpan {
     pub range: Range<usize>,
 }
 
-/// The `links:` edge helpers whose string arguments specify a target task,
-/// mirroring `lib/prelude.typ`. `edge` is the generic escape hatch for a custom
-/// kind. Its leading `kind` string is not a target, and the scan skips it (see
+/// The `links:` edge calls whose string arguments specify a target task. `edge`
+/// is the shared prelude's generic helper. The scanner still reads
+/// the named calls in older files. `edge`'s
+/// leading `kind` string is not a target, and the scan skips it (see
 /// [`kind_args`]).
 const EDGE_HELPERS: &[&str] = &[
     "depends-on",
@@ -46,8 +46,8 @@ const EDGE_HELPERS: &[&str] = &[
 
 /// How many leading positional arguments of `helper` are not targets: `edge`'s
 /// first positional is the edge *kind*, so retiring a task named after a kind
-/// never corrupts an `edge("kind", …)` call. The named helpers take targets from
-/// the first positional onward.
+/// never corrupts an `edge("kind", …)` call. The named helpers take targets
+/// from the first positional onward.
 fn kind_args(helper: &str) -> usize {
     usize::from(helper == "edge")
 }

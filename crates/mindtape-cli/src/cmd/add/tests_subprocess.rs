@@ -202,7 +202,7 @@ fn run_scenario_project(dir: &Path, template: &str) {
 const BAD_TEMPLATE: &str = mindtape::typst_task!(
     r#"(
   title: slot("title"),
-  links: depends-on("nonexistent.typ"),
+  links: edge("depends-on", "nonexistent.typ"),
 )
 "#
 );

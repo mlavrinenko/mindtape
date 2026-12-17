@@ -1,12 +1,12 @@
 #import "/truth/prelude/2/lib.typ": *
 
 #show: task.with(
+  x-kind: "ux-change",
   title: slot(
     "title",
     prompt: "What should users be able to do?",
     example: "Show the status beside each title",
   ),
-  x-kind: "ux-change",
   x-assignee: "max",
 )
 
@@ -24,21 +24,16 @@
 #slot(
   "to-be",
   kind: "raw",
-  prompt: "Show the result. Before approval, use a fenced diff against truth/golden/.",
+  prompt: "Show each resulting file in a block. Label it with its path under examples/.",
   example: ````typ
-  ```diff
-  --- a/truth/golden/report.txt
-  +++ b/truth/golden/report.txt
-  @@ -1,5 +1,5 @@
-  -$ mt -w examples/own-kind ls --columns title
-  -TITLE
-  -Export the report
-  +$ mt -w examples/own-kind ls --columns title,status
-  +TITLE              STATUS
-  +Export the report  todo
+  ```text
+  $ mt ls --columns title,status
+  TITLE              STATUS
+  Export the report  todo
 
-   1 of 1 task · default view (not terminal and (start == none or start <= date(now())))
+  1 of 1 task · default view (not terminal and (start == none or start <= date(now())))
   ```
+  #label("examples/own-kind/report.console")
   ````,
 )
 
@@ -49,10 +44,10 @@
   "goals",
   kind: "raw",
   required: true,
-  prompt: "Explain each benefit or cost. Group the other goals under Neutral.",
+  prompt: "Explain each benefit or cost. Count the remaining goals with Neutral(n).",
   example: ```typ
   + #Helps(adopter, to: explain-itself)[because the listing shows which tasks have started].
-  + #Neutral(read-tasks-at-a-glance, guide-the-implementer, run-checks-at-the-write, keep-the-engine-agnostic, adopt-in-one-line, beat-markdown, keep-plain-files, keep-changes-safe, match-docs-to-code, break-rather-than-hoard).
+  + #Neutral(10).
   ```,
 )
 // docs:end

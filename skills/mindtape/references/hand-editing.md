@@ -33,7 +33,7 @@ A task file is Typst. Edit the fields inside `task.with(...)`:
   x-kind: "bug",                        // declared enum from config
   x-assignee: "ada",                    // declared actor field from config
   estimate: (hours: 4),                 // optional unit dict
-  links: depends-on("other-task.typ"),  // path from this file to the target
+  links: edge("depends-on", "other-task.typ"),  // path from this file to the target
   tags: ("backend",),
   x-due: on(2026, 7, 1),                // a declared date field, or omit
 )
@@ -52,23 +52,16 @@ Rules:
   name fails with `undeclared x-field: x-speconaut; declare it in
   [tasks.fields.x-speconaut]`. Every other field name is a declared parameter
   of `task`, so a typo fails instead of becoming an extension: a field written
-  `titel:` fails with `unexpected argument: titel`. A project whose rules rate goals writes a
-  `== Goals` section after `Dogfood`, one marker per goal:
-  `#Helps(adopter, to: <goal>)[why]`,
-  `#Hinders(maintainer, from: <goal>)[why]` and `#Neutral(<goal>, ...)`. The
-  core provides `task` and the reserved `markers` check input, not the goal
-  DSL. The project owns the DSL: this repo's `truth/goal-dsl.typ` declares the
-  helpers and the check, `truth/goals.typ` and `truth/process-goals.typ` hold
-  the registries, and `truth/lib.typ` wires the check with both. A template
-  carries the whole section in one `goals` raw slot, whose value starts with
-  the `== Goals` heading, and the body adds no second one. The slot's example
-  is the whole section:
+  `titel:` fails with `unexpected argument: titel`.
+- In this repo the `ux-change` and `dx-change` forms supply `== Goals`. Pass only the verdicts
+  to the `goals` slot. `#Neutral(10)` means exactly ten goals remain after
+  explicit verdicts. Name individual goals instead with `#Neutral(goal, ...)`.
+  The project checks the markers in `truth/goal-dsl.typ`; the core does not
+  define goal verdicts.
 
   ```typ
-  == Goals
-
-  + #Helps(adopter, to: guide-the-implementer)[why].
-  + #Neutral(read-tasks-at-a-glance, run-checks-at-the-write, keep-the-engine-agnostic, adopt-in-one-line, beat-markdown, keep-plain-files, explain-itself, keep-changes-safe, match-docs-to-code).
+  + #Helps(adopter, to: explain-itself)[because the listing shows which tasks have started].
+  + #Neutral(10).
   ```
 - Pass an edge helper plain path strings, never `link("a.typ")`. A `link(...)`
   is content, so the helper treats it as the trailing note. A `link(...)`, a

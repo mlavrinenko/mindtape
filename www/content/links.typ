@@ -57,8 +57,8 @@ doesn't resolve to a task, a cycle, and an edge missing a note its kind requires
 
 = Writing edges by hand
 
-Each kind has a helper that takes one or more targets and an optional
-trailing note. A helper returns an array. You join two or more with `+`:
+Write each edge with `edge("<kind>", ...)`: it takes one or more targets and
+an optional trailing note, and returns an array. You join two or more with `+`:
 
 #raw(
   render-slices(slices, (
@@ -72,8 +72,8 @@ trailing note. A helper returns an array. You join two or more with `+`:
   block: true,
 )
 
-An array of helper calls means the same as `+`. For a kind with no helper,
-such as one you declare in config, use `edge("<kind>", ...)`:
+An array of calls means the same as `+`. `edge` works for every kind,
+including one you declare in config:
 
 #raw(
   render-slices(slices, (
@@ -90,7 +90,7 @@ such as one you declare in config, use `edge("<kind>", ...)`:
 
 #table(
   columns: 2,
-  table.header([Kind], [A `kind("target.typ")` edge means]),
+  table.header([Kind], [An `edge("<kind>", "target.typ")` means]),
   ..link-kinds
     .map(kind => (
       raw(kind.name),

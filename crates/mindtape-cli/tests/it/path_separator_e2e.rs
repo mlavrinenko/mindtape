@@ -44,7 +44,7 @@ fn dangling() -> tempfile::TempDir {
     let dir = support::project_with_tasks(&[("b.typ", "Beta")]);
     let task = mindtape::typst_task!(
         "(\n  title: \"Alpha\",\n  status: wip(2026, 6, 1),\n  \
-         links: depends-on(\"nope.typ\"),\n)\n"
+         links: edge(\"depends-on\", \"nope.typ\"),\n)\n"
     );
     std::fs::write(dir.path().join("tasks/a.typ"), task).unwrap();
     dir

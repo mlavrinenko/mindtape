@@ -2,7 +2,7 @@ use super::{CallRegion, TaskCallSpans};
 
 const SRC: &str = crate::typst_task!(
     "(\n  title: \"T\",\n  \
-                   links: depends-on(\"a.typ\"),\n)\n\n== Body\n"
+                   links: edge(\"depends-on\", \"a.typ\"),\n)\n\n== Body\n"
 );
 
 #[test]

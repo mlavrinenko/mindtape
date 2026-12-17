@@ -3,7 +3,7 @@
   title: "Write onboarding docs",
   status: todo(2026, 6, 22),
   x-priority: (impact: 3, confidence: 1, ease: 5),
-  links: depends-on("add-dark-mode.typ"),
+  links: edge("depends-on", "add-dark-mode.typ"),
   tags: ("docs",),
 )
 

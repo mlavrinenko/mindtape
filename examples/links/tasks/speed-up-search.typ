@@ -6,7 +6,7 @@
   x-priority: (impact: 7, confidence: 1, ease: 5),
   tags: ("perf",),
   // docs:slice duplicates
-  links: duplicates("search-too-slow.typ"),
+  links: edge("duplicates", "search-too-slow.typ"),
   // docs:end
 )
 

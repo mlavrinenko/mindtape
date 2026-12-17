@@ -564,8 +564,11 @@ scopes:
     - ".just/scripts/fmt-fixture-check.sh"
   script-check-examples:
     - ".just/scripts/check-examples.sh"
+    - "contrib/golden.py"
     - "contrib/golden.sh"
-    - "truth/golden/**"
+    - "contrib/golden.typ"
+    - "contrib/test_golden.py"
+    - "examples/*/*.console"
     - "truth/prelude/**"
     - "truth/*.typ"
     - ".mindtape/actors.toml"

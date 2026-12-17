@@ -1002,6 +1002,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- The current Typst package no longer exports `depends-on`, `parent`,
+  `recurred-from`, `supersedes`, `duplicates` or `related`. Use
+  `edge("parent", "other.typ")` or define a shortcut in your project prelude.
+  `mt link` and `mt recur` now write `edge` calls.
+
 - **`mt rm`'s four strategies and the `[retire]` table.** `mt rm` has one
   behavior now. It mints a `swh:1:rev` SWHID for a task git can recover,
   repoints every inbound edge onto it, and deletes the file. A task git cannot
