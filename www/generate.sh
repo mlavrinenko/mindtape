@@ -159,25 +159,50 @@ newest_schema() { find "$REPO/schema/output/$1" -name '*.schema.json' | sort -V 
 cp "$(newest_schema ls)" "$OUT/schema-ls.json"
 cp "$(newest_schema board)" "$OUT/schema-board.json"
 
+# Every capture generator works in its own temp area and writes its own slugs
+# into $OUT, so they can run together. Each one is wall-time bound on spawning
+# the debug mt, and there are more cores than scripts. The script reports each
+# failed job after waiting for all its siblings.
+CAPTURE_SLOTS="$(mktemp -d "$REPO/target/capture-slots.XXXXXX")"
+export MINDTAPE_CAPTURE_SLOTS="$CAPTURE_SLOTS"
+trap 'rm -rf "$CAPTURE_SLOTS"' EXIT
+pids=()
+spawn() { "$@" & pids+=("$!"); }
+wait_spawned() {
+  local pid failed=0
+  for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+  pids=()
+  [ "$failed" -eq 0 ]
+}
+
 # release workflow: prebuilt targets + published crates.
 # Derived from .github/workflows/release.yml by generate-release-targets.sh
 # (its own file, so this one clears the Shell cap). The call sits here, ahead
 # of the read-command captures below, because the install page it feeds is not
 # one of them.
-bash "$SCRIPT_DIR/generate-release-targets.sh" "$REPO" "$OUT"
+spawn bash "$SCRIPT_DIR/generate-release-targets.sh" "$REPO" "$OUT"
 
 # More captures and the fixture slices, each in its own script so this file
 # stays under the Shell cap.
-bash "$SCRIPT_DIR/generate-self-validating.sh" "$REPO" "$OUT"; bash "$SCRIPT_DIR/generate-goals.sh" "$REPO" "$OUT"; bash "$SCRIPT_DIR/generate-packs.sh" "$REPO" "$OUT"; bash "$SCRIPT_DIR/generate-examples.sh" "$REPO" "$OUT"
-bash "$SCRIPT_DIR/generate-config-runs.sh" "$REPO" "$OUT"
-bash "$SCRIPT_DIR/generate-guides.sh" "$REPO" "$OUT"
-bash "$SCRIPT_DIR/generate-model.sh" "$REPO" "$OUT"
-bash "$SCRIPT_DIR/generate-import-export.sh" "$REPO" "$OUT"
-bash "$SCRIPT_DIR/generate-commit-rules.sh" "$REPO" "$OUT"
-bash "$SCRIPT_DIR/generate-reference.sh" "$REPO" "$OUT"
-bash "$SCRIPT_DIR/generate-task-files.sh" "$REPO" "$OUT"
+spawn bash "$SCRIPT_DIR/generate-self-validating.sh" "$REPO" "$OUT"
+spawn bash "$SCRIPT_DIR/generate-goals.sh" "$REPO" "$OUT"
+spawn bash "$SCRIPT_DIR/generate-packs.sh" "$REPO" "$OUT"
+spawn bash "$SCRIPT_DIR/generate-examples.sh" "$REPO" "$OUT"
+spawn bash "$SCRIPT_DIR/generate-config-runs.sh" "$REPO" "$OUT"
+spawn bash "$SCRIPT_DIR/generate-guides.sh" "$REPO" "$OUT"
+spawn bash "$SCRIPT_DIR/generate-model.sh" "$REPO" "$OUT"
+spawn bash "$SCRIPT_DIR/generate-import-export.sh" "$REPO" "$OUT"
+spawn bash "$SCRIPT_DIR/generate-commit-rules.sh" "$REPO" "$OUT"
+spawn bash "$SCRIPT_DIR/generate-reference.sh" "$REPO" "$OUT"
+spawn bash "$SCRIPT_DIR/generate-task-files.sh" "$REPO" "$OUT"
 # What tinymist offers and reports on a task file, for the Overview.
-bash "$SCRIPT_DIR/lsp-capture.sh" "$REPO" "$OUT"
+spawn bash "$SCRIPT_DIR/lsp-capture.sh" "$REPO" "$OUT"
+# The records hold the quickstart's session, the CLI reference's captures, and
+# a session for each recipe examples/api-service holds.
+spawn bash "$SCRIPT_DIR/generate-quickstart.sh" "$REPO" "$OUT"
+spawn bash "$SCRIPT_DIR/generate-cli.sh" "$REPO" "$OUT"
+spawn bash "$SCRIPT_DIR/generate-api-service.sh" "$REPO" "$OUT"
+wait_spawned
 
 # The hero "source" face reads a real fixture task verbatim. Copy it under
 # generated/ so it lives inside the Typst build root (read() can't escape it).
@@ -205,12 +230,6 @@ typst compile --package-path "$PKGS" \
 # in the preview only. The typeset task itself keeps its full page.
 bash "$SCRIPT_DIR/crop-page-margin.sh" "$OUT/hero-card.svg"
 rm -rf "$PKGS"
-
-# The records hold the quickstart's session, the CLI reference's captures, and
-# a session for each recipe examples/api-service holds.
-bash "$SCRIPT_DIR/generate-quickstart.sh" "$REPO" "$OUT"
-bash "$SCRIPT_DIR/generate-cli.sh" "$REPO" "$OUT"
-bash "$SCRIPT_DIR/generate-api-service.sh" "$REPO" "$OUT"
 
 # favicon + apple touch icon, rasterised from the one hand-maintained SVG.
 # assets/images/ (unlike generated/) is a tola-copied dir (see the header

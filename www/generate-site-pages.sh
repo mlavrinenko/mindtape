@@ -58,51 +58,82 @@ trap 'rm -rf "$workdir"' EXIT
 # hard failure. typst's own error names the file, so this script echoes it straight through
 # rather than swallowing it. The query needs `--target html --features html` because compiling
 # a page walks layout.typ, which calls `html.elem` (see docs/generate-md.sh's header for the
-# same requirement on a different render path).
-pages_json="{}"
-routes_json="[]"
-summary_problems=""
+# same requirement on a different render path). The queries are independent and read-only,
+# so they run together at the machine's core count. The script then reads the results in
+# glob order, keeping the error message and the manifest in deterministic order.
+query_page() {
+  local index=$1 page=$2
+  if typst query --root "$REPO/www" "$page" '<page-meta>' \
+      --field value --one --target html --features html \
+      >"$workdir/$index.json" 2>"$workdir/$index.err"; then
+    printf '0\n' >"$workdir/$index.status"
+  else
+    printf '1\n' >"$workdir/$index.status"
+  fi
+}
+export -f query_page
+export REPO workdir
+
 shopt -s globstar
-for page in "$REPO"/www/content/**/*.typ; do
-  stem="${page#"$REPO"/www/content/}"
-  stem="${stem%.typ}"
-  if ! meta="$(typst query --root "$REPO/www" "$page" '<page-meta>' \
-      --field value --one --target html --features html 2>"$workdir/err")"; then
-    echo "generate-site-pages.sh: $page has no <page-meta> block:" >&2
-    cat "$workdir/err" >&2
+pages=("$REPO"/www/content/**/*.typ)
+stems=()
+for i in "${!pages[@]}"; do
+  stem="${pages[$i]#"$REPO"/www/content/}"
+  stems+=("${stem%.typ}")
+done
+# shellcheck disable=SC2016 # "$1"/"$2" expand in the child bash, which is the point
+for i in "${!pages[@]}"; do
+  printf '%s\0%s\0' "$i" "${pages[$i]}"
+done | xargs -0 -n2 -P "$(nproc)" bash -c 'query_page "$1" "$2"' _
+
+metas=()
+for i in "${!pages[@]}"; do
+  if [ "$(cat "$workdir/$i.status")" != 0 ]; then
+    echo "generate-site-pages.sh: ${pages[$i]} has no <page-meta> block:" >&2
+    cat "$workdir/$i.err" >&2
     exit 1
   fi
-  route="$(jq -r '.route' <<<"$meta")"
-  pages_json="$(jq --argjson meta "$meta" --arg route "$route" \
-    '. + {($route): ($meta | del(.route))}' <<<"$pages_json")"
-  routes_json="$(jq --arg stem "$stem" --arg route "$route" \
-    '. + [{stem: $stem, route: $route}]' <<<"$routes_json")"
-  # The summary is the page's lede and its <meta name="description">, so it
-  # stays one short sentence. Backticks count for nothing, and a `.` inside a
-  # code span ends no sentence.
-  problem="$(jq -r '(.summary // "") as $s | [
-      ($s | gsub("`"; "") | length | select(. > 120) | "\(.) characters"),
-      ($s | gsub("`[^`]*`"; "code") | select(test("[.!?]\\s+\\S"))
-        | "more than one sentence")
-    ] | join(", ")' <<<"$meta")"
-  if [ -n "$problem" ]; then
-    summary_problems+="  $stem: $problem"$'\n'
-  fi
+  metas+=("$workdir/$i.json")
 done
-
-if [ -n "$summary_problems" ]; then
-  echo "generate-site-pages.sh: a page summary must be one sentence of at most 120 characters:" >&2
-  printf '%s' "$summary_problems" >&2
-  exit 1
+if [ "${#stems[@]}" -eq 0 ]; then
+  stems_json='[]'
+else
+  stems_json="$(printf '%s\n' "${stems[@]}" | jq -R . | jq -s .)"
 fi
 
-# Two pages declaring the same route: fail naming both, before installing
-# anything. The dict-insert above would otherwise let the second writer win
-# silently. This is the check that makes that impossible.
-dupes="$(jq -c 'group_by(.route) | map(select(length > 1))' <<<"$routes_json")"
-if [ "$(jq 'length' <<<"$dupes")" -gt 0 ]; then
+# The summary is the page's lede and its <meta name="description">, so it
+# stays one short sentence. Backticks count for nothing, and a `.` inside a
+# code span ends no sentence. Two pages declaring the same route also fail
+# naming both, before installing anything. Both checks run in one jq pass.
+checks="$(jq -s --argjson stems "$stems_json" '
+  [range(0; length) as $i | {stem: $stems[$i], meta: .[$i]}]
+  | {
+      problems: (map(
+          . as $p
+          | ($p.meta.summary // "") as $s
+          | ([
+              ($s | gsub("`"; "") | length | select(. > 120) | "\(.) characters"),
+              ($s | gsub("`[^`]*`"; "code") | select(test("[.!?]\\s+\\S"))
+                | "more than one sentence")
+            ] | join(", ")) as $problem
+          | select($problem != "") | "  \($p.stem): \($problem)"
+        ) | join("\n")),
+      dupes: (map({stem: .stem, route: .meta.route})
+        | group_by(.route) | map(select(length > 1))
+        | map("  " + .[0].route + ": " + (map(.stem) | join(", ")))
+        | join("\n"))
+    }
+' "${metas[@]}")"
+summary_problems="$(jq -r '.problems' <<<"$checks")"
+if [ -n "$summary_problems" ]; then
+  echo "generate-site-pages.sh: a page summary must be one sentence of at most 120 characters:" >&2
+  printf '%s\n' "$summary_problems" >&2
+  exit 1
+fi
+dupes="$(jq -r '.dupes' <<<"$checks")"
+if [ -n "$dupes" ]; then
   echo "generate-site-pages.sh: two pages declare the same route:" >&2
-  jq -r '.[] | "  " + .[0].route + ": " + (map(.stem) | join(", "))' <<<"$dupes" >&2
+  printf '%s\n' "$dupes" >&2
   exit 1
 fi
 
@@ -118,8 +149,10 @@ printf '#import "/www/utils/site.typ": NAV, PREFIX, REPO, SITE_URL\n#metadata((u
 site_meta="$(typst query --root "$REPO" "$workdir/site-meta-driver.typ" '<site-meta>' \
   --field value --one)"
 
-jq -n --argjson site "$site_meta" --argjson pages "$pages_json" '
-  ($site.nav | map(select(. as $r | $pages | has($r)))) as $ordered
+jq -s --argjson stems "$stems_json" --argjson site "$site_meta" '
+  [range(0; length) as $i | {stem: $stems[$i], meta: .[$i]}]
+  | (reduce .[] as $p ({}; . + {(($p.meta.route | tostring)): ($p.meta | del(.route))})) as $pages
+  | ($site.nav | map(select(. as $r | $pages | has($r)))) as $ordered
   | (($pages | keys) - $ordered) as $rest
   | {
       url: $site.url,
@@ -128,4 +161,4 @@ jq -n --argjson site "$site_meta" --argjson pages "$pages_json" '
       groups: $site.groups,
       pages: (reduce ($ordered + $rest)[] as $r ({}; . + {($r): $pages[$r]})),
     }
-' | emit site-pages.json
+' "${metas[@]}" | emit site-pages.json

@@ -38,7 +38,7 @@ groups:
       examples/api-service/tasks/throttle-failed-logins-per-ip.typ: 5bccce801bfa25a662aca3f4e127b953b9cfa1d7d293f2d1affa0092aea2580a
       examples/api-service/tasks/upgrade-the-axum-web-framework.typ: 187fb98050536596e23fcdfdc5849812bafd01a0fd137388569faa32cda17971
       examples/api-service/tasks/verify-webhooks-with-the-acme-pay-sdk.typ: 844e7ebfeb1c8592d2157efc8f3cd86819ab1218da9437a4ce85d44e793eec7e
-      www/generate-api-service.sh: 73c326e29bf298c22f0a4a2139d494d306b315dc0f8938a06e5f1218c3e10a91
+      www/generate-api-service.sh: c8b2e5dc7d7b567b4641204565f5c2504dc81dc176cd696bc0e6a35a4b87ede4
     dependents:
       skills/mindtape/evals/README.md: 2470cd8c38802c5f616185e063d0b6a99bc45fcf7c3e2906284d3fc32f7d6540
       skills/mindtape/evals/evals.json: 5424cf52ac0b0fee8769f60fee77414845b5981d3c76b88039bcf402ce56169f

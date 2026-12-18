@@ -50,7 +50,9 @@ CAPTURE_PATHS=()
 capture_init() {
     CAPTURE_TMP=$(cd "$(mktemp -d)" && pwd -P)
     trap 'rm -rf "$CAPTURE_TMP"' EXIT
-    mkdir -p "$CAPTURE_TMP/bin"
+    CAPTURE_JOBS=$(nproc)
+    CAPTURE_SLOTS=${MINDTAPE_CAPTURE_SLOTS:-$CAPTURE_TMP/slots}
+    mkdir -p "$CAPTURE_SLOTS" "$CAPTURE_TMP/bin"
     ln -s "$MT" "$CAPTURE_TMP/bin/mt"
     CAPTURE_CONFIG_HOME=
     CAPTURE_DATA_HOME="$CAPTURE_TMP/data"
@@ -122,13 +124,28 @@ CAPTURE_ALLOW=1
 # Run <command> in <dir> the way every capture runs one, printing what the
 # terminal showed and exiting with the command's status. This function clears
 # BASH_ENV because a startup file it names can rewrite PATH, and then `mt`
-# resolves to whatever binary the builder has installed.
+# resolves to whatever binary the builder has installed. A shared slot lock
+# bounds concurrent captures across the parallel generator scripts to one job
+# per core.
 _capture_run() { # <dir> <command>
-    if [ -n "$CAPTURE_ALLOW" ] && [ -d "$1/.mindtape" ]; then
-        _capture_env "$1" mt allow >/dev/null 2>&1 || true
-    fi
-    CAPTURE_CMD=$2 _capture_env "$1" script -qec 'stty cols 100 rows 50 -onlcr; exec bash -c "$CAPTURE_CMD"' /dev/null \
-        </dev/null
+    local slot fd rc=0
+    while :; do
+        for ((slot = 1; slot <= CAPTURE_JOBS; slot++)); do
+            exec {fd}>"$CAPTURE_SLOTS/slot.$slot"
+            if flock -n "$fd"; then
+                if [ -n "$CAPTURE_ALLOW" ] && [ -d "$1/.mindtape" ]; then
+                    _capture_env "$1" mt allow >/dev/null 2>&1 || true
+                fi
+                CAPTURE_CMD=$2 _capture_env "$1" \
+                    script -qec 'stty cols 100 rows 50 -onlcr; exec bash -c "$CAPTURE_CMD"' /dev/null \
+                    </dev/null || rc=$?
+                exec {fd}>&-
+                return "$rc"
+            fi
+            exec {fd}>&-
+        done
+        sleep 0.02
+    done
 }
 
 # `_capture_env` <dir> <program> <args>: run <program> in <dir> with the
@@ -221,4 +238,15 @@ capture_lines() {
     while IFS= read -r line; do
         capture "$1" "$2" "$line" || return 1
     done
+}
+
+# `capture_wait` <pid>...: wait for background captures and fail if any one did.
+# Generators run independent sessions as background jobs with `&`, then pass
+# their PIDs here, so no failed session hides behind a later successful one.
+capture_wait() {
+    local pid status=0
+    for pid in "$@"; do
+        wait "$pid" || status=1
+    done
+    return "$status"
 }

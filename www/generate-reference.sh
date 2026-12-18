@@ -29,8 +29,12 @@ capture_init
 
 # A commit in a capture copy, with a fixed author and no signing.
 COMMIT='git -c user.name=docs -c user.email=docs@example.com -c commit.gpgsign=false commit -q'
+pids=()
 
-# the home page proof terminal and /filters/
+# the home page proof terminal and /filters/. Each background group owns
+# distinct slugs and reads only the fixtures, so the sessions do not depend on
+# one another. The groups use the available cores.
+(
 capture hero-ls "$API" 'mt ls'
 capture filters-open "$API" "mt ls 'not terminal'"
 capture filters-operators "$API" "mt ls 'x-kind == \"fix\" or (x-kind == \"feat\" and count_paths(derived.changes, \"@source\") <= 2)'"
@@ -38,6 +42,9 @@ capture_lines filters-missing "$API" <<'EOF'
 mt ls 'estimate.at("src-files", default: 0) > 2'
 mt ls 'not (estimate.at("src-files", default: none) != none and estimate.at("src-files", default: none) <= 2)'
 EOF
+capture filters-starts-with "$API" "mt ls 'lower(title).starts-with(\"fix\")'"
+) & pids+=("$!")
+(
 capture_lines filters-functions "$API" <<'EOF'
 mt ls 'estimate.len() > 0 and x-due == none'
 mt ls 'lower(title).contains("redis") or lower(id).contains("redis") or lower(body).contains("redis")'  # title, id and body
@@ -46,7 +53,8 @@ mt ls 'links.any(l => l.kind == "depends-on")'
 mt ls 'stale(7) and not terminal'
 mt ls '@default and x-kind == "feat"'
 EOF
-capture filters-starts-with "$API" "mt ls 'lower(title).starts-with(\"fix\")'"
+) & pids+=("$!")
+(
 capture_lines filters-strings "$API" <<'EOF'
 mt ls 'lower(title.split().first(default: "").trim(regex("[^\\p{L}\\p{N}]"))) in verbs'
 mt ls 'not title.split().first(default: "").trim(regex("[^\\p{L}\\p{N}]")).contains(regex("ing$"))'
@@ -56,6 +64,8 @@ EOF
 capture --exit 2 --expect "unknown variable: verb" filters-unknown-dict "$API" "mt ls 'lower(title.split().first(default: \"\").trim(regex(\"[^\\\\p{L}\\\\p{N}]\"))) in verb'"
 capture filters-find "$API" 'mt find login'
 capture filters-stale "$API" "mt ls 'stale(7) and not terminal'"
+) & pids+=("$!")
+(
 capture filters-blocked "$API" 'mt ls blocked --columns title,why'
 capture_lines filters-graph "$API" <<'EOF'
 mt ls ready
@@ -68,7 +78,9 @@ mt ls --sort status.date:desc
 mt ls --sort topo --sort derived.priority:desc
 mt ls --sort blocks:desc -n 1
 EOF
+) & pids+=("$!")
 
+(
 capture_copy P examples/api-service
 capture_prep "$P" "git init -q && git add -A && $COMMIT -m fixture"
 capture_prep "$P" "mkdir -p src/auth && echo 'fn refresh() {}' >src/auth/session.rs && git add src && $COMMIT -m 'fix(auth): check expires_at on refresh' -m 'Refs: reject-expired-sessions-on-token-refresh'"
@@ -76,8 +88,10 @@ capture_lines filters-touches "$P" <<'EOF'
 git --no-pager log -1 --format=%B
 mt ls 'touches("src/auth/session.rs")'
 EOF
+) & pids+=("$!")
 
 # /named-sets/
+(
 capture_lines named-sets-views "$SETS" <<'EOF'
 mt ls @waiting
 EOF
@@ -87,17 +101,23 @@ mt dicts areas
 mt dicts actors
 EOF
 capture --exit 1 --expect 'is not an allowed tag' named-sets-allowed "$SETS" 'mt set fix-the-refund-rounding tags+=payments'
+) & pids+=("$!")
 
 # /priority/
+(
 capture_lines priority-ls "$REPO/examples/priority" <<'EOF'
 mt ls --columns title,derived.priority --sort derived.priority:desc
 mt ls 'derived.priority >= 7'
 EOF
+) & pids+=("$!")
+(
 capture_copy PR examples/priority
 capture priority-set "$PR" 'mt set add-rate-limits-to-the-public-api x-priority.impact=4'
+) & pids+=("$!")
 
 # /estimates/
 # A rule reading changed() needs a git repository. The copy gets one.
+(
 capture_copy P examples/estimates
 capture_prep "$P" "git init -q && git add -A && $COMMIT -m fixture"
 capture estimates-eval "$P" 'mt eval rename-the-harvest-cache'
@@ -106,6 +126,7 @@ capture --exit 1 --expect 'rules\.judgment-stays-small' estimates-cap "$P" 'mt s
 # shellcheck disable=SC2016 # capture_prep runs this text in the fixture, where $f expands
 capture_prep "$P" 'mt wip rewrite-loader && mkdir -p src && for f in a b c d e; do echo x >src/$f.rs; done'
 capture estimates-budget "$P" 'mt check'
+) & pids+=("$!")
 
 # /read-many-projects/
 # The copy is `$HOME` and holds the at.toml under .config/, so `~/projects` is the
@@ -137,4 +158,5 @@ mt at all
 mt at forks
 mt @shop-wishlist ls
 EOF
-)
+) & pids+=("$!")
+capture_wait "${pids[@]}"

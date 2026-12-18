@@ -42,9 +42,12 @@ api_copy() {
     capture_prep "${!1}" 'git init -q -b main && git add -A && git commit -qm "Start the backlog"'
 }
 
+pids=()
+
 # Split oversized tasks: `mt add` refuses a task that takes judgment and
 # touches 7 source files, and nothing gets written. A rename touches 12 and
 # gets filed, because mechanical work has no cap.
+(
 api_copy P
 capture --exit 1 --expect 'rules\.judgment-stays-small' split-oversized-tasks "$P" "$(
     cat <<'CMD'
@@ -90,9 +93,11 @@ out-of-scope: |
 EOF
 CMD
 )"
+) & pids+=("$!")
 
 # Require a task shape: the template refuses a task with sections left out,
 # and the rule pack refuses an `AS-IS` written as prose.
+(
 api_copy P
 capture --exit 2 --expect 'missing required slot' require-a-task-shape "$P" "$(
     cat <<'CMD'
@@ -117,11 +122,13 @@ out-of-scope: |
 EOF
 CMD
 )"
+) & pids+=("$!")
 
 # Start titles with a verb. `mt add` refuses a title whose first word is in
 # no verb list, and files one that starts with a built-in verb or the
 # project's own word. sections.yaml holds the sections the template requires
 # besides the title. The session shows only the titles.
+(
 api_copy P
 capture_prep "$P" "$(
     cat <<'CMD'
@@ -144,15 +151,18 @@ capture --exit 1 --expect 'rules\.start-title-with-verb' start-titles-with-a-ver
     'mt add Login redirect broken -f sections.yaml'
 capture start-titles-with-a-verb "$P" 'mt add Fix the login redirect -f sections.yaml'
 capture start-titles-with-a-verb "$P" 'mt add Backport the login redirect fix to v1 -f sections.yaml'
+) & pids+=("$!")
 
 # Limit work in progress: a milestone and one task under it are in progress,
 # so a second task cannot start, and a task cannot start before its
 # dependencies finish.
+(
 api_copy P
 capture limit-work-in-progress "$P" "mt ls 'status.name == \"wip\"' --columns title,children,progress"
 capture --exit 1 --expect 'rules\.one-task' limit-work-in-progress "$P" 'mt wip add-redis-client'
 capture --exit 1 --expect 'requires an unblocked task' limit-work-in-progress "$P" 'mt wip throttle-failed-logins-per-ip'
 capture limit-work-in-progress "$P" 'mt ls blocked --columns title,why'
+) & pids+=("$!")
 
 # Wait on upstream: a task waits until Cargo.lock pins the release it needs.
 # The checkers don't run before `mt allow`. The session allows first. The
@@ -176,12 +186,13 @@ capture --exit 1 --expect 'requires an unblocked task' wait-on-upstream "$P" \
     'mt wip verify-webhooks-with-the-acme-pay-sdk'
 capture wait-on-upstream "$P" 'git merge -q renovate/acme-pay-2.x'
 capture wait-on-upstream "$P" 'mt ls blocked --columns title,why'
-)
+) & pids+=("$!")
 
 # Trace commits to tasks: a commit-msg hook runs `mt check --commit-msg`, which
 # refuses a commit without a `Refs:` trailer. touches() then finds the task
 # behind a file. The project's first commit holds the file, and the reader's
 # edit to it happens before the session.
+(
 api_copy P
 mkdir -p "$P/src/auth"
 cat >"$P/src/auth/session.rs" <<'EOF'
@@ -212,6 +223,8 @@ capture --exit 1 --expect 'name-task-in-refs-trailer' trace-commits-to-tasks "$P
 capture trace-commits-to-tasks "$P" \
     'git commit -am "fix(auth): reject expired sessions on token refresh" -m "Refs: reject-expired-sessions-on-token-refresh"'
 capture trace-commits-to-tasks "$P" "mt ls 'touches(\"src/auth/session.rs\")'"
+) & pids+=("$!")
+capture_wait "${pids[@]}"
 
 recipes=$(sed -n 's|^# docs:slice api-service/||p' "$API/.mindtape/config.toml")
 if [ -z "$recipes" ]; then
