@@ -5,7 +5,7 @@
   x-kind: "dx-change",
   tags: ("mt", "stateless"),
   x-assignee: "max",
-  status: proposed(2026, 12, 16),
+  status: accepted(2026, 12, 19),
 )
 
 == AS-IS
