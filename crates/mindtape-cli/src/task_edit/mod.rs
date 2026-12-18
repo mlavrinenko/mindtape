@@ -14,20 +14,27 @@ use std::path::Path;
 use mindtape::{Config, Location, Violation, load_config, load_project, validate};
 use typst_edit::{Call, Edit, find_method_calls};
 
-use crate::diag::{Diag, Kind, Result};
+use crate::diag::{Diag, Hint, Kind, Result};
 use crate::pre_write::Pending;
 use crate::util::Project;
 
 pub use dict::leaf_edit;
 
-/// The first `task.with(…)` call in `source`.
+/// The unique `task.with(…)` call in `source`.
 ///
 /// # Errors
-/// Returns an error when the source doesn't hold a `task.with(…)` call.
+/// Refuse zero or multiple calls. Source order cannot identify the active one.
 pub fn task_with(source: &str) -> Result<Call> {
-    find_method_calls(source, "task", "with")
-        .into_iter()
-        .next()
+    let mut calls = find_method_calls(source, "task", "with");
+    if calls.len() > 1 {
+        return Err(
+            Diag::refused("multiple task.with(…) calls in source").hint(Hint::new(
+                "keep one task.with(…) call or edit the file by hand",
+            )),
+        );
+    }
+    calls
+        .pop()
         .ok_or_else(|| Diag::failed("no task.with(…) call found in source"))
 }
 

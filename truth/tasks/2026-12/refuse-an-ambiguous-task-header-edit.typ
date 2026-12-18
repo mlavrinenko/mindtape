@@ -12,7 +12,7 @@
       note: none,
     ),
   ),
-  status: proposed(2026, 12, 19),
+  status: done(2026, 12, 19),
 )
 
 == AS-IS

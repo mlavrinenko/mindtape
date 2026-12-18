@@ -140,16 +140,16 @@ groups:
       crates/mindtape-cli/src/cmd/flip/guards.rs: e94f7f12df73f6aefeaffbb6073e34b89d6f668086168ccc870d9c94313f2126
       crates/mindtape-cli/src/cmd/flip/hooks.rs: 479e7a16d081485b0c287e52316ae62a1e2cc8cbfcf4cf9d5222c01f217a17b7
       crates/mindtape-cli/src/cmd/flip/hooks_cmd.rs: fd300a4721a01dc10f50d32538367985a2b5360533da37572c4e50c0dec6fc29
-      crates/mindtape-cli/src/cmd/flip/mod.rs: 0c787fdd3ba1a90b644877a6b99d2b5a3d487e14f7046b3eea382cf18830866b
+      crates/mindtape-cli/src/cmd/flip/mod.rs: f20b044fb04be8e74beef21673368dc4450408d8b8646829111d64b4e2069514
     dependents:
       docs/src/skill.typ: 0126b4b0b9d1a22f10ecd5b103bf79eb3b962ae97234f3b1cf1461c4168ce1c5
       skills/mindtape/evals/evals.json: 5424cf52ac0b0fee8769f60fee77414845b5981d3c76b88039bcf402ce56169f
-      www/content/cli/flip.typ: 91b648123dc153ae7ef64d3666aeba37993fe8ed722027912cf62451b4d7166b
-      www/content/hooks.typ: 282c84027f783a7008809c0bd4cfd2b0c92515f350f3bdf33b3555abebc10a00
+      www/content/cli/flip.typ: 63a1911c2d62e9006fa7cf5dc19739fc4a3182ff2f8f017ce08b31d34f21437f
+      www/content/hooks.typ: c13b08965faaeaf3406e1f90cd0dc4bbec276fb36370359591e9ad05a364e95c
       www/content/links.typ: 6e8e914ffe27e93c00f95aef920d0b0b3140c815f8ba3faf07ffbdd48ed8f355
       www/content/quickstart.typ: e5ba00283aae770cd0c781c2dbfab55cb21aef5e8d609adc9a23e365f0bfdec1
       www/content/statuses.typ: df5eb2ca91d9ea7281919a560c7a16f9a582b64971f399a1ad8265b280e27cfe
-      www/utils/cli-notes.typ: 377b1836aadaea5fda58304938e11d789e7665f55404154b9475c197aad6ae4f
+      www/utils/cli-notes.typ: 61017c745ea385a5d8b5739aa8025161b3638dabae34e2fd6fd5bc091c22fa45
   cli-globals-docs:
     source:
       crates/mindtape-cli/src/cli/mod.rs: db62ddbb68d4a27fc70e25771f80cb87eb2f09260a69ac5365f4e052cd4af113
@@ -234,7 +234,7 @@ groups:
       crates/mindtape-cli/Cargo.toml: 1fb9c8e9792c6d1fd88c5faf38bb9439850c189d421d07a8c69344e53256e398
       crates/mindtape-cli/src/cli/mod.rs: db62ddbb68d4a27fc70e25771f80cb87eb2f09260a69ac5365f4e052cd4af113
     dependents:
-      CHANGELOG.md: b27b1978523f17b2c58d6db737df20482494f201b4cfd4098ce3c77471dc8c4e
+      CHANGELOG.md: ca3375cf1c530679eb1f180ff118f86b0473b9f8b0fb33f1d558bd8caf63d924
       docs/src/agents.typ: 09d51bbd4fea7b1eb37081481f7d8326f2f4ae83054cba03e1801f77dac7e716
       docs/src/contributing.typ: b2437330b499e3e6e18f916b74639ad9b144733ecee7f9d700a9adf7b495b572
       docs/src/contributing/command-semantics.typ: 1937b9dd2d5a74d701b1b363866a7090ad90ecc05c3b341c7f3938c8ebb8e8e8
@@ -530,7 +530,7 @@ groups:
     source:
       Cargo.toml: a1b7fd65282dc73d34774010535bfa892b9548c0092f06d815746f08644736c7
     dependents:
-      CHANGELOG.md: b27b1978523f17b2c58d6db737df20482494f201b4cfd4098ce3c77471dc8c4e
+      CHANGELOG.md: ca3375cf1c530679eb1f180ff118f86b0473b9f8b0fb33f1d558bd8caf63d924
   schema-url-docs:
     source:
       .just/scripts/check-schema-urls.sh: 8e0b3828908dad08239963dee8d7dc534fabb1c54f063dbf267aab1da18d49ee

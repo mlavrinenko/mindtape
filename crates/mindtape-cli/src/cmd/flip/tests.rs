@@ -212,6 +212,18 @@ fn flips_status_by_slug() {
     assert_flipped(&[("alpha.typ", ALPHA)], LEGEND_CONFIG, "done", "alpha");
 }
 
+#[test]
+fn a_flip_refuses_an_ambiguous_header_or_a_helper_that_ignores_the_edit() {
+    for binding in [
+        "#let unused = task.with(title: \"Unused\")",
+        "#let done(..args) = wip(2026, 6, 1)",
+        "#let done(..args) = status(\"done\", 1990, 1, 1)",
+    ] {
+        let source = ALPHA.replace("#show:", &format!("{binding}\n#show:"));
+        assert_refused(&[("alpha.typ", &source)], LEGEND_CONFIG, "done", "alpha");
+    }
+}
+
 /// A task whose body carries `indent` before `drift line`, the deep leading
 /// indentation `mt add` and a surgical edit can leave behind.
 fn drift_task(indent: &str) -> String {

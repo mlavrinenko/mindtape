@@ -362,20 +362,28 @@ fn flip_one(
 ) -> Result<()> {
     let project = batch.project;
     let source = std::fs::read_to_string(abs).map_err(|err| Diag::cannot_read(abs, &err))?;
-    let updated = status_edit(&source, batch.status, batch.ymd, note).map_err(|err| {
-        Diag::failed("can't rewrite the status")
-            .value(mindtape::display_path(abs))
-            .cause(&err)
-    })?;
-    let landed = crate::pre_write::verify_one(project, world, abs, &updated)?;
+    let updated =
+        status_edit(&source, batch.status, batch.ymd, note).map_err(|err| err.at_file(abs))?;
+    let task = crate::pre_write::verify_one(project, world, abs, &updated)?
+        .filter(|task| {
+            task.status.as_ref().is_some_and(|s| {
+                s.name == batch.status
+                    && s.date.as_deref().and_then(mindtape::parse_ymd) == Some(batch.ymd)
+            })
+        })
+        .ok_or_else(|| {
+            Diag::refused("the edit did not produce the requested status and date")
+                .at_file(abs)
+                .hint(Hint::new(
+                    "check the status helper or edit the file by hand",
+                ))
+        })?;
     util::write_task(&project.config, abs, updated)?;
-    if let Some(task) = landed {
-        crate::pre_write::absorb(world, task);
-    }
+    crate::pre_write::absorb(world, task);
     Ok(())
 }
 
-/// Rewrite the `status:` argument of the first `task.with(…)` in `source` to
+/// Rewrite the `status:` argument of the sole `task.with(…)` in `source` to
 /// `status` dated `ymd` with an optional note. Pure: no I/O.
 pub(crate) fn status_edit(
     source: &str,

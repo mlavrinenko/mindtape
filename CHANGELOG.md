@@ -633,6 +633,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`mt flip` checks the resulting status and date before writing.** A
+  header edit refuses multiple `task.with(…)` calls instead of guessing
+  which one produced the task.
+
 - **`mt rm` keeps sibling links safe.** If removing a target would also
   strip another target from the same call, `mt` asks you to split the call
   before it deletes any files.
