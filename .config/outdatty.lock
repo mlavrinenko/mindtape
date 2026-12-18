@@ -234,7 +234,7 @@ groups:
       crates/mindtape-cli/Cargo.toml: 1fb9c8e9792c6d1fd88c5faf38bb9439850c189d421d07a8c69344e53256e398
       crates/mindtape-cli/src/cli/mod.rs: db62ddbb68d4a27fc70e25771f80cb87eb2f09260a69ac5365f4e052cd4af113
     dependents:
-      CHANGELOG.md: 95784c095dd1fd34f040e69552650269e749803c0b079990c479ec1d6508cf49
+      CHANGELOG.md: b27b1978523f17b2c58d6db737df20482494f201b4cfd4098ce3c77471dc8c4e
       docs/src/agents.typ: 09d51bbd4fea7b1eb37081481f7d8326f2f4ae83054cba03e1801f77dac7e716
       docs/src/contributing.typ: b2437330b499e3e6e18f916b74639ad9b144733ecee7f9d700a9adf7b495b572
       docs/src/contributing/command-semantics.typ: 1937b9dd2d5a74d701b1b363866a7090ad90ecc05c3b341c7f3938c8ebb8e8e8
@@ -530,7 +530,7 @@ groups:
     source:
       Cargo.toml: a1b7fd65282dc73d34774010535bfa892b9548c0092f06d815746f08644736c7
     dependents:
-      CHANGELOG.md: dc3c511ba6fb43eb4012099fea1e8518b3efa7d5d79c3356969bd6ffe5082ebc
+      CHANGELOG.md: b27b1978523f17b2c58d6db737df20482494f201b4cfd4098ce3c77471dc8c4e
   schema-url-docs:
     source:
       .just/scripts/check-schema-urls.sh: 8e0b3828908dad08239963dee8d7dc534fabb1c54f063dbf267aab1da18d49ee

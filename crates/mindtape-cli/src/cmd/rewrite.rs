@@ -56,9 +56,8 @@ pub enum Retarget<'a> {
 /// untouched.
 ///
 /// # Errors
-/// A referring file that fails to read, an ambiguous or computed link target
-/// that cannot be rewritten safely, or a spliced source `typst_edit` refuses
-/// to reassemble, fails the run.
+/// A referring file that fails to read, a link that cannot be rewritten
+/// safely, or a spliced source `typst_edit` refuses to reassemble fails the run.
 pub fn inbound_rewrites(
     tasks: &[Task],
     matched: &HashSet<String>,
@@ -194,12 +193,8 @@ fn repoint_spans(
 /// The edits one survivor needs for `mt rm`: strip every edge to a task the map
 /// maps to `None`, and repoint every edge to a task it maps to a SWHID. Both
 /// kinds land in one edit list, so a survivor that references both gets one
-/// spliced source. The function refuses an ambiguous or computed target that
-/// the map needs to rewrite, and it strips only targets the evaluated edges
-/// license.
-///
-/// A stripped edge covers its whole helper call, so the literal it named is
-/// already inside a strip range and never gets a second edit.
+/// spliced source. The function refuses ambiguous or computed targets and
+/// drops a helper call only if the removal covers every target in it.
 fn tombstone_edits_for(
     source: &str,
     map: &HashMap<String, Option<Swhid>>,
@@ -211,12 +206,13 @@ fn tombstone_edits_for(
     refuse_unsafe_targets(&scan, referrer, |raw| {
         map.contains_key(&normalize_link(raw))
     })?;
-    let stripped = strip_edits_with(
+    let stripped = strip_edits(
         source,
         &scanned.edges,
+        &scan.spans,
         |id| map.get(id).is_some_and(Option::is_none),
-        Some(authority),
-    );
+        referrer,
+    )?;
     Ok(tombstone_edits_from(map, scan.spans, stripped))
 }
 
@@ -270,31 +266,44 @@ pub fn retarget_raw(raw: &str, stem: &str) -> String {
     format!("{dir}{stem}{ext}")
 }
 
-/// Which byte ranges of `source` to strip to unlink every task `strip` names.
-/// That covers whole edge calls (`edge("depends-on", "gone.typ") + edge("related", "gone.typ")[note]`)
-/// and whole `link("gone.typ")` calls, each extended across a `+` operator (and
-/// its whitespace) so no dangling operator survives. Returns the merged ranges
-/// and how many edges the strip removed.
-#[cfg(test)]
-fn strip_edits(source: &str, strip: impl Fn(&str) -> bool) -> (Vec<Range<usize>>, usize) {
-    let scanned = scan_source(source);
-    strip_edits_with(source, &scanned.edges, strip, None)
-}
-
-/// Strip calls whose literal targets `strip` matches. With `authority`, only
-/// targets the evaluated edges license qualify. Ambiguous calls stay untouched
-/// because the checked rewrite path refuses them when relevant.
-fn strip_edits_with(
+/// Plan whole-call removals, sweeping adjacent `+` operators so none dangles.
+/// A helper call can go only if every target has an authorized span to strip.
+fn strip_edits(
     source: &str,
     edges: &[EdgeScan],
+    spans: &[TargetSpan],
     strip: impl Fn(&str) -> bool,
-    authority: Option<&[Link]>,
-) -> (Vec<Range<usize>>, usize) {
-    let mut ranges = edge_strip_ranges(source, edges, &strip, authority);
-    ranges.extend(link_strip_ranges(source, &strip));
-    let stripped = ranges.len();
+    referrer: &Path,
+) -> Result<(Vec<Range<usize>>, usize)> {
+    let targets: HashSet<_> = spans
+        .iter()
+        .filter(|span| !is_history_pointer(&span.raw) && strip(&normalize_link(&span.raw)))
+        .map(|span| &span.range)
+        .collect();
+    let mut ranges = link_strip_ranges(source, &strip);
+    let mut stripped = ranges.len();
+    for call in edges {
+        let count = call
+            .targets
+            .iter()
+            .filter(|target| targets.contains(&target.range))
+            .count();
+        if count == 0 {
+            continue;
+        }
+        if count != call.targets.len() {
+            return Err(Diag::refused("can't strip part of a link call")
+                .value(call.name.as_str())
+                .at_file(referrer)
+                .hint(Hint::new(
+                    "split the targets into separate calls, or edit the link by hand",
+                )));
+        }
+        ranges.push(markup_range(call.range.clone(), source));
+        stripped += count;
+    }
     if ranges.is_empty() {
-        return (Vec::new(), 0);
+        return Ok((Vec::new(), 0));
     }
     let mut removals: Vec<Range<usize>> = ranges
         .into_iter()
@@ -310,38 +319,9 @@ fn strip_edits_with(
     }
     // Stripped edges cover the whole `links:` value: drop the named argument.
     if let Some(range) = whole_links_edit(source, &merged) {
-        return (std::iter::once(range).collect(), stripped);
+        return Ok((std::iter::once(range).collect(), stripped));
     }
-    (merged, stripped)
-}
-
-/// Whole-call ranges for edge calls inside `links:` whose target matches
-/// `strip`.
-fn edge_strip_ranges(
-    source: &str,
-    edges: &[EdgeScan],
-    strip: &impl Fn(&str) -> bool,
-    authority: Option<&[Link]>,
-) -> Vec<Range<usize>> {
-    let authorized: Option<HashSet<String>> = authority.map(|links| {
-        links
-            .iter()
-            .map(|link| normalize_link(&link.task))
-            .collect()
-    });
-    edges
-        .iter()
-        .filter(|call| !call.ambiguous)
-        .filter_map(|call| {
-            let targeted = call.targets.iter().any(|target| {
-                !is_history_pointer(&target.raw) && {
-                    let key = normalize_link(&target.raw);
-                    strip(&key) && authorized.as_ref().is_none_or(|set| set.contains(&key))
-                }
-            });
-            targeted.then(|| markup_range(call.range.clone(), source))
-        })
-        .collect()
+    Ok((merged, stripped))
 }
 
 /// Whole-call ranges for legacy `link("…")` calls anywhere in `source` whose

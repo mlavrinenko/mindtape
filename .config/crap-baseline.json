@@ -7591,17 +7591,8 @@
     },
     {
       "file": "crates/mindtape-cli/src/cmd/rewrite.rs",
-      "function": "edge_strip_ranges",
-      "line": 320,
-      "cyclomatic": 1.0,
-      "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape-cli"
-    },
-    {
-      "file": "crates/mindtape-cli/src/cmd/rewrite.rs",
       "function": "inbound_edits",
-      "line": 110,
+      "line": 109,
       "cyclomatic": 6.0,
       "coverage": 100.0,
       "crap": 6.0,
@@ -7610,7 +7601,7 @@
     {
       "file": "crates/mindtape-cli/src/cmd/rewrite.rs",
       "function": "inbound_rewrites",
-      "line": 62,
+      "line": 61,
       "cyclomatic": 7.0,
       "coverage": 100.0,
       "crap": 7.0,
@@ -7619,7 +7610,7 @@
     {
       "file": "crates/mindtape-cli/src/cmd/rewrite.rs",
       "function": "link_strip_ranges",
-      "line": 349,
+      "line": 329,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -7628,7 +7619,7 @@
     {
       "file": "crates/mindtape-cli/src/cmd/rewrite.rs",
       "function": "markup_range",
-      "line": 369,
+      "line": 349,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -7637,7 +7628,7 @@
     {
       "file": "crates/mindtape-cli/src/cmd/rewrite.rs",
       "function": "refuse_unsafe_targets",
-      "line": 153,
+      "line": 152,
       "cyclomatic": 3.0,
       "coverage": 100.0,
       "crap": 3.0,
@@ -7646,7 +7637,7 @@
     {
       "file": "crates/mindtape-cli/src/cmd/rewrite.rs",
       "function": "repoint_spans",
-      "line": 178,
+      "line": 177,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -7655,7 +7646,7 @@
     {
       "file": "crates/mindtape-cli/src/cmd/rewrite.rs",
       "function": "retarget_raw",
-      "line": 260,
+      "line": 256,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -7664,7 +7655,7 @@
     {
       "file": "crates/mindtape-cli/src/cmd/rewrite.rs",
       "function": "scan_for_rewrite",
-      "line": 140,
+      "line": 139,
       "cyclomatic": 2.0,
       "coverage": 100.0,
       "crap": 2.0,
@@ -7673,7 +7664,7 @@
     {
       "file": "crates/mindtape-cli/src/cmd/rewrite.rs",
       "function": "splice",
-      "line": 97,
+      "line": 96,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -7682,25 +7673,16 @@
     {
       "file": "crates/mindtape-cli/src/cmd/rewrite.rs",
       "function": "strip_edits",
-      "line": 279,
-      "cyclomatic": 1.0,
+      "line": 271,
+      "cyclomatic": 9.0,
       "coverage": 100.0,
-      "crap": 1.0,
-      "crate": "mindtape-cli"
-    },
-    {
-      "file": "crates/mindtape-cli/src/cmd/rewrite.rs",
-      "function": "strip_edits_with",
-      "line": 287,
-      "cyclomatic": 6.0,
-      "coverage": 100.0,
-      "crap": 6.0,
+      "crap": 9.0,
       "crate": "mindtape-cli"
     },
     {
       "file": "crates/mindtape-cli/src/cmd/rewrite.rs",
       "function": "sweep_operator",
-      "line": 415,
+      "line": 395,
       "cyclomatic": 4.0,
       "coverage": 100.0,
       "crap": 4.0,
@@ -7709,16 +7691,16 @@
     {
       "file": "crates/mindtape-cli/src/cmd/rewrite.rs",
       "function": "tombstone_edits_for",
-      "line": 203,
-      "cyclomatic": 2.0,
+      "line": 198,
+      "cyclomatic": 3.0,
       "coverage": 100.0,
-      "crap": 2.0,
+      "crap": 3.0,
       "crate": "mindtape-cli"
     },
     {
       "file": "crates/mindtape-cli/src/cmd/rewrite.rs",
       "function": "tombstone_edits_from",
-      "line": 224,
+      "line": 220,
       "cyclomatic": 4.0,
       "coverage": 95.65217391304348,
       "crap": 4.001315032464864,
@@ -7727,7 +7709,7 @@
     {
       "file": "crates/mindtape-cli/src/cmd/rewrite.rs",
       "function": "whitespace_before",
-      "line": 433,
+      "line": 413,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -7736,7 +7718,7 @@
     {
       "file": "crates/mindtape-cli/src/cmd/rewrite.rs",
       "function": "whitespace_from",
-      "line": 444,
+      "line": 424,
       "cyclomatic": 1.0,
       "coverage": 100.0,
       "crap": 1.0,
@@ -7745,7 +7727,7 @@
     {
       "file": "crates/mindtape-cli/src/cmd/rewrite.rs",
       "function": "whole_links_edit",
-      "line": 379,
+      "line": 359,
       "cyclomatic": 5.0,
       "coverage": 100.0,
       "crap": 5.0,

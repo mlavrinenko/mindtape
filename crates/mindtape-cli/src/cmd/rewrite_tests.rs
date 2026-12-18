@@ -11,8 +11,8 @@ use mindtape::link::Link;
 use swhid_mint::{Kind, Swhid};
 
 use super::{
-    Retarget, inbound_edits, retarget_raw, splice, strip_edits, sweep_operator, task_with,
-    tombstone_edits_for, whole_links_edit,
+    Retarget, inbound_edits, retarget_raw, splice, sweep_operator, task_with, tombstone_edits_for,
+    whole_links_edit,
 };
 
 /// An edit the source cannot hold is a refusal that reports the file, not a
@@ -105,9 +105,11 @@ fn sweep_stops_at_the_start_of_the_source_without_underflow() {
 /// Strip `a` and `b` from the `links:` sum in `source`, returning the range
 /// count and the number of edges touched.
 fn strip_ab(source: &str) -> (usize, usize) {
-    let strip = ids(&["a", "b"]);
-    let (ranges, stripped) = strip_edits(source, |id| strip.contains(id));
-    (ranges.len(), stripped)
+    let map = HashMap::from([("a".to_owned(), None), ("b".to_owned(), None)]);
+    let authority = [evaluated("a.typ"), evaluated("b.typ")];
+    let (edits, stripped) =
+        tombstone_edits_for(source, &map, &authority, Path::new("live.typ")).unwrap();
+    (edits.len(), stripped)
 }
 
 /// Two removed edges in one sum either side of a `+` overlap after the operator
@@ -191,6 +193,46 @@ fn one_survivor_gets_a_repoint_and_a_strip_in_one_pass() {
     assert!(spliced.contains("path=tasks/kept.typ"), "{spliced}");
     assert!(!spliced.contains("gone.typ"), "{spliced}");
     assert!(!spliced.contains('+'), "dangling operator: {spliced}");
+}
+
+#[test]
+fn a_partial_grouped_strip_refuses_to_drop_sibling_args() {
+    let pointer = swhid("tasks/gone.typ").render();
+    let history_call = format!(r#"edge("related", "gone.typ", "{pointer}")"#);
+    let grouped = r#"edge("related", "gone.typ", "keep.typ")"#;
+    let strip_gone = HashMap::from([("gone".to_owned(), None)]);
+    let strip_both = HashMap::from([("gone".to_owned(), None), ("keep".to_owned(), None)]);
+    let mint_keep = HashMap::from([
+        ("gone".to_owned(), None),
+        ("keep".to_owned(), Some(swhid("tasks/keep.typ"))),
+    ]);
+    let both = [evaluated("gone.typ"), evaluated("keep.typ")];
+    let gone = &both[..1];
+    for (call, map, authority) in [
+        (grouped, &strip_gone, both.as_slice()),
+        (grouped, &mint_keep, both.as_slice()),
+        (history_call.as_str(), &strip_gone, gone),
+        (r#"custom("gone.typ", "keep.typ")"#, &strip_both, gone),
+    ] {
+        let source = format!("#show: task.with(links: {call})");
+        let err = tombstone_edits_for(&source, map, authority, Path::new("live.typ")).unwrap_err();
+        let text = crate::diag::plain(&err);
+        assert!(
+            text.contains("can't strip part of a link call"),
+            "{call}: {text}"
+        );
+        assert!(text.contains("live.typ"), "{text}");
+        assert!(text.contains("split"), "{text}");
+    }
+}
+
+#[test]
+fn a_grouped_call_is_removed_when_all_targets_go() {
+    let source = "#show: task.with(links: edge(\"related\", \"a.typ\", \"b.typ\")[why])\n";
+    let map = HashMap::from([("a".to_owned(), None), ("b".to_owned(), None)]);
+    let (spliced, links) = tombstone(source, &map, &[evaluated("a.typ"), evaluated("b.typ")]);
+    assert_eq!(spliced, "#show: task.with()\n");
+    assert_eq!(links, 2);
 }
 
 /// `source` spliced for a map that strips `gone`, and how many edges the splice

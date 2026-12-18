@@ -633,6 +633,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`mt rm` keeps sibling links safe.** If removing a target would also
+  strip another target from the same call, `mt` asks you to split the call
+  before it deletes any files.
+
 - **`mt ls` and `mt check` no longer prepare the same filter for every task.**
   A query builds only the fields and helpers it needs. A query that reads
   `task` still gets the whole record.
