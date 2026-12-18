@@ -1,5 +1,6 @@
 """Verify UX examples without running task text as shell commands."""
 
+import hashlib
 import io
 import json
 import os
@@ -36,7 +37,7 @@ def snapshot(tree, root, *paths):
         files.extractall(root, filter='data')
 
 
-def query(root, task, packages):
+def query(root, task, packages, *, drafts=True):
     # Match the project's local-package override, not a user's installed copy.
     package = packages / 'local/mindtape/0.4.0'
     package.mkdir(parents=True, exist_ok=True)
@@ -47,6 +48,7 @@ def query(root, task, packages):
     result = subprocess.check_output([
         'typst', 'query', '--root', '.', '--package-path', str(packages),
         '--input', 'mindtape-declared=' + json.dumps(list(fields)),
+        '--input', 'drafts=' + str(int(drafts)),
         '--input', 'task=/' + str(task), '-', '<result>', '--field', 'value', '--one',
     ], cwd=root, input=DRIVER)
     return json.loads(result)
@@ -80,6 +82,61 @@ def check_result(path, data, name, *, staged=False):
                 else f'{name}: apply the approved example first')
 
 
+ACTIVE = ('accepted', 'wip')
+INPUTS = ('lib', 'truth', 'examples', '.mindtape/config.toml')
+
+
+def receipt(task):
+    # Only needed between the flip and its commit. Bind it to this draft so
+    # returning to proposed and committing it requires another review.
+    key = hashlib.sha256(os.fsencode(task)).hexdigest()
+    return Path(git('rev-parse', '--git-path', 'mt-review-' + key).decode().strip())
+
+
+def fingerprint(root, files):
+    # Hash the proposal too: a staged correction must not silently change what
+    # the owner approved. Missing, empty and deleted files are distinct.
+    entries = []
+    for name, result in files:
+        path = root / name
+        require(not path.is_symlink() and path.resolve().is_relative_to(root.resolve()),
+                f'{name}: expected a regular example file')
+        if path.exists():
+            require(path.is_file() and not path.stat().st_mode & 0o111,
+                    f'{name}: expected a regular example file')
+        digest = hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
+        entries.append((name, digest, result))
+    return hashlib.sha256(json.dumps(entries).encode()).hexdigest()
+
+
+def review_stamp(task, root, files):
+    draft = git('log', '-1', '--format=%H', '--', task).decode().strip()
+    return draft + ':' + fingerprint(root, files)
+
+
+def check_baseline(tmp, task, files, current):
+    # A WIP stamp or an assignee edit is not a new approval. Walk only commits
+    # that touched the task, stopping at its last draft.
+    expected = None
+    shallow = Path(git('rev-parse', '--git-path', 'shallow').decode().strip())
+    boundaries = set(shallow.read_text().splitlines()) if shallow.exists() else set()
+    for rev in git('log', '--first-parent', '--format=%H', '--', task).decode().splitlines():
+        root = tmp / rev
+        if not root.exists():
+            snapshot(rev, root, *INPUTS)
+        if not (root / task).is_file():
+            break
+        kind, status, past = query(root, task, tmp / 'packages', drafts=False)
+        if kind != 'ux-change' or status not in ACTIVE:
+            break
+        require(rev not in boundaries, f'{task}: fetch the full approval history before promotion')
+        require(past == files, f'{task}: return the changed example to draft for approval')
+        expected = fingerprint(root, past)
+    require(expected, f'{task}: commit the approval first')
+    require(expected == fingerprint(current, files),
+            f'{task}: stale example baseline; return to draft and review again')
+
+
 def staged(tmp):
     # Neither an unstaged correction nor a changed proposal can stand in for
     # the approved files. Compare the index with the previous commit's values.
@@ -88,20 +145,29 @@ def staged(tmp):
     if not paths:
         return
     base, index = tmp / 'base', tmp / 'index'
-    for rev, root in [('HEAD', base), (tree, index)]:
-        snapshot(rev, root, 'lib', 'truth', 'examples', '.mindtape/config.toml')
+    snapshot(tree, index, *INPUTS)
     changes = {}
     for task in paths:
         if not task.endswith('.typ') or not (index / task).is_file():
             continue
-        kind, status, files = query(index, task, tmp / 'packages')
-        if (kind, status) != ('ux-change', 'done'):
+        kind, status, files = query(index, task, tmp / 'packages', drafts=False)
+        if kind != 'ux-change' or status not in (*ACTIVE, 'done'):
             continue
-        require((base / task).is_file(), 'commit the approved task before closing it')
-        kind, status, before = query(base, task, tmp / 'packages')
-        require(kind == 'ux-change' and status in ('accepted', 'wip') and before == files,
-                'return the changed example to draft for approval')
-        for name, data in approved(before).items():
+        outcomes = approved(files)
+        if not base.exists():
+            snapshot('HEAD', base, *INPUTS)
+        prior = query(base, task, tmp / 'packages', drafts=False) if (base / task).is_file() else None
+        if not prior or prior[0] != 'ux-change' or prior[1] not in ACTIVE:
+            require(status != 'done', 'commit the approved task before closing it')
+            stamp = receipt(task)
+            require(stamp.is_file() and stamp.read_text() == review_stamp(task, index, files),
+                    f'{task}: stage the reviewed examples and proposal or repeat mt accepted')
+            continue
+        require(prior[2] == files, 'return the changed example to draft for approval')
+        if status != 'done':
+            continue
+        check_baseline(tmp, task, files, base)
+        for name, data in outcomes.items():
             require(name not in changes or changes[name] == data, f'conflicting approvals: {name}')
             changes[name] = data
     if not changes:
@@ -125,15 +191,23 @@ def main(tmp, args):
         return
     task = Path(args[-1]).resolve()
     root = next(p for p in task.parents if (p / 'truth/prelude').is_dir())
-    kind, _, files = query(root, task.relative_to(root), tmp / 'packages')
+    task = task.relative_to(root)
+    kind, status, files = query(root, task, tmp / 'packages')
     require(kind == 'ux-change', 'expected a UX change')
     changes = approved(files)
+    if args[0] == '--close':
+        snapshot('HEAD', tmp / 'base', 'examples')
+        check_baseline(tmp, task, files, tmp / 'base')
+    elif args[0] != '--review' and status in ACTIVE:
+        check_baseline(tmp, task, files, Path.cwd())
     projects = {Path(name).parts[1] for name in changes}
     for project in projects:
         src = Path('examples') / project
         require((src / '.mindtape/config.toml').is_file(), f'unknown example: {src}')
         shutil.copytree(src, tmp / src, ignore=shutil.ignore_patterns('cache'))
     shutil.copytree('lib', tmp / 'lib')
+    if args[0] == '--review':
+        stamp = review_stamp(task, Path.cwd(), files)
     for name, data in changes.items():
         path = tmp / name
         if args[0] == '--close':
@@ -148,6 +222,7 @@ def main(tmp, args):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
     if args[0] == '--review':
+        receipt(task).write_text(stamp)
         return
     for project in projects:
         verify(tmp / 'examples' / project)

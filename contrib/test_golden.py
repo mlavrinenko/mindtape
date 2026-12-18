@@ -64,7 +64,8 @@ def main():
         files = {"examples/own-kind/.mindtape/config.toml": cfg,
                  "examples/own-kind/tasks/feature-export-the-report.typ": task_text,
                  "examples/own-kind/cases/report/args.json": '["ls", "--columns", "title,x-owner"]\n',
-                 "examples/own-kind/cases/report/stdout.txt": out}
+                 "examples/own-kind/cases/report/stdout.txt": out,
+                 "examples/own-kind/cases/report/status.txt": '0\n'}
         to_be = "\n\n".join(f"```text\n{text[:-1]}\n```\n#label(\"{name}\")" for name, text in files.items())
         values = tmp / "values.json"
         values.write_text(json.dumps({"title": "Check the own-kind example", "as-is": "The fixture lists only the title.",
@@ -72,25 +73,71 @@ def main():
         mt("add", "-t", "ux-change", "-f", values, "--name", "ux", "--dir", "truth/tasks/2026-12", "--verify")
         task = repo / TASK; original = task.read_text()
         golden("--review", task)
-        refused(golden("--close", task, check=False), "apply the approved example first")
+        refused(golden("--close", task, check=False), "commit the approval first")
         task.write_text(original.replace("cases/report/stdout.txt", "report.txt"))
         refused(golden("--review", task, check=False), "unsupported example path")
         task.write_text(original)
         old = "examples/own-kind/tasks/old.typ"
         (repo / old).write_text(old_task)
-        run("git", "add", old)
-        task.write_text(original.replace("== Goals", '```delete\n```\n#label("' + old + '")\n\n== Goals'))
+        draft = original.replace("== Goals", '```delete\n```\n#label("' + old + '")\n\n== Goals')
+        task.write_text(draft)
         mt("allow", allow=True)
         mt("flip", "accepted", "ux", allow=True)
+        run("git", "add", TASK)
+        refused(golden("--staged", check=False), "stage the reviewed examples")
+        (repo / old).write_text(old_task + "\n")
+        run("git", "add", old)
+        (repo / old).write_text(old_task)
+        refused(golden("--staged", check=False), "stage the reviewed examples")
+        run("git", "add", old)
+        golden("--staged")
+        run("git", "commit", "-qm", "approval with a previously untracked baseline")
+        refused(golden("--close", task, check=False), "apply the approved example first")
+        patch = tmp / "approved.diff"
+        new = example / "cases/report/status.txt"
+        new.touch()
+        refused(golden(task, check=False), "stale example baseline")
+        new.unlink()
+        (repo / old).unlink()
+        refused(golden(task, check=False), "stale example baseline")
+        run("git", "checkout", "--", old)
+        config = example / ".mindtape/config.toml"
+        config.write_text(old_cfg + "\n")
+        run("git", "add", config)
+        run("git", "commit", "-qm", "independent edit")
         mt("flip", "wip", "ux", allow=True)
-        refused(mt("done", "ux", allow=True, check=False), "apply the approved example first")
+        run("git", "add", TASK)
+        golden("--staged")
+        run("git", "commit", "-qm", "wip after drift")
+        refused(golden(task, check=False), "stale example baseline")
+        shallow = tmp / "shallow"
+        run("git", "clone", "-q", "--depth=1", repo.as_uri(), shallow)
+        refused(run(sys.executable, GOLDEN, TASK, cwd=shallow, check=False), "full approval history")
+        for name, text in files.items(): (repo / name).write_text(text)
+        (repo / old).unlink()
+        refused(mt("done", "ux", allow=True, check=False), "stale example baseline")
+        task.write_text(task.read_text().replace("status: wip(", "status: done("))
+        run("git", "add", TASK, old, *files)
+        refused(golden("--staged", check=False), "stale example baseline")
+        run("git", "reset", "--hard", "-q", "HEAD")
+        task.write_text(draft)
+        run("git", "add", TASK)
+        run("git", "commit", "-qm", "reconsider the change")
+        task.write_text(draft.replace("status: proposed(", "status: accepted("))
+        run("git", "add", TASK)
+        refused(golden("--staged", check=False), "stage the reviewed examples")
+        task.write_text(draft)
+        mt("flip", "accepted", "ux", allow=True)
+        mt("flip", "wip", "ux", allow=True)
         second = "truth/tasks/2026-12/second.typ"
         third = "truth/tasks/2026-12/conflict.typ"
         (repo / second).write_text(task.read_text().replace("Check the own-kind", "Review the own-kind"))
-        (repo / third).write_text(task.read_text().replace("Export the report  finance", "Export the report  changed").replace('"title,x-owner"', '"title"'))
+        (repo / third).write_text(task.read_text().replace("Export the report  finance", "Export the report  changed").replace('"title,x-owner"', '"x-owner,title"'))
         run("git", "add", TASK, second, third)
+        refused(golden("--staged", check=False), "stage the reviewed examples")
+        for other in (second, third): golden("--review", other)
+        golden("--staged")
         run("git", "commit", "-qm", "wip")
-        patch = tmp / "approved.diff"
         patch.write_text(golden(task).stdout)
         run("git", "apply", "--check", patch)
         run("git", "apply", patch)

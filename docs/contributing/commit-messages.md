@@ -30,7 +30,11 @@ The `mindtape:commits` pack (`crates/mindtape/src/packs/commits.toml`) adds one 
 
 For a `ux-change`, show each resulting file under `TO-BE` in a code block. Follow it with its path, like `#label("examples/own-kind/cases/report/stdout.txt")`. Use a task in `tasks/`, `.mindtape/config.toml` or a file in a command case. To remove a file, use an empty block with the language `delete`. A rename removes the old file and adds the new one.
 
-Review the hooks with `mt allow`. Acceptance checks that the examples would change. Run `python3 contrib/golden.py <task-file>` to try the files on a copy. Typst supplies the paths and text. The check runs `mt check` and the command cases. A successful run prints a patch. Pipe it to `git apply`. Update any other affected examples, run `just check`, then close the work and its `ux-change`. The close hook checks the files again.
+Review the hooks with `mt allow`. On `mt accepted`, the hook checks that the examples would change. It saves a checksum of the proposal and the current files under the Git directory. A missing file differs from an empty one. Commit the approval with any changes to those files, including new files. The hook checks the index against the checksum. After that, Git holds the snapshot. A later `wip` stamp does not renew approval.
+
+Run `python3 contrib/golden.py <task-file>` to try the files on a copy. Typst supplies the paths and text. The check runs `mt check` and the command cases. A successful run prints a patch. Pipe it to `git apply`. Update any other affected examples, run `just check`, then close the work and its `ux-change`. The close hook checks the files again.
+
+An independent edit to a file under review makes the approval stale. The patch checks the working files. The close and commit hooks compare the last commit with the approval, not with the proposed result. To reconsider, set the task back to `proposed` in its file, commit the draft and have the owner accept it again.
 
 Commit each closing change with its approved files. The commit can include code, other examples and multiple closing tasks. The hook compares each approved file with the index and refuses conflicting approvals. Return a changed proposal to draft.
 

@@ -4,7 +4,12 @@
 #context {
   let task = query(<mindtape>).first().value
   let files = ()
-  if task.extras.at("x-kind", default: none) == "ux-change" {
+  let kind = task.extras.at("x-kind", default: none)
+  let status = if task.fields.status != none { task.fields.status.name }
+  if (
+    kind == "ux-change"
+      and (sys.inputs.drafts == "1" or status in ("accepted", "wip", "done"))
+  ) {
     let inside = false
     for item in query(selector(heading).or(raw.where(block: true))) {
       if item.func() == heading {
@@ -26,9 +31,5 @@
       }
     }
   }
-  [#metadata((
-    task.extras.at("x-kind", default: none),
-    task.fields.status.name,
-    files,
-  )) <result>]
+  [#metadata((kind, status, files)) <result>]
 }

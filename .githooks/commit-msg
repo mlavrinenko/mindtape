@@ -28,7 +28,8 @@ root="$(git rev-parse --show-toplevel)"
 direnv exec "$root" cargo run -q -p mindtape-cli --bin mt --target-dir target/mt-dev -- check --commit-msg "$msg_file"
 direnv exec "$root" bash "$root/.just/scripts/outdatty-review-trailer.sh" "$msg_file"
 
-if ! git diff --cached --quiet -- examples && ! git diff --cached --quiet -- truth/tasks; then
+# An approval may touch only its task. Its examples must still match review.
+if ! git diff --cached --quiet -- truth/tasks; then
     direnv exec "$root" python3 "$root/contrib/golden.py" --staged
 fi
 

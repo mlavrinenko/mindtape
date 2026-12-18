@@ -453,13 +453,13 @@ groups:
       docs/src/contributing/gates.typ: 5b174cd646030b5757d91b89e9565cce9c5cdcad9c3765b548e8832f49126594
   githooks-docs:
     source:
-      .githooks/commit-msg: dd312f48e9cc2d79e4eea86dff9f716ee650218503c7462fd53fb215adab7213
+      .githooks/commit-msg: ed68a7f595cbd2f08ae6212bea96d6978e1d705f39c42fd69aed5141caa30f8f
       .githooks/local-paths: 3fed9f65a80f886ec6fa219ac250234b875faa01a6aab6ecc229cc83264e205e
       .githooks/pre-commit: 14b990351d7a7e6f02cbae59c8c2c00da81e35ef25cfe5fc85ab3423176af227
       .just/scripts/outdatty-review-trailer.sh: a645af24f532f8e2e21d4267de2658415af9832432e248be582ecc277282a7ee
     dependents:
       docs/src/contributing.typ: 3ab9781620219697d4b74bb3cefedaaf9e125a3cae97177798ad2dc101be5c92
-      docs/src/contributing/commit-messages.typ: dd3e0857e3e8fa83d99f6aa1cbef399b3c76f32b66823438edd51168a766590f
+      docs/src/contributing/commit-messages.typ: c7ea065c4023a07e116637616fb34ac706d43af8a35a8c42b47b0daae842ee4f
       docs/src/contributing/gates.typ: 5b174cd646030b5757d91b89e9565cce9c5cdcad9c3765b548e8832f49126594
   goals-recipe:
     source:
@@ -711,7 +711,7 @@ groups:
       nix/dev/vale-grammars.nix: 85993191fcba292d43062397720bc1990089d62a986529daa3bd9936e1166738
       nix/dev/vale-styles.nix: 5c4a19798137fcab82ce4f80822d17b8e52c67a020190785f83bd28cfacf8f0d
     dependents:
-      docs/src/contributing/commit-messages.typ: 10c2bf9d7d03bff45ce3c0aabfbfb42ecddfebc36b051ca95329729f9036e660
+      docs/src/contributing/commit-messages.typ: c7ea065c4023a07e116637616fb34ac706d43af8a35a8c42b47b0daae842ee4f
       docs/src/contributing/documentation.typ: 400470992069a770bec0b378e4f45b4ee0ac5c34836cb9b5a4ab1129264c04b6
       docs/src/contributing/gates.typ: 5b174cd646030b5757d91b89e9565cce9c5cdcad9c3765b548e8832f49126594
   waits-docs:
