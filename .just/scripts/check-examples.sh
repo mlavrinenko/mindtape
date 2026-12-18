@@ -69,6 +69,7 @@ diff -u "$dates/builtin/cell" "$dates/renamed/cell"
 
 export MT=./target/debug/mt
 bash contrib/golden.sh
+python3 contrib/test_sessions.py
 python3 contrib/test_golden.py
 
 # Isolate the project rules from the real backlog and its external hooks.
@@ -95,7 +96,7 @@ ux=$(find "$project/truth/tasks" -name example.typ)
 python3 contrib/golden.py "$ux"
 sed 's/Export the report  todo/Export the report  wrong/' "$ux" > "$project/wrong.typ"
 refuse wrong python3 contrib/golden.py "$project/wrong.typ"
-sed 's|examples/own-kind/report.console|b/other.txt|' "$ux" > "$project/outside.typ"
+sed 's|examples/own-kind/cases/report/stdout.txt|b/other.txt|' "$ux" > "$project/outside.typ"
 refuse 'unsupported example path' python3 contrib/golden.py "$project/outside.typ"
 mkdir "$project/truth/tasks/2000-01"
 mv "$ux" "$project/truth/tasks/2000-01/"

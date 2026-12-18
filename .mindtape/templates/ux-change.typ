@@ -26,14 +26,18 @@
   kind: "raw",
   prompt: "Show each resulting file in a block. Label it with its path under examples/.",
   example: ````typ
+  ```json
+  ["ls", "--columns", "title,status"]
+  ```
+  #label("examples/own-kind/cases/report/args.json")
+
   ```text
-  $ mt ls --columns title,status
   TITLE              STATUS
   Export the report  todo
 
   1 of 1 task · default view (not terminal and (start == none or start <= date(now())))
   ```
-  #label("examples/own-kind/report.console")
+  #label("examples/own-kind/cases/report/stdout.txt")
   ````,
 )
 

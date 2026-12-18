@@ -1,18 +1,19 @@
 """Verify UX examples without running task text as shell commands."""
 
-import difflib
 import io
 import json
 import os
 from pathlib import Path
 import re
-import shlex
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
 import tomllib
+
+sys.dont_write_bytecode = True
+import sessions
 
 
 DRIVER = Path(__file__).with_suffix('.typ').read_bytes()
@@ -55,31 +56,28 @@ def approved(files):
     require(files, 'expected a labelled TO-BE example')
     result = {}
     for name, text in files:
-        require(re.fullmatch(r'examples/[a-z0-9-]+/(?:[a-z0-9-]+\.console|\.mindtape/config\.toml|tasks/[a-z0-9-]+\.typ)', name),
-                f'unsupported example path: {name}')
+        case = r'cases/[a-z0-9-]+/(?:args\.json|(?:std(?:in|out|err)|status|tty)\.txt)'
+        allowed = rf'examples/[a-z0-9-]+/(?:{case}|\.mindtape/config\.toml|tasks/[a-z0-9-]+\.typ)'
+        require(re.fullmatch(allowed, name), f'unsupported example path: {name}')
         require(name not in result, f'duplicate example: {name}')
-        result[name] = text.encode()
+        result[name] = None if text is None else text.encode()
     return result
 
 
-def run(root, *args):
-    return subprocess.check_output([MT, '-w', root, *args], timeout=30,
-                                   env=dict(os.environ, MINDTAPE_DATA_HOME=''))
-
-
 def verify(project):
-    run(project, 'check', '-q')
-    for transcript in sorted(project.glob('*.console')):
-        command, _, expected = transcript.read_bytes().partition(b'\n')
-        argv = shlex.split(command.decode())
-        require(argv[:2] == ['$', 'mt'] and argv[2:3] in (['ls'], ['templates']),
-                f'{transcript}: expected $ mt ls or $ mt templates')
-        require(not any(a.startswith(('-w', '--worktree')) for a in argv[3:]),
-                f'{transcript}: the example directory selects the project')
-        actual = run(project, *argv[2:])
-        if actual != expected:
-            sys.exit(''.join(difflib.unified_diff(expected.decode().splitlines(True),
-                                                  actual.decode().splitlines(True), str(transcript), 'mt')))
+    require((project / '.mindtape/config.toml').is_file(), f'missing config: {project}')
+    subprocess.run([MT, '-w', project, 'check', '-q'], timeout=30, check=True,
+                   env=dict(os.environ, MINDTAPE_DATA_HOME=''))
+    sessions.verify(project, MT)
+
+
+def check_result(path, data, name, *, staged=False):
+    if data is None:
+        require(not path.exists(), f'{name}: delete the approved file first')
+    else:
+        require(path.is_file() and not path.stat().st_mode & 0o111 and path.read_bytes() == data,
+                f'{name}: staged file differs from approval' if staged
+                else f'{name}: apply the approved example first')
 
 
 def staged(tmp):
@@ -92,32 +90,37 @@ def staged(tmp):
     base, index = tmp / 'base', tmp / 'index'
     for rev, root in [('HEAD', base), (tree, index)]:
         snapshot(rev, root, 'lib', 'truth', 'examples', '.mindtape/config.toml')
+    changes = {}
     for task in paths:
         if not task.endswith('.typ') or not (index / task).is_file():
             continue
         kind, status, files = query(index, task, tmp / 'packages')
         if (kind, status) != ('ux-change', 'done'):
             continue
-        require(len(paths) == 1, 'close one UX change at a time')
+        require((base / task).is_file(), 'commit the approved task before closing it')
         kind, status, before = query(base, task, tmp / 'packages')
         require(kind == 'ux-change' and status in ('accepted', 'wip') and before == files,
                 'return the changed example to draft for approval')
-        changes = approved(before)
-        changed = git('diff', '--name-only', '--no-renames', '-z', 'HEAD', tree, '--', 'examples').decode().split('\0')[:-1]
-        require(set(changed) == changes.keys(), 'stage exactly the approved example paths')
-        for name, data in changes.items():
-            path = index / name
-            require(path.is_file() and not path.stat().st_mode & 0o111 and path.read_bytes() == data,
-                    f'{name}: staged file differs from approval')
-        for project in {Path(name).parts[1] for name in changes}:
-            verify(index / 'examples' / project)
+        for name, data in approved(before).items():
+            require(name not in changes or changes[name] == data, f'conflicting approvals: {name}')
+            changes[name] = data
+    if not changes:
+        return
+    changed = git('diff', '--name-only', '--no-renames', '-z', 'HEAD', tree, '--', 'examples').decode().split('\0')[:-1]
+    require(changes.keys() <= set(changed), 'stage all approved example paths')
+    for name, data in changes.items():
+        check_result(index / name, data, name, staged=True)
+    for project in {Path(name).parts[1] for name in changed}:
+        root = index / 'examples' / project
+        if project in {Path(name).parts[1] for name in changes} or (root / 'cases').is_dir():
+            verify(root)
 
 
 def main(tmp, args):
     if args == ['--staged']:
         return staged(tmp)
     if not args:
-        for project in sorted({p.parent for p in Path('examples').glob('*/*.console')}):
+        for project in sorted({p.parent for p in Path('examples').glob('*/cases')}):
             verify(project)
         return
     task = Path(args[-1]).resolve()
@@ -134,7 +137,12 @@ def main(tmp, args):
     for name, data in changes.items():
         path = tmp / name
         if args[0] == '--close':
-            require(path.is_file() and path.read_bytes() == data, f'{name}: apply the approved example first')
+            check_result(path, data, name)
+        elif data is None:
+            require(path.is_file(), f'{name}: cannot delete a missing file')
+            path.unlink()
+            if path.parent.parent.name == 'cases' and not any(path.parent.iterdir()):
+                path.parent.rmdir()
         else:
             require(not path.exists() or path.read_bytes() != data, f'{name}: example unchanged')
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -150,6 +158,7 @@ def main(tmp, args):
 def emit_patch(tmp, changes):
     # Compare only the approved paths, never caches created by verification.
     (tmp / 'a').mkdir()
+    (tmp / 'b').mkdir()
     for name in changes:
         for side, source in [('a', Path(name)), ('b', tmp / name)]:
             if source.exists():

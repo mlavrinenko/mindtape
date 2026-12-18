@@ -14,7 +14,15 @@
           item.has("label"),
           message: "label each TO-BE block with its example path",
         )
-        files.push((str(item.label), item.text + "\n"))
+        let data = if item.lang == "delete" {
+          assert(item.text == "", message: "leave a deletion block empty")
+          none
+        } else if item.text == "" {
+          ""
+        } else {
+          item.text + "\n"
+        }
+        files.push((str(item.label), data))
       }
     }
   }

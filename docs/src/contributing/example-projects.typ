@@ -32,6 +32,21 @@ When you add an example, add it to the list in
 scope in `.mmz/config.yaml`. mmz re-runs the gate only when a file in that
 scope changes. mmz then stops checking an example outside the scope.
 
+= Command cases
+
+Each directory under `examples/own-kind/cases/` describes one session.
+`args.json` holds the arguments after `mt` as a JSON array like `["ls"]`.
+Use an array of arrays for a sequence of commands.
+Each case starts with a fresh project copy. A later command in the same
+case sees what an earlier command wrote. The runner calls `mt` directly.
+
+`stdout.txt` holds the exact output. Add `stderr.txt` for diagnostics and
+`status.txt` for exit codes, one per command. The defaults are empty
+standard error and exit code zero. Use `stdin.txt` for piped input or `tty.txt` for replies to
+line prompts on a Unix terminal. Each command receives the same input.
+The runner checks each output stream across the session. It refuses commands
+that fall outside the local command list in `contrib/sessions.py`.
+
 = Validation against this checkout
 
 A task file imports `@local/mindtape`. Typst resolves that import from one

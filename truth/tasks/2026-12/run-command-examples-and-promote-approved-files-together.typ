@@ -6,7 +6,7 @@
   x-assignee: "agent",
   tags: ("stateless",),
   links: (),
-  status: proposed(2026, 12, 18),
+  status: done(2026, 12, 18),
 )
 
 == AS-IS

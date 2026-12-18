@@ -83,20 +83,23 @@ opaque. A value may list more than one ref, split on commas or whitespace. A
 ref that contains either goes in double quotes, or escapes that character
 with a backslash.
 
-For a `ux-change`, show the resulting files under `TO-BE`. Follow each
-code block with its path, like `#label("examples/own-kind/report.console")`.
-Use one block per file: a task in `tasks/`, `.mindtape/config.toml` or a
-`.console` transcript in an existing example project. A transcript starts
-with a command like `$ mt ls --columns title` and shows its captured output.
-Use `ls` or `templates`. The directory selects the project, not `-w`.
+For a `ux-change`, show each resulting file under `TO-BE` in a code block.
+Follow it with its path, like `#label("examples/own-kind/cases/report/stdout.txt")`.
+Use a task in `tasks/`, `.mindtape/config.toml` or a file in a command case.
+To remove a file, use an empty block with the language `delete`.
+A rename removes the old file and adds the new one.
 
 Review the hooks with `mt allow`. Acceptance checks that the examples would
 change. Run `python3 contrib/golden.py <task-file>` to try the files on a
-copy. Typst supplies the paths and text. The check runs `mt check` in each
-project and compares its transcripts with real output. A successful run
-prints a patch. Pipe it to `git apply`, run #just.check(), then close the task. The close hook checks the files
-again. Commit only the task and its examples. The commit hook compares the
-index with the approved files. Return a changed proposal to draft.
+copy. Typst supplies the paths and text. The check runs `mt check` and the
+command cases. A successful run prints a patch. Pipe it to `git apply`.
+Update any other affected examples, run #just.check(), then close the work
+and its `ux-change`. The close hook checks the files again.
+
+Commit each closing change with its approved files. The commit can include
+code, other examples and multiple closing tasks. The hook compares each
+approved file with the index and refuses conflicting approvals. Return a
+changed proposal to draft.
 
 Last, `.just/scripts/outdatty-review-trailer.sh` requires a re-record to have
 the `Docs-Unaffected:` footer CONTRIBUTING.md's Dependency Drift section asks

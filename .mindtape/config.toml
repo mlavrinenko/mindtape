@@ -544,8 +544,8 @@ severity = "error"
 name = "promote-verified-examples"
 scope = "task"
 when = 'into("done") and staged(x-kind == "ux-change")'
-assert = 'head(exists) and head(x-kind == "ux-change" and status.name in ("accepted", "wip")) and count_paths(files, "examples/**") > 0 and count_paths(files, "!examples/**", "!truth/tasks/**") == 0'
-message = "close one approved UX change with its examples, separately from the implementation"
+assert = 'head(exists) and head(x-kind == "ux-change" and status.name in ("accepted", "wip")) and count_paths(files, "examples/**") > 0'
+message = "close each approved UX change with its examples"
 severity = "error"
 
 [[commits.rules]]

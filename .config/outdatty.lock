@@ -343,7 +343,7 @@ groups:
       .just/meta.just: 50f81441c79a969597f3538652bcd95391806d272137b9bb5ac16388ca8a45fe
       .just/mutants.just: 2fc963a8cf93ea6a7ddea17132d68ae6a349489af89a4a83455fdd99386dd6d0
       .just/outdatty.just: fb95f90850c8179bb3fba01a8ae90e2fe703c1c551cb8181892bd24b03f95866
-      .just/scripts/check-examples.sh: 8fedb6d452121f35a8d704bc4c0257da799efa3abdea0b0d7e2e6a206e892f0f
+      .just/scripts/check-examples.sh: b8e0e7b426056153b8c14bb7f09b6ddaae4e6db9eff7ffdc2f9c7cda4db9f25c
       .just/scripts/clippy.sh: d586661b1bca816bcdf145d4fdd785125624d5b79e78f493b65811c66fb87df4
       .just/scripts/dry-reasons.sh: 9d4fd7e54d91f97df09efd1e47f8f9ffe7309811fb6397d3da50392e2fd4e4e2
       .just/scripts/wt-carry-lcov.sh: 97a4ef31a342a808c516133529368b33c6f976f8fb0cf5c573902ff4d0229d28
@@ -362,7 +362,7 @@ groups:
       docs/src/contributing/crap-baseline.typ: 07406188acce4909e9a893d47453e4b54547f0a98035e8ec37955420be958c61
       docs/src/contributing/docs-site-build.typ: 1b066bc48b0a020dbb4dfc9f7b5e72b0ab26f13324ad2377e6a2633a47c576d0
       docs/src/contributing/documentation.typ: 400470992069a770bec0b378e4f45b4ee0ac5c34836cb9b5a4ab1129264c04b6
-      docs/src/contributing/example-projects.typ: f4a6d84f7a12c605de47e6a09b5201ad52d26a33d88a5cc02b88b314fa3746f0
+      docs/src/contributing/example-projects.typ: 55bb5b0ca991b60acb74f592dc950cc5d737af4d29212cde0292455bc06c9240
       docs/src/contributing/gates.typ: 5b174cd646030b5757d91b89e9565cce9c5cdcad9c3765b548e8832f49126594
       docs/src/contributing/mutation-testing.typ: f36778b2af5e2af51105d606e374e4ff25e93adc2931244ec788b4d70902ba50
       docs/src/contributing/signal-sweep.typ: 025249e02bad95c0157f86681d1800d6cc5e5e278faf9b8b5d2ec295a0ddf645
@@ -458,7 +458,7 @@ groups:
       .just/scripts/outdatty-review-trailer.sh: a645af24f532f8e2e21d4267de2658415af9832432e248be582ecc277282a7ee
     dependents:
       docs/src/contributing.typ: 3ab9781620219697d4b74bb3cefedaaf9e125a3cae97177798ad2dc101be5c92
-      docs/src/contributing/commit-messages.typ: f7a8a1b12b85ac0ae61043d088488af9c021bdf45edbdc037b46982f544f35fe
+      docs/src/contributing/commit-messages.typ: 10c2bf9d7d03bff45ce3c0aabfbfb42ecddfebc36b051ca95329729f9036e660
       docs/src/contributing/gates.typ: 5b174cd646030b5757d91b89e9565cce9c5cdcad9c3765b548e8832f49126594
   goals-recipe:
     source:
@@ -603,7 +603,7 @@ groups:
     source:
       .mindtape/templates/dx-change.typ: 35778e2220486d5a4847348c173c7f93f6e79b5c90440f0da448131f9ba2be91
       .mindtape/templates/implementation-change.typ: 2d899bbf5db9b1d50fa13d0d5ee34200cc83632a53a683fdecae52cdf51f7184
-      .mindtape/templates/ux-change.typ: 6a48d6878e690a61108c260bd17d8e72a20df91bfcf274a240ffef76e726cf66
+      .mindtape/templates/ux-change.typ: ee20eedccacbc5d0a1ca29bd60476c87b11cbf7d4c6b2362231c8262ecee8026
     dependents:
       docs/src/agents.typ: cd9094de81c1be472a434301fe24048081a2059934824f74032046c179242470
       docs/src/contributing.typ: 3ab9781620219697d4b74bb3cefedaaf9e125a3cae97177798ad2dc101be5c92

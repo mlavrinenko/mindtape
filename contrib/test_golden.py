@@ -38,7 +38,7 @@ def main():
             shutil.copytree(ROOT / rel, repo / rel, ignore=shutil.ignore_patterns("cache"))
         for source in (ROOT / "truth").glob("*.typ"): shutil.copy2(source, repo / "truth" / source.name)
         (repo / "contrib").mkdir()
-        for name in ("golden.py", "golden.typ"): shutil.copy2(ROOT / "contrib" / name, repo / "contrib" / name)
+        for name in ("golden.py", "golden.typ", "sessions.py"): shutil.copy2(ROOT / "contrib" / name, repo / "contrib" / name)
         config_text = (ROOT / ".mindtape/config.toml").read_text()
         hooks = "".join("[[on.flip]]" + part for part in config_text.split("[[on.flip]]")[1:]
                         if "contrib/golden.py" in part)
@@ -63,11 +63,8 @@ def main():
         run("git", "checkout", "--", "examples/own-kind")
         files = {"examples/own-kind/.mindtape/config.toml": cfg,
                  "examples/own-kind/tasks/feature-export-the-report.typ": task_text,
-                 "examples/own-kind/report.console": "$ mt ls --columns title,x-owner\n" + out}
-        files["examples/own-kind/finance.console"] = files["examples/own-kind/report.console"].replace(
-            "ls --columns", "ls @features --columns").replace(
-            "default view (not terminal and (start == none or start <= date(now())))",
-            "features view (Feature work this project has not finished)")
+                 "examples/own-kind/cases/report/args.json": '["ls", "--columns", "title,x-owner"]\n',
+                 "examples/own-kind/cases/report/stdout.txt": out}
         to_be = "\n\n".join(f"```text\n{text[:-1]}\n```\n#label(\"{name}\")" for name, text in files.items())
         values = tmp / "values.json"
         values.write_text(json.dumps({"title": "Check the own-kind example", "as-is": "The fixture lists only the title.",
@@ -76,14 +73,22 @@ def main():
         task = repo / TASK; original = task.read_text()
         golden("--review", task)
         refused(golden("--close", task, check=False), "apply the approved example first")
-        task.write_text(original.replace("report.console", "report.txt"))
+        task.write_text(original.replace("cases/report/stdout.txt", "report.txt"))
         refused(golden("--review", task, check=False), "unsupported example path")
         task.write_text(original)
+        old = "examples/own-kind/tasks/old.typ"
+        (repo / old).write_text(old_task)
+        run("git", "add", old)
+        task.write_text(original.replace("== Goals", '```delete\n```\n#label("' + old + '")\n\n== Goals'))
         mt("allow", allow=True)
         mt("flip", "accepted", "ux", allow=True)
         mt("flip", "wip", "ux", allow=True)
         refused(mt("done", "ux", allow=True, check=False), "apply the approved example first")
-        run("git", "add", TASK)
+        second = "truth/tasks/2026-12/second.typ"
+        third = "truth/tasks/2026-12/conflict.typ"
+        (repo / second).write_text(task.read_text().replace("Check the own-kind", "Review the own-kind"))
+        (repo / third).write_text(task.read_text().replace("Export the report  finance", "Export the report  changed").replace('"title,x-owner"', '"title"'))
+        run("git", "add", TASK, second, third)
         run("git", "commit", "-qm", "wip")
         patch = tmp / "approved.diff"
         patch.write_text(golden(task).stdout)
@@ -94,23 +99,31 @@ def main():
         golden("--close", task)
         mt("done", "ux", allow=True)
         assert "status: done(" in task.read_text()
-        run("git", "add", TASK, *files)
+        assert not (repo / old).exists()
+        mt("done", "second", allow=True)
+        run("git", "add", TASK, second, old, *files)
         golden("--staged")
-        run("git", "reset", "-q", "HEAD", "--", "examples/own-kind/report.console")
-        refused(golden("--staged", check=False), "stage exactly the approved example paths")
-        run("git", "add", "examples/own-kind/report.console")
+        run("git", "reset", "-q", "HEAD", "--", "examples/own-kind/cases/report/stdout.txt")
+        refused(golden("--staged", check=False), "stage all approved example paths")
+        run("git", "add", "examples/own-kind/cases/report/stdout.txt")
         golden("--staged")
-        transcript = repo / "examples/own-kind/report.console"
+        transcript = repo / "examples/own-kind/cases/report/stdout.txt"
         approved = transcript.read_text()
         transcript.write_text(approved.replace("Export the report", "Wrong report"))
-        run("git", "add", "examples/own-kind/report.console")
+        run("git", "add", "examples/own-kind/cases/report/stdout.txt")
         transcript.write_text(approved)
         refused(golden("--staged", check=False), "staged file differs from approval")
-        run("git", "add", "examples/own-kind/report.console")
+        run("git", "add", "examples/own-kind/cases/report/stdout.txt")
         golden("--staged")
         (repo / "examples/unrelated.txt").write_text("edited\n")
         run("git", "add", "examples/unrelated.txt")
-        refused(golden("--staged", check=False), "stage exactly the approved example paths")
+        (repo / "implementation.rs").write_text("// code\n")
+        run("git", "add", "implementation.rs")
+        golden("--staged")
+        conflict = repo / third
+        conflict.write_text(conflict.read_text().replace("status: wip(", "status: done("))
+        run("git", "add", third)
+        refused(golden("--staged", check=False), "conflicting approvals")
 
 
 if __name__ == "__main__":
