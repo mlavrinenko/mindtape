@@ -11,6 +11,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::diag::Result;
 use mindtape::link::Link;
+use mindtape::link::scan::scan_edges;
 use mindtape::{escape_markup, is_history_pointer, normalize_link};
 use typst_edit::Edit;
 
@@ -21,7 +22,7 @@ use crate::task_edit::{task_with, upsert_named_arg};
 /// and an optional note.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EdgeSpec {
-    /// Edge kind: a built-in or a configured `[[tasks.links.kinds]]` name.
+    /// Edge kind: a default or a configured `[[tasks.links.kinds]]` name.
     pub kind: String,
     /// Target, as the literal string that goes into the file. The planner
     /// settles the `.typ` extension before an edge reaches here
@@ -245,8 +246,8 @@ fn note_text(note: Option<&str>) -> Option<&str> {
 /// # Errors
 /// Returns an error that reports the first pointer found.
 fn refuse_tombstones(source: &str) -> Result<()> {
-    for call in mindtape::link_edges(source) {
-        for target in &call.targets {
+    for call in scan_edges(source) {
+        for target in &call.string_args {
             if is_history_pointer(&target.raw) {
                 return Err(Diag::refused("--replace would drop a history pointer")
                     .value(target.raw.as_str())

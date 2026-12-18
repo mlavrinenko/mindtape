@@ -69,7 +69,9 @@ pub struct TasksConfig {
     /// The filename stem template `mt add` and `mt recur` use, and what
     /// `mt add` does when another task already holds the stem (`dedup`).
     pub naming: crate::model::naming::NamingConfig,
-    /// Custom link kinds that `links:` edges may use, beside the built-in ones.
+    /// Link kinds that `links:` edges may use. Omitting the list keeps the
+    /// default kinds from the `mindtape:links` pack. A declared list replaces
+    /// them whole.
     pub links: crate::link::LinksConfig,
     /// Whether the config enables recurring tasks, and the units, anchors and
     /// limits `mt recur` accepts.

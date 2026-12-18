@@ -7,8 +7,8 @@
 #import "site.typ": u
 
 #let filter-function-notes = (
-  "ready": [An open task whose blocking dependencies are terminal and whose `waits-on` checkers all pass.],
-  "blocked": [An open task with an unfinished blocking dependency, including a missing one, or with a checker that still waits or can't tell.],
+  "ready": [An open task whose dependencies of configured `blocking` kinds (`depends-on` by default) are terminal and whose `waits-on` checkers all pass.],
+  "blocked": [An open task with an unfinished dependency of a configured `blocking` kind (`depends-on` by default), including a missing one, or with a checker that still waits or can't tell.],
   "terminal": [The task's status is terminal. `task.terminal` reads the same boolean.],
   "exists": [Inside `head(...)`, `staged(...)` or `worktree(...)` in a #link(u("/commit-rules/scope/#task-scope"))[task-scope commit rule]: that state includes the task's file. Any other filter refuses it.],
   "in_view": [The named #link(u("/named-sets/"))[view]'s filter matches. `@name` is shorthand.],
@@ -33,12 +33,12 @@
   "path": [The task file's project-root-relative path with `/` separators.],
   "dir": [The folder part of `path`, empty in a root itself.],
   "depth": [The folder nesting depth under the root.],
-  "topo": [The task's level in the dependency graph.],
-  "blocks": [How many unfinished tasks transitively wait on this one.],
-  "children": [How many tasks carry a `parent` edge to this one.],
+  "topo": [The task's level in the dependency graph of configured `blocking` kinds.],
+  "blocks": [How many unfinished tasks transitively wait on this one through configured `blocking` kinds.],
+  "children": [How many tasks carry an edge of the `hierarchy`-role kind (`parent` by default) to this one.],
   "progress": [The finished share of `children`, from 0 to 1, or `none` with no children.],
   "tags": [The task's authored and folder-derived tags as an array of text. `"tag" in tags` tests membership and `tags.len()` counts them.],
-  "links": [The task's typed relation edges as an array of dicts with `task`, `kind` and `note`. `links.len()` counts them and `links.any(l => l.kind == "depends-on")` tests a kind.],
+  "links": [The task's typed relation edges as an array of dicts with `task`, `kind`, `note` and the derived read-only `path`. `path` is the resolved target's path from the project root, with `/` separators, or `none` when the target is missing or external or the expression has no task set. `links.len()` counts them and `links.any(l => l.kind == "depends-on")` tests a kind.],
   "estimate": [The task's estimate as a dict of unit to quantity, empty when none. `estimate.at("files", default: 0)` reads one unit and `"files" in estimate` tests it.],
   "body": [The task's prose after the `task.with(...)` marker, as text.],
   "note": [The task's link notes joined as one text.],

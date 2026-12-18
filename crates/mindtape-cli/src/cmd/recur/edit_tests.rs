@@ -87,6 +87,18 @@ fn date(y: i32, m: u32, d: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(y, m, d).unwrap()
 }
 
+/// `source` after `set_recurred_from` points its recurrence at `target` under
+/// `kind`, applied.
+fn recurred(source: &str, target: &str, kind: &str) -> String {
+    let edit = set_recurred_from(source, target, kind).unwrap();
+    apply_edits(source, vec![edit]).unwrap()
+}
+
+/// Assert `result` contains `needle`.
+fn assert_contains(result: &str, needle: &str) {
+    assert!(result.contains(needle), "{result}");
+}
+
 #[test]
 fn on_call_renders_typst_source() {
     assert_eq!(on_call(date(2026, 6, 18)), "on(2026, 6, 18)");
@@ -164,33 +176,35 @@ fn status_due_start_edits_stamps_the_initial_legend_value() {
 
 #[test]
 fn set_recurred_from_creates_links_when_absent() {
-    let edit = set_recurred_from(SOURCE_NO_RECUR_LINKS, "chore").unwrap();
-    let result = apply_edits(SOURCE_NO_RECUR_LINKS, vec![edit]).unwrap();
-    assert!(result.contains(r#"links: edge("recurred-from", "chore.typ"),"#));
+    let result = recurred(SOURCE_NO_RECUR_LINKS, "chore", "recurred-from");
+    assert_contains(&result, r#"links: edge("recurred-from", "chore.typ"),"#);
+}
+
+#[test]
+fn set_recurred_from_writes_the_configured_kind() {
+    let result = recurred(SOURCE_NO_RECUR_LINKS, "chore", "follows");
+    assert_contains(&result, r#"links: edge("follows", "chore.typ"),"#);
 }
 
 #[test]
 fn set_recurred_from_preserves_existing_edges() {
-    let edit = set_recurred_from(SOURCE_WITH_LINKS, "chore").unwrap();
-    let result = apply_edits(SOURCE_WITH_LINKS, vec![edit]).unwrap();
-    assert!(
-        result.contains(r#"edge("depends-on", "other.typ") + edge("recurred-from", "chore.typ")"#)
+    let result = recurred(SOURCE_WITH_LINKS, "chore", "recurred-from");
+    assert_contains(
+        &result,
+        r#"edge("depends-on", "other.typ") + edge("recurred-from", "chore.typ")"#,
     );
 }
 
 /// Spawning from an occurrence that is itself a spawn replaces its own
-/// `recurred-from` rather than adding to it. `recurred-from` allows one edge
+/// recurrence edge rather than adding to it. The default kind allows one edge
 /// per task, so appending wrote an occurrence `mt check` refuses, and that is
 /// every second hop of the ordinary recurrence loop, not a corner.
 #[test]
 fn set_recurred_from_replaces_the_predecessors_own_edge() {
-    let edit = set_recurred_from(SOURCE_ALREADY_SPAWNED, "chore-2026-06-08").unwrap();
-    let result = apply_edits(SOURCE_ALREADY_SPAWNED, vec![edit]).unwrap();
-    assert!(
-        result.contains(
-            r#"links: edge("depends-on", "other.typ") + edge("recurred-from", "chore-2026-06-08.typ")"#
-        ),
-        "{result}"
+    let result = recurred(SOURCE_ALREADY_SPAWNED, "chore-2026-06-08", "recurred-from");
+    assert_contains(
+        &result,
+        r#"links: edge("depends-on", "other.typ") + edge("recurred-from", "chore-2026-06-08.typ")"#,
     );
     assert!(
         !result.contains(r#"edge("recurred-from", "chore.typ")"#),
@@ -207,16 +221,30 @@ fn set_recurred_from_replaces_a_legacy_named_edge() {
         r#"edge("depends-on", "other.typ")"#,
         r#"depends-on("other.typ") + recurred-from("chore.typ")"#,
     );
-    let edit = set_recurred_from(&source, "chore-2026-06-08").unwrap();
-    let result = apply_edits(&source, vec![edit]).unwrap();
-    assert!(
-        result.contains(
-            r#"links: depends-on("other.typ") + edge("recurred-from", "chore-2026-06-08.typ")"#
-        ),
-        "{result}"
+    let result = recurred(&source, "chore-2026-06-08", "recurred-from");
+    assert_contains(
+        &result,
+        r#"links: depends-on("other.typ") + edge("recurred-from", "chore-2026-06-08.typ")"#,
     );
     assert!(
         !result.contains(r#"recurred-from("chore.typ")"#),
+        "the older hop must not survive: {result}"
+    );
+}
+
+/// A renamed recurrence kind replaces only edges of that kind. The old
+/// predecessor edge goes, the older kind name survives on other kinds, and the
+/// new edge uses the configured kind.
+#[test]
+fn set_recurred_from_replaces_a_renamed_kind_edge() {
+    let source = SOURCE_ALREADY_SPAWNED.replace("recurred-from", "follows");
+    let result = recurred(&source, "chore-2026-06-08", "follows");
+    assert_contains(
+        &result,
+        r#"links: edge("depends-on", "other.typ") + edge("follows", "chore-2026-06-08.typ")"#,
+    );
+    assert!(
+        !result.contains(r#"edge("follows", "chore.typ")"#),
         "the older hop must not survive: {result}"
     );
 }
@@ -226,12 +254,8 @@ fn set_recurred_from_replaces_a_legacy_named_edge() {
 /// rebuilding them.
 #[test]
 fn set_recurred_from_keeps_a_noted_edge_verbatim() {
-    let edit = set_recurred_from(SOURCE_NOTED_LINKS, "chore-2026-06-08").unwrap();
-    let result = apply_edits(SOURCE_NOTED_LINKS, vec![edit]).unwrap();
-    assert!(
-        result.contains(r#"edge("related", "other.typ")[same _room_]"#),
-        "{result}"
-    );
+    let result = recurred(SOURCE_NOTED_LINKS, "chore-2026-06-08", "recurred-from");
+    assert_contains(&result, r#"edge("related", "other.typ")[same _room_]"#);
 }
 
 /// An edge helper call outside the `links:` value's byte range is not part of
@@ -240,20 +264,90 @@ fn set_recurred_from_keeps_a_noted_edge_verbatim() {
 /// `recurred-from` survive as a duplicate.
 #[test]
 fn set_recurred_from_ignores_edges_outside_the_links_value() {
-    let edit = set_recurred_from(SOURCE_BODY_EDGE_CALL, "chore-2026-06-08").unwrap();
-    let result = apply_edits(SOURCE_BODY_EDGE_CALL, vec![edit]).unwrap();
+    let result = recurred(SOURCE_BODY_EDGE_CALL, "chore-2026-06-08", "recurred-from");
     assert!(
         !result.contains(r#"edge("recurred-from", "chore.typ")"#),
         "the older hop must not survive: {result}"
     );
-    assert!(
-        result.contains(r#"edge("recurred-from", "chore-2026-06-08.typ")"#),
-        "{result}"
-    );
+    assert_contains(&result, r#"edge("recurred-from", "chore-2026-06-08.typ")"#);
     assert!(
         result.contains(r#"edge("related", "body.typ")"#),
         "the body edge must be left untouched: {result}"
     );
+}
+
+#[test]
+fn set_recurred_from_preserves_a_custom_wrapper_beside_the_edge() {
+    let source = mindtape::typst_task!(
+        r#"(
+  title: "Water plants",
+  links: my-helper("other.typ")[why] + edge("recurred-from", "chore.typ"),
+)
+
+== Body
+#my-helper("body.typ")
+"#
+    );
+    let result = recurred(source, "chore-2026-06-08", "recurred-from");
+    assert_contains(
+        &result,
+        r#"links: my-helper("other.typ")[why] + edge("recurred-from", "chore-2026-06-08.typ")"#,
+    );
+    assert!(
+        result.contains(r#"#my-helper("body.typ")"#),
+        "body call must stay untouched: {result}"
+    );
+}
+
+#[test]
+fn set_recurred_from_keeps_an_ambiguous_unrelated_wrapper() {
+    let source = mindtape::typst_task!(
+        r#"(
+  title: "Water plants",
+  links: my-helper("other.typ", style: "tag") + edge("recurred-from", "chore.typ"),
+)
+"#
+    );
+    let result = recurred(source, "chore-2026-06-08", "recurred-from");
+    assert_contains(
+        &result,
+        r#"my-helper("other.typ", style: "tag") + edge("recurred-from", "chore-2026-06-08.typ")"#,
+    );
+}
+
+#[test]
+fn partial_expression_cannot_gain_a_second_predecessor() {
+    let source = mindtape::typst_task!(r#"(links: variable + edge("previous", "chore.typ"))"#);
+    assert!(set_recurred_from(source, "next", "previous").is_err());
+}
+
+#[test]
+fn set_recurred_from_appends_beside_an_unknown_wrapper_name() {
+    let source = mindtape::typst_task!(
+        r#"(
+  title: "Water plants",
+  links: my-recur("chore.typ"),
+)
+"#
+    );
+    let result = recurred(source, "chore-2026-06-08", "recurred-from");
+    assert_contains(
+        &result,
+        r#"links: my-recur("chore.typ") + edge("recurred-from", "chore-2026-06-08.typ")"#,
+    );
+}
+
+#[test]
+fn set_recurred_from_refuses_an_ambiguous_recurrence_edge() {
+    let source = mindtape::typst_task!(
+        r#"(
+  title: "Water plants",
+  links: edge("recurred-from", target) + depends-on("other.typ"),
+)
+"#
+    );
+    let err = set_recurred_from(source, "chore-2026-06-08", "recurred-from").unwrap_err();
+    assert!(crate::diag::plain(&err).contains("ambiguous recurrence edge"));
 }
 
 #[test]

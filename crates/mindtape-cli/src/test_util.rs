@@ -8,6 +8,7 @@ use mindtape::test_support::tempdir;
 use mindtape::{Config, load_project, parse_config};
 use tempfile::TempDir;
 
+use crate::cmd::link::edit::EdgeSpec;
 use crate::util::Project;
 
 /// [`make_project_in`] a fresh tempdir, which the caller keeps alive.
@@ -102,6 +103,15 @@ pub fn native_in(text: &str, paths: &[&str]) -> String {
 /// Assert `text` holds `needle` exactly `expected` times.
 pub fn assert_count(text: &str, needle: &str, expected: usize) {
     assert_eq!(text.matches(needle).count(), expected, "{text}");
+}
+
+/// One `links:` edge spec of `kind` to `target` with optional `note`.
+pub fn edge_spec(kind: &str, target: &str, note: Option<&str>) -> EdgeSpec {
+    EdgeSpec {
+        kind: kind.to_owned(),
+        target: target.to_owned(),
+        note: note.map(ToOwned::to_owned),
+    }
 }
 
 /// Assert on what a child process printed: `check` reads its stdout, and

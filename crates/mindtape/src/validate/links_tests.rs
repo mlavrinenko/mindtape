@@ -30,6 +30,24 @@ pub(super) fn check(tasks: &[Task], config: &Config) -> Vec<Violation> {
     out
 }
 
+/// The violations from checking `a` with `a_links` plus a bare `b` under
+/// `config`.
+pub(super) fn check_a_to_b(a_links: Vec<Link>, config: &Config) -> Vec<Violation> {
+    check(&[linked_task("a", a_links), bare_task("b")], config)
+}
+
+/// The violations from checking `a` with `a_links` plus bare `b` and `extra`.
+fn check_a_b_extra(a_links: Vec<Link>, config: &Config) -> Vec<Violation> {
+    check(
+        &[
+            linked_task("a", a_links),
+            bare_task("b"),
+            bare_task("extra"),
+        ],
+        config,
+    )
+}
+
 /// The violations a two-task project earns: `a` carrying `a_links` and `b`
 /// carrying `b_links`, checked against the default config.
 fn check_pair(a_links: Vec<Link>, b_links: Vec<Link>) -> Vec<Violation> {
@@ -37,6 +55,11 @@ fn check_pair(a_links: Vec<Link>, b_links: Vec<Link>) -> Vec<Violation> {
         &[linked_task("a", a_links), linked_task("b", b_links)],
         &Config::default(),
     )
+}
+
+/// Assert `violations` flags `field` with a message naming `needle`.
+fn assert_flags(violations: &[Violation], field: &str, needle: &str) {
+    assert!(flags(violations, field, needle), "got {violations:?}");
 }
 
 #[test]
@@ -49,10 +72,7 @@ fn resolves_known_edge() {
 fn flags_unresolved_edge_target() {
     let a = linked_task("a", vec![edge("missing.typ", "depends-on")]);
     let violations = check(&[a], &Config::default());
-    assert!(
-        flags(&violations, "depends-on", "not found"),
-        "got {violations:?}"
-    );
+    assert_flags(&violations, "depends-on", "not found");
 }
 
 #[test]
@@ -92,37 +112,25 @@ fn is_unresolved_reads_the_kind_and_ignores_the_wording() {
 
 #[test]
 fn flags_bare_string_edge_as_unknown_kind() {
-    // No helper used: `kind` is empty, so it never matches a built-in or
-    // configured kind — the escape-hatch rule requires intent be explicit.
+    // No helper used: `kind` is empty, so it never matches a configured kind —
+    // the escape-hatch rule requires intent be explicit.
     let violations = check_pair(vec![edge("b.typ", "")], vec![]);
-    assert!(
-        flags(&violations, "links", "has no kind"),
-        "got {violations:?}"
-    );
+    assert_flags(&violations, "links", "has no kind");
 }
 
 #[test]
 fn flags_unknown_kind_name() {
     let violations = check_pair(vec![edge("b.typ", "blocks")], vec![]);
-    assert!(
-        flags(&violations, "blocks", "not a configured link kind"),
-        "got {violations:?}"
-    );
+    assert_flags(&violations, "blocks", "not a configured link kind");
 }
 
 #[test]
 fn parent_cardinality_one_rejects_two_parents() {
-    let a = linked_task(
-        "a",
+    let violations = check_a_b_extra(
         vec![edge("b.typ", "parent"), edge("extra.typ", "parent")],
+        &Config::default(),
     );
-    let b = bare_task("b");
-    let extra = bare_task("extra");
-    let violations = check(&[a, b, extra], &Config::default());
-    assert!(
-        flags(&violations, "parent", "at most 1"),
-        "got {violations:?}"
-    );
+    assert_flags(&violations, "parent", "at most 1");
 }
 
 #[test]
@@ -133,23 +141,17 @@ fn single_parent_is_clean() {
 
 #[test]
 fn depends_on_has_no_cardinality_cap() {
-    let a = linked_task(
-        "a",
+    let violations = check_a_b_extra(
         vec![edge("b.typ", "depends-on"), edge("extra.typ", "depends-on")],
+        &Config::default(),
     );
-    let b = bare_task("b");
-    let extra = bare_task("extra");
-    let violations = check(&[a, b, extra], &Config::default());
     assert!(!on_field(&violations, "depends-on"));
 }
 
 #[test]
 fn related_requires_a_note() {
     let violations = check_pair(vec![edge("b.typ", "related")], vec![]);
-    assert!(
-        flags(&violations, "related", "requires a note"),
-        "got {violations:?}"
-    );
+    assert_flags(&violations, "related", "requires a note");
 }
 
 #[test]
@@ -161,10 +163,7 @@ fn related_with_note_is_clean() {
 #[test]
 fn related_with_blank_note_still_fails() {
     let violations = check_pair(vec![noted("b.typ", "related", "   ")], vec![]);
-    assert!(
-        flags(&violations, "related", "requires a note"),
-        "got {violations:?}"
-    );
+    assert_flags(&violations, "related", "requires a note");
 }
 
 pub(super) fn config_with_custom_kind(kind: LinkKind) -> Config {
@@ -186,22 +185,23 @@ fn custom_config_kind_resolves() {
 }
 
 #[test]
-fn custom_kind_cannot_override_builtin_cardinality() {
-    // A config entry named `parent` is shadowed by the immutable built-in
-    // (cardinality 1), so two parents still fail even though the custom entry
-    // declares an unbounded max.
-    let config = config_with_custom_kind(LinkKind {
+fn a_same_named_kind_overrides_the_default_cardinality() {
+    // A config entry named `parent` replaces the default rule: the custom entry
+    // declares no max, so two parents pass. Restating the cap restores it.
+    let unbounded = config_with_custom_kind(LinkKind {
         name: "parent".to_owned(),
         ..LinkKind::default()
     });
-    let a = linked_task(
-        "a",
-        vec![edge("b.typ", "parent"), edge("extra.typ", "parent")],
-    );
-    let b = bare_task("b");
-    let extra = bare_task("extra");
-    let violations = check(&[a, b, extra], &config);
-    assert!(on_field(&violations, "parent"));
+    let tasks = |config: &Config| {
+        let a = linked_task(
+            "a",
+            vec![edge("b.typ", "parent"), edge("extra.typ", "parent")],
+        );
+        check(&[a, bare_task("b"), bare_task("extra")], config)
+    };
+    assert!(!on_field(&tasks(&unbounded), "parent"));
+    let capped = parse_config("[[tasks.links.kinds]]\nname = \"parent\"\nmax = 1\n").unwrap();
+    assert!(flags(&tasks(&capped), "parent", "at most 1"));
 }
 
 #[test]
@@ -210,16 +210,13 @@ fn flags_depends_on_cycle() {
         vec![edge("b.typ", "depends-on")],
         vec![edge("a.typ", "depends-on")],
     );
-    assert!(
-        flags(&violations, "depends-on", "cycle"),
-        "got {violations:?}"
-    );
+    assert_flags(&violations, "depends-on", "cycle");
 }
 
 #[test]
 fn flags_parent_cycle_separately_from_depends_on() {
     let violations = check_pair(vec![edge("b.typ", "parent")], vec![edge("a.typ", "parent")]);
-    assert!(flags(&violations, "parent", "cycle"), "got {violations:?}");
+    assert_flags(&violations, "parent", "cycle");
 }
 
 #[test]
@@ -236,60 +233,57 @@ fn parent_and_depends_on_cycles_are_independent() {
 
 #[test]
 fn recurred_from_cardinality_one_rejects_two() {
-    let a = linked_task(
-        "a",
+    let violations = check_a_b_extra(
         vec![
             edge("b.typ", "recurred-from"),
             edge("extra.typ", "recurred-from"),
         ],
+        &Config::default(),
     );
-    let b = bare_task("b");
-    let extra = bare_task("extra");
-    let violations = check(&[a, b, extra], &Config::default());
-    assert!(
-        flags(&violations, "recurred-from", "at most 1"),
-        "got {violations:?}"
-    );
+    assert_flags(&violations, "recurred-from", "at most 1");
 }
 
 #[test]
-fn strict_config_still_declares_all_builtins() {
-    // A project that hand-configures its own custom kind must still see the
-    // built-ins fully enforced (not accidentally cleared).
+fn declaring_kinds_replaces_the_defaults_whole() {
+    // Explicit `[[tasks.links.kinds]]` entries replace the default pack rather
+    // than adding to it: `related` no longer resolves, and `blocks-release` does.
     let config = parse_config("[[tasks.links.kinds]]\nname = \"blocks-release\"\n").unwrap();
-    let a = linked_task("a", vec![edge("b.typ", "related")]); // no note -> still required
-    let b = bare_task("b");
-    let violations = check(&[a, b], &config);
-    assert!(on_field(&violations, "related"));
+    let violations = check_a_to_b(vec![edge("b.typ", "related")], &config);
+    assert_flags(&violations, "related", "not a configured link kind");
+    assert!(
+        !violations
+            .iter()
+            .any(|v| v.message.contains("requires a note"))
+    );
+    let ok = linked_task("a", vec![edge("b.typ", "blocks-release")]);
+    assert!(check(&[ok, bare_task("b")], &config).is_empty());
+}
+
+/// The config declaring `no-notes-allowed` with a forbidden note rule.
+fn forbidden_kind_config() -> Config {
+    config_with_custom_kind(LinkKind {
+        name: "no-notes-allowed".to_owned(),
+        note: NoteRule::Forbidden,
+        ..LinkKind::default()
+    })
 }
 
 #[test]
 fn forbidden_kind_without_note_is_clean() {
-    let config = config_with_custom_kind(LinkKind {
-        name: "no-notes-allowed".to_owned(),
-        note: NoteRule::Forbidden,
-        ..LinkKind::default()
-    });
-    let a = linked_task("a", vec![edge("b.typ", "no-notes-allowed")]);
-    let b = bare_task("b");
-    let violations = check(&[a, b], &config);
+    let violations = check_a_to_b(
+        vec![edge("b.typ", "no-notes-allowed")],
+        &forbidden_kind_config(),
+    );
     assert!(!on_field(&violations, "no-notes-allowed"));
 }
 
 #[test]
 fn forbidden_kind_with_note_is_flagged() {
-    let config = config_with_custom_kind(LinkKind {
-        name: "no-notes-allowed".to_owned(),
-        note: NoteRule::Forbidden,
-        ..LinkKind::default()
-    });
-    let a = linked_task("a", vec![noted("b.typ", "no-notes-allowed", "some note")]);
-    let b = bare_task("b");
-    let violations = check(&[a, b], &config);
-    assert!(
-        flags(&violations, "no-notes-allowed", "must not carry a note"),
-        "got {violations:?}"
+    let violations = check_a_to_b(
+        vec![noted("b.typ", "no-notes-allowed", "some note")],
+        &forbidden_kind_config(),
     );
+    assert_flags(&violations, "no-notes-allowed", "must not carry a note");
 }
 
 #[test]

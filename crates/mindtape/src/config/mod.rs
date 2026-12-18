@@ -159,19 +159,21 @@ pub use crate::config::typst::{LocalPackage, TypstConfig};
 pub use crate::config::views::{ViewSpec, validate_views};
 pub use crate::config::{retired::RetiredConfig, tags::TagsConfig};
 
-/// The embedded config floor holds canonical default values for the sections
-/// that carry an opinionated built-in default (status legend, roots,
-/// templates, `rm`/`ls` defaults). The loader deep-merges it as the base under
-/// the user's config before typed deserialization, see [`parse_config`]. It is
-/// also the lowest layer in [`crate::config::layers`]'s multi-file assembly.
-pub(crate) const EMBEDDED_DEFAULTS: &str = include_str!("defaults.toml");
+/// The embedded config floor as parsed by [`parse_config`] and layered under
+/// every config: `defaults.toml` plus the default `mindtape:links` pack's
+/// `[[tasks.links.kinds]]` list. Concatenating the TOML texts keeps the pack
+/// the single source of the default link kinds without a copy in Rust.
+pub(crate) const EMBEDDED_FLOOR: &str = concat!(
+    include_str!("defaults.toml"),
+    "\n",
+    include_str!("../packs/links.toml")
+);
 
-/// The embedded default floor's raw TOML text, verbatim. Backs
-/// `mt config show --defaults`, so a user seeding an XDG or project override
-/// sees the built-in baseline exactly as compiled in, not a re-serialised copy.
+/// The same commented TOML floor that the loader uses, including the default
+/// links pack. `mt config show --defaults` and `mt install` share this text.
 #[must_use]
 pub fn embedded_defaults() -> &'static str {
-    EMBEDDED_DEFAULTS
+    EMBEDDED_FLOOR
 }
 
 /// Top-level project configuration.
@@ -407,7 +409,7 @@ impl Config {
 
 /// Parse a config from a TOML string.
 ///
-/// The loader deep-merges the embedded floor ([`EMBEDDED_DEFAULTS`]) as the
+/// The loader deep-merges the embedded floor ([`EMBEDDED_FLOOR`]) as the
 /// base and the user's text as the overlay. Tables merge field-by-field, and a
 /// user section wins wholesale over the floor's for arrays and scalars. An
 /// explicit `status = []` unconstrains a floored section rather than getting
@@ -432,7 +434,7 @@ impl Config {
 /// were it ever malformed, the embedded floor itself), and
 /// [`ConfigError::Invalid`] for a `$ref` that does not resolve.
 pub fn parse_config(text: &str) -> Result<Config, ConfigError> {
-    let mut doc: toml::Table = toml::from_str(EMBEDDED_DEFAULTS)?;
+    let mut doc: toml::Table = toml::from_str(EMBEDDED_FLOOR)?;
     let overlay: toml::Table = toml::from_str(text)?;
     deep_merge_tables(&mut doc, overlay);
     let mut config: Config = toml::Value::Table(doc).try_into()?;

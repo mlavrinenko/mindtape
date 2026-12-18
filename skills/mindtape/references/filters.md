@@ -62,18 +62,15 @@ the loaded set as an array of task records.
   `dir` is its folder part, empty in a root itself. `file` is a column only,
   and a filter on it is an error. `depth` counts folders under the root, 0 in
   the root itself.
-- `topo` is 0 with no blocking dependency in the loaded set, else one more
-  than its deepest; ascending `topo` is a valid working order. `blocks` counts
-  the unfinished tasks waiting on this one, directly or through others.
-- `children` counts `parent`-edge children, and `progress` is their finished
-  share from 0 to 1, `none` with no children. `body` is the prose after the
-  `task.with(...)` marker, and `note` joins the link notes as one text.
-- `tags` is the written and derived tags as an array of text: `"frontend" in
-  tags`, `tags.len()`, `tags.contains("front")`, and `--sort tags`.
-- `links` is an array of edge dicts with `task`, `kind` and `note`:
-  `links.len()`, `links.any(l => l.kind == "depends-on")` and
-  `links.filter(l => l.kind == "related")`. `--sort links` fails because the
-  list holds records.
+- `topo` is zero without blocking dependencies, else one above the deepest.
+  `blocks` counts unfinished tasks waiting on this one directly or indirectly.
+- `children` counts incoming hierarchy edges (`parent` by default). `progress`
+  is their finished share, or `none` without children. `body` is the task prose
+  and `note` joins the link notes.
+- `tags` includes written and derived tags: `"frontend" in tags`, `--sort tags`.
+- `links` holds records (`task`, `kind`, `note`, `path`), so cannot sort.
+  Try `links.any(l => l.kind == "depends-on")`. Only rules and filters see
+  `path`: the resolved project-relative file or `none` without a loaded target.
 - `estimate` is a dict of unit to quantity, empty when none. Read a unit with
   `estimate.at("files", default: 0)` or `estimate.at("files", default: none)`,
   test it with `"files" in estimate`, and count units with `estimate.len()`.
@@ -129,7 +126,8 @@ Use Typst operators: `==`, `!=`, `<`, `>`, `<=`, `>=`, `and`, `or`, `not`,
 - `ready` matches an open task whose blocking dependencies are terminal and
   whose `waits-on` checkers all pass. `blocked` matches an open task with an
   unfinished or missing dependency, or a checker that still waits or can't
-  tell. A link kind the config marks `blocking` counts as `depends-on` does.
+  tell. A dependency is an edge of a configured local kind marked `blocking`;
+  the default pack marks `depends-on`.
 - `exists` matches inside `head(...)`, `staged(...)` or `worktree(...)` of a
   task-scope commit rule when that state holds the task's file. Any other
   filter refuses it.

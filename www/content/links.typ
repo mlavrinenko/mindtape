@@ -9,7 +9,7 @@
   route: "/links/",
   label: "Task links",
   title: "Task links",
-  summary: "Typed links between tasks, the built-in and custom link kinds, and what `mt check` refuses.",
+  summary: "Typed links between tasks, the default and custom link kinds, and what `mt check` refuses.",
 )
 #metadata(meta) <page-meta>
 
@@ -20,8 +20,9 @@
 // copy of it, made by www/generate-model.sh, which also draws its graph.
 #let schema = json("../generated/config-schema.json")
 
-// The built-in kinds and their rules come from `BUILTIN_KINDS`, read back
-// through link-kinds.json. A kind with no note fails the page build.
+// The default kinds and their rules come from the `mindtape:links` pack's
+// `default_kinds()`, read back through link-kinds.json. A kind with no note
+// fails the page build.
 #let link-kinds = json("../generated/link-kinds.json").kinds
 #for kind in link-kinds {
   assert(
@@ -53,7 +54,15 @@ Use `links:` to say how a task relates to others: it depends on one, it's
 part of another, it replaces a third. Each edge has a kind and a target. The
 target is the path from this file to the other task's file, as
 #link(u("/concepts/"))[Concepts] explains. `mt check` reports a target that
-doesn't resolve to a task, a cycle, and an edge missing a note its kind requires.
+doesn't resolve to a task, a cycle of an `acyclic` kind, and an edge missing a
+note its kind requires.
+
+In rules and filters, each `links` edge keeps the target as written in its
+`task` field. The derived read-only `path` is the resolved local target's path
+from the project root, with `/` separators. It reads `none` when the target is
+missing or external or no loaded set is in scope. Compare `t.path == l.path`
+to find the task an edge points to. You cannot set `path` in an edge, and the
+task's JSON output omits it.
 
 = Writing edges by hand
 
@@ -79,14 +88,21 @@ including one you declare in config:
   render-slices(slices, (
     (
       "supersedes-and-edge",
-      "an array mixing a built-in kind with the project's discharged-by",
+      "an array mixing a default kind with the project's discharged-by",
     ),
   )),
   lang: "typ",
   block: true,
 )
 
-= The built-in kinds
+= The default kinds
+
+The `mindtape:links` pack declares these #as-word(link-kinds.len()) kinds.
+A project inherits them when its config declares no `[[tasks.links.kinds]]`,
+and can rename, override or replace them, as
+#link(u("/links/#project-declared-kinds"))[Project-declared kinds] explains.
+The `parent` kind holds the `hierarchy` role and `recurred-from` the
+`recurrence` role. The other kinds carry only their own rules.
 
 #table(
   columns: 2,
@@ -101,8 +117,9 @@ including one you declare in config:
 
 = Parents and progress
 
-Each task gets two computed fields from the `parent` edges that target it.
-`children` counts those tasks. `progress` is the share of them in a
+Each task gets two computed fields from the edges that target it of the kind
+holding the `hierarchy` role (`parent` by default). `children` counts those
+tasks. `progress` is the share of them in a
 #link(u("/statuses/#the-default-legend"))[terminal] status. A cancelled child
 then counts as finished. In the table, the `progress` column shows the
 counts:
@@ -145,9 +162,14 @@ The #link(u("/cli/link/"))[`mt link` page] lists its other flags, such as
 
 = Project-declared kinds
 
-`[[tasks.links.kinds]]` adds your own kinds next to the #as-word(link-kinds.len()) built-ins. A task
-writes one with `edge("<kind>", ...)`, like the `discharged-by` edge above.
-`examples/links/` declares these:
+A task writes any configured kind with `edge("<kind>", ...)`, like the
+`discharged-by` edge above. The #as-word(link-kinds.len()) default kinds come
+from the public `mindtape:links` pack, which a project inherits when its config
+declares no `[[tasks.links.kinds]]`. Declaring any list replaces the defaults
+whole. An entry with a default's name overrides that rule. An entry with a
+different name renames the kind. Write `[tasks.links] kinds = []` to disallow
+all edges. `examples/links/` restates the defaults before declaring four kinds
+of its own:
 
 #raw(
   render-slices(
@@ -177,13 +199,32 @@ doesn't fit the validator, and names the kind, the validator and the value.
 cycle checks and of readiness, even when the kind sets `blocking`. `mt graph`
 draws each such target as a leaf node.
 
+A `local-task-path` kind binds engine behavior through its own flags and
+`role`, never its name. `blocking = true` keeps the task from being ready
+while a target stays unfinished, and drives `topo` and `blocks`. `acyclic = true`
+makes `mt check` refuse a cycle of the kind's edges. One kind may hold the
+`hierarchy` role, feeding `children`, `progress` and the close guard
+(`parent` by default), and one may hold the `recurrence` role, the edge
+`mt recur` walks and writes (`recurred-from` by default). Each role may sit on
+at most one kind, and only on a `local-task-path` kind. Config load refuses
+duplicate kind names, a role on a kind that isn't `local-task-path`, and a
+second kind claiming the same role.
+
 = The graph
 
-To see the edges, `mt graph` prints the tasks as a Graphviz DOT graph, or as
-a Mermaid flowchart with `--format mermaid`. Pass a filter to graph only the
-tasks that match, and `--no-terminal` to leave out the finished ones. Each
-node shows a task's title and status. A ready task is green, a blocked one red
-and a finished one gray. The graph of `examples/links/`, the project this
+To see the edges, `mt graph` prints the tasks and the resolved `links:` edges
+between them as a Graphviz DOT graph, or as a Mermaid flowchart with
+`--format mermaid`. Pass a filter to graph only the tasks that match, and
+`--no-terminal` to leave out the finished ones. A filter also drops an edge
+whose other end it hides. Each task node shows its title and status. A ready
+task is green, a blocked one red and a finished one gray. It draws `parent`,
+recurrence and cross-reference edges too, not only the blocking kinds, and
+renders a target of a kind outside the backlog as a leaf node. Each edge
+between tasks takes its style from its configured local kind's `blocking`
+flag and `role`, never its name. An undeclared kind uses a neutral line. A
+`blocking` kind draws a dependency edge, a `hierarchy` role a parent edge, a
+`recurrence` role a chain edge, and any other kind a cross-reference. The
+graph of `examples/links/`, the project this
 page quotes:
 
 #diagram("links-graph", [`mt graph` on `examples/links/`, drawn by Graphviz])

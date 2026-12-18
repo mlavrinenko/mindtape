@@ -159,8 +159,8 @@ jq -s -f "$SCRIPT_DIR/filter-fields.jq" "$OUT/cli.json" "$OUT/config-resolved.js
   | emit filter-fields.json
 
 # link-kinds.json
-# The built-in link kinds, each with its `max`, `blocking` and `acyclic` rule,
-# off `BUILTIN_KINDS` in crates/mindtape/src/link/mod.rs. The links page
+# The default link kinds, each with its `max`, `blocking` and `acyclic` rule,
+# off `default_kinds()` from the `mindtape:links` pack. The links page
 # doesn't hold a kind name or count by hand.
 jq '{kinds: .link_kinds}' "$OUT/cli.json" | emit link-kinds.json
 

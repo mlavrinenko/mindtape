@@ -181,28 +181,27 @@ fn mermaid_renders_nodes_edges_and_classes() {
     assert!(out.contains("classDef ready"));
 }
 
+/// Assert the DOT graph of one `kind` edge contains each fragment.
+fn assert_dot_edge(kind: &str, fragments: &[&str]) {
+    let out = graph_of_one_edge(GraphFormat::Dot, kind);
+    for fragment in fragments {
+        assert!(out.contains(fragment), "{kind}: {out}");
+    }
+}
+
 #[test]
 fn dot_renders_recurred_from_edge() {
-    let out = graph_of_one_edge(GraphFormat::Dot, "recurred-from");
-    assert!(out.contains("recurred-from"));
-    assert!(out.contains("dotted"));
-    assert!(out.contains("#7d3c98"));
+    assert_dot_edge("recurred-from", &["recurred-from", "dotted", "#7d3c98"]);
 }
 
 #[test]
 fn dot_renders_supersedes_edge() {
-    let out = graph_of_one_edge(GraphFormat::Dot, "supersedes");
-    assert!(out.contains("supersedes"));
-    assert!(out.contains("dashed"));
-    assert!(out.contains("#b9770e"));
+    assert_dot_edge("supersedes", &["supersedes", "style=dashed", "#7f8c8d"]);
 }
 
 #[test]
 fn dot_renders_duplicates_edge() {
-    let out = graph_of_one_edge(GraphFormat::Dot, "duplicates");
-    assert!(out.contains("duplicates"));
-    assert!(out.contains("dashed"));
-    assert!(out.contains("#7f8c8d"));
+    assert_dot_edge("duplicates", &["duplicates", "dashed", "#7f8c8d"]);
 }
 
 #[test]
@@ -221,6 +220,62 @@ fn mermaid_renders_parent_edge() {
 fn mermaid_renders_related_edge() {
     let out = graph_of_one_edge(GraphFormat::Mermaid, "related");
     assert!(out.contains("-.->"));
+}
+
+/// Styles follow the configured kind's rules and role, not its spelling. A
+/// renamed blocking kind draws solid red, a renamed hierarchy kind bold, a
+/// renamed recurrence kind dotted, and a plain configured kind dashed.
+#[test]
+fn dot_styles_a_renamed_kind_by_its_rule_and_role() {
+    let config = "[[tasks.links.kinds]]\nname = \"needs\"\nblocking = true\n\
+                  [[tasks.links.kinds]]\nname = \"epic\"\nrole = \"hierarchy\"\n\
+                  [[tasks.links.kinds]]\nname = \"follows\"\nrole = \"recurrence\"\n\
+                  [[tasks.links.kinds]]\nname = \"see-also\"\nnote = \"required\"\n";
+    let project = |kind: &str| {
+        let a = linked_task("a", vec![noted_edge("b.typ", kind, "why")]);
+        project_with(
+            vec![with_status(a, "wip"), with_status(bare_task("b"), "done")],
+            config,
+        )
+    };
+    let render =
+        |format: GraphFormat, kind: &str| build(&args(format, None, false), project(kind)).unwrap();
+    for (kind, dot_style, mermaid_edge) in [
+        ("needs", "style=solid, color=\"#c0392b\"", "-->|needs|"),
+        ("epic", "style=bold, color=\"#2471a3\"", "==>|epic|"),
+        (
+            "follows",
+            "style=dotted, color=\"#7d3c98\"",
+            "-.->|follows|",
+        ),
+        (
+            "see-also",
+            "style=dashed, color=\"#7f8c8d\"",
+            "-.->|see-also|",
+        ),
+    ] {
+        assert!(render(GraphFormat::Dot, kind).contains(dot_style), "{kind}");
+        assert!(
+            render(GraphFormat::Mermaid, kind).contains(mermaid_edge),
+            "{kind}"
+        );
+    }
+}
+
+/// A kind the config does not declare (including under an empty kinds list)
+/// falls back to the neutral solid style.
+#[test]
+fn unknown_or_undeclared_kind_gets_the_neutral_style() {
+    let a = linked_task("a", vec![link_edge("b.typ", "depends-on")]);
+    let out = build(
+        &args(GraphFormat::Dot, None, false),
+        project_with(
+            vec![with_status(a, "wip"), bare_task("b")],
+            "[tasks.links]\nkinds = []\n",
+        ),
+    )
+    .unwrap();
+    assert!(out.contains("style=solid, color=\"#34495e\""), "{out}");
 }
 
 /// A target outside the backlog renders as its own distinctly-styled leaf,

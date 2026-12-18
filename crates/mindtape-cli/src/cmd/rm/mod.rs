@@ -2,10 +2,11 @@
 //! atomically. It is a thin consumer of the consumer-blind [`typst_cleanup`]
 //! crate, which owns the shared skeleton (tombstone minting, atomic link
 //! rewriting). This module supplies the project [`Policy`] ([`TaskLinks`]).
-//! That policy covers which references a survivor holds ([`TaskLinks::scan`] via
-//! [`mindtape::link_target_spans`], the `links:` helper edges, not just
-//! `link()`), file-stem link identity, the tombstone label, and the task-worded
-//! presentation.
+//! That policy covers which references a survivor holds ([`TaskLinks::scan`]
+//! through the link scanner's `links:` edge calls, not just `link()`), file-stem
+//! link identity, the tombstone label, and the task-worded presentation.
+//! [`removal`] also adds evaluated `Task.links` so a computed or custom-wrapped
+//! edge reaches the rewrite walk, which can refuse it.
 //!
 //! Selection: `target` is variadic, zero or more entries, each a task reference
 //! (stem, path, or stem hash), a folder under a task root or a filter
@@ -62,7 +63,8 @@ use std::path::{Path, PathBuf};
 
 use crate::diag::Result;
 use clap::Args;
-use mindtape::{Readiness, Task, is_history_pointer, link_target_spans, normalize_link};
+use mindtape::link::scan::{TargetSpan, link_target_scan};
+use mindtape::{Readiness, Task, is_history_pointer, normalize_link};
 use typst_cleanup::{Artifact, Policy, Swhid, Target};
 // Re-exported so `rm`'s presentation and tests refer to one plan type.
 pub use typst_cleanup::{Plan, apply};
@@ -111,12 +113,11 @@ struct TaskLinks;
 
 impl Policy for TaskLinks {
     fn scan(&self, source: &str) -> Vec<Target> {
-        link_target_spans(source)
+        let scan = link_target_scan(source, None);
+        scan.spans
             .into_iter()
-            .map(|span| Target {
-                raw: span.raw,
-                range: span.range,
-            })
+            .chain(scan.ambiguous)
+            .map(target)
             .collect()
     }
 
@@ -177,11 +178,42 @@ pub fn run(args: &RmArgs) -> Result<()> {
 /// A survivor that fails to read or splice.
 fn removal(tasks: &[Task], eligible: &HashSet<String>, root: &Path) -> Result<Plan> {
     let (retire, survivors) = artifacts(tasks, eligible, root);
-    let referrers = typst_cleanup::referrers(&retire, &survivors, &TaskLinks)?;
+    let mut referrers = typst_cleanup::referrers(&retire, &survivors, &TaskLinks)?;
+    add_evaluated_referrers(tasks, eligible, &mut referrers);
     if referrers.is_empty() {
         return Ok(typst_cleanup::delete_plan(&retire));
     }
     plan(tasks, eligible, &retire, &referrers, root)
+}
+
+/// Convert a scanned span into a cleanup [`Target`].
+fn target(span: TargetSpan) -> Target {
+    Target {
+        raw: span.raw,
+        range: span.range,
+    }
+}
+
+/// Add the references the evaluated task model knows about, including computed
+/// target expressions and custom wrappers the source scan cannot locate. They
+/// make the preflight consult git and then reach the rewrite walk, which can
+/// refuse a target it cannot rewrite instead of deleting silently.
+fn add_evaluated_referrers(
+    tasks: &[Task],
+    eligible: &HashSet<String>,
+    referrers: &mut BTreeMap<PathBuf, BTreeSet<String>>,
+) {
+    for task in tasks.iter().filter(|task| !eligible.contains(&task.id)) {
+        let ids: BTreeSet<String> = task
+            .links
+            .iter()
+            .map(|link| normalize_link(&link.task))
+            .filter(|id| eligible.contains(id))
+            .collect();
+        if !ids.is_empty() {
+            referrers.entry(task.file.clone()).or_default().extend(ids);
+        }
+    }
 }
 
 /// The plan deletes every eligible file and splices every inbound edge pointing

@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Rules and filters can compare a link’s read-only `path` with the resolved
+  task’s `path`. The original `task` text stays intact. A missing or external
+  target has no path. Task JSON stays unchanged.
+- `mindtape:links` supplies the default link kinds. A project’s `kinds` list
+  now replaces them, so include each default you still need, or use `[]` for
+  none. Assign `role = "hierarchy"` or `role = "recurrence"` to a local kind
+  to select it for progress or recurring work.
+
 - **A task's `links:` read as a value.** `links` is a list of records, one per
   edge, each carrying `task`, `kind` and `note` (missing when the kind takes
   none). `len(links)` counts the edges a task has, so `mt ls 'len(links) > 3'`

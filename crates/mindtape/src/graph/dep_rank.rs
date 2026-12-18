@@ -1,7 +1,8 @@
 //! Graph-derived per-task ranks: where a task sits in the dependency graph
 //! ([`Task::topo`]) and how much work waits behind it ([`Task::blocks`]). The
 //! same pass counts how far a task's children have got ([`Task::children`],
-//! [`Task::children_done`]), over `parent` edges, by [`crate::graph::children`].
+//! [`Task::children_done`]), over the hierarchy-role edges
+//! [`crate::graph::children`] resolves.
 //!
 //! `links:` already carries the true working order of a backlog, but a scoring
 //! framework ranks a task on its own properties alone. The decision five other
@@ -25,12 +26,13 @@
 //!
 //! # Edges
 //!
-//! Both read the *blocking* kinds ([`blocking_kinds`]), `depends-on` plus any
-//! custom kind a project flags `blocking = true`, resolved through the shared
-//! [`DepIndex`]. That is the same edge set [`crate::graph::ready`] classifies one
-//! hop of, so `ready`, `blocked`, `topo` and `blocks` never disagree about what
-//! an edge means. A target outside the loaded set is not an edge, and neither is
-//! a self-edge, which constrains no order.
+//! Both read the *blocking* kinds ([`blocking_kinds`]): every configured local
+//! task kind flagged `blocking = true`, which in the default pack is
+//! `depends-on`, resolved through the shared [`DepIndex`]. That is the same
+//! edge set [`crate::graph::ready`] classifies one hop of, so `ready`,
+//! `blocked`, `topo` and `blocks` never disagree about what an edge means. A
+//! target outside the loaded set is not an edge, and neither is a self-edge,
+//! which constrains no order.
 //!
 //! # Status
 //!
@@ -43,8 +45,9 @@
 //!
 //! # Cycles
 //!
-//! `mt check` rejects a `depends-on` cycle, but a sort must survive a tree that
-//! `mt check` has not seen yet, so neither rank can hang or panic on one. `blocks`
+//! `mt check` rejects a cycle in any `acyclic` kind, but a sort must survive a
+//! tree that `mt check` has not seen yet, so neither rank can hang or panic on
+//! one. `blocks`
 //! is a reachability walk with a visited set, and a loop ends by construction.
 //! `topo` comes from Kahn's algorithm: a task on a cycle never reaches zero
 //! unresolved dependencies, so it keeps whatever level the resolved part of its
@@ -87,10 +90,10 @@ pub(crate) fn annotate(tasks: &mut [Task], config: &Config) {
 }
 
 /// `(children, terminal children)` for every task, parallel to `tasks`, over
-/// the `parent` edges [`crate::graph::children`] resolves.
+/// the hierarchy-role edges [`crate::graph::children`] resolves.
 fn child_counts(tasks: &[Task], config: &Config) -> Vec<(u32, u32)> {
     let terminal = config.tasks.status.terminal();
-    let by_parent = crate::graph::children::children_by_parent(tasks);
+    let by_parent = crate::graph::children::children_by_parent(tasks, &config.tasks.links);
     tasks
         .iter()
         .map(|task| {

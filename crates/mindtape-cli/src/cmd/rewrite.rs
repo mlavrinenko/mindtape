@@ -21,10 +21,12 @@ use std::ops::Range;
 use std::path::Path;
 
 use crate::diag::Result;
+use mindtape::link::Link;
+use mindtape::link::scan::{EdgeScan, TargetScan, TargetSpan, link_target_scan, scan_source};
 use mindtape::{Task, is_history_pointer, normalize_link};
 use typst_cleanup::{Rewrite, Swhid};
 
-use crate::diag::Diag;
+use crate::diag::{Diag, Hint};
 use crate::task_edit::task_with;
 
 /// Where an inbound edge to a matched task points once the run is over.
@@ -54,8 +56,9 @@ pub enum Retarget<'a> {
 /// untouched.
 ///
 /// # Errors
-/// A referring file that fails to read, or a spliced source `typst_edit`
-/// refuses to reassemble, fails the run.
+/// A referring file that fails to read, an ambiguous or computed link target
+/// that cannot be rewritten safely, or a spliced source `typst_edit` refuses
+/// to reassemble, fails the run.
 pub fn inbound_rewrites(
     tasks: &[Task],
     matched: &HashSet<String>,
@@ -70,7 +73,7 @@ pub fn inbound_rewrites(
         let abs = root.join(&task.file);
         let source =
             std::fs::read_to_string(&abs).map_err(|err| Diag::cannot_read(&task.file, &err))?;
-        let (edits, links) = inbound_edits(&source, matched, &task.file, to);
+        let (edits, links) = inbound_edits(&source, matched, &task.file, to, &task.links)?;
         if links == 0 {
             continue;
         }
@@ -109,75 +112,129 @@ fn inbound_edits(
     matched: &HashSet<String>,
     referrer: &Path,
     to: Retarget<'_>,
-) -> (Vec<typst_edit::Edit>, usize) {
+    authority: &[Link],
+) -> Result<(Vec<typst_edit::Edit>, usize)> {
     match to {
         Retarget::Stem(stem) => {
-            let edits = stem_edits(source, matched, stem);
-            let count = edits.len();
-            (edits, count)
+            let scan = scan_for_rewrite(source, authority, referrer, |raw| {
+                matched.contains(&normalize_link(raw))
+            })?;
+            Ok(repoint_spans(scan.spans, matched, |raw| {
+                retarget_raw(raw, stem)
+            }))
         }
         Retarget::Path(path) => {
-            let edits = path_edits(source, matched, referrer, path);
-            let count = edits.len();
-            (edits, count)
+            let from_dir = referrer.parent().unwrap_or(Path::new(""));
+            let raw = mindtape::slash_path(&mindtape::relative_target(from_dir, path));
+            let scan = scan_for_rewrite(source, authority, referrer, |raw| {
+                matched.contains(&normalize_link(raw))
+            })?;
+            Ok(repoint_spans(scan.spans, matched, |_| raw.clone()))
         }
-        Retarget::Tombstones(map) => tombstone_edits(source, map),
+        Retarget::Tombstones(map) => tombstone_edits_for(source, map, authority, referrer),
     }
 }
 
-/// Point every target literal that references a matched task at `stem`, in
-/// place. The edit replaces the quoted literal and moves nothing around it, so
-/// a note, an `edge(…)` kind and the sibling edges of a sum survive byte for
-/// byte.
-fn stem_edits(source: &str, matched: &HashSet<String>, stem: &str) -> Vec<typst_edit::Edit> {
-    mindtape::link_target_spans(source)
-        .into_iter()
-        .filter(|span| matched.contains(&normalize_link(&span.raw)))
-        .map(|span| {
-            let raw = retarget_raw(&span.raw, stem);
-            typst_edit::Edit::new(span.range, format!("\"{raw}\""))
-        })
-        .collect()
+/// Scan `source` and refuse when a target that must change is ambiguous or has
+/// no literal source (a computed target).
+fn scan_for_rewrite(
+    source: &str,
+    authority: &[Link],
+    referrer: &Path,
+    relevant: impl Fn(&str) -> bool,
+) -> Result<TargetScan> {
+    let scan = link_target_scan(source, Some(authority));
+    refuse_unsafe_targets(&scan, referrer, relevant)?;
+    Ok(scan)
 }
 
-/// Point every target literal that references a matched task at `to`, spelled
-/// from `referrer`'s own folder. A move into another folder changes the whole
-/// relative path, not just the last component. Each referrer then gets its own
-/// answer.
-fn path_edits(
-    source: &str,
-    matched: &HashSet<String>,
+/// Refuse when a target that `relevant` accepts is ambiguous or has no literal
+/// source. `relevant` receives each raw target string.
+pub(crate) fn refuse_unsafe_targets(
+    scan: &TargetScan,
     referrer: &Path,
-    to: &Path,
-) -> Vec<typst_edit::Edit> {
-    let from_dir = referrer.parent().unwrap_or(Path::new(""));
-    let raw = mindtape::slash_path(&mindtape::relative_target(from_dir, to));
-    mindtape::link_target_spans(source)
+    relevant: impl Fn(&str) -> bool,
+) -> Result<()> {
+    if let Some(span) = scan
+        .ambiguous
+        .iter()
+        .find(|span| !is_history_pointer(&span.raw) && relevant(&span.raw))
+    {
+        return Err(Diag::refused("can't rewrite an ambiguous link target")
+            .value(span.raw.as_str())
+            .at_file(referrer)
+            .hint(Hint::new("edit the link by hand")));
+    }
+    if let Some(raw) = scan.unresolved.iter().find(|raw| relevant(raw)) {
+        return Err(Diag::refused("can't rewrite a computed link target")
+            .value(raw.as_str())
+            .at_file(referrer)
+            .hint(Hint::new("edit the link by hand")));
+    }
+    Ok(())
+}
+
+/// Replace every matched target literal with `replacement(raw)`, quoting it.
+fn repoint_spans(
+    spans: Vec<TargetSpan>,
+    matched: &HashSet<String>,
+    replacement: impl Fn(&str) -> String,
+) -> (Vec<typst_edit::Edit>, usize) {
+    let edits: Vec<typst_edit::Edit> = spans
         .into_iter()
-        .filter(|span| matched.contains(&normalize_link(&span.raw)))
-        .map(|span| typst_edit::Edit::new(span.range, format!("\"{raw}\"")))
-        .collect()
+        .filter(|span| {
+            !is_history_pointer(&span.raw) && matched.contains(&normalize_link(&span.raw))
+        })
+        .map(|span| typst_edit::Edit::new(span.range, format!("\"{}\"", replacement(&span.raw))))
+        .collect();
+    let count = edits.len();
+    (edits, count)
 }
 
 /// The edits one survivor needs for `mt rm`: strip every edge to a task the map
 /// maps to `None`, and repoint every edge to a task it maps to a SWHID. Both
 /// kinds land in one edit list, so a survivor that references both gets one
-/// spliced source.
+/// spliced source. The function refuses an ambiguous or computed target that
+/// the map needs to rewrite, and it strips only targets the evaluated edges
+/// license.
 ///
 /// A stripped edge covers its whole helper call, so the literal it named is
 /// already inside a strip range and never gets a second edit.
-fn tombstone_edits(
+fn tombstone_edits_for(
     source: &str,
     map: &HashMap<String, Option<Swhid>>,
+    authority: &[Link],
+    referrer: &Path,
+) -> Result<(Vec<typst_edit::Edit>, usize)> {
+    let scanned = scan_source(source);
+    let scan = scanned.targets(Some(authority));
+    refuse_unsafe_targets(&scan, referrer, |raw| {
+        map.contains_key(&normalize_link(raw))
+    })?;
+    let stripped = strip_edits_with(
+        source,
+        &scanned.edges,
+        |id| map.get(id).is_some_and(Option::is_none),
+        Some(authority),
+    );
+    Ok(tombstone_edits_from(map, scan.spans, stripped))
+}
+
+/// Turn strip ranges and rewritable spans into one edit list for `map`.
+fn tombstone_edits_from(
+    map: &HashMap<String, Option<Swhid>>,
+    spans: Vec<TargetSpan>,
+    (ranges, stripped): (Vec<Range<usize>>, usize),
 ) -> (Vec<typst_edit::Edit>, usize) {
-    let (ranges, stripped) = strip_edits(source, |id| map.get(id).is_some_and(Option::is_none));
     let mut edits: Vec<typst_edit::Edit> = ranges
-        .into_iter()
-        .map(|range| typst_edit::Edit::new(range, String::new()))
+        .iter()
+        .map(|range| typst_edit::Edit::new(range.clone(), String::new()))
         .collect();
     let mut repointed = 0;
-    for span in mindtape::link_target_spans(source) {
-        if is_history_pointer(&span.raw) {
+    for span in spans {
+        if is_history_pointer(&span.raw)
+            || ranges.iter().any(|range| range.contains(&span.range.start))
+        {
             continue;
         }
         let Some(Some(swhid)) = map.get(&normalize_link(&span.raw)) else {
@@ -218,30 +275,23 @@ pub fn retarget_raw(raw: &str, stem: &str) -> String {
 /// and whole `link("gone.typ")` calls, each extended across a `+` operator (and
 /// its whitespace) so no dangling operator survives. Returns the merged ranges
 /// and how many edges the strip removed.
+#[cfg(test)]
 fn strip_edits(source: &str, strip: impl Fn(&str) -> bool) -> (Vec<Range<usize>>, usize) {
-    let mut ranges: Vec<Range<usize>> = Vec::new();
-    for call in mindtape::link_edges(source) {
-        if call
-            .targets
-            .iter()
-            .any(|target| strip(&normalize_link(&target.raw)))
-        {
-            ranges.push(markup_range(call.range.clone(), source));
-        }
-    }
-    for call in typst_edit::find_calls(source, "link") {
-        let targeted = call
-            .args
-            .iter()
-            .filter(|arg| arg.name.is_none())
-            .any(|arg| {
-                source.as_bytes().get(arg.value_range.start) == Some(&b'"')
-                    && strip(&normalize_link(&arg.value))
-            });
-        if targeted {
-            ranges.push(markup_range(call.range.clone(), source));
-        }
-    }
+    let scanned = scan_source(source);
+    strip_edits_with(source, &scanned.edges, strip, None)
+}
+
+/// Strip calls whose literal targets `strip` matches. With `authority`, only
+/// targets the evaluated edges license qualify. Ambiguous calls stay untouched
+/// because the checked rewrite path refuses them when relevant.
+fn strip_edits_with(
+    source: &str,
+    edges: &[EdgeScan],
+    strip: impl Fn(&str) -> bool,
+    authority: Option<&[Link]>,
+) -> (Vec<Range<usize>>, usize) {
+    let mut ranges = edge_strip_ranges(source, edges, &strip, authority);
+    ranges.extend(link_strip_ranges(source, &strip));
     let stripped = ranges.len();
     if ranges.is_empty() {
         return (Vec::new(), 0);
@@ -263,6 +313,54 @@ fn strip_edits(source: &str, strip: impl Fn(&str) -> bool) -> (Vec<Range<usize>>
         return (std::iter::once(range).collect(), stripped);
     }
     (merged, stripped)
+}
+
+/// Whole-call ranges for edge calls inside `links:` whose target matches
+/// `strip`.
+fn edge_strip_ranges(
+    source: &str,
+    edges: &[EdgeScan],
+    strip: &impl Fn(&str) -> bool,
+    authority: Option<&[Link]>,
+) -> Vec<Range<usize>> {
+    let authorized: Option<HashSet<String>> = authority.map(|links| {
+        links
+            .iter()
+            .map(|link| normalize_link(&link.task))
+            .collect()
+    });
+    edges
+        .iter()
+        .filter(|call| !call.ambiguous)
+        .filter_map(|call| {
+            let targeted = call.targets.iter().any(|target| {
+                !is_history_pointer(&target.raw) && {
+                    let key = normalize_link(&target.raw);
+                    strip(&key) && authorized.as_ref().is_none_or(|set| set.contains(&key))
+                }
+            });
+            targeted.then(|| markup_range(call.range.clone(), source))
+        })
+        .collect()
+}
+
+/// Whole-call ranges for legacy `link("…")` calls anywhere in `source` whose
+/// quoted target matches `strip`.
+fn link_strip_ranges(source: &str, strip: &impl Fn(&str) -> bool) -> Vec<Range<usize>> {
+    typst_edit::find_calls(source, "link")
+        .into_iter()
+        .filter(|call| {
+            call.args
+                .iter()
+                .filter(|arg| arg.name.is_none())
+                .any(|arg| {
+                    source.as_bytes().get(arg.value_range.start) == Some(&b'"')
+                        && !is_history_pointer(&arg.value)
+                        && strip(&normalize_link(&arg.value))
+                })
+        })
+        .map(|call| markup_range(call.range, source))
+        .collect()
 }
 
 /// `range` widened to the `#` that opens a markup call. A stripped call takes

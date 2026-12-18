@@ -324,13 +324,14 @@ fn a_cycle_created_by_the_batch_is_reported() {
     assert_eq!(err.to_string(), "linked 1 of 2 tasks; 1 failed");
 }
 
-/// `mt link --help` lists the built-in kinds off the table `mt check` resolves
-/// them with. A seventh kind then shows up there without an edit.
+/// `mt link --help` lists the default kinds off the embedded `mindtape:links`
+/// pack. A changed default then shows up there without an edit.
 #[test]
-fn the_kind_help_names_every_builtin() {
+fn the_kind_help_names_every_default_kind() {
     let help = super::kind_help();
-    let missing: Vec<_> = mindtape::link::builtin_kinds()
-        .map(|(name, _)| name)
+    let missing: Vec<_> = mindtape::link::default_kinds()
+        .iter()
+        .map(|kind| kind.name.as_str())
         .filter(|name| !help.contains(&format!("`{name}`")))
         .collect();
     assert!(missing.is_empty(), "{missing:?} missing from {help}");

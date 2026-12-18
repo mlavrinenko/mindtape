@@ -66,7 +66,7 @@ impl FillMode {
 pub struct LinkValue {
     /// Path from the filed task to the target task.
     pub task: String,
-    /// Link kind, built-in or project-declared.
+    /// Link kind, default or project-declared.
     pub kind: String,
     /// Optional edge note.
     pub note: Option<String>,

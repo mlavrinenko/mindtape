@@ -94,9 +94,10 @@ fn build(args: &GraphArgs, project: util::Project) -> Result<String> {
         let document = json::render_json(&tasks, &graph_edges, &external, &readiness);
         return Ok(serde_json::to_string_pretty(&document)?);
     }
+    let links = &config.tasks.links;
     Ok(match args.format {
-        GraphFormat::Dot => render_dot(&tasks, &graph_edges, &external, &readiness),
-        GraphFormat::Mermaid => render_mermaid(&tasks, &graph_edges, &external, &readiness),
+        GraphFormat::Dot => render_dot(&tasks, &graph_edges, &external, &readiness, links),
+        GraphFormat::Mermaid => render_mermaid(&tasks, &graph_edges, &external, &readiness, links),
     })
 }
 

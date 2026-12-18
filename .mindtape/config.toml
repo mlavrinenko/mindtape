@@ -191,19 +191,17 @@ assert = 'tasks.filter(t => t.status != none and t.status.name == "wip" and t.x-
 message = "finish the current work before starting another task"
 severity = "error"
 
-# Only the two canonical relative paths mt link writes between our flat month
-# folders qualify. Do not equate basenames or silently accept another spelling.
 [[tasks.rules]]
 name = "implement-approved-changes"
 when = '(status != none and status.name == "wip" and x-kind == "feat") or (not terminal and links.any(l => l.kind == "implements"))'
-assert = '''x-kind != "ux-change" and links.any(l => l.kind == "implements") and links.filter(l => l.kind == "implements").all(l => tasks.any(t => t.x-kind == "ux-change" and t.status.name in ("accepted", "wip") and t.path == (if l.task.starts-with("../") { "truth/tasks/" + l.task.slice(3) } else { dir + "/" + l.task })))'''
+assert = '''x-kind != "ux-change" and links.any(l => l.kind == "implements") and links.filter(l => l.kind == "implements").all(l => tasks.any(t => t.x-kind == "ux-change" and t.status.name in ("accepted", "wip") and t.path == l.path))'''
 message = "link the work to an accepted UX change with `mt link <work> implements <change>`"
 severity = "error"
 
 [[tasks.rules]]
 name = "deliver-the-change"
 when = 'x-kind == "ux-change" and status.name == "done"'
-assert = '''{ let work = tasks.filter(t => t.links.any(l => l.kind == "implements" and path == (if l.task.starts-with("../") { "truth/tasks/" + l.task.slice(3) } else { t.dir + "/" + l.task }))); work.any(t => t.status.name == "done") and work.all(t => t.terminal) }'''
+assert = '''{ let work = tasks.filter(t => t.links.any(l => l.kind == "implements" and path == l.path)); work.any(t => t.status.name == "done") and work.all(t => t.terminal) }'''
 message = "finish the linked implementation work before closing the UX change"
 severity = "error"
 
@@ -240,6 +238,54 @@ assert = 'lower(title.split().first(default: "").trim(regex("[^\\p{L}\\p{N}]")))
 when = "not terminal"
 message = "start the title with an imperative verb"
 severity = "error"
+
+# A declared `kinds` list replaces the `mindtape:links` pack whole, so the
+# default kinds are restated before the project's own.
+[[tasks.links.kinds]]
+name = "depends-on"
+note = "optional"
+blocking = true
+acyclic = true
+validate = "local-task-path"
+
+[[tasks.links.kinds]]
+name = "parent"
+max = 1
+note = "optional"
+blocking = false
+acyclic = true
+role = "hierarchy"
+validate = "local-task-path"
+
+[[tasks.links.kinds]]
+name = "recurred-from"
+max = 1
+note = "optional"
+blocking = false
+acyclic = false
+role = "recurrence"
+validate = "local-task-path"
+
+[[tasks.links.kinds]]
+name = "supersedes"
+note = "optional"
+blocking = false
+acyclic = false
+validate = "local-task-path"
+
+[[tasks.links.kinds]]
+name = "duplicates"
+note = "optional"
+blocking = false
+acyclic = false
+validate = "local-task-path"
+
+[[tasks.links.kinds]]
+name = "related"
+note = "required"
+blocking = false
+acyclic = false
+validate = "local-task-path"
 
 [[tasks.links.kinds]]
 name = "implements"

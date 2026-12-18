@@ -287,14 +287,18 @@ fn the_file_keeps_its_name() {
 
 // the outbound walk
 
-/// An edge to a loaded task follows the file, and a `link()` to anything else
-/// stays as the author wrote it.
-#[test]
-fn only_an_edge_to_a_loaded_task_is_repointed() {
-    let tasks = vec![
+/// The loaded world the outbound walk reads: `alpha` links to `beta`, and
+/// `beta` is a loaded task.
+fn outbound_world() -> Vec<mindtape::Task> {
+    vec![
         mindtape::Task {
             id: "alpha".to_owned(),
             file: "tasks/alpha.typ".into(),
+            links: vec![mindtape::link::Link {
+                task: "beta.typ".to_owned(),
+                kind: "related".to_owned(),
+                note: None,
+            }],
             ..mindtape::Task::default()
         },
         mindtape::Task {
@@ -302,15 +306,67 @@ fn only_an_edge_to_a_loaded_task_is_repointed() {
             file: "tasks/beta.typ".into(),
             ..mindtape::Task::default()
         },
-    ];
-    let source = "#show: task.with(\n  links: edge(\"related\", \"beta.typ\")[why],\n)\n\n#link(\"https://example.com\")[site]\n";
-    let edits = outbound_edits(
+    ]
+}
+
+/// The outbound edits for `source` moved from `tasks/alpha.typ` into the
+/// archive folder, over the loaded [`outbound_world`].
+fn outbound(source: &str, tasks: &[mindtape::Task]) -> crate::diag::Result<Vec<typst_edit::Edit>> {
+    outbound_edits(
         source,
         Path::new("tasks/alpha.typ"),
         Path::new("tasks/.archive/alpha.typ"),
-        &tasks,
-    );
+        tasks,
+    )
+}
+
+/// The plain refusal from moving a task whose `links:` is `links`, over the
+/// loaded [`outbound_world`].
+fn outbound_refusal(links: &str) -> String {
+    let tasks = outbound_world();
+    let source = format!("#show: task.with(\n  links: {links},\n)\n");
+    plain(&outbound(&source, &tasks).unwrap_err())
+}
+
+/// An edge to a loaded task follows the file, and a `link()` to anything else
+/// stays as the author wrote it.
+#[test]
+fn only_an_edge_to_a_loaded_task_is_repointed() {
+    let tasks = outbound_world();
+    let source = "#show: task.with(\n  links: edge(\"related\", \"beta.typ\")[why],\n)\n\n#link(\"https://example.com\")[site]\n";
+    let edits = outbound(source, &tasks).unwrap();
     assert_eq!(edits.len(), 1, "one edge, and the URL is not one");
+}
+
+/// Evaluated edges authorize repointing a custom wrapper's literal. A
+/// same-named call in body prose stays untouched.
+#[test]
+fn authority_repoints_a_custom_wrapper_and_ignores_body_calls() {
+    let tasks = outbound_world();
+    let source = "#show: task.with(\n  links: custom(\"beta.typ\")[why],\n)\n\n== Body\n#custom(\"beta.typ\")\n";
+    let edits = outbound(source, &tasks).unwrap();
+    let spliced = typst_edit::apply(source, edits).unwrap();
+    assert!(
+        spliced.contains(r#"links: custom("../beta.typ")[why]"#),
+        "{spliced}"
+    );
+    assert!(spliced.contains(r#"#custom("beta.typ")"#), "{spliced}");
+}
+
+/// The move refuses an ambiguous outbound wrapper whose literal resolves to a
+/// loaded task rather than guessing.
+#[test]
+fn outbound_refuses_an_ambiguous_target() {
+    assert!(
+        outbound_refusal("custom(\"beta.typ\", style: \"tag\")").contains("ambiguous link target")
+    );
+}
+
+/// A computed outbound target to a loaded task has no literal to splice. The
+/// move refuses rather than leaving it dangling.
+#[test]
+fn outbound_refuses_a_computed_target() {
+    assert!(outbound_refusal("custom(target)").contains("computed link target"));
 }
 
 /// The fixture's prelude resolves, so a test that reads a moved file reads a

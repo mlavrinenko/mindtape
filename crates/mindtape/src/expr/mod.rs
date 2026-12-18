@@ -38,5 +38,5 @@ pub(crate) use self::compiled::{byte_offset, global_names, line_column};
 pub use self::error::ExprError;
 pub(crate) use self::value::resolved;
 pub(crate) use self::value::timestamp;
-pub(crate) use self::value::{derived_keys, project, record_keys};
+pub(crate) use self::value::{derived_keys, project, project_with, record_keys, tasks_value_with};
 pub use self::value::{task_value, tasks_value};

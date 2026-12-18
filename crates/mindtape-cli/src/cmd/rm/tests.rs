@@ -5,6 +5,7 @@ use mindtape::test_support::write_file;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
+use mindtape::link::Link;
 use mindtape::test_support::bare_task;
 use mindtape::{Status, Task};
 use swhid_mint::test_support::repo_with;
@@ -56,20 +57,43 @@ pub(super) fn task(id: &str, file: &str, status: Option<&str>) -> Task {
     t
 }
 
-/// The recurring `gone` (carrying `gone_status`) + `live` task pair, where
-/// `live` depends on `gone`.
+/// One evaluated edge to `target` for synthetic tasks.
+fn edge(target: &str) -> Link {
+    Link {
+        task: target.to_owned(),
+        kind: "related".to_owned(),
+        note: None,
+    }
+}
+
+/// The recurring `gone` (carrying `gone_status`) + `live` task pair, with
+/// `live` holding evaluated edges to `targets`.
+fn gone_and_live_with_links(gone_status: &str, targets: &[&str]) -> Vec<Task> {
+    let mut live = task("live", "live.typ", None);
+    live.links = targets.iter().map(|target| edge(target)).collect();
+    vec![task("gone", "gone.typ", Some(gone_status)), live]
+}
+
+/// The `gone`/`live` pair where `live` depends on `gone`.
 fn gone_and_live(gone_status: &str) -> Vec<Task> {
-    vec![
-        task("gone", "gone.typ", Some(gone_status)),
-        task("live", "live.typ", None),
-    ]
+    gone_and_live_with_links(gone_status, &["gone.typ"])
 }
 
 /// The plan `mt rm` builds for the `gone`/`live` pair over `files`, committed
 /// clean in a fresh repository.
 fn plan_over(files: &[(&str, &str)], gone_status: &str) -> (tempfile::TempDir, Plan) {
+    plan_over_links(files, gone_status, &["gone.typ"])
+}
+
+/// [`plan_over`] with explicit evaluated links for `live`.
+fn plan_over_links(
+    files: &[(&str, &str)],
+    gone_status: &str,
+    live_targets: &[&str],
+) -> (tempfile::TempDir, Plan) {
     let (dir, root) = repo_with(files);
-    let plan = removal(&gone_and_live(gone_status), &ids(&["gone"]), &root).unwrap();
+    let tasks = gone_and_live_with_links(gone_status, live_targets);
+    let plan = removal(&tasks, &ids(&["gone"]), &root).unwrap();
     (dir, plan)
 }
 
@@ -103,6 +127,13 @@ fn assert_tombstoned(rewrite: &typst_cleanup::Rewrite, links: usize) {
     assert!(rewrite.contents.contains("swh:1:rev:"));
     assert!(rewrite.contents.contains("path=gone.typ"));
     assert!(!rewrite.contents.contains("\"gone.typ\""));
+}
+
+/// Assert `text` contains every `needle`.
+fn assert_mentions(text: &str, needles: &[&str]) {
+    for needle in needles {
+        assert!(text.contains(needle), "missing {needle}: {text}");
+    }
 }
 
 #[test]
@@ -167,10 +198,12 @@ fn a_batch_mixing_a_tracked_and_an_untracked_task_does_both_in_one_pass() {
         "live.typ",
         survivor("depends-on(\"kept.typ\") + depends-on(\"gone.typ\")"),
     );
+    let mut live = task("live", "live.typ", None);
+    live.links = vec![edge("kept.typ"), edge("gone.typ")];
     let tasks = vec![
         task("kept", "kept.typ", Some("done")),
         task("gone", "gone.typ", Some("done")),
-        task("live", "live.typ", None),
+        live,
     ];
 
     let plan = removal(&tasks, &ids(&["kept", "gone"]), &root).unwrap();
@@ -189,7 +222,10 @@ fn a_task_nothing_references_deletes_with_no_git_at_all() {
     // No repository anywhere: the plain delete applies, with no mint and no
     // rewrite.
     let dir = tempdir_with_files(&[("gone.typ", "gone\n"), ("live.typ", "no links here\n")]);
-    let tasks = gone_and_live("done");
+    let tasks = vec![
+        task("gone", "gone.typ", Some("done")),
+        task("live", "live.typ", None),
+    ];
 
     let plan = removal(&tasks, &ids(&["gone"]), dir.path()).unwrap();
 
@@ -202,7 +238,7 @@ fn plan_rewrites_related_and_custom_kind_edges() {
     // A survivor with three inbound edges to `gone` — `depends-on`, the
     // note-bearing `related` escape hatch, and a custom kind via `edge(...)` —
     // has every one retargeted, and the `edge` kind string is left untouched.
-    let (_dir, plan) = plan_over(
+    let (_dir, plan) = plan_over_links(
         &[
             ("gone.typ", "gone\n"),
             (
@@ -213,6 +249,7 @@ fn plan_rewrites_related_and_custom_kind_edges() {
             ),
         ],
         "done",
+        &["gone.typ", "gone.typ", "gone.typ"],
     );
 
     assert_eq!(plan.rewrites.len(), 1);
@@ -221,6 +258,39 @@ fn plan_rewrites_related_and_custom_kind_edges() {
     // The note and the custom kind name survive the retarget verbatim.
     assert!(rewrite.contents.contains("[why]"));
     assert!(rewrite.contents.contains("edge(\"blocks\", "));
+}
+
+#[test]
+fn plan_rewrites_a_custom_wrapper_edge() {
+    let (_dir, plan) = plan_over(
+        &[
+            ("gone.typ", "gone\n"),
+            ("live.typ", &survivor("my-helper(\"gone.typ\")[why]")),
+        ],
+        "done",
+    );
+
+    assert_eq!(plan.rewrites.len(), 1);
+    assert_tombstoned(&plan.rewrites[0], 1);
+    assert!(plan.rewrites[0].contents.contains("[why]"));
+}
+
+/// The source scan cannot see a computed edge. Evaluated `Task.links` brings
+/// it into the plan, where the rewrite refuses it instead of deleting the task
+/// and leaving a dangling edge behind.
+#[test]
+fn removal_refuses_a_computed_edge_from_evaluated_links() {
+    let dir = tempdir_with_files(&[
+        ("gone.typ", "gone\n"),
+        ("live.typ", &survivor("custom(target)")),
+    ]);
+    let mut live = task("live", "live.typ", None);
+    live.links = vec![edge("gone.typ")];
+    let tasks = vec![task("gone", "gone.typ", Some("done")), live];
+
+    let err = removal(&tasks, &ids(&["gone"]), dir.path()).unwrap_err();
+    let text = crate::diag::plain(&err);
+    assert_mentions(&text, &["computed link target", "gone.typ"]);
 }
 
 #[test]

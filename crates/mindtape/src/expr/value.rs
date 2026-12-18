@@ -25,7 +25,8 @@
 //!   timestamp on the task and a `date` in the registry, the shape
 //!   `mt ls 'modified >= now()'` compares. The record carries that day.
 //! - `tags` and `links` call their [`COLLECTIONS`] getter. That is the one
-//!   table listing what an edge holds: `task` as written, `kind`, and `note`.
+//!   table listing what an edge holds: `task` as written, `kind`, `note`, and
+//!   the derived local target `path` (`none` when missing or external).
 //! - `estimate` is [`fields::held`], a dict of unit to quantity.
 //! - `body` and `note` are [`predicates::text_only_value`], the text a
 //!   substring search reads. `body` is the task's prose after the
@@ -63,7 +64,7 @@ use typst_harvest::HVal;
 use crate::config::{Atom, Config};
 use crate::filter::predicates;
 use crate::model::Task;
-use crate::model::collection::{self, COLLECTIONS};
+use crate::model::collection::{self, COLLECTIONS, LinkResolver};
 use crate::model::derived::derived_hval;
 use crate::model::fields::{self, FIELDS, FieldDef, FieldValue};
 
@@ -80,6 +81,17 @@ pub fn task_value(task: &Task, config: &Config) -> Value {
 /// A query that never sees `task` itself needs only the fields its bare
 /// bindings read. Keep their values and order identical to the whole record.
 pub(crate) fn project(task: &Task, config: &Config, reads: impl Fn(&str) -> bool) -> Value {
+    project_with(task, config, reads, None)
+}
+
+/// [`project`] with a loaded-set index resolving `links[].path`. `None` leaves
+/// every edge's `path` as `none`.
+pub(crate) fn project_with(
+    task: &Task,
+    config: &Config,
+    reads: impl Fn(&str) -> bool,
+    links: Option<&LinkResolver>,
+) -> Value {
     let mut record = Dict::new();
     if reads("status") {
         record.insert("status".into(), status_value(task, config));
@@ -91,7 +103,10 @@ pub(crate) fn project(task: &Task, config: &Config, reads: impl Fn(&str) -> bool
     }
     for field in COLLECTIONS {
         if reads(field.name) {
-            record.insert(field.name.into(), resolved((field.get)(task), None));
+            record.insert(
+                field.name.into(),
+                resolved(field.value(task, config, links), None),
+            );
         }
     }
     if reads("estimate") {
@@ -119,12 +134,24 @@ pub(crate) fn project(task: &Task, config: &Config, reads: impl Fn(&str) -> bool
 }
 
 /// The whole loaded set as the same records, one per task, in the order given.
+/// Each edge's `path` resolves against this set.
 #[must_use]
 pub fn tasks_value(tasks: &[Task], config: &Config) -> Value {
+    let links = LinkResolver::new(tasks);
+    tasks_value_with(tasks, config, Some(&links))
+}
+
+/// [`tasks_value`] over an index the caller already built, so a set-wide query
+/// and the per-task record share one lookup instead of scanning the set again.
+pub(crate) fn tasks_value_with(
+    tasks: &[Task],
+    config: &Config,
+    links: Option<&LinkResolver>,
+) -> Value {
     Value::Array(
         tasks
             .iter()
-            .map(|task| task_value(task, config))
+            .map(|task| project_with(task, config, |_| true, links))
             .collect::<Array>(),
     )
 }

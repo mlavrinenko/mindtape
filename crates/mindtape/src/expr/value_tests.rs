@@ -12,11 +12,10 @@ use crate::config::{Config, parse_config};
 use crate::expr::value::record_keys;
 use crate::expr::value::resolved;
 use crate::expr::{Compiled, bindings, task_value, tasks_value};
-use crate::link::Link;
 use crate::model::Status;
 use crate::model::Task;
 use crate::model::fields::FieldValue;
-use crate::test_support::bare_task;
+use crate::test_support::{bare_task, link_edge, noted_edge};
 
 /// The prose `subject` carries, which a query searches as text.
 const BODY: &str = "== Summary\n\nA record a query can read.\n";
@@ -57,6 +56,20 @@ returns = "integer"
     .unwrap()
 }
 
+/// A Typst text value.
+fn text(value: &str) -> Value {
+    Value::Str(value.into())
+}
+
+/// The `links` array a task record holds.
+fn link_array(record: &Value) -> Array {
+    let links = at(record, "links");
+    match links {
+        Value::Array(items) => items,
+        _ => panic!("links is not an array"),
+    }
+}
+
 /// A task carrying a date, a dict, a list, an edge, a declared `x-` field and a
 /// derived value.
 fn subject() -> Task {
@@ -69,11 +82,7 @@ fn subject() -> Task {
         note: Some("started".to_owned()),
     });
     task.estimate = BTreeMap::from([("days".to_owned(), 2.5)]);
-    task.links = vec![Link {
-        task: "publish".to_owned(),
-        kind: "depends-on".to_owned(),
-        note: Some("blocks the release".to_owned()),
-    }];
+    task.links = vec![noted_edge("publish", "depends-on", "blocks the release")];
     task.tags = vec!["mt".to_owned(), "stateless".to_owned()];
     task.start = Some("2026-12-01".to_owned());
     task.modified = Some("2026-12-10T09:30:00".to_owned());
@@ -128,12 +137,7 @@ fn date(year: i32, month: u8, day: u8) -> Value {
 
 /// The array of the given text.
 fn text_list(items: &[&str]) -> Value {
-    Value::Array(
-        items
-            .iter()
-            .map(|item| Value::Str((*item).into()))
-            .collect::<Array>(),
-    )
+    Value::Array(items.iter().map(|item| text(item)).collect::<Array>())
 }
 
 #[test]
@@ -143,10 +147,10 @@ fn a_task_reads_its_text_dates_and_numbers() {
     holds(
         &record,
         &[
-            ("title", Value::Str("Ship the record".into())),
-            ("id", Value::Str("ship".into())),
-            ("path", Value::Str("truth/tasks/2026-12/ship.typ".into())),
-            ("dir", Value::Str("truth/tasks/2026-12".into())),
+            ("title", text("Ship the record")),
+            ("id", text("ship")),
+            ("path", text("truth/tasks/2026-12/ship.typ")),
+            ("dir", text("truth/tasks/2026-12")),
             // A date is the real `datetime`, never the text the file writes.
             ("start", date(2026, 12, 1)),
             // `modified` is a timestamp on the task; a `date` field keeps the
@@ -171,9 +175,9 @@ fn a_status_reads_as_a_dict_of_its_own_parts() {
     holds(
         &at(&record, "status"),
         &[
-            ("name", Value::Str("wip".into())),
+            ("name", text("wip")),
             ("date", date(2026, 12, 11)),
-            ("note", Value::Str("started".into())),
+            ("note", text("started")),
             // The legend position, which `status.index` reads in a filter.
             ("index", Value::Float(1.0)),
         ],
@@ -189,18 +193,17 @@ fn a_dict_a_list_and_an_edge_read_as_their_own_shapes() {
     // A list is an array.
     assert_eq!(at(&record, "tags"), text_list(&["mt", "stateless"]));
 
-    // An edge is a dict of the target as written, its kind, and its note.
-    let links = at(&record, "links");
-    let Value::Array(edges) = &links else {
-        panic!("{links:?} is not an array");
-    };
+    // An edge is a dict of the target as written, its kind, its note, and the
+    // derived path (`none` when no loaded set resolved it).
+    let edges = link_array(&record);
     assert_eq!(edges.len(), 1);
     holds(
         &edges.first(None).unwrap(),
         &[
-            ("task", Value::Str("publish".into())),
-            ("kind", Value::Str("depends-on".into())),
-            ("note", Value::Str("blocks the release".into())),
+            ("task", text("publish")),
+            ("kind", text("depends-on")),
+            ("note", text("blocks the release")),
+            ("path", Value::None),
         ],
     );
 }
@@ -213,8 +216,8 @@ fn the_prose_fields_read_as_the_text_a_search_reads() {
         &record,
         &[
             // `body` is the prose after the marker, and `note` every link note.
-            ("body", Value::Str(BODY.into())),
-            ("note", Value::Str("blocks the release".into())),
+            ("body", text(BODY)),
+            ("note", text("blocks the release")),
         ],
     );
 }
@@ -228,7 +231,7 @@ fn a_declared_x_field_and_a_derived_value_read_as_they_are() {
     holds(
         &record,
         &[
-            ("x-kind", Value::Str("feat".into())),
+            ("x-kind", text("feat")),
             ("x-due", date(2026, 12, 20)),
             (
                 "x-review",
@@ -266,8 +269,8 @@ fn a_bare_task_reads_every_optional_as_none() {
             ("x-due", Value::None),
             ("x-review", Value::None),
             ("x-effort", Value::None),
-            ("body", Value::Str("".into())),
-            ("note", Value::Str("".into())),
+            ("body", text("")),
+            ("note", text("")),
             ("tags", Value::Array(Array::new())),
             ("links", Value::Array(Array::new())),
         ],
@@ -283,7 +286,36 @@ fn the_loaded_set_is_one_record_per_task() {
     };
     assert_eq!(records.len(), 2);
     let first = records.first(None).unwrap();
-    assert_eq!(at(&first, "id"), Value::Str("ship".into()));
+    assert_eq!(at(&first, "id"), text("ship"));
+}
+
+#[test]
+fn tasks_resolve_each_edge_path_against_the_loaded_set() {
+    let config = config();
+    let mut source = bare_task("source");
+    source.file = "truth/tasks/2026-12/source.typ".into();
+    source.links = vec![
+        link_edge("../2026-11/approved.typ", "depends-on"),
+        link_edge("missing.typ", "depends-on"),
+    ];
+    let mut target = bare_task("approved");
+    target.file = "truth/tasks/2026-11/approved.typ".into();
+    let tasks = [source, target];
+    let Value::Array(records) = tasks_value(&tasks, &config) else {
+        panic!("the set is not an array");
+    };
+    let source = records.first(None).unwrap();
+    let edges = link_array(&source);
+    assert_eq!(edges.len(), 2);
+    holds(
+        &edges.first(None).unwrap(),
+        &[
+            ("task", text("../2026-11/approved.typ")),
+            ("path", text("truth/tasks/2026-11/approved.typ")),
+        ],
+    );
+    let missing = edges.iter().nth(1).unwrap();
+    holds(missing, &[("path", Value::None)]);
 }
 
 #[test]
@@ -331,7 +363,7 @@ fn a_query_reads_a_bare_name_the_record_and_the_set() {
     let answer = query
         .call(&[task_value(&task, &config), tasks_value(&tasks, &config)])
         .unwrap();
-    assert_eq!(answer, Value::Str("all three".into()));
+    assert_eq!(answer, text("all three"));
 }
 
 #[test]
@@ -341,18 +373,14 @@ fn a_date_slot_reads_its_text_as_the_declared_shape() {
         (
             "2026-12-09",
             Some(crate::config::Atom::DateTime),
-            Value::Str("2026-12-09".into()),
+            text("2026-12-09"),
         ),
         (
             "2026-12-09",
             Some(crate::config::Atom::Date),
             Value::Datetime(day),
         ),
-        (
-            "soon",
-            Some(crate::config::Atom::Date),
-            Value::Str("soon".into()),
-        ),
+        ("soon", Some(crate::config::Atom::Date), text("soon")),
     ];
     for (text, atom, want) in cases {
         assert_eq!(super::text_value(text, atom), want, "{text}");

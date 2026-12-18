@@ -10,8 +10,10 @@
 //! Two levels of checking live here, sharing one dispatch ([`accepts`]):
 //!
 //! - Config level: [`validate_link_kinds`] rejects a `validate = "regex"` kind
-//!   with no sibling `regex = "…"` pattern (or an uncompilable one) at load, so
-//!   a pattern-less regex kind is never silently permissive.
+//!   with no sibling `regex = "…"` pattern (or an uncompilable one). It also
+//!   rejects duplicate kind names, a role held by two kinds, and a role on a
+//!   kind whose targets are not local tasks. Every check runs at load. A
+//!   malformed declaration fails loudly instead of staying silently permissive.
 //! - Target level: [`Validators`] compiles each kind's pattern once per
 //!   validation pass and reports a malformed target, naming the kind, the
 //!   validator, and the offending value.
@@ -28,7 +30,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 
 use crate::config::Config;
-use crate::link::{LinkKind, LinksConfig};
+use crate::link::{LinkKind, LinkRole, LinksConfig};
 
 /// What shape a link kind's targets take. It is the `validate` key of
 /// `[[tasks.links.kinds]]`.
@@ -79,17 +81,57 @@ impl TargetValidator {
     }
 }
 
-/// Config-level problems with the declared kinds' validators, one message per
-/// offending kind. Folded into [`Config::validate`], so a malformed validator
+/// Config-level problems with the declared kinds: a malformed validator, a
+/// duplicate kind name, a role held by two kinds, or a role on a kind pointing
+/// outside the backlog. Folded into [`Config::validate`], so a malformed kind
 /// declaration fails at load rather than silently accepting every target.
 pub(crate) fn validate_link_kinds(config: &Config) -> Vec<String> {
-    config
-        .tasks
-        .links
-        .kinds
-        .iter()
-        .filter_map(kind_problem)
-        .collect()
+    let kinds = &config.tasks.links.kinds;
+    let mut problems = Vec::new();
+    let mut seen_names: Vec<&str> = Vec::new();
+    let mut role_holders: Vec<(LinkRole, &str)> = Vec::new();
+    for kind in kinds {
+        if let Some(problem) = kind_problem(kind) {
+            problems.push(problem);
+        }
+        if seen_names.contains(&kind.name.as_str()) {
+            problems.push(format!(
+                "tasks.links.kinds.{}: duplicate kind name '{}'",
+                kind.name, kind.name
+            ));
+        } else {
+            seen_names.push(kind.name.as_str());
+        }
+        if let Some(role) = kind.role {
+            if !kind.validate.targets_tasks() {
+                problems.push(format!(
+                    "tasks.links.kinds.{}: role '{}' applies only to validate 'local-task-path', not '{}'",
+                    kind.name,
+                    role_name(role),
+                    kind.validate.name()
+                ));
+            }
+            if let Some((_, holder)) = role_holders.iter().find(|(held, _)| *held == role) {
+                problems.push(format!(
+                    "tasks.links.kinds.{}: role '{}' is already held by '{}'",
+                    kind.name,
+                    role_name(role),
+                    holder
+                ));
+            } else {
+                role_holders.push((role, kind.name.as_str()));
+            }
+        }
+    }
+    problems
+}
+
+/// The config spelling of a role, as it appears in a diagnostic.
+fn role_name(role: LinkRole) -> &'static str {
+    match role {
+        LinkRole::Hierarchy => "hierarchy",
+        LinkRole::Recurrence => "recurrence",
+    }
 }
 
 /// The one problem, if any, with `kind`'s validator declaration.

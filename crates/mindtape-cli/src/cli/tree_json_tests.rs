@@ -77,10 +77,11 @@ fn fields_carry_every_registered_field_with_its_sortability() {
 }
 
 #[test]
-fn link_kinds_carry_every_builtin_with_its_rule() {
+fn link_kinds_carry_every_default_kind_with_its_rule() {
     let t = tree();
-    let registry: Vec<_> = mindtape::link::builtin_kinds()
-        .map(|(name, _)| name)
+    let registry: Vec<&str> = mindtape::link::default_kinds()
+        .iter()
+        .map(|kind| kind.name.as_str())
         .collect();
     assert_eq!(names(&t, "link_kinds"), registry);
     let rule = |name: &str| {

@@ -1,7 +1,7 @@
 //! Typst-source rewriting helpers for `mt recur`.
 //!
 //! The status/due/start edits shared by spawn and mutate, the `links:`
-//! `recurred-from` rewrite (spawn only), and the nested `every()`/`rrule()`
+//! recurrence-role edge rewrite (spawn only), and the nested `every()`/`rrule()`
 //! `count:` decrement. Same `task_edit::{task_with, upsert_named_arg}` +
 //! `typst_edit::apply` shape as `cmd/flip/mod.rs`'s `status_edit` and `cmd/review.rs`'s
 //! `build_edit`, just more fields rewritten at once.
@@ -11,6 +11,7 @@ use std::ops::Range;
 use crate::diag::Result;
 use chrono::{Datelike, NaiveDate};
 use mindtape::Config;
+use mindtape::link::scan::{EdgeScan, scan_edges};
 use typst_edit::{Call, Edit, apply, find_calls};
 
 use crate::diag::{Diag, Hint};
@@ -108,92 +109,107 @@ pub fn status_due_start_edits(
     Ok(edits)
 }
 
-/// Point `links:` at `predecessor_stem` with a single
-/// `edge("recurred-from", "<stem>.typ")` edge, creating the argument when
-/// absent and preserving every edge of any other kind.
+/// Point `links:` at `predecessor_stem` with a single `edge(kind,
+/// "<stem>.typ")` edge, where `kind` is the configured recurrence-role kind.
+/// It creates the `links:` argument when absent and preserves every edge of any
+/// other kind.
 ///
 /// It replaces rather than appends, and the difference is the whole point. A
 /// spawn's source is its predecessor's source, so an occurrence spawned from an
-/// occurrence already carries a `recurred-from`, and that kind allows one edge
-/// per task ([`mindtape::link::builtin_kinds`]). Appending wrote a second one,
-/// which is a file `mt check` refuses: the chain is a linked list, and each
-/// occurrence references only the one before it.
+/// occurrence already carries its recurrence edge. The chain is a linked list,
+/// and each occurrence references only the one before it. Appending wrote a
+/// second edge, which the default recurrence kind's `max = 1` makes a file `mt
+/// check` refuses.
 ///
 /// # Errors
-/// Returns an error when `source` carries no `task.with(…)` call.
-pub fn set_recurred_from(source: &str, predecessor_stem: &str) -> Result<Edit> {
+/// Returns an error when `source` carries no `task.with(…)` call, or when the
+/// edge of `kind` to replace has an ambiguous shape (computed kind or target,
+/// named or spread arguments).
+pub fn set_recurred_from(source: &str, predecessor_stem: &str, kind: &str) -> Result<Edit> {
     let call = task_with(source)?;
-    let edge = format!("edge(\"recurred-from\", \"{predecessor_stem}.typ\")");
+    let edge = format!(
+        "edge({}, \"{predecessor_stem}.typ\")",
+        mindtape::typ_str(kind)
+    );
     let value_text = match call.named("links") {
-        Some(existing) => without_recurred_from(source, &existing.value_range, &edge)
-            .unwrap_or_else(|| format!("{} + {edge}", existing.value)),
+        Some(existing) => match without_edge_kind(source, &existing.value_range, &edge, kind)? {
+            Some(rewritten) => rewritten,
+            None => format!("{} + {edge}", existing.value),
+        },
         None => edge,
     };
     upsert_named_arg(source, &call, "links", &value_text)
 }
 
-/// The `links:` value in `range` rewritten as every edge call that is not
-/// `recurred-from`, then `edge`. The rewrite copies each surviving call's text
-/// verbatim, which lets a note's markup pass through untouched rather than
-/// being re-rendered. It handles both `recurred-from(...)` and
-/// `edge("recurred-from", ...)`.
+/// The `links:` value in `range` rewritten as every edge call that is not one
+/// of `kind`, then `edge`. The rewrite copies each surviving call's text
+/// verbatim, which lets a note's markup and custom wrappers pass through
+/// untouched rather than being re-rendered. It handles both a named helper and
+/// `edge("<kind>", ...)`.
 ///
-/// `None` when there is nothing to replace (no `recurred-from` in there, so the
-/// plain append is already right and byte-identical). It is also `None` when the
-/// edge calls do not account for the whole value apart from `+` and whitespace.
-/// The second case is the guard. This scanner only knows the edge helpers, and
-/// silently dropping something it cannot see would be a worse bug than the
-/// duplicate edge it is here to prevent.
-fn without_recurred_from(source: &str, range: &Range<usize>, edge: &str) -> Option<String> {
-    let calls: Vec<_> = mindtape::link_edges(source)
-        .into_iter()
-        .filter(|call| call.range.start >= range.start && call.range.end <= range.end)
-        .collect();
-    let recurred = recurred_from_ranges(source, range);
-    if recurred.is_empty() {
-        return None;
+/// `Ok(None)` when there is nothing to replace (no edge of `kind` in there, so
+/// the plain append is enough). Refuse to rebuild a partial expression:
+/// appending would leave two predecessors, and replacement could lose data.
+///
+/// # Errors
+/// The rewrite refuses a call that is recognizably the recurrence edge but has
+/// an ambiguous shape (computed kind or target, named or spread arguments),
+/// rather than guessing.
+fn without_edge_kind(
+    source: &str,
+    range: &Range<usize>,
+    edge: &str,
+    kind: &str,
+) -> Result<Option<String>> {
+    let calls: Vec<EdgeScan> = scan_edges(source);
+    let mut matching = calls
+        .iter()
+        .filter(|call| is_kind_edge(call, kind))
+        .peekable();
+    if matching.peek().is_none() {
+        return Ok(None);
     }
-    let mut gaps = String::new();
-    let mut cursor = range.start;
-    for call in &calls {
-        gaps.push_str(source.get(cursor..call.range.start)?);
-        cursor = call.range.end;
-    }
-    gaps.push_str(source.get(cursor..range.end)?);
-    if !gaps.chars().all(|ch| ch.is_whitespace() || ch == '+') {
-        return None;
+    if matching.any(|call| call.ambiguous) || !calls_account_for_value(source, range, &calls) {
+        return Err(Diag::refused("can't replace an ambiguous recurrence edge")
+            .value(kind)
+            .hint(Hint::new(
+                "write it as edge(\"kind\", \"target\") or edit the file by hand",
+            )));
     }
 
     let mut kept: Vec<&str> = calls
         .iter()
-        .filter(|call| !recurred.contains(&call.range))
+        .filter(|call| !is_kind_edge(call, kind))
         .map(|call| source.get(call.range.clone()))
-        .collect::<Option<Vec<_>>>()?;
+        .collect::<Option<Vec<_>>>()
+        .ok_or_else(|| Diag::failed("can't read the surviving edge calls"))?;
     kept.push(edge);
-    Some(kept.join(" + "))
+    Ok(Some(kept.join(" + ")))
 }
 
-/// The calls inside `range` that are `recurred-from` edges, whether written as
-/// the old named helper or the generic `edge("recurred-from", ...)`.
-fn recurred_from_ranges(source: &str, range: &Range<usize>) -> Vec<Range<usize>> {
-    let generic: Vec<Range<usize>> = find_calls(source, "edge")
-        .into_iter()
-        .filter(|call| {
-            call.positional(0).is_some_and(|arg| {
-                arg.value == "recurred-from"
-                    && source.as_bytes().get(arg.value_range.start) == Some(&b'"')
-            })
-        })
-        .map(|call| call.range)
-        .collect();
-    mindtape::link_edges(source)
-        .into_iter()
-        .filter(|call| call.range.start >= range.start && call.range.end <= range.end)
-        .filter(|call| {
-            call.name == "recurred-from" || (call.name == "edge" && generic.contains(&call.range))
-        })
-        .map(|call| call.range)
-        .collect()
+/// Whether `call` is an edge of `kind`, either a named helper (possibly
+/// module-qualified) or the generic `edge("<kind>", ...)` form. A computed
+/// generic kind is not recognizable here and stays preserved.
+fn is_kind_edge(call: &EdgeScan, kind: &str) -> bool {
+    call.name == kind
+        || call.name.rsplit('.').next() == Some(kind)
+        || call.generic_kind.as_deref() == Some(kind)
+}
+
+/// Whether the scanned calls cover the whole `links:` value apart from `+` and
+/// whitespace, so copying the kept calls preserves everything else.
+fn calls_account_for_value(source: &str, range: &Range<usize>, calls: &[EdgeScan]) -> bool {
+    let mut cursor = range.start;
+    for call in calls {
+        let gap = source.get(cursor..call.range.start);
+        if !gap.is_some_and(|gap| gap.chars().all(|ch| ch.is_whitespace() || ch == '+')) {
+            return false;
+        }
+        cursor = call.range.end;
+    }
+    source
+        .get(cursor..range.end)
+        .is_some_and(|tail| tail.chars().all(|ch| ch.is_whitespace() || ch == '+'))
 }
 
 /// Decrement the recur rule's `count:` in place, when the task set one

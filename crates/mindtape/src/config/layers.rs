@@ -2,7 +2,7 @@
 //! [`crate::config::parse_config`]'s embedded-floor-plus-one-string core.
 //!
 //! Precedence, lowest to highest:
-//! 1. The compiled-in embedded floor (`config/mod.rs`'s `EMBEDDED_DEFAULTS`).
+//! 1. The compiled-in embedded floor (`config/mod.rs`'s `EMBEDDED_FLOOR`).
 //! 2. XDG global defaults: `<config home>/mindtape/defaults.toml`, with the
 //!    config home resolved by [`crate::loader::app_dirs::config_home`].
 //! 3. Every `.mindtape/defaults.toml` found walking up from the project root,
@@ -25,7 +25,7 @@ use crate::config::collect::CollectorOrigins;
 use crate::config::locate::{Provenance, Sources};
 use crate::config::pack_registry::RuleOriginEntry;
 use crate::config::packs::merge_layers_with_packs;
-use crate::config::{Config, ConfigError, EMBEDDED_DEFAULTS, config_path};
+use crate::config::{Config, ConfigError, EMBEDDED_FLOOR, config_path};
 
 /// One config text layer plus where it came from.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -86,7 +86,7 @@ fn discover_layers_with_project(
 ) -> Vec<Layer> {
     let mut layers = vec![Layer {
         source: LayerSource::Embedded,
-        text: EMBEDDED_DEFAULTS.to_owned(),
+        text: EMBEDDED_FLOOR.to_owned(),
     }];
     layers.extend(xdg_layer(xdg_config_dir));
     layers.extend(dir_layers(root, home));

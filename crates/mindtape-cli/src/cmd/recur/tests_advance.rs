@@ -109,22 +109,50 @@ fn check_advance_preconditions_passes_at_max_advance_boundary() {
     assert!(check_advance_preconditions(&project, &task, &recur, &args, 5).is_ok());
 }
 
+/// The config shared by the `do_skip`/`do_advance`/`build_advance_chain`/
+/// `write_advance_chain` fixture.
+const ADVANCE_CONFIG: &str = "[[tasks.status]]\nvalue = \"wip\"\n\
+                       [[tasks.status]]\nvalue = \"done\"\nterminal = true\n\
+                       [tasks.fields.x-due]\ntype = \"date\"\n\
+                       [tasks.recur]\nmax-advance = 52\n";
+
+/// [`ADVANCE_CONFIG`] with an empty links kinds list, so no kind holds the
+/// recurrence role.
+const NO_ROLE_CONFIG: &str = "[[tasks.status]]\nvalue = \"wip\"\n\
+                       [[tasks.status]]\nvalue = \"done\"\nterminal = true\n\
+                       [tasks.fields.x-due]\ntype = \"date\"\n\
+                       [tasks.recur]\nmax-advance = 52\n\
+                       [tasks.links]\nkinds = []\n";
+
+/// Read `path`, panicking only on I/O failure.
+fn read(path: &Path) -> String {
+    std::fs::read_to_string(path).unwrap()
+}
+
+/// Run `do_skip` on the fixture and return the rewritten source.
+fn skipped(project: &Project, task: &Task, abs: &Path, recur: &Recur) -> String {
+    do_skip(project, task, abs, recur, false).unwrap();
+    read(abs)
+}
+
+/// A project with one loaded recurring task (`chore.typ`, from
+/// `RECUR_TASK_SRC`), under `config_text`, plus that task's absolute file path
+/// and parsed `Recur`.
+fn fixture_with_config(config_text: &str) -> (tempfile::TempDir, Project, Task, PathBuf, Recur) {
+    let (dir, project) = setup(&[("chore.typ", RECUR_TASK_SRC)], config_text);
+    assert_eq!(project.outcome.tasks.len(), 1, "fixture must load");
+    let task = project.outcome.tasks[0].clone();
+    let abs = project.root.join(&task.file);
+    let recur = task.recur.clone().unwrap();
+    (dir, project, task, abs, recur)
+}
+
 /// A project with one loaded recurring task (`chore.typ`, from
 /// `RECUR_TASK_SRC`), plus that task's absolute file path and parsed `Recur`.
 /// Shared setup for the `do_skip`/`do_advance`/`build_advance_chain`/
 /// `write_advance_chain` regression tests below.
 fn advance_fixture() -> (tempfile::TempDir, Project, Task, PathBuf, Recur) {
-    let config_text = "[[tasks.status]]\nvalue = \"wip\"\n\
-                       [[tasks.status]]\nvalue = \"done\"\nterminal = true\n\
-                       [tasks.fields.x-due]\ntype = \"date\"\n\
-                       [tasks.recur]\nmax-advance = 52\n";
-    let (dir, project) = setup(&[("chore.typ", RECUR_TASK_SRC)], config_text);
-    assert_eq!(project.outcome.tasks.len(), 1, "fixture must load");
-
-    let task = project.outcome.tasks[0].clone();
-    let abs = project.root.join(&task.file);
-    let recur = task.recur.clone().unwrap();
-    (dir, project, task, abs, recur)
+    fixture_with_config(ADVANCE_CONFIG)
 }
 
 // do_skip (survivor 1)
@@ -136,11 +164,9 @@ fn do_skip_advances_due_and_decrements_count() {
     // The Ok(()) mutant does none of that. Verify side effects.
     let (_dir, project, task, abs, recur) = advance_fixture();
 
-    let original = std::fs::read_to_string(&abs).unwrap();
+    let original = read(&abs);
 
-    do_skip(&project, &task, &abs, &recur, false).unwrap();
-
-    let content = std::fs::read_to_string(&abs).unwrap();
+    let content = skipped(&project, &task, &abs, &recur);
     // File must be modified by do_skip (kills the Ok(()) mutant)
     assert_ne!(original, content, "file must change after do_skip");
     // Original count 3 → must be decremented
@@ -157,11 +183,11 @@ fn do_skip_dry_run_writes_nothing() {
     // the → true mutant hijacks the write path (pinned by the test above).
     let (_dir, project, task, abs, recur) = advance_fixture();
 
-    let original = std::fs::read_to_string(&abs).unwrap();
+    let original = read(&abs);
 
     do_skip(&project, &task, &abs, &recur, true).unwrap();
 
-    let content = std::fs::read_to_string(&abs).unwrap();
+    let content = read(&abs);
     assert_eq!(original, content, "dry-run must not write the file");
 }
 
@@ -363,6 +389,56 @@ fn build_advance_chain_disambiguates_against_stems_claimed_in_flight() {
         .map(|(path, _, _)| path.file_stem().unwrap().to_string_lossy().into_owned())
         .collect();
     assert_eq!(stems, ["chore-2", "chore-3", "chore-4"], "{stems:?}");
+}
+
+/// The same weekly fixture with an empty links kinds list: no kind holds the
+/// recurrence role.
+fn no_recurrence_role_fixture() -> (tempfile::TempDir, Project, Task, PathBuf, Recur) {
+    fixture_with_config(NO_ROLE_CONFIG)
+}
+
+#[test]
+fn advance_and_forced_spawn_refuse_without_a_recurrence_role() {
+    let (_dir, project, task, abs, recur) = no_recurrence_role_fixture();
+    let tasks_dir = project.root.join("tasks");
+    let before = std::fs::read_dir(&tasks_dir).unwrap().count();
+    let expected = "error: no link kind has role `recurrence`\n\
+                    hint: declare a link kind with role = \"recurrence\" in [[tasks.links.kinds]]\n";
+    type SpawnCall = fn(&Project, &Task, &Path, &Recur, &RecurArgs) -> crate::diag::Result<()>;
+    let calls: [(SpawnCall, Option<u32>); 2] = [(do_advance, Some(1)), (do_spawn, None)];
+    for (call, advance) in calls {
+        for force in [false, true] {
+            let args = RecurArgs {
+                task: "chore".into(),
+                dry_run: false,
+                advance,
+                skip: false,
+                force,
+            };
+            let err = call(&project, &task, &abs, &recur, &args).unwrap_err();
+            assert_eq!(crate::diag::plain(&err), expected);
+        }
+    }
+    assert_eq!(std::fs::read_dir(&tasks_dir).unwrap().count(), before);
+}
+
+#[test]
+fn skip_and_mutate_still_work_without_a_recurrence_role() {
+    let (_dir, project, task, abs, recur) = no_recurrence_role_fixture();
+    let before = read(&abs);
+    let skipped = skipped(&project, &task, &abs, &recur);
+    assert_ne!(before, skipped, "skip must still advance the task");
+    assert!(skipped.contains("count: 2"), "{skipped}");
+
+    let (_dir2, project, task, abs, recur) = no_recurrence_role_fixture();
+    let mutate = Recur {
+        materialize: Some("mutate".into()),
+        ..recur
+    };
+    do_mutate(&project, &task, &abs, &mutate, false).unwrap();
+    let refreshed = read(&abs);
+    assert_ne!(before, refreshed, "mutate must rewrite the task");
+    assert!(refreshed.contains("count: 2"), "{refreshed}");
 }
 
 // write_advance_chain

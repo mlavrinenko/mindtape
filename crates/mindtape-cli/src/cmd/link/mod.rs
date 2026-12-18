@@ -98,15 +98,17 @@ pub struct LinkArgs {
     pub dry_run: bool,
 }
 
-/// The `KIND` help: the short line, then the built-in kinds read off the table
-/// `mt check` resolves them with. A new kind then doesn't need an edit here.
+/// The `KIND` help: the short line, then the default kinds read off the
+/// embedded `mindtape:links` pack. A changed default then doesn't need an edit
+/// here.
 fn kind_help() -> String {
-    let names: Vec<String> = mindtape::link::builtin_kinds()
-        .map(|(name, _)| format!("`{name}`"))
+    let names: Vec<String> = mindtape::link::default_kinds()
+        .iter()
+        .map(|kind| format!("`{}`", kind.name))
         .collect();
     let list = join_and(&names);
     format!(
-        "The kind of link, such as `depends-on` or `related`.\n\nThe built-in kinds are {list}, and your project can add more."
+        "The kind of link, such as `depends-on` or `related`.\n\nThe default kinds are {list}, and your project can add or replace kinds in config."
     )
 }
 

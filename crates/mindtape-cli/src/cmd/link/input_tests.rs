@@ -1,15 +1,7 @@
 //! Unit tests for the adjacency map parser.
 
 use super::{Entry, parse_adjacency};
-use crate::cmd::link::edit::EdgeSpec;
-
-fn edge(kind: &str, target: &str, note: Option<&str>) -> EdgeSpec {
-    EdgeSpec {
-        kind: kind.to_owned(),
-        target: target.to_owned(),
-        note: note.map(ToOwned::to_owned),
-    }
-}
+use crate::test_util::edge_spec as edge;
 
 fn parse(text: &str) -> Vec<Entry> {
     parse_adjacency(text).expect("the map must parse")

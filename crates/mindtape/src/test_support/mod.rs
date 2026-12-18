@@ -232,6 +232,7 @@ use crate::config::tasks::FieldConfig;
 use crate::config::value_type::{Atom, Atoms, Constraints, Shape};
 use crate::link::Link;
 use crate::model::{BodyMarker, Status, Task};
+use crate::template::LinkValue;
 use typst_harvest::HVal;
 
 /// A body marker carrying `label` and `value`, the fixture for a test that
@@ -356,6 +357,16 @@ pub fn noted_edge(target: &str, kind: &str, note: &str) -> Link {
     Link {
         note: Some(note.to_owned()),
         ..link_edge(target, kind)
+    }
+}
+
+/// A `links` slot value entry for `task` of `kind` with optional `note`.
+#[must_use]
+pub fn link_value(task: &str, kind: &str, note: Option<&str>) -> LinkValue {
+    LinkValue {
+        task: task.to_owned(),
+        kind: kind.to_owned(),
+        note: note.map(str::to_owned),
     }
 }
 

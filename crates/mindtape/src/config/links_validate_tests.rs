@@ -1,9 +1,9 @@
-#![allow(clippy::unwrap_used)]
+#![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
 use super::{TargetValidator, Validators, accepts, validate_link_kinds};
 use crate::config::{Config, parse_config};
 use crate::graph::ready::Readiness;
-use crate::link::{LinkKind, LinksConfig};
+use crate::link::{LinkKind, LinkRole, LinksConfig, default_kinds};
 use crate::model::Task;
 use crate::test_support::bare_task;
 
@@ -20,6 +20,38 @@ fn kind(name: &str, validate: TargetValidator) -> LinkKind {
 fn one(kind_spec: LinkKind) -> LinksConfig {
     LinksConfig {
         kinds: vec![kind_spec],
+    }
+}
+
+/// Parse `toml` and assert its links config validates clean.
+fn parsed_valid(toml: &str) -> Config {
+    let config = parse_config(toml).unwrap();
+    assert!(config.validate().is_ok(), "{toml}");
+    config
+}
+
+/// The kind names in `config`, in order.
+fn kind_names(config: &Config) -> Vec<&str> {
+    config
+        .tasks
+        .links
+        .kinds
+        .iter()
+        .map(|kind| kind.name.as_str())
+        .collect()
+}
+
+/// The single links-config problem `toml` produces.
+fn one_problem(toml: &str) -> String {
+    let problems = validate_link_kinds(&parse_config(toml).unwrap());
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    problems.first().unwrap().clone()
+}
+
+/// Assert `problem` contains every `needle`.
+fn assert_contains_all(problem: &str, needles: &[&str]) {
+    for needle in needles {
+        assert!(problem.contains(needle), "missing {needle}: {problem}");
     }
 }
 
@@ -156,13 +188,11 @@ fn regex_key_on_another_validator_is_a_config_error() {
 
 #[test]
 fn well_formed_kinds_have_no_config_problems() {
-    let config = parse_config(
+    let config = parsed_valid(
         "[[tasks.links.kinds]]\nname = \"commit\"\nvalidate = \"git-sha\"\n\
          [[tasks.links.kinds]]\nname = \"ticket\"\nvalidate = \"regex\"\nregex = \"^T-[0-9]+$\"\n",
-    )
-    .unwrap();
+    );
     assert!(validate_link_kinds(&config).is_empty());
-    assert!(config.validate().is_ok());
 }
 
 /// A `local-task-path` kind carries no shape check of its own. Resolution
@@ -207,6 +237,114 @@ fn readiness_never_follows_an_external_target() {
 }
 
 #[test]
+fn the_default_kinds_validate_with_their_roles() {
+    let config = Config::default();
+    assert!(validate_link_kinds(&config).is_empty());
+    assert!(config.validate().is_ok());
+    let roles: Vec<(LinkRole, &str)> = config
+        .tasks
+        .links
+        .kinds
+        .iter()
+        .filter_map(|kind| kind.role.map(|role| (role, kind.name.as_str())))
+        .collect();
+    assert_eq!(
+        roles,
+        [
+            (LinkRole::Hierarchy, "parent"),
+            (LinkRole::Recurrence, "recurred-from"),
+        ]
+    );
+}
+
+#[test]
+fn omitted_kinds_keep_the_default_pack() {
+    let config = parse_config("[[tasks.status]]\nvalue = \"wip\"\n").unwrap();
+    assert_eq!(config.tasks.links.kinds, default_kinds());
+}
+
+#[test]
+fn an_empty_kinds_list_is_valid_and_leaves_none() {
+    let config = parsed_valid("[tasks.links]\nkinds = []\n");
+    assert!(config.tasks.links.kinds.is_empty());
+}
+
+#[test]
+fn a_declared_kinds_list_replaces_the_defaults() {
+    let config = parsed_valid("[[tasks.links.kinds]]\nname = \"epic\"\nrole = \"hierarchy\"\n");
+    assert_eq!(config.tasks.links.kinds.len(), 1);
+    assert_eq!(config.tasks.links.kinds[0].name, "epic");
+    assert_eq!(config.tasks.links.kinds[0].role, Some(LinkRole::Hierarchy));
+}
+
+#[test]
+fn renaming_both_roles_validates() {
+    let config = parsed_valid(
+        "[[tasks.links.kinds]]\nname = \"epic\"\nrole = \"hierarchy\"\n\
+         [[tasks.links.kinds]]\nname = \"follows\"\nrole = \"recurrence\"\n",
+    );
+    assert_eq!(kind_names(&config), ["epic", "follows"]);
+}
+
+#[test]
+fn a_same_named_kind_overrides_the_default_rules() {
+    let config = parsed_valid(
+        "[[tasks.links.kinds]]\nname = \"parent\"\nmax = 2\nblocking = true\n\
+         [[tasks.links.kinds]]\nname = \"related\"\nnote = \"forbidden\"\n",
+    );
+    let parent = &config.tasks.links.kinds[0];
+    assert_eq!(parent.max, Some(2));
+    assert!(parent.blocking);
+    assert_eq!(parent.role, None);
+    assert_eq!(
+        config.tasks.links.kinds[1].note,
+        crate::link::NoteRule::Forbidden
+    );
+}
+
+#[test]
+fn duplicate_kind_names_are_a_config_error() {
+    let problem = one_problem(
+        "[[tasks.links.kinds]]\nname = \"same\"\n\
+         [[tasks.links.kinds]]\nname = \"same\"\n",
+    );
+    assert_contains_all(
+        &problem,
+        &["tasks.links.kinds.same", "duplicate kind name 'same'"],
+    );
+}
+
+#[test]
+fn duplicate_roles_are_a_config_error() {
+    let problem = one_problem(
+        "[[tasks.links.kinds]]\nname = \"one\"\nrole = \"hierarchy\"\n\
+         [[tasks.links.kinds]]\nname = \"two\"\nrole = \"hierarchy\"\n",
+    );
+    assert_contains_all(
+        &problem,
+        &[
+            "tasks.links.kinds.two",
+            "role 'hierarchy' is already held by 'one'",
+        ],
+    );
+}
+
+#[test]
+fn a_role_on_an_external_validator_is_a_config_error() {
+    let problem = one_problem(
+        "[[tasks.links.kinds]]\nname = \"epic\"\nvalidate = \"url\"\nrole = \"recurrence\"\n",
+    );
+    assert_contains_all(
+        &problem,
+        &[
+            "tasks.links.kinds.epic",
+            "role 'recurrence'",
+            "local-task-path",
+        ],
+    );
+}
+
+#[test]
 fn validator_names_round_trip_their_config_spelling() {
     // jscpd:ignore-start
     // A `(variant, spelling)` table, the same shape as any other such table.
@@ -227,4 +365,37 @@ fn validator_names_round_trip_their_config_spelling() {
             validator
         );
     }
+}
+
+/// Load a real project config through `layers`' embedded-pack registry.
+fn load_extending(own: &str) -> Config {
+    let (_tmp, home, project) = crate::test_support::home_and_project();
+    std::fs::write(project.join(".mindtape").join("config.toml"), own).unwrap();
+    crate::config::layers::load_config_layered_from(&project, Some(&home), None)
+        .unwrap()
+        .0
+}
+
+#[test]
+fn extending_the_links_pack_loads_the_default_kinds() {
+    let config = load_extending("extends = [\"mindtape:links\"]\n");
+    assert_eq!(config.tasks.links.kinds, default_kinds());
+}
+
+#[test]
+fn project_kinds_replace_the_extended_links_pack() {
+    let config = load_extending(
+        "extends = [\"mindtape:links\"]\n\n\
+         [[tasks.links.kinds]]\nname = \"epic\"\nrole = \"hierarchy\"\n",
+    );
+    let kinds = &config.tasks.links.kinds;
+    assert_eq!(kinds.len(), 1);
+    assert_eq!(kinds[0].name, "epic");
+    assert_eq!(kinds[0].role, Some(LinkRole::Hierarchy));
+}
+
+#[test]
+fn empty_project_kinds_clear_the_extended_links_pack() {
+    let config = load_extending("extends = [\"mindtape:links\"]\n\n[tasks.links]\nkinds = []\n");
+    assert!(config.tasks.links.kinds.is_empty());
 }

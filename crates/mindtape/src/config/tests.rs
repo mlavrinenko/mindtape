@@ -206,7 +206,11 @@ fn embedded_defaults_matches_compiled_floor() {
     // accessor's body (e.g. to `""`) without touching the real floor.
     assert_eq!(
         embedded_defaults(),
-        include_str!("defaults.toml"),
+        concat!(
+            include_str!("defaults.toml"),
+            "\n",
+            include_str!("../packs/links.toml")
+        ),
         "embedded_defaults() must return the compiled floor verbatim"
     );
 }

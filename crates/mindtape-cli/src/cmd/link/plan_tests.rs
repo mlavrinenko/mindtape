@@ -9,6 +9,7 @@ use mindtape::link::NoteRule;
 use super::{build, note_problem};
 use crate::cmd::link::edit::{EdgeSpec, Mode};
 use crate::cmd::link::input::Entry;
+use crate::test_util::edge_spec;
 use crate::util::Project;
 
 use mindtape::test_support::PRELUDE;
@@ -47,11 +48,7 @@ fn reload(dir: &Path, config_text: &str) -> Project {
 fn entry(stem: &str, kind: &str, target: &str, note: Option<&str>) -> Entry {
     Entry {
         stem: stem.to_owned(),
-        edges: vec![EdgeSpec {
-            kind: kind.to_owned(),
-            target: target.to_owned(),
-            note: note.map(ToOwned::to_owned),
-        }],
+        edges: vec![edge_spec(kind, target, note)],
     }
 }
 
@@ -248,16 +245,8 @@ fn every_refusal_for_one_entry_is_reported_at_once() {
         &[Entry {
             stem: "alpha".to_owned(),
             edges: vec![
-                EdgeSpec {
-                    kind: "nonsense".to_owned(),
-                    target: "beta".to_owned(),
-                    note: None,
-                },
-                EdgeSpec {
-                    kind: "related".to_owned(),
-                    target: "beta".to_owned(),
-                    note: None,
-                },
+                edge_spec("nonsense", "beta", None),
+                edge_spec("related", "beta", None),
             ],
         }],
         Mode::Merge,

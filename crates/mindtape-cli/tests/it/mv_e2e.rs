@@ -13,9 +13,12 @@ use std::path::Path;
 
 use crate::support;
 
-/// A tasks root plus the custom `blocks` edge kind the referrer's
-/// `edge("blocks", …)` needs to resolve.
-const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n[[tasks.links.kinds]]\nname = \"blocks\"\n";
+/// A tasks root plus the default edge kinds and the custom `blocks` kind the
+/// referrer's `edge("blocks", …)` needs to resolve.
+const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
+    [[tasks.links.kinds]]\nname = \"depends-on\"\nblocking = true\nacyclic = true\n\n\
+    [[tasks.links.kinds]]\nname = \"related\"\nnote = \"required\"\n\n\
+    [[tasks.links.kinds]]\nname = \"blocks\"\n";
 
 /// The task the rename targets.
 const SUBJECT: &str = mindtape::typst_task!(

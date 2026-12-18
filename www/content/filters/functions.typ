@@ -44,8 +44,7 @@ keeps its spelling. `word in strict` matches it exactly.
 declares the `verbs` dictionary. Without the pack, use the built-in
 `mindtape-verbs`, or declare your own `[dicts.verbs]`.
 
-`split()` splits on whitespace, and `trim(regex("[^\\p{L}\\p{N}]"))` strips
-edge punctuation. A title that opens with a code span, such as
+A title that opens with a code span, such as
 #raw("`mt ls` prints paths"), leaves `mt` as its first word. The regex test
 #raw("title.contains(regex(\"^`\"))") accepts that title.
 
@@ -83,21 +82,22 @@ and appears in a comparison, as in a #link(u("/rules/"))[work-in-progress cap].
 `[[on.rm]]`. A `required` filter sees one task and refuses `tasks` at config
 load.
 
-`topo` is a task's dependency-graph level. A task with no dependency in the
-loaded set is level 0, and every other task is one level above its deepest
-dependency. `topo` ignores status. Ascending `topo` puts every task after what
+`topo` is a task's dependency-graph level. A task with no blocking
+dependency in the loaded set is level 0, and every other task is one level
+above its deepest dependency. `topo` ignores status. Ascending `topo` puts every task after what
 it depends on, and unrelated tasks share a level.
 
-`blocks` counts the open tasks that wait on this one, directly or through other
-tasks. A collector scores each task alone. A cheap decision that five tasks
+`blocks` counts the open tasks that wait on this one along blocking
+dependencies, directly or through other tasks. A collector scores each task alone. A cheap decision that five tasks
 wait on can still score low. `blocks` shows what finishing it unblocks, and
 falls as work closes.
 
-A dependency is a `depends-on` edge, or an edge of a
-#link(u("/links/"))[custom kind] marked `blocking = true`. `ready`, `blocked`,
-`topo` and `blocks` read them. An edge to a task outside the loaded set counts
-as unmet for `blocked`, and `topo` and `blocks` ignore it. `mt check` refuses
-cycles, and neither rank loops on one.
+A dependency is an edge of a configured
+#link(u("/links/"))[local task kind] marked `blocking = true` (`depends-on` in
+the default pack). `ready`, `blocked`, `topo` and `blocks` read them. An edge
+to a task outside the loaded set counts as unmet for `blocked`, and `topo` and
+`blocks` ignore it. `mt check` refuses a cycle of an `acyclic` kind, and
+neither rank loops on one.
 
 #commands("filters-graph")
 
@@ -114,8 +114,8 @@ of that earlier day. Typst dates compare with dates, as in
 `stale()` is a filter prelude word, not a Typst builtin, because the filter
 fixes one policy. It takes a whole number of days, compares the pinned day
 against `reviewed`, falls back to `status.date`, and treats a missing date as
-stale. It tests dates only, so terminal tasks match too. Typst supplies the
-date comparisons. `stale(7)` matches tasks more than seven days past their
+stale. It tests dates only, so terminal tasks match too. `stale(7)` matches
+tasks more than seven days past their
 latest review or status date; the capture adds `and not terminal`:
 
 #terminal("filters-stale")

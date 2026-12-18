@@ -1,0 +1,57 @@
+# crates/mindtape/src/packs/links.toml — the default link kinds.
+#
+# A project inherits these when its config declares no `tasks.links.kinds`.
+# A declared `kinds` list replaces this whole list, and `kinds = []` leaves
+# none. `role` binds a kind to engine behavior: `hierarchy` feeds children,
+# progress and the close guard, `recurrence` is the edge `mt recur` walks and
+# writes. At most one kind may hold each role, and a role applies only to a
+# kind whose `validate` is `local-task-path`. `blocking` drives readiness,
+# toposort and the `blocks` rank; `acyclic` drives cycle checks. Graph styling
+# follows `blocking` and the roles, never a kind's name. Overriding a default
+# kind uses the same name and restates its rules.
+
+[[tasks.links.kinds]]
+name = "depends-on"
+note = "optional"
+blocking = true
+acyclic = true
+validate = "local-task-path"
+
+[[tasks.links.kinds]]
+name = "parent"
+max = 1
+note = "optional"
+blocking = false
+acyclic = true
+role = "hierarchy"
+validate = "local-task-path"
+
+[[tasks.links.kinds]]
+name = "recurred-from"
+max = 1
+note = "optional"
+blocking = false
+acyclic = false
+role = "recurrence"
+validate = "local-task-path"
+
+[[tasks.links.kinds]]
+name = "supersedes"
+note = "optional"
+blocking = false
+acyclic = false
+validate = "local-task-path"
+
+[[tasks.links.kinds]]
+name = "duplicates"
+note = "optional"
+blocking = false
+acyclic = false
+validate = "local-task-path"
+
+[[tasks.links.kinds]]
+name = "related"
+note = "required"
+blocking = false
+acyclic = false
+validate = "local-task-path"

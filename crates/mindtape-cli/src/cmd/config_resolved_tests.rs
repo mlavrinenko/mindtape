@@ -288,7 +288,7 @@ fn the_resolved_output_prints_the_sections_a_layer_left_unset() {
     let dir = tempdir_with_config("[project]\ncode = \"demo\"\n");
     let text = render_effective(dir.path(), false, true).unwrap();
     for section in [
-        "[tasks.links]",
+        "[[tasks.links.kinds]]",
         "[tasks.estimate]",
         "[tasks.comments]",
         "[add]",

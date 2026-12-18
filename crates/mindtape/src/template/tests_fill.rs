@@ -10,7 +10,8 @@
 use std::collections::BTreeMap;
 
 use super::tests::wrap;
-use super::{FillError, LinkValue, RawValue, SlotKind, fill};
+use super::{FillError, RawValue, SlotKind, fill};
+use crate::test_support::link_value;
 
 pub(super) fn values(pairs: &[(&str, RawValue)]) -> BTreeMap<String, RawValue> {
     pairs
@@ -128,16 +129,8 @@ fn empty_list_renders_unit() {
 #[test]
 fn fills_links_with_edge_dicts() {
     let edges = vec![
-        LinkValue {
-            task: "origin.typ".to_owned(),
-            kind: "surfaced-by".to_owned(),
-            note: None,
-        },
-        LinkValue {
-            task: "other.typ".to_owned(),
-            kind: "related".to_owned(),
-            note: Some("why \"it\" relates".to_owned()),
-        },
+        link_value("origin.typ", "surfaced-by", None),
+        link_value("other.typ", "related", Some("why \"it\" relates")),
     ];
     assert_fills(
         r#"links: slot("links", kind: "links")"#,

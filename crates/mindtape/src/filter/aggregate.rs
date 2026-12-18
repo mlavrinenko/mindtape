@@ -8,7 +8,9 @@
 //! a gate, or a single-file eval), a query that reads `tasks` fails. An empty
 //! answer could pass a cap it never measured.
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
+
+use crate::model::collection::LinkResolver;
 
 use crate::model::Task;
 
@@ -20,6 +22,7 @@ pub(crate) struct LoadedSet {
     /// `None` when there is no set context at all, as distinct from an empty
     /// loaded set.
     tasks: Option<Arc<[Task]>>,
+    links: Arc<OnceLock<LinkResolver>>,
 }
 
 impl LoadedSet {
@@ -27,7 +30,15 @@ impl LoadedSet {
     pub(crate) fn new(tasks: &[Task]) -> Self {
         Self {
             tasks: Some(tasks.into()),
+            links: Arc::default(),
         }
+    }
+
+    /// Only filters that read links pay for the index. All queries over this
+    /// snapshot share it, including queries on a clone of the readiness set.
+    pub(crate) fn links(&self) -> Option<&LinkResolver> {
+        let tasks = self.tasks()?;
+        Some(self.links.get_or_init(|| LinkResolver::new(tasks)))
     }
 
     /// The loaded tasks. `None` with no set context.

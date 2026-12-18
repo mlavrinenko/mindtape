@@ -1,8 +1,8 @@
 //! Validation for the typed `links:` edge field, split out of `validate/mod.rs`
 //! (file-size gate). It covers target resolution, per-kind cardinality,
 //! required-note enforcement, unknown-kind rejection, and cycle detection over
-//! every acyclic-flagged kind (`depends-on` and `parent` carry the flag by
-//! default, see [`crate::link::acyclic_kinds`]).
+//! every configured kind flagged `acyclic` (the default pack flags `depends-on`
+//! and `parent`). See [`crate::link::acyclic_kinds`].
 //!
 //! A kind whose `[[tasks.links.kinds]] validate` is not `local-task-path`
 //! points outside the backlog (a commit, a pull request, a build).

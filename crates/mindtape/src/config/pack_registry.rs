@@ -37,6 +37,7 @@ pub(crate) const EMBEDDED_PACKS: &[(&str, &str)] = &[
     ("wsjf", include_str!("../packs/wsjf.toml")),
     ("eisenhower", include_str!("../packs/eisenhower.toml")),
     ("moscow", include_str!("../packs/moscow.toml")),
+    ("links", include_str!("../packs/links.toml")),
 ];
 
 /// One tag a built-in pack reads from `tags`, and the pack that reads it.

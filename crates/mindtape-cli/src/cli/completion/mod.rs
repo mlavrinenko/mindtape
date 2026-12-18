@@ -74,7 +74,7 @@ pub enum Source {
     /// The preset registry `mt preset ls` prints: the built-ins, then the
     /// user presets. It is install-level, so it works without a project.
     Presets,
-    /// Edge kinds: the six built-ins plus `[[tasks.links.kinds]]`.
+    /// Edge kinds: the default kinds plus `[[tasks.links.kinds]]`.
     LinkKinds,
     /// The fixers `mt fix` can run.
     Fixers,

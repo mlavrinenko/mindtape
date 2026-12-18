@@ -2,7 +2,7 @@
 
 use super::annotate;
 use crate::config::Config;
-use crate::link::Link;
+use crate::link::{Link, LinkKind};
 use crate::model::Task;
 use crate::test_support::{dep_config, dep_edge, dep_task as task, link_edge};
 
@@ -10,10 +10,16 @@ fn config() -> Config {
     dep_config("")
 }
 
-/// The same legend plus a custom kind flagged blocking, so a project opting an
-/// extra kind into readiness gets it in the graph ranks too.
+/// The default kinds plus a custom kind flagged blocking, so a project opting
+/// an extra kind into readiness gets it in the graph ranks too.
 fn config_with_blocking_kind() -> Config {
-    dep_config("[[tasks.links.kinds]]\nname = \"waits-for\"\nblocking = true\n")
+    let mut config = config();
+    config.tasks.links.kinds.push(LinkKind {
+        name: "waits-for".to_owned(),
+        blocking: true,
+        ..LinkKind::default()
+    });
+    config
 }
 
 /// `(topo, blocks)` for the task with `id`, after ranking `tasks` under
@@ -35,10 +41,30 @@ fn pair(links: Vec<Link>) -> [Task; 2] {
     [a, task("b", "wip", &[])]
 }
 
+/// Assert each `(id, (topo, blocks))` pair after ranking `tasks` under `config`.
+fn assert_ranks(tasks: &mut [Task], config: &Config, expected: &[(&str, (u32, u32))]) {
+    annotate(tasks, config);
+    for (id, expected) in expected {
+        let found = tasks
+            .iter()
+            .find(|task| task.id == *id)
+            .expect("fixture must contain the id");
+        assert_eq!((found.topo, found.blocks), *expected, "{id}");
+    }
+}
+
+/// Assert the ranks of a pair under the custom blocking kind, where `a`
+/// carries `links` to `b`.
+fn assert_blocking_pair(links: Vec<Link>) {
+    let mut tasks = pair(links);
+    let config = config_with_blocking_kind();
+    assert_ranks(&mut tasks, &config, &[("a", (1, 0)), ("b", (0, 1))]);
+}
+
 #[test]
 fn an_isolated_task_ranks_zero_on_both() {
     let mut tasks = [task("a", "wip", &[])];
-    assert_eq!(rank(&mut tasks, &config(), "a"), (0, 0));
+    assert_ranks(&mut tasks, &config(), &[("a", (0, 0))]);
 }
 
 #[test]
@@ -191,43 +217,68 @@ fn a_task_hanging_off_a_cycle_still_ranks() {
 #[test]
 fn a_self_edge_orders_nothing() {
     let mut tasks = [task("a", "wip", &["a.typ"])];
-    let config = config();
-    assert_eq!(rank(&mut tasks, &config, "a"), (0, 0));
+    assert_ranks(&mut tasks, &config(), &[("a", (0, 0))]);
 }
 
 #[test]
 fn a_dangling_target_is_not_an_edge() {
     let mut tasks = [task("a", "wip", &["missing.typ"])];
-    let config = config();
-    assert_eq!(rank(&mut tasks, &config, "a"), (0, 0));
+    assert_ranks(&mut tasks, &config(), &[("a", (0, 0))]);
 }
 
 #[test]
 fn a_non_blocking_kind_is_not_an_edge() {
     let mut tasks = pair(vec![link_edge("b.typ", "supersedes")]);
     let config = config();
-    assert_eq!(rank(&mut tasks, &config, "a"), (0, 0));
-    assert_eq!(rank(&mut tasks, &config, "b"), (0, 0));
+    assert_ranks(&mut tasks, &config, &[("a", (0, 0)), ("b", (0, 0))]);
 }
 
 #[test]
 fn a_custom_blocking_kind_is_an_edge() {
     // `ready`/`blocked` honour a project's `blocking = true` kind, and so do
     // the graph ranks — one edge set behind all four.
-    let mut tasks = pair(vec![link_edge("b.typ", "waits-for")]);
-    let config = config_with_blocking_kind();
-    assert_eq!(rank(&mut tasks, &config, "a"), (1, 0));
-    assert_eq!(rank(&mut tasks, &config, "b"), (0, 1));
+    assert_blocking_pair(vec![link_edge("b.typ", "waits-for")]);
 }
 
 #[test]
 fn a_pair_linked_twice_counts_as_one_edge() {
     // Two blocking kinds between the same pair must not double the dependency
     // count Kahn's algorithm counts down, or `a` would never reach level 1.
-    let mut tasks = pair(vec![dep_edge("b.typ"), link_edge("b.typ", "waits-for")]);
-    let config = config_with_blocking_kind();
-    assert_eq!(rank(&mut tasks, &config, "a"), (1, 0));
-    assert_eq!(rank(&mut tasks, &config, "b"), (0, 1));
+    assert_blocking_pair(vec![dep_edge("b.typ"), link_edge("b.typ", "waits-for")]);
+}
+
+#[test]
+fn empty_kinds_rank_every_task_flat() {
+    let mut tasks = [task("a", "wip", &["b.typ"]), task("b", "wip", &["a.typ"])];
+    let mut config = config();
+    config.tasks.links.kinds.clear();
+    annotate(&mut tasks, &config);
+    for task in &tasks {
+        assert_eq!((task.topo, task.blocks), (0, 0), "{}", task.id);
+    }
+}
+
+#[test]
+fn a_renamed_blocking_kind_drives_both_ranks() {
+    let mut config = config();
+    config.tasks.links.kinds = vec![LinkKind {
+        name: "needs".to_owned(),
+        blocking: true,
+        ..LinkKind::default()
+    }];
+    let mut tasks = pair(vec![link_edge("b.typ", "needs")]);
+    assert_ranks(&mut tasks, &config, &[("a", (1, 0)), ("b", (0, 1))]);
+}
+
+#[test]
+fn turning_off_depends_on_blocking_removes_the_edge() {
+    let mut config = config();
+    config.tasks.links.kinds = vec![LinkKind {
+        name: "depends-on".to_owned(),
+        ..LinkKind::default()
+    }];
+    let mut tasks = pair(vec![dep_edge("b.typ")]);
+    assert_ranks(&mut tasks, &config, &[("a", (0, 0)), ("b", (0, 0))]);
 }
 
 #[test]

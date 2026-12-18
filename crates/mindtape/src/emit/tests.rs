@@ -17,7 +17,7 @@ use crate::config::parse_config;
 use crate::link::Link;
 use crate::loader::{LoadOutcome, load_project};
 use crate::model::{Status, Task};
-use crate::test_support::{bare_task, set_kind};
+use crate::test_support::{bare_task, link_edge, noted_edge, set_kind};
 use crate::validate::validate;
 
 use super::{emit_task, emit_task_with};
@@ -165,21 +165,9 @@ pub(super) fn status(name: &str, date: &str) -> Status {
 fn round_trips_multi_kind_links_with_notes() {
     let mut task = wip_task("multi-kind-links");
     task.links = vec![
-        Link {
-            task: "alpha.typ".to_owned(),
-            kind: "depends-on".to_owned(),
-            note: None,
-        },
-        Link {
-            task: "beta.typ".to_owned(),
-            kind: "depends-on".to_owned(),
-            note: Some("after the migration".to_owned()),
-        },
-        Link {
-            task: "gamma.typ".to_owned(),
-            kind: "related".to_owned(),
-            note: Some("see also [prior] work \\ notes".to_owned()),
-        },
+        link_edge("alpha.typ", "depends-on"),
+        noted_edge("beta.typ", "depends-on", "after the migration"),
+        noted_edge("gamma.typ", "related", "see also [prior] work \\ notes"),
     ];
     assert_round_trips(&task, CONFIG, &["alpha", "beta", "gamma"]);
 }
@@ -187,11 +175,7 @@ fn round_trips_multi_kind_links_with_notes() {
 #[test]
 fn round_trips_custom_link_kind() {
     let mut task = wip_task("custom-link-kind");
-    task.links = vec![Link {
-        task: "delta.typ".to_owned(),
-        kind: "blocks".to_owned(),
-        note: Some("waiting on delta".to_owned()),
-    }];
+    task.links = vec![noted_edge("delta.typ", "blocks", "waiting on delta")];
     assert_round_trips(&task, LINKS_CONFIG, &["delta"]);
 }
 

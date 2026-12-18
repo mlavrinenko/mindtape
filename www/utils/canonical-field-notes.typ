@@ -38,7 +38,7 @@
   ),
   links: (
     kind: "authored",
-    note: [`[{task, kind, note}]`. `task` is the target's file name as the task wrote it, and `note` is `null` when the edge has no note.],
+    note: [`[{task, kind, note}]`. `task` is the target's file name as the task wrote it, and `note` is `null` when the edge has no note. The derived `path` a filter or rule reads is not part of this record.],
   ),
   waits_on: (
     kind: "authored",
@@ -55,7 +55,7 @@
   ),
   children: (
     kind: "computed",
-    note: [How many tasks point at this one in a `parent` link. `0` from `mt eval`.],
+    note: [How many tasks point at this one with an edge of the `hierarchy`-role kind (`parent` by default). `0` from `mt eval`.],
   ),
   progress: (
     kind: "computed",

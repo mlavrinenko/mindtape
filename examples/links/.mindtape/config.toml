@@ -2,14 +2,14 @@
 # examples/links/.mindtape/config.toml — the checked project /links/ reads
 # back as data.
 #
-# Its one job is the `links:` field: eight tasks exercise the built-in helpers
+# Its one job is the `links:` field: eight tasks exercise the default helpers
 # (depends-on, parent, related, supersedes, duplicates) and one
 # project-declared kind validated as a URL. The page slices those real
 # expressions out of the task files, and the kind declarations out of this
 # file, so a helper or a key that changes shape fails `just check-examples`
 # instead of leaving a code block that no longer parses.
 #
-# Deliberately thin: roots, a four-value legend, the custom kinds. Everything
+# Deliberately thin: roots, a four-value legend, the link kinds. Everything
 # else is inherited from the embedded floor, so nothing here can drift from
 # the defaults the page describes.
 
@@ -34,6 +34,54 @@ name = "priority"
 when = "x-priority != none"
 query = { formula = "round(impact * confidence * ease * 0.09)", field = "x-priority" }
 returns = { type = "integer", minimum = 0, maximum = 9 }
+
+# A declared `kinds` list replaces the `mindtape:links` pack whole, so the
+# default kinds are restated before the project's own.
+[[tasks.links.kinds]]
+name = "depends-on"
+note = "optional"
+blocking = true
+acyclic = true
+validate = "local-task-path"
+
+[[tasks.links.kinds]]
+name = "parent"
+max = 1
+note = "optional"
+blocking = false
+acyclic = true
+role = "hierarchy"
+validate = "local-task-path"
+
+[[tasks.links.kinds]]
+name = "recurred-from"
+max = 1
+note = "optional"
+blocking = false
+acyclic = false
+role = "recurrence"
+validate = "local-task-path"
+
+[[tasks.links.kinds]]
+name = "supersedes"
+note = "optional"
+blocking = false
+acyclic = false
+validate = "local-task-path"
+
+[[tasks.links.kinds]]
+name = "duplicates"
+note = "optional"
+blocking = false
+acyclic = false
+validate = "local-task-path"
+
+[[tasks.links.kinds]]
+name = "related"
+note = "required"
+blocking = false
+acyclic = false
+validate = "local-task-path"
 
 # Project-declared kinds. `discharged-by` is the one a task here uses; the
 # other three are loaded and validated on every `mt check`, so a key the

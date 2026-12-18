@@ -1,5 +1,5 @@
 //! Naming the next occurrence of a recurring task. This module holds the
-//! `recurred-from` chain walk that numbers it, and the stem minted for it. It
+//! recurrence-role chain walk that numbers it, and the stem minted for it. It
 //! also holds the guard that keeps a stem from colliding with a file on disk or
 //! one in flight.
 
@@ -20,23 +20,24 @@ use crate::util::Project;
 /// `truth/tasks/2026-07/configurable-task-stem-naming.typ`).
 const RECUR_FALLBACK_STEM_TEMPLATE: &str = "{slug}-{date}";
 
-/// Guard bound for walking a `recurred-from` chain (pathological/cyclic data
+/// Guard bound for walking a recurrence-role chain (pathological/cyclic data
 /// only, since a real spawn chain is nowhere near this deep).
 const MAX_CHAIN_DEPTH: u32 = 10_000;
 
-/// The loaded task (if any) whose `recurred-from` edge names `target`, the
-/// double-spawn guard.
-pub(super) fn successor_of<'a>(tasks: &'a [Task], target: &Task) -> Option<&'a Task> {
-    mindtape::find_referrer(tasks, target, "recurred-from")
+/// The loaded task (if any) whose `kind` edge names `target`, the double-spawn
+/// guard. `kind` is the configured recurrence-role kind.
+pub(super) fn successor_of<'a>(tasks: &'a [Task], target: &Task, kind: &str) -> Option<&'a Task> {
+    mindtape::find_referrer(tasks, target, kind)
 }
 
-/// How many `recurred-from` hops precede `start`, the occurrence index the
-/// naming minter's `{n}` macro resolves for the *next* spawn.
-pub(super) fn occurrence_index(tasks: &[Task], start: &Task) -> u32 {
+/// How many `kind` hops precede `start`, the occurrence index the naming
+/// minter's `{n}` macro resolves for the *next* spawn. `kind` is the configured
+/// recurrence-role kind.
+pub(super) fn occurrence_index(tasks: &[Task], start: &Task, kind: &str) -> u32 {
     let mut depth = 0_u32;
     let mut current = start.clone();
     for _ in 0..MAX_CHAIN_DEPTH {
-        match mindtape::resolve_edge(tasks, &current, "recurred-from") {
+        match mindtape::resolve_edge(tasks, &current, kind) {
             Some(pred) => {
                 depth += 1;
                 current = pred.clone();

@@ -104,7 +104,7 @@ date field. A date column needs the declaration.
   "x-assignee": [Who works the task. It shows only when the rows disagree, and naming it doesn't show it: set `[ls.columns.x-assignee] when = 'true'` for that.],
   title: [The title.],
   why: [The unfinished blocking targets the task waits on, with their status. `mt ls blocked --columns title,why` tells you what to unblock without reading any links, and `--json` includes `why` on every task.],
-  children: [How many tasks carry a `parent` link to this one.],
+  children: [How many tasks carry an edge of the `hierarchy`-role kind (`parent` by default) to this one.],
   progress: [The finished count of those children, as `3/5`. See #link(u("/links/"))[Parents and progress].],
   file: [The task's path, relative to the working directory. See #link(u("/columns/stem-hash/"))[The stem hash].],
 )

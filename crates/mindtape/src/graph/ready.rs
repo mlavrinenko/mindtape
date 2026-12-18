@@ -1,9 +1,10 @@
 //! Dependency readiness: a one-hop, status-only classification of a task set.
 //!
 //! A task is *ready* when it is non-terminal and every direct blocking-kind
-//! edge target is terminal, so it can start. `depends-on` is the only
-//! built-in kind flagged blocking (see [`crate::link::blocking_kinds`]). A
-//! project's custom `[[tasks.links.kinds]]` can opt another kind in. A task
+//! edge target is terminal, so it can start. The blocking kinds are every
+//! configured local task kind flagged `blocking = true` (see
+//! [`crate::link::blocking_kinds`]). The default pack flags `depends-on`, and a
+//! project can flag another kind or turn that flag off. A task
 //! counts as *blocked* when some direct target is non-terminal or outside the
 //! loaded set. Terminal tasks count as *settled*, which is neither. The check
 //! is one hop, not transitive. A still-open grandparent keeps the parent
@@ -27,7 +28,7 @@ use crate::graph::DepIndex;
 use crate::link::blocking_kinds;
 use crate::model::Task;
 
-/// A task's readiness, derived from its direct `depends-on` targets.
+/// A task's readiness, derived from its direct blocking-kind targets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReadyState {
     /// Non-terminal with every direct dependency terminal: startable.

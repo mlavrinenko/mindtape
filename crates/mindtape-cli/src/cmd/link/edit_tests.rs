@@ -6,8 +6,10 @@
 //! dedupe itself, which compares filename stems and so must see both spellings.
 
 use mindtape::link::Link;
+use mindtape::test_support::{link_edge, noted_edge};
 
 use super::{EdgeSpec, Mode, links_edit, quote, render_edges};
+use crate::test_util::edge_spec as edge;
 
 const NO_LINKS: &str = mindtape::typst_task!(
     r#"(
@@ -40,27 +42,55 @@ const WITH_TOMBSTONE: &str = mindtape::typst_task!(
 "#
 );
 
-fn edge(kind: &str, target: &str, note: Option<&str>) -> EdgeSpec {
-    EdgeSpec {
-        kind: kind.to_owned(),
-        target: target.to_owned(),
-        note: note.map(ToOwned::to_owned),
-    }
-}
-
-fn link(kind: &str, target: &str, note: Option<&str>) -> Link {
-    Link {
-        task: target.to_owned(),
-        kind: kind.to_owned(),
-        note: note.map(ToOwned::to_owned),
-    }
-}
-
 /// Apply the computed edit and hand back the rewritten source. `None` means
 /// the reconciliation found nothing to write.
 fn applied(source: &str, existing: &[Link], desired: &[EdgeSpec], mode: Mode) -> Option<String> {
     let edit = links_edit(source, existing, desired, mode).expect("edit must build")?;
     Some(typst_edit::apply(source, vec![edit.edit]).expect("splice must apply"))
+}
+
+/// The rewritten source after `applied`, panicking with `why` when
+/// reconciliation found nothing to write.
+fn rewritten(
+    source: &str,
+    existing: &[Link],
+    desired: &[EdgeSpec],
+    mode: Mode,
+    why: &str,
+) -> String {
+    applied(source, existing, desired, mode).expect(why)
+}
+
+/// `source` after merging one edge of `kind` to `target` into an empty value.
+fn merged(source: &str, kind: &str, target: &str, why: &str) -> String {
+    let desired = [edge(kind, target, None)];
+    rewritten(source, &[], &desired, Mode::Merge, why)
+}
+
+/// `source` after replacing `existing` with one edge of `kind` to `target`.
+fn replaced(source: &str, existing: &[Link], kind: &str, target: &str, why: &str) -> String {
+    let desired = [edge(kind, target, None)];
+    rewritten(source, existing, &desired, Mode::Replace, why)
+}
+
+/// Assert `out` contains the rendered `links: edge("kind", "target")` value.
+fn assert_written_edge(out: &str, kind: &str, target: &str) {
+    let expected = format!(r#"links: edge("{kind}", "{target}")"#);
+    assert!(out.contains(&expected), "{out}");
+}
+
+/// The refusal from replacing `source`'s links with one `parent` edge.
+fn replace_refusal(source: &str, why: &str) -> String {
+    let desired = [edge("parent", "alpha.typ", None)];
+    links_edit(source, &[], &desired, Mode::Replace)
+        .expect_err(why)
+        .to_string()
+}
+
+/// Assert the refusal mentions the history pointer it would drop.
+fn assert_history_pointer_refusal(err: &str) {
+    assert!(err.contains("history pointer"), "{err}");
+    assert!(err.contains("swh:1:cnt:"), "{err}");
 }
 
 #[test]
@@ -112,20 +142,26 @@ fn a_note_is_markup_escaped() {
 
 #[test]
 fn merge_inserts_links_when_the_task_has_none() {
-    let desired = [edge("depends-on", "alpha.typ", None)];
-    let out = applied(NO_LINKS, &[], &desired, Mode::Merge).expect("a first edge must be an edit");
-    assert!(
-        out.contains(r#"links: edge("depends-on", "alpha.typ")"#),
-        "{out}"
+    let out = merged(
+        NO_LINKS,
+        "depends-on",
+        "alpha.typ",
+        "a first edge must be an edit",
     );
+    assert_written_edge(&out, "depends-on", "alpha.typ");
 }
 
 #[test]
 fn merge_appends_beside_the_edges_already_there() {
-    let existing = [link("depends-on", "alpha.typ", None)];
+    let existing = [link_edge("alpha.typ", "depends-on")];
     let desired = [edge("related", "beta.typ", Some("why"))];
-    let out =
-        applied(WITH_LINKS, &existing, &desired, Mode::Merge).expect("a new edge must be an edit");
+    let out = rewritten(
+        WITH_LINKS,
+        &existing,
+        &desired,
+        Mode::Merge,
+        "a new edge must be an edit",
+    );
     assert!(
         out.contains(
             r#"links: edge("depends-on", "alpha.typ") + edge("related", "beta.typ")[why]"#
@@ -136,7 +172,7 @@ fn merge_appends_beside_the_edges_already_there() {
 
 #[test]
 fn merge_dedupes_on_the_target_stem_so_a_rerun_is_a_no_op() {
-    let existing = [link("depends-on", "alpha.typ", None)];
+    let existing = [link_edge("alpha.typ", "depends-on")];
     // The dedupe compares filename stems, so an existing `alpha.typ` and a
     // requested bare `alpha` are the same edge, not a second one.
     let desired = [edge("depends-on", "alpha", None)];
@@ -146,7 +182,7 @@ fn merge_dedupes_on_the_target_stem_so_a_rerun_is_a_no_op() {
 
 #[test]
 fn merge_keeps_the_new_edges_only() {
-    let existing = [link("depends-on", "alpha.typ", None)];
+    let existing = [link_edge("alpha.typ", "depends-on")];
     let desired = [
         edge("depends-on", "alpha.typ", None),
         edge("depends-on", "beta.typ", None),
@@ -160,22 +196,23 @@ fn merge_keeps_the_new_edges_only() {
 
 #[test]
 fn replace_makes_the_given_set_the_whole_value() {
-    let existing = [link("depends-on", "alpha.typ", None)];
-    let desired = [edge("parent", "umbrella.typ", None)];
-    let out = applied(WITH_LINKS, &existing, &desired, Mode::Replace)
-        .expect("a different set must be an edit");
-    assert!(
-        out.contains(r#"links: edge("parent", "umbrella.typ")"#),
-        "{out}"
+    let existing = [link_edge("alpha.typ", "depends-on")];
+    let out = replaced(
+        WITH_LINKS,
+        &existing,
+        "parent",
+        "umbrella.typ",
+        "a different set must be an edit",
     );
+    assert_written_edge(&out, "parent", "umbrella.typ");
     assert!(!out.contains("depends-on"), "{out}");
 }
 
 #[test]
 fn replace_reports_what_it_drops() {
     let existing = [
-        link("depends-on", "alpha.typ", None),
-        link("depends-on", "beta.typ", None),
+        link_edge("alpha.typ", "depends-on"),
+        link_edge("beta.typ", "depends-on"),
     ];
     let desired = [edge("depends-on", "alpha.typ", None)];
     let edit = links_edit(WITH_LINKS, &existing, &desired, Mode::Replace)
@@ -187,7 +224,7 @@ fn replace_reports_what_it_drops() {
 
 #[test]
 fn replace_with_the_same_set_is_a_no_op() {
-    let existing = [link("depends-on", "alpha.typ", None)];
+    let existing = [link_edge("alpha.typ", "depends-on")];
     let desired = [edge("depends-on", "alpha.typ", None)];
     let edit = links_edit(WITH_LINKS, &existing, &desired, Mode::Replace).expect("must not fail");
     assert!(edit.is_none(), "an identical set must write nothing");
@@ -196,35 +233,95 @@ fn replace_with_the_same_set_is_a_no_op() {
 #[test]
 fn replace_rewrites_when_only_a_note_changed() {
     // The key sets match, so nothing but the note comparison can catch this.
-    let existing = [link("related", "alpha.typ", Some("old reason"))];
+    let existing = [noted_edge("alpha.typ", "related", "old reason")];
     let desired = [edge("related", "alpha.typ", Some("new reason"))];
-    let out = applied(WITH_LINKS, &existing, &desired, Mode::Replace)
-        .expect("a reworded note is a change");
+    let out = rewritten(
+        WITH_LINKS,
+        &existing,
+        &desired,
+        Mode::Replace,
+        "a reworded note is a change",
+    );
     assert!(out.contains("[new reason]"), "{out}");
 }
 
 #[test]
 fn replace_with_no_edges_writes_the_empty_array() {
-    let existing = [link("depends-on", "alpha.typ", None)];
-    let out =
-        applied(WITH_LINKS, &existing, &[], Mode::Replace).expect("clearing the set is a change");
+    let existing = [link_edge("alpha.typ", "depends-on")];
+    let out = rewritten(
+        WITH_LINKS,
+        &existing,
+        &[],
+        Mode::Replace,
+        "clearing the set is a change",
+    );
     assert!(out.contains("links: ()"), "{out}");
 }
 
 #[test]
 fn replace_refuses_to_drop_a_history_pointer() {
-    let desired = [edge("parent", "alpha.typ", None)];
-    let err = links_edit(WITH_TOMBSTONE, &[], &desired, Mode::Replace)
-        .expect_err("a tombstone must refuse the rewrite")
-        .to_string();
+    let err = replace_refusal(WITH_TOMBSTONE, "a tombstone must refuse the rewrite");
+    assert_history_pointer_refusal(&err);
+}
+
+#[test]
+fn replace_refuses_a_history_pointer_in_a_custom_wrapper() {
+    let source = mindtape::typst_task!(
+        r#"(
+  title: "Do thing",
+  links: my-helper("swh:1:cnt:0000000000000000000000000000000000000000"),
+)
+"#
+    );
+    let err = replace_refusal(source, "a custom-wrapper tombstone must refuse the rewrite");
+    assert_history_pointer_refusal(&err);
+}
+
+#[test]
+fn replace_refuses_a_history_pointer_in_a_named_argument() {
+    let source = mindtape::typst_task!(
+        r#"(
+  title: "Do thing",
+  links: my-helper(anchor: "swh:1:cnt:0000000000000000000000000000000000000000"),
+)
+"#
+    );
+    let err = replace_refusal(source, "a named tombstone must refuse the rewrite");
     assert!(err.contains("history pointer"), "{err}");
-    assert!(err.contains("swh:1:cnt:"), "{err}");
+}
+
+#[test]
+fn replace_ignores_a_history_pointer_outside_the_links_value() {
+    let source = mindtape::typst_task!(
+        r#"(
+  title: "Do thing",
+  links: edge("related", "alpha.typ"),
+)
+
+== Body
+#my-helper("swh:1:cnt:0000000000000000000000000000000000000000")
+"#
+    );
+    let existing = [link_edge("alpha.typ", "related")];
+    let out = replaced(
+        source,
+        &existing,
+        "parent",
+        "beta.typ",
+        "a body call outside links must not refuse the rewrite",
+    );
+    assert_written_edge(&out, "parent", "beta.typ");
+    assert!(out.contains("#my-helper(\"swh:1:cnt:"), "{out}");
 }
 
 #[test]
 fn merge_still_works_on_a_file_carrying_a_history_pointer() {
-    let desired = [edge("parent", "alpha.typ", None)];
-    let out = applied(WITH_TOMBSTONE, &[], &desired, Mode::Merge).expect("merge must not refuse");
+    let out = merged(
+        WITH_TOMBSTONE,
+        "parent",
+        "alpha.typ",
+        "merge must not refuse",
+    );
     assert!(out.contains("swh:1:cnt:"), "the pointer survives: {out}");
     assert!(out.contains(r#"edge("parent", "alpha.typ")"#), "{out}");
 }

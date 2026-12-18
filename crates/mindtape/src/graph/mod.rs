@@ -1,18 +1,19 @@
 //! Transitive dependency ordering over the task graph: topological sort with
 //! cycle detection.
 //!
-//! Nodes are tasks keyed by [`Task::file`]. Edges are the `depends-on` links
-//! that resolve to a loaded task. This is the graph substrate that the one-hop
+//! Nodes are tasks keyed by [`Task::file`]. Edges are the configured blocking
+//! link kinds (the default pack flags `depends-on`) that resolve to a loaded
+//! task. This is the graph substrate that the one-hop
 //! readiness query ([`crate::graph::ready`]) and the transitive [`toposort`]
 //! both build on. Both resolve edges through the shared [`DepIndex`], and they
 //! differ only in what they ask of it. Readiness checks a single hop against the
-//! terminal set, and toposort walks the whole graph. A `depends-on` target
+//! terminal set, and toposort walks the whole graph. A blocking target
 //! outside the loaded set (dangling, or escaping the root) is not an edge. It
 //! cannot join a cycle and does not constrain the order.
 //!
 //! # Files
 //!
-//! - `children.rs`: a task's children, the tasks whose `parent` edge names it.
+//! - `children.rs`: a task's children, the tasks whose hierarchy-role edge names it.
 //! - `dep_rank.rs`: graph-derived per-task ranks, `topo`, `blocks` and `children_done`.
 //! - `ready.rs`: dependency readiness, a one-hop status-only classification.
 
@@ -24,9 +25,10 @@ use std::collections::HashMap;
 use std::fmt;
 use std::path::Path;
 
+use crate::link::{LinksConfig, blocking_kinds};
 use crate::model::{Task, resolve_link_path};
 
-/// Index of a task set by file path, resolving raw `depends-on` links to the
+/// Index of a task set by file path, resolving raw blocking links to the
 /// loaded task they name. The shared substrate of the task graph: readiness and
 /// topological ordering walk edges through it rather than each re-deriving link
 /// resolution.
@@ -55,7 +57,7 @@ impl<'a> DepIndex<'a> {
 }
 
 /// The loaded task, if any, that `from`'s `kind` edge resolves to (forward
-/// direction), such as a `recurred-from` edge's predecessor.
+/// direction), such as a recurrence-role edge's predecessor.
 #[must_use]
 pub fn resolve_edge<'a>(tasks: &'a [Task], from: &Task, kind: &str) -> Option<&'a Task> {
     let index = DepIndex::build(tasks);
@@ -65,7 +67,7 @@ pub fn resolve_edge<'a>(tasks: &'a [Task], from: &Task, kind: &str) -> Option<&'
 
 /// The loaded task, if any, whose `kind` edge resolves to `target`, the reverse
 /// direction of [`resolve_edge`]. `mt recur`'s double-spawn guard uses this. A
-/// spawned successor's `recurred-from` edge points at its predecessor. The guard
+/// spawned successor's recurrence-role edge points at its predecessor. The guard
 /// then finds the predecessor's successor by searching for the referrer.
 #[must_use]
 pub fn find_referrer<'a>(tasks: &'a [Task], target: &Task, kind: &str) -> Option<&'a Task> {
@@ -87,7 +89,7 @@ pub struct Edge<'a> {
     pub from: &'a Task,
     /// The task the link resolves to (edge head).
     pub to: &'a Task,
-    /// The edge kind, such as `depends-on`, `parent`, or a custom kind.
+    /// The edge kind, such as a default kind or a project-declared one.
     pub kind: &'a str,
     /// The edge's free-form note, if any.
     pub note: Option<&'a str>,
@@ -118,9 +120,9 @@ pub fn edges<'a>(tasks: &'a [Task]) -> Vec<Edge<'a>> {
     out
 }
 
-/// A dependency cycle, holding the tasks on a `depends-on` loop by id, in the
-/// order the walk entered them. The loop closes from the last member back to the
-/// first. [`Display`](fmt::Display) renders it as `a → b → c → a`.
+/// A dependency cycle, holding the tasks on a loop by id, in the order the walk
+/// entered them. The loop closes from the last member back to the first.
+/// [`Display`](fmt::Display) renders it as `a → b → c → a`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Cycle {
     /// Ids of the tasks forming the loop, in traversal order.
@@ -143,29 +145,44 @@ impl fmt::Display for Cycle {
 
 /// Topologically order `tasks` so each appears after every task it depends on.
 ///
-/// In-set `depends-on` links define the edges, and the sort ignores a target
-/// outside the loaded set (see [`DepIndex::resolve`]). The order is
+/// In-set edges of the default blocking kinds ([`blocking_kinds`] over
+/// [`LinksConfig::default`], which the `mindtape:links` pack sets to
+/// `depends-on`) define the edges, and the sort ignores a target outside the
+/// loaded set (see [`DepIndex::resolve`]). The order is
 /// deterministic: independent tasks keep their input order, which the loader
 /// sorts by id.
 ///
 /// # Errors
 /// Returns a [`Cycle`] when the dependency graph contains a loop.
 pub fn toposort(tasks: &[Task]) -> Result<Vec<&Task>, Cycle> {
-    toposort_kind(tasks, "depends-on")
+    toposort_with(tasks, &LinksConfig::default())
 }
 
-/// Topologically order `tasks` over edges of one `kind` only, such as `parent`
-/// or a custom kind flagged acyclic. Otherwise identical to [`toposort`], which
-/// is this specialized to `"depends-on"`.
+/// [`toposort`] over the blocking kinds `links` configures.
+pub(crate) fn toposort_with<'a>(
+    tasks: &'a [Task],
+    links: &LinksConfig,
+) -> Result<Vec<&'a Task>, Cycle> {
+    let kinds = blocking_kinds(links);
+    toposort_kinds(tasks, &kinds)
+}
+
+/// Topologically order `tasks` over edges of one `kind` only, such as an
+/// acyclic kind's cycle check. Otherwise identical to [`toposort`].
 ///
 /// # Errors
 /// Returns a [`Cycle`] when that kind's edges contain a loop.
 pub fn toposort_kind<'a>(tasks: &'a [Task], kind: &str) -> Result<Vec<&'a Task>, Cycle> {
+    toposort_kinds(tasks, &[kind])
+}
+
+/// Topologically order `tasks` over edges of every kind in `kinds`.
+fn toposort_kinds<'a>(tasks: &'a [Task], kinds: &[&str]) -> Result<Vec<&'a Task>, Cycle> {
     let index = DepIndex::build(tasks);
     let mut walk = Walk::new(tasks.len());
     for task in tasks {
         if !walk.seen(task) {
-            walk.visit(task, &index, kind)?;
+            walk.visit(task, &index, kinds)?;
         }
     }
     Ok(walk.order)
@@ -199,20 +216,22 @@ impl<'a> Walk<'a> {
         self.mark.contains_key(task.file.as_path())
     }
 
-    /// Visit `task`, recursing into its resolved edges of `kind` first so it
-    /// lands in `order` after them all. Errors with the loop when an edge
-    /// target is already on the active path.
-    fn visit(&mut self, task: &'a Task, index: &DepIndex<'a>, kind: &str) -> Result<(), Cycle> {
+    /// Visit `task`, recursing into its resolved edges of every kind in
+    /// `kinds` first so it lands in `order` after them all. Errors with the
+    /// loop when an edge target is already on the active path.
+    fn visit(&mut self, task: &'a Task, index: &DepIndex<'a>, kinds: &[&str]) -> Result<(), Cycle> {
         self.mark.insert(task.file.as_path(), Mark::OnPath);
         self.path.push(task);
-        for target in task.link_targets(kind) {
-            let Some(dep) = index.resolve(task, target) else {
-                continue;
-            };
-            match self.mark.get(dep.file.as_path()) {
-                Some(Mark::Done) => {}
-                Some(Mark::OnPath) => return Err(self.cycle_to(dep)),
-                None => self.visit(dep, index, kind)?,
+        for kind in kinds {
+            for target in task.link_targets(kind) {
+                let Some(dep) = index.resolve(task, target) else {
+                    continue;
+                };
+                match self.mark.get(dep.file.as_path()) {
+                    Some(Mark::Done) => {}
+                    Some(Mark::OnPath) => return Err(self.cycle_to(dep)),
+                    None => self.visit(dep, index, kinds)?,
+                }
             }
         }
         self.path.pop();

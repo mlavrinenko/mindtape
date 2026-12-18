@@ -329,3 +329,37 @@ fn no_uniqueness_violation_for_distinct_ids() {
     let tasks = vec![task("a", "wip"), task("b", "wip")];
     assert!(!on_field(&validate(&tasks, &Config::default()), "id"));
 }
+
+/// The same `links[].path` rule runs under `mt check`'s validation: a
+/// cross-month target passes, and moving the target fails the rule while the
+/// edge still resolves.
+#[test]
+fn rule_on_resolved_link_path_follows_a_moved_target() {
+    let config = parse_config(
+        r#"
+[[tasks.status]]
+value = "wip"
+[tasks.estimate]
+units = ["hours"]
+[[tasks.rules]]
+name = "approved-target"
+assert = 'links.all(l => l.kind != "depends-on" or l.path == "tasks/2026-11/approved.typ")'
+"#,
+    )
+    .unwrap();
+    let mut target = task("approved", "wip");
+    target.file = "tasks/2026-11/approved.typ".into();
+    let mut source = task("source", "wip");
+    source.file = "tasks/2026-12/source.typ".into();
+    source.links = vec![dep_edge("../2026-11/approved.typ")];
+    let clean = validate(&[source.clone(), target.clone()], &config);
+    assert!(!on_field(&clean, "rules.approved-target"), "{clean:?}");
+    target.file = "tasks/2026-10/approved.typ".into();
+    source.links = vec![dep_edge("../2026-10/approved.typ")];
+    let moved = validate(&[source, target], &config);
+    assert!(on_field(&moved, "rules.approved-target"), "{moved:?}");
+    assert!(
+        !on_field(&moved, "depends-on"),
+        "the moved target resolves: {moved:?}"
+    );
+}

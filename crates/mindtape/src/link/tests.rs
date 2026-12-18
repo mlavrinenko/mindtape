@@ -5,12 +5,13 @@ use std::collections::BTreeMap;
 use typst_harvest::HVal;
 
 use super::{
-    LinkKind, LinksConfig, NoteRule, TargetValidator, acyclic_kinds, blocking_kinds,
-    is_builtin_kind, kind_names, kind_targets_tasks, parse_links, resolve_kind,
+    Link, LinkKind, LinkRole, LinksConfig, NoteRule, TargetValidator, acyclic_kinds,
+    blocking_kinds, default_kinds, kind_names, kind_targets_tasks, parse_links, resolve_kind,
 };
 
 /// A custom kind carrying only its name: every other field at its default
-/// (unbounded, optional note, non-blocking, acyclic off, `local-task-path`).
+/// (unbounded, optional note, non-blocking, acyclic off, no role,
+/// `local-task-path`).
 fn custom(name: &str) -> LinkKind {
     LinkKind {
         name: name.to_owned(),
@@ -46,6 +47,13 @@ fn parse(value: Option<&HVal>) -> Vec<super::Link> {
     parse_links(value, &mut Vec::new())
 }
 
+/// Assert `link` is the noted `related` edge to `task` the dict fixtures share.
+fn assert_noted_related(link: &Link, task: &str) {
+    assert_eq!(link.task, task);
+    assert_eq!(link.kind, "related");
+    assert_eq!(link.note.as_deref(), Some("why"));
+}
+
 #[test]
 fn parse_links_absent_is_empty() {
     assert_eq!(parse(None), Vec::new());
@@ -62,15 +70,13 @@ fn parse_links_reads_dict_edges() {
     assert_eq!(links[0].task, "a.typ");
     assert_eq!(links[0].kind, "depends-on");
     assert_eq!(links[0].note, None);
-    assert_eq!(links[1].task, "b.typ");
-    assert_eq!(links[1].kind, "related");
-    assert_eq!(links[1].note.as_deref(), Some("why"));
+    assert_noted_related(&links[1], "b.typ");
 }
 
 #[test]
 fn parse_links_bare_string_gets_empty_kind() {
     // No helper used: kept (not silently dropped) so validation can flag it as
-    // an unknown-kind edge — never a matching built-in or config kind.
+    // an unknown-kind edge — never a matching configured kind.
     let arr = HVal::Array(vec![HVal::Str("bare.typ".to_owned())]);
     let links = parse(Some(&arr));
     assert_eq!(links.len(), 1);
@@ -126,9 +132,30 @@ fn parse_links_keeps_a_nested_entry_mixed_with_a_flat_one() {
     let links = parse_links(Some(&arr), &mut errors);
     assert!(errors.is_empty());
     assert_eq!(links.len(), 2);
-    assert_eq!(links[1].task, "b.typ");
-    assert_eq!(links[1].kind, "related");
-    assert_eq!(links[1].note.as_deref(), Some("why"));
+    assert_noted_related(&links[1], "b.typ");
+}
+
+#[test]
+fn parse_links_rejects_an_authored_path_by_position() {
+    // `path` is derived from the resolved target, never authored on an edge.
+    let spoofed = dict(vec![
+        ("task", HVal::Str("a.typ".to_owned())),
+        ("kind", HVal::Str("depends-on".to_owned())),
+        ("note", HVal::Null),
+        ("path", HVal::Str("spoofed.typ".to_owned())),
+    ]);
+    let arr = HVal::Array(vec![HVal::Array(vec![spoofed])]);
+    let mut errors = Vec::new();
+    let links = parse_links(Some(&arr), &mut errors);
+    assert_eq!(links.len(), 1);
+    assert_eq!(links[0].task, "a.typ");
+    assert_eq!(errors.len(), 1);
+    assert_eq!(errors[0].field, "links[0][0].path");
+    assert!(
+        errors[0].message.contains("derived"),
+        "{}",
+        errors[0].message
+    );
 }
 
 #[test]
@@ -173,27 +200,108 @@ fn parse_links_excludes_history_pointers() {
 }
 
 #[test]
-fn kind_names_lists_builtins_then_each_custom_name_once() {
-    // A custom entry named after a built-in, and a duplicate custom name, must
-    // not add a second copy: the enumeration is the candidate set a writer
-    // suggests, and a repeated kind there is noise.
-    let config = with_kinds(vec![custom("depends-on"), custom("gates"), custom("gates")]);
+fn default_pack_declares_the_six_default_kinds_in_order() {
+    let names: Vec<&str> = default_kinds().iter().map(|k| k.name.as_str()).collect();
     assert_eq!(
-        kind_names(&config),
-        vec![
+        names,
+        [
             "depends-on",
             "parent",
             "recurred-from",
             "supersedes",
             "duplicates",
             "related",
-            "gates",
         ]
     );
 }
 
 #[test]
-fn resolve_kind_finds_every_builtin() {
+fn default_pack_carries_each_default_kinds_rules_and_role() {
+    let by_name = |name: &str| {
+        default_kinds()
+            .iter()
+            .find(|kind| kind.name == name)
+            .unwrap_or_else(|| panic!("{name} should be a default kind"))
+    };
+
+    let depends = by_name("depends-on");
+    assert!(depends.blocking && depends.acyclic);
+    assert_eq!(depends.max, None);
+    assert_eq!(depends.role, None);
+    assert_eq!(depends.note, NoteRule::Optional);
+
+    let parent = by_name("parent");
+    assert_eq!(parent.max, Some(1));
+    assert!(!parent.blocking && parent.acyclic);
+    assert_eq!(parent.role, Some(LinkRole::Hierarchy));
+
+    let recurred = by_name("recurred-from");
+    assert_eq!(recurred.max, Some(1));
+    assert!(!recurred.blocking && !recurred.acyclic);
+    assert_eq!(recurred.role, Some(LinkRole::Recurrence));
+
+    for name in ["supersedes", "duplicates"] {
+        let kind = by_name(name);
+        assert!(!kind.blocking && !kind.acyclic, "{name}");
+        assert_eq!(kind.role, None);
+        assert_eq!(kind.note, NoteRule::Optional);
+    }
+    let related = by_name("related");
+    assert_eq!(related.note, NoteRule::Required);
+    assert!(!related.blocking && !related.acyclic);
+    assert_eq!(related.role, None);
+}
+
+#[test]
+fn omitted_kinds_keep_the_defaults_while_an_empty_list_leaves_none() {
+    let omitted: LinksConfig = toml::from_str("").unwrap();
+    assert_eq!(omitted.kinds, default_kinds());
+    let explicit: LinksConfig = toml::from_str("kinds = []").unwrap();
+    assert!(explicit.kinds.is_empty());
+    assert!(LinksConfig::default().kinds == default_kinds());
+}
+
+#[test]
+fn a_declared_kinds_list_replaces_the_defaults_whole() {
+    let config: LinksConfig =
+        toml::from_str("kinds = [{ name = \"epic\", role = \"hierarchy\" }]").unwrap();
+    assert_eq!(config.kinds.len(), 1);
+    assert_eq!(config.kinds[0].name, "epic");
+    assert_eq!(config.kinds[0].role, Some(LinkRole::Hierarchy));
+    assert!(!config.kinds[0].blocking);
+    assert!(!config.kinds[0].acyclic);
+    assert!(resolve_kind("depends-on", &config).is_none());
+    assert!(resolve_kind("epic", &config).is_some());
+}
+
+#[test]
+fn role_spellings_round_trip() {
+    for (role, spelling) in [
+        (LinkRole::Hierarchy, "hierarchy"),
+        (LinkRole::Recurrence, "recurrence"),
+    ] {
+        let config: LinksConfig = toml::from_str(&format!(
+            "kinds = [{{ name = \"k\", role = \"{spelling}\" }}]"
+        ))
+        .unwrap();
+        assert_eq!(config.kinds[0].role, Some(role));
+        let text = toml::to_string(&config).unwrap();
+        let reparsed: LinksConfig = toml::from_str(&text).unwrap();
+        assert_eq!(reparsed, config);
+    }
+}
+
+#[test]
+fn kind_names_lists_configured_kinds_once_in_order() {
+    // A duplicate custom name must not add a second copy: the enumeration is
+    // the candidate set a writer suggests, and a repeated kind there is noise.
+    let config = with_kinds(vec![custom("depends-on"), custom("gates"), custom("gates")]);
+    assert_eq!(kind_names(&config), vec!["depends-on", "gates"]);
+    assert!(kind_names(&with_kinds(Vec::new())).is_empty());
+}
+
+#[test]
+fn resolve_kind_finds_every_default_kind() {
     let config = LinksConfig::default();
     for name in [
         "depends-on",
@@ -207,7 +315,6 @@ fn resolve_kind_finds_every_builtin() {
             resolve_kind(name, &config).is_some(),
             "{name} should resolve"
         );
-        assert!(is_builtin_kind(name));
     }
 }
 
@@ -215,7 +322,7 @@ fn resolve_kind_finds_every_builtin() {
 fn resolve_kind_unknown_is_none() {
     let config = LinksConfig::default();
     assert!(resolve_kind("bogus", &config).is_none());
-    assert!(!is_builtin_kind("bogus"));
+    assert!(resolve_kind("bogus", &with_kinds(Vec::new())).is_none());
 }
 
 #[test]
@@ -223,54 +330,60 @@ fn resolve_kind_finds_custom_config_kind() {
     let config = with_kinds(vec![custom("blocks-release")]);
     let rule = resolve_kind("blocks-release", &config).expect("custom kind resolves");
     assert_eq!(rule.max, None);
-    assert!(!is_builtin_kind("blocks-release"));
+    assert!(resolve_kind("depends-on", &config).is_none());
 }
 
 #[test]
-fn builtin_cannot_be_shadowed_by_config() {
-    // A config entry named after a built-in never wins: the built-in's rule
-    // (cardinality 1 for `parent`) always resolves.
-    let config = with_kinds(vec![custom("parent")]);
-    let rule = resolve_kind("parent", &config).unwrap();
+fn a_same_named_kind_overrides_the_default_rules() {
+    // The configured `parent` replaces the default's rule: an unbounded custom
+    // entry wins, and restating defaults is how a project keeps them.
+    let override_config = with_kinds(vec![custom("parent")]);
+    let rule = resolve_kind("parent", &override_config).unwrap();
+    assert_eq!(rule.max, None);
+    assert!(!rule.acyclic);
+    let restated = with_kinds(vec![LinkKind {
+        max: Some(1),
+        acyclic: true,
+        role: Some(LinkRole::Hierarchy),
+        ..custom("parent")
+    }]);
+    let rule = resolve_kind("parent", &restated).unwrap();
     assert_eq!(rule.max, Some(1));
+    assert!(rule.acyclic);
 }
 
 #[test]
-fn blocking_kinds_default_is_depends_on_only() {
-    let config = LinksConfig::default();
-    assert_eq!(blocking_kinds(&config), vec!["depends-on"]);
+fn blocking_kinds_follows_the_configured_flag() {
+    assert_eq!(blocking_kinds(&LinksConfig::default()), vec!["depends-on"]);
+    assert!(blocking_kinds(&with_kinds(Vec::new())).is_empty());
+    let config = with_kinds(vec![
+        LinkKind {
+            blocking: true,
+            ..custom("needs")
+        },
+        custom("gates"),
+    ]);
+    assert_eq!(blocking_kinds(&config), vec!["needs"]);
+    let turned_off = with_kinds(vec![LinkKind {
+        name: "depends-on".to_owned(),
+        ..LinkKind::default()
+    }]);
+    assert!(blocking_kinds(&turned_off).is_empty());
 }
 
 #[test]
-fn acyclic_kinds_default_is_depends_on_and_parent() {
-    let config = LinksConfig::default();
-    let kinds = acyclic_kinds(&config);
+fn acyclic_kinds_follows_the_configured_flag() {
+    let defaults = LinksConfig::default();
+    let kinds = acyclic_kinds(&defaults);
     assert!(kinds.contains(&"depends-on"));
     assert!(kinds.contains(&"parent"));
     assert_eq!(kinds.len(), 2);
-}
-
-#[test]
-fn custom_kind_can_opt_into_blocking_and_acyclic() {
+    assert!(acyclic_kinds(&with_kinds(Vec::new())).is_empty());
     let config = with_kinds(vec![LinkKind {
-        blocking: true,
         acyclic: true,
         ..custom("gates")
     }]);
-    assert!(blocking_kinds(&config).contains(&"gates"));
-    assert!(acyclic_kinds(&config).contains(&"gates"));
-}
-
-#[test]
-fn custom_kind_not_blocking_excluded_from_blocking_kinds() {
-    let config = with_kinds(vec![custom("gates")]);
-    assert_eq!(blocking_kinds(&config), vec!["depends-on"]);
-}
-
-#[test]
-fn custom_kind_not_acyclic_excluded_from_acyclic_kinds() {
-    let config = with_kinds(vec![custom("gates")]);
-    assert_eq!(acyclic_kinds(&config), vec!["depends-on", "parent"]);
+    assert_eq!(acyclic_kinds(&config), vec!["gates"]);
 }
 
 /// A kind pointing outside the backlog takes no part in the task graph, even
@@ -284,8 +397,8 @@ fn external_kind_never_blocks_or_gates_cycles() {
         validate: TargetValidator::Url,
         ..custom("discharged-by")
     }]);
-    assert_eq!(blocking_kinds(&config), vec!["depends-on"]);
-    assert_eq!(acyclic_kinds(&config), vec!["depends-on", "parent"]);
+    assert!(blocking_kinds(&config).is_empty());
+    assert!(acyclic_kinds(&config).is_empty());
 }
 
 #[test]
@@ -297,9 +410,9 @@ fn kind_targets_tasks_reads_the_validate_axis() {
             ..custom("commit")
         },
     ]);
-    // Built-ins are fixed at `local-task-path`; an unknown kind is treated as
-    // one so it still reports unresolved rather than skipping resolution.
-    assert!(kind_targets_tasks("depends-on", &config));
+    // An unknown kind is treated as one so it still reports unresolved rather
+    // than skipping resolution.
+    assert!(kind_targets_tasks("depends-on", &LinksConfig::default()));
     assert!(kind_targets_tasks("bogus", &config));
     assert!(kind_targets_tasks("local", &config));
     assert!(!kind_targets_tasks("commit", &config));
@@ -316,4 +429,18 @@ fn custom_kind_defaults_to_local_task_path() {
     );
     assert!(LinkKind::default().validate.targets_tasks());
     assert_eq!(LinkKind::default().note, NoteRule::Optional);
+    assert_eq!(LinkKind::default().role, None);
+}
+
+#[test]
+#[should_panic(expected = "the embedded config floor is invalid")]
+fn a_missing_embedded_pack_must_not_silently_disable_links() {
+    super::kinds::load_default_kinds("");
+}
+
+#[test]
+fn repeated_kind_does_not_override_the_first_rule_in_an_unvalidated_list() {
+    let mut later = custom("needs");
+    later.blocking = true;
+    assert!(blocking_kinds(&with_kinds(vec![custom("needs"), later])).is_empty());
 }

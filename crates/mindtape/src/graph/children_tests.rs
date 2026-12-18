@@ -4,6 +4,7 @@
 
 use super::{children_violation, unfinished_children};
 use crate::config::Config;
+use crate::link::{LinkKind, LinkRole};
 use crate::model::Task;
 use crate::test_support::{dep_config, dep_task, link_edge};
 
@@ -18,9 +19,13 @@ fn child(id: &str, status: &str, parent: &str) -> Task {
     task
 }
 
-fn annotated(mut tasks: Vec<Task>) -> Vec<Task> {
-    crate::graph::dep_rank::annotate(&mut tasks, &config());
+fn annotated_with(mut tasks: Vec<Task>, config: &Config) -> Vec<Task> {
+    crate::graph::dep_rank::annotate(&mut tasks, config);
     tasks
+}
+
+fn annotated(tasks: Vec<Task>) -> Vec<Task> {
+    annotated_with(tasks, &config())
 }
 
 fn find<'a>(tasks: &'a [Task], id: &str) -> &'a Task {
@@ -95,6 +100,56 @@ fn unfinished_children_name_each_non_terminal_child() {
         children_violation("done", &open),
         "`done` requires finished children; unfinished: b (wip)"
     );
+}
+
+#[test]
+fn a_renamed_hierarchy_kind_feeds_children_progress_and_the_guard() {
+    let mut custom = config();
+    custom.tasks.links.kinds = vec![LinkKind {
+        name: "epic".to_owned(),
+        max: Some(1),
+        role: Some(LinkRole::Hierarchy),
+        ..LinkKind::default()
+    }];
+    let mut child_task = dep_task("a", "wip", &[]);
+    child_task.links = vec![link_edge("epic.typ", "epic")];
+    let tasks = annotated_with(vec![dep_task("epic", "wip", &[]), child_task], &custom);
+    let epic = find(&tasks, "epic");
+    assert_eq!((epic.children, epic.children_done), (1, 0));
+    assert_eq!(epic.progress(), Some(0.0));
+    let open = unfinished_children(&tasks, &tasks[0], &custom);
+    let named: Vec<(&str, &str)> = open
+        .iter()
+        .map(|b| (b.stem.as_str(), b.kind.as_str()))
+        .collect();
+    assert_eq!(named, [("a", "epic")]);
+}
+
+#[test]
+fn no_hierarchy_role_means_no_children_from_parent_edges() {
+    let mut none = config();
+    none.tasks.links.kinds.clear();
+    let tasks = annotated_with(
+        vec![dep_task("epic", "wip", &[]), child("a", "wip", "epic.typ")],
+        &none,
+    );
+    let epic = find(&tasks, "epic");
+    assert_eq!((epic.children, epic.children_done), (0, 0));
+    assert_eq!(epic.progress(), None);
+    assert!(unfinished_children(&tasks, &tasks[0], &none).is_empty());
+}
+
+#[test]
+fn check_stays_silent_when_no_kind_holds_the_hierarchy_role() {
+    let mut no_role = dep_config("unblocked = true\n");
+    no_role.tasks.links.kinds.clear();
+    let tasks = vec![
+        dep_task("closed", "done", &[]),
+        child("open", "wip", "closed.typ"),
+    ];
+    let mut violations = Vec::new();
+    super::check(&tasks, &no_role, &mut violations);
+    assert!(violations.is_empty(), "got {violations:?}");
 }
 
 #[test]

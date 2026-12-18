@@ -2,8 +2,9 @@
 //!
 //! Pure string builders over a resolved node set and its induced [`Edge`]s.
 //! Nodes carry a readiness fill (ready/blocked/terminal). The renderer styles
-//! edges per relation kind so a rendered graph reads the typed structure at a
-//! glance.
+//! each edge from its configured kind's `blocking` flag and role, never from
+//! the kind's spelling. A rendered graph reads the typed structure at a
+//! glance, whatever a project calls its kinds.
 //!
 //! A link kind whose `[[tasks.links.kinds]] validate` is not `local-task-path`
 //! points at an artifact outside the backlog (a commit, a pull request, a
@@ -14,6 +15,7 @@
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
+use mindtape::link::{LinkRole, LinksConfig};
 use mindtape::{Edge, Readiness, ReadyState, Task};
 
 /// One `links:` edge pointing outside the backlog: the linking task, the edge
@@ -80,27 +82,30 @@ pub(super) fn ready_name(state: ReadyState) -> &'static str {
     }
 }
 
-/// DOT `(line-style, colour)` for an edge kind. Built-in kinds each get a
-/// distinct style. An unknown or custom kind falls back to a neutral solid line.
-fn dot_edge_style(kind: &str) -> (&'static str, &'static str) {
-    match kind {
-        "depends-on" => ("solid", "#c0392b"),
-        "parent" => ("bold", "#2471a3"),
-        "recurred-from" => ("dotted", "#7d3c98"),
-        "supersedes" => ("dashed", "#b9770e"),
-        "duplicates" => ("dashed", "#7f8c8d"),
-        "related" => ("dashed", "#95a5a6"),
-        _ => ("solid", "#34495e"),
-    }
-}
-
-/// Mermaid arrow syntax for an edge kind: thick for `parent`, dotted for the
-/// non-blocking cross-references, plain for `depends-on` and custom kinds.
-fn mermaid_arrow(kind: &str) -> &'static str {
-    match kind {
-        "parent" => "==>",
-        "recurred-from" | "supersedes" | "duplicates" | "related" => "-.->",
-        _ => "-->",
+/// `(DOT line-style, DOT colour, Mermaid arrow)` for an edge `kind`.
+///
+/// A configured local task kind styles by what it does. A `blocking` kind is
+/// a solid red dependency edge. A `hierarchy` role kind is a bold blue parent
+/// edge. A `recurrence` role kind is a dotted purple chain edge. Any other
+/// configured local kind is a dashed grey cross-reference. A kind the config
+/// does not declare, or one pointing outside the backlog, falls back to a
+/// neutral solid line.
+fn edge_style(links: &LinksConfig, kind: &str) -> (&'static str, &'static str, &'static str) {
+    let Some(configured) = links
+        .kinds
+        .iter()
+        .find(|candidate| candidate.name == kind && candidate.validate.targets_tasks())
+    else {
+        return ("solid", "#34495e", "-->");
+    };
+    if configured.blocking {
+        ("solid", "#c0392b", "-->")
+    } else if configured.role == Some(LinkRole::Hierarchy) {
+        ("bold", "#2471a3", "==>")
+    } else if configured.role == Some(LinkRole::Recurrence) {
+        ("dotted", "#7d3c98", "-.->")
+    } else {
+        ("dashed", "#7f8c8d", "-.->")
     }
 }
 
@@ -138,6 +143,7 @@ pub fn render_dot(
     edges: &[Edge],
     external: &[ExternalTarget],
     readiness: &Readiness,
+    links: &LinksConfig,
 ) -> String {
     let mut out = String::from("digraph mindtape {\n");
     out.push_str("  rankdir=LR;\n");
@@ -160,7 +166,7 @@ pub fn render_dot(
         );
     }
     for edge in edges {
-        let (style, color) = dot_edge_style(edge.kind);
+        let (style, color, _) = edge_style(links, edge.kind);
         let _ = writeln!(
             out,
             "  \"{from}\" -> \"{to}\" [label=\"{kind}\", style={style}, color=\"{color}\"];",
@@ -194,6 +200,7 @@ pub fn render_mermaid(
     edges: &[Edge],
     external: &[ExternalTarget],
     readiness: &Readiness,
+    links: &LinksConfig,
 ) -> String {
     // Stable `nK` alias per task id: the index into the node set. Edges look
     // theirs up rather than index the map, so a stray unknown id is skipped, not
@@ -233,10 +240,10 @@ pub fn render_mermaid(
         ) else {
             continue;
         };
+        let (_, _, arrow) = edge_style(links, edge.kind);
         let _ = writeln!(
             out,
             "  n{from} {arrow}|{kind}| n{to}",
-            arrow = mermaid_arrow(edge.kind),
             kind = mermaid_escape(edge.kind),
         );
     }

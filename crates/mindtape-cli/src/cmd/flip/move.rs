@@ -27,12 +27,13 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use mindtape::config::add_hooks::{DirTemplate, date_macro_value};
+use mindtape::link::scan::link_target_scan;
 use mindtape::{Task, today_ymd};
 use typst_cleanup::{Rewrite, Swhid};
 
 use crate::cmd::flip::batch::LandedTask;
 use crate::cmd::mv::{batch, move_file};
-use crate::cmd::rewrite::{Retarget, inbound_rewrites};
+use crate::cmd::rewrite::{Retarget, inbound_rewrites, refuse_unsafe_targets};
 use crate::diag::{Diag, Hint, Kind, Result};
 use crate::pre_write;
 use crate::util::Project;
@@ -191,9 +192,10 @@ fn mint(from: &Path, root: &Path) -> Option<Swhid> {
 /// author wrote it.
 ///
 /// # Errors
-/// A spliced source `typst_edit` refuses to reassemble.
+/// An ambiguous or computed edge target that resolves to a loaded task, or a
+/// spliced source `typst_edit` refuses to reassemble.
 fn repoint_outbound(source: &str, from: &Path, to: &Path, world: &[Task]) -> Result<String> {
-    let edits = outbound_edits(source, from, to, world);
+    let edits = outbound_edits(source, from, to, world)?;
     if edits.is_empty() {
         return Ok(source.to_owned());
     }
@@ -202,18 +204,30 @@ fn repoint_outbound(source: &str, from: &Path, to: &Path, world: &[Task]) -> Res
 
 /// The edits [`repoint_outbound`] applies: one per target literal that resolves
 /// to a loaded task file, rewritten as the path `to`'s folder needs.
-fn outbound_edits(source: &str, from: &Path, to: &Path, world: &[Task]) -> Vec<typst_edit::Edit> {
+fn outbound_edits(
+    source: &str,
+    from: &Path,
+    to: &Path,
+    world: &[Task],
+) -> Result<Vec<typst_edit::Edit>> {
     let to_dir = to.parent().unwrap_or(Path::new(""));
     // The set as the source spells it. Every edge is written relative to the
     // folder the task leaves, so a target resolves against `from`, not `to`.
     let files: HashSet<&Path> = world.iter().map(|task| task.file.as_path()).collect();
-    mindtape::link_target_spans(source)
+    let authority = world
+        .iter()
+        .find(|task| task.file == from)
+        .map(|task| task.links.as_slice())
+        .unwrap_or_default();
+    let scan = link_target_scan(source, Some(authority));
+    refuse_unsafe_targets(&scan, from, |raw| {
+        loaded_target(from, raw, &files).is_some()
+    })?;
+    Ok(scan
+        .spans
         .into_iter()
         .filter_map(|span| {
-            let resolved = mindtape::resolve_link_path(from, &span.raw)?;
-            if !files.contains(resolved.as_path()) {
-                return None;
-            }
+            let resolved = loaded_target(from, &span.raw, &files)?;
             // A link the task writes to itself follows the file too.
             let target = if resolved == from {
                 to
@@ -223,7 +237,13 @@ fn outbound_edits(source: &str, from: &Path, to: &Path, world: &[Task]) -> Vec<t
             let raw = mindtape::slash_path(&mindtape::relative_target(to_dir, target));
             Some(typst_edit::Edit::new(span.range, format!("\"{raw}\"")))
         })
-        .collect()
+        .collect())
+}
+
+/// `raw` resolved against `from`, when that path is a loaded task file.
+fn loaded_target(from: &Path, raw: &str, files: &HashSet<&Path>) -> Option<PathBuf> {
+    let resolved = mindtape::resolve_link_path(from, raw)?;
+    files.contains(resolved.as_path()).then_some(resolved)
 }
 
 /// Ask the project whether the whole move may land: the task at its new path,

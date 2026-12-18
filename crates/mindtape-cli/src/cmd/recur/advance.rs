@@ -19,7 +19,7 @@ use mindtape::today_ymd;
 
 use super::{
     RecurArgs, StemDest, dates, guard_double_spawn, mint_stem, occurrence_index, parent_dir,
-    plan_next, plan_step, shown, spawn_source, stem_of,
+    plan_next, plan_step, recurrence_kind, shown, spawn_source, stem_of,
 };
 use crate::cmd::recur::edit::OccurrenceDates;
 use crate::cmd::write_guard::{self, Mode};
@@ -69,7 +69,8 @@ pub(super) fn check_advance_preconditions(
 }
 
 /// Chain `count` future spawns forward from `task` in memory: each entry's
-/// content already carries its own `recurred-from` back to the previous one.
+/// content already carries its own recurrence-role edge back to the previous
+/// one.
 /// The chain only builds the sources, and [`write_advance_chain`] decides
 /// dry-run against write. The chain stops early (without erroring) once a stop
 /// condition trips on a non-empty chain, since the earlier spawns are still a
@@ -90,10 +91,11 @@ pub(super) fn build_advance_chain(
     count: u32,
 ) -> Result<Vec<(PathBuf, NaiveDate, String)>> {
     let recur_config = &project.config.tasks.recur;
+    let kind = recurrence_kind(&project.config)?;
     let dir = parent_dir(abs)?;
     let (today, mut due_cursor, mut start_cursor) = dates(task, &project.config)?;
     let mut current = recur.clone();
-    let mut occurrence = occurrence_index(&project.outcome.tasks, task);
+    let mut occurrence = occurrence_index(&project.outcome.tasks, task, kind);
     let mut predecessor_stem = stem_of(&task.file);
     let mut predecessor_source =
         std::fs::read_to_string(abs).map_err(|err| Diag::cannot_read(abs, &err))?;
@@ -162,7 +164,7 @@ pub(super) fn build_advance_chain(
 /// invisible member refuses the batch before its folder exists.
 ///
 /// The check is all-or-nothing, and the chain is why. Every occurrence's source
-/// is the previous one rewritten, and each carries a `recurred-from` edge back
+/// is the previous one rewritten, and each carries a recurrence-role edge back
 /// to its predecessor. The members are only valid as a set. A lone occurrence
 /// whose predecessor the guard refused points at a file that does not exist,
 /// and one rejected entry condemns every entry after it. Refusing the batch

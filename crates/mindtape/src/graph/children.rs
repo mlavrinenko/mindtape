@@ -1,4 +1,5 @@
-//! A task's children are the tasks whose `parent` edge points at it.
+//! A task's children are the tasks whose hierarchy-role edge points at it (the
+//! default `parent` kind).
 //!
 //! One definition of the edge feeds three readers, so they never disagree about
 //! who a parent's children are. The readers are the derived `children`/`progress`
@@ -8,8 +9,9 @@
 //! [`crate::graph::ready`] draws for a blocker. A cancelled child counts as
 //! finished, since nothing remains to wait for.
 //!
-//! A `parent` target outside the loaded set is not an edge, and a child
-//! listing the same parent twice counts once.
+//! A hierarchy-role target outside the loaded set is not an edge, and a child
+//! listing the same parent twice counts once. A project whose link kinds
+//! don't bind a hierarchy role never counts or guards children.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -17,20 +19,34 @@ use std::path::Path;
 use crate::config::Config;
 use crate::graph::DepIndex;
 use crate::graph::ready::{Blocker, list_targets};
+use crate::link::{LinkRole, LinksConfig};
 use crate::model::Task;
 use crate::validate::Violation;
 use crate::validate::severity::Severity;
 
-/// The built-in edge kind a child names its parent with.
-pub(crate) const PARENT: &str = "parent";
+/// The configured kind holding the hierarchy role, when there is one. Only a
+/// kind targeting local tasks can hold it, as config validation also requires.
+fn hierarchy_kind(links: &LinksConfig) -> Option<&str> {
+    links
+        .kinds
+        .iter()
+        .find(|kind| kind.role == Some(LinkRole::Hierarchy) && kind.validate.targets_tasks())
+        .map(|kind| kind.name.as_str())
+}
 
 /// Every loaded parent's children, keyed by the parent's [`Task::file`], each
 /// list in `tasks` order and free of duplicates.
-pub(crate) fn children_by_parent<'a>(tasks: &'a [Task]) -> HashMap<&'a Path, Vec<&'a Task>> {
-    let index = DepIndex::build(tasks);
+pub(crate) fn children_by_parent<'a>(
+    tasks: &'a [Task],
+    links: &LinksConfig,
+) -> HashMap<&'a Path, Vec<&'a Task>> {
     let mut out: HashMap<&'a Path, Vec<&'a Task>> = HashMap::new();
+    let Some(kind) = hierarchy_kind(links) else {
+        return out;
+    };
+    let index = DepIndex::build(tasks);
     for task in tasks {
-        for target in task.link_targets(PARENT) {
+        for target in task.link_targets(kind) {
             let Some(parent) = index.resolve(task, target) else {
                 continue;
             };
@@ -43,28 +59,32 @@ pub(crate) fn children_by_parent<'a>(tasks: &'a [Task]) -> HashMap<&'a Path, Vec
     out
 }
 
-/// `children` as the unfinished ones, named the way a blocker is (`kind` is
-/// `parent`), in the order given.
-pub(crate) fn unfinished(children: &[&Task], terminal: &[String]) -> Vec<Blocker> {
+/// `children` as the unfinished ones, named the way a blocker is, with the
+/// hierarchy kind as `kind`, in the order given.
+pub(crate) fn unfinished(children: &[&Task], terminal: &[String], kind: &str) -> Vec<Blocker> {
     children
         .iter()
         .filter(|child| !child.is_terminal(terminal))
         .map(|child| Blocker {
             stem: child.id.clone(),
             status: child.status.as_ref().map(|status| status.name.clone()),
-            kind: PARENT.to_owned(),
+            kind: kind.to_owned(),
         })
         .collect()
 }
 
-/// `parent`'s non-terminal children within `tasks`, what a flip closing it
-/// would leave behind.
+/// A parent's non-terminal children within `tasks`, what a flip closing it
+/// would leave behind. Empty when no kind holds the hierarchy role.
 #[must_use]
 pub fn unfinished_children(tasks: &[Task], parent: &Task, config: &Config) -> Vec<Blocker> {
+    let links = &config.tasks.links;
+    let Some(kind) = hierarchy_kind(links) else {
+        return Vec::new();
+    };
     let terminal = config.tasks.status.terminal();
-    children_by_parent(tasks)
+    children_by_parent(tasks, links)
         .get(parent.file.as_path())
-        .map_or_else(Vec::new, |children| unfinished(children, &terminal))
+        .map_or_else(Vec::new, |children| unfinished(children, &terminal, kind))
 }
 
 /// The reason a move into `status` fails while `children` stay unfinished:
@@ -84,8 +104,12 @@ pub fn children_violation(status: &str, children: &[Blocker]) -> String {
 /// lands exactly this state on purpose, and reopening a child puts its closed
 /// parent here without either file changing.
 pub(crate) fn check(tasks: &[Task], config: &Config, out: &mut Vec<Violation>) {
+    let links = &config.tasks.links;
+    let Some(kind) = hierarchy_kind(links) else {
+        return;
+    };
     let legend = &config.tasks.status;
-    let by_parent = children_by_parent(tasks);
+    let by_parent = children_by_parent(tasks, links);
     let terminal = legend.terminal();
     for task in tasks {
         let Some(status) = task.status.as_ref() else {
@@ -97,7 +121,7 @@ pub(crate) fn check(tasks: &[Task], config: &Config, out: &mut Vec<Violation>) {
         let Some(children) = by_parent.get(task.file.as_path()) else {
             continue;
         };
-        let open = unfinished(children, &terminal);
+        let open = unfinished(children, &terminal, kind);
         if !open.is_empty() {
             let mut breach =
                 crate::validate::violation(task, "status", children_violation(&status.name, &open));

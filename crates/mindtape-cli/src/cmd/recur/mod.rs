@@ -22,6 +22,7 @@ use std::path::Path;
 use crate::diag::Result;
 use chrono::NaiveDate;
 use clap::Args;
+use mindtape::link::LinkRole;
 use mindtape::recur::dates::{
     self as recur_dates, advance_once, effective_materialize, exhausted, next_date, past_until,
 };
@@ -111,6 +112,24 @@ fn run_with(project: &Project, args: &RecurArgs) -> Result<()> {
         "mutate" => do_mutate(project, &task, &abs, &recur, args.dry_run),
         _ => do_spawn(project, &task, &abs, &recur, args),
     }
+}
+
+/// The configured kind holding the `recurrence` role: the edge `mt recur`
+/// walks and writes. Before any write, `mt recur` refuses a project whose
+/// links config doesn't bind such a kind.
+fn recurrence_kind(config: &mindtape::Config) -> Result<&str> {
+    config
+        .tasks
+        .links
+        .kinds
+        .iter()
+        .find(|kind| kind.role == Some(LinkRole::Recurrence) && kind.validate.targets_tasks())
+        .map(|kind| kind.name.as_str())
+        .ok_or_else(|| {
+            Diag::refused("no link kind has role `recurrence`").hint(Hint::library(
+                "declare a link kind with role = \"recurrence\" in [[tasks.links.kinds]]",
+            ))
+        })
 }
 
 /// The refusal for a `recur` the `[tasks.recur]` policy rejects: the first
@@ -249,8 +268,9 @@ fn do_spawn(
     args: &RecurArgs,
 ) -> Result<()> {
     guard_double_spawn(project, task, args.force)?;
+    let kind = recurrence_kind(&project.config)?;
     let (next, due, start, source) = plan_and_read(project, task, abs, recur)?;
-    let occurrence = occurrence_index(&project.outcome.tasks, task);
+    let occurrence = occurrence_index(&project.outcome.tasks, task, kind);
     let dir = parent_dir(abs)?;
     // A single-step spawn is a batch of one: nothing else is in flight to
     // collide with, so the claimed set is empty and disk decides alone.
@@ -301,10 +321,11 @@ fn do_spawn(
 }
 
 fn guard_double_spawn(project: &Project, task: &Task, force: bool) -> Result<()> {
+    let kind = recurrence_kind(&project.config)?;
     if force {
         return Ok(());
     }
-    if let Some(successor) = successor_of(&project.outcome.tasks, task) {
+    if let Some(successor) = successor_of(&project.outcome.tasks, task, kind) {
         return Err(Diag::refused("task already has a successor")
             .value(&task.id)
             .note(Note::new("successor").name(&successor.id))
@@ -314,8 +335,8 @@ fn guard_double_spawn(project: &Project, task: &Task, force: bool) -> Result<()>
 }
 
 /// Build the new occurrence's file content: `source` (X's own) rewritten with
-/// status/due/start, an `edge("recurred-from", predecessor_stem)` edge, and the
-/// carried-forward `count` (decremented).
+/// status/due/start, an edge of the configured `recurrence`-role kind pointing
+/// at `predecessor_stem`, and the carried-forward `count` (decremented).
 fn spawn_source(
     source: &str,
     config: &mindtape::Config,
@@ -323,8 +344,9 @@ fn spawn_source(
     recur: &Recur,
     predecessor_stem: &str,
 ) -> Result<String> {
+    let kind = recurrence_kind(config)?;
     let mut edits = status_due_start_edits(source, config, dates)?;
-    edits.push(set_recurred_from(source, predecessor_stem)?);
+    edits.push(set_recurred_from(source, predecessor_stem, kind)?);
     apply_counted(source, edits, recur.count)
 }
 

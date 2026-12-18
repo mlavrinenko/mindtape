@@ -1,6 +1,7 @@
 #![allow(clippy::unwrap_used)]
 
-use super::{Cycle, edges, find_referrer, resolve_edge, toposort, toposort_kind};
+use super::{Cycle, edges, find_referrer, resolve_edge, toposort, toposort_kind, toposort_with};
+use crate::link::{LinkKind, LinksConfig};
 use crate::model::Task;
 use crate::test_support::{bare_task, link_edge, linked_task};
 
@@ -25,6 +26,31 @@ fn pos(order: &[&Task], id: &str) -> usize {
         .expect("task in order")
 }
 
+/// Assert `before` sorts before `after` in `order`.
+fn assert_before(order: &[&Task], before: &str, after: &str) {
+    assert!(
+        pos(order, before) < pos(order, after),
+        "{before} must sort before {after}"
+    );
+}
+
+/// Assert `order` holds exactly the task ids `expected`, in order.
+fn assert_order(order: &[&Task], expected: &[&str]) {
+    let ids: Vec<&str> = order.iter().map(|t| t.id.as_str()).collect();
+    assert_eq!(ids, expected);
+}
+
+/// Assert `cycle` names every id in `members`.
+fn assert_cycle_holds(cycle: &Cycle, members: &[&str]) {
+    for member in members {
+        assert!(
+            cycle.members.contains(&(*member).to_owned()),
+            "{member} missing from {}",
+            cycle.members.join(", ")
+        );
+    }
+}
+
 #[test]
 fn empty_graph_sorts_to_empty() {
     assert!(toposort(&[]).unwrap().is_empty());
@@ -33,9 +59,7 @@ fn empty_graph_sorts_to_empty() {
 #[test]
 fn independent_tasks_keep_input_order() {
     let tasks = [task("a", &[]), task("b", &[]), task("c", &[])];
-    let order = toposort(&tasks).unwrap();
-    let ids: Vec<&str> = order.iter().map(|t| t.id.as_str()).collect();
-    assert_eq!(ids, ["a", "b", "c"]);
+    assert_order(&toposort(&tasks).unwrap(), &["a", "b", "c"]);
 }
 
 #[test]
@@ -43,8 +67,8 @@ fn dependency_precedes_dependent() {
     // a -> b -> c, so the order must be c, b, a.
     let tasks = [task("a", &["b"]), task("b", &["c"]), task("c", &[])];
     let order = toposort(&tasks).unwrap();
-    assert!(pos(&order, "c") < pos(&order, "b"));
-    assert!(pos(&order, "b") < pos(&order, "a"));
+    assert_before(&order, "c", "b");
+    assert_before(&order, "b", "a");
 }
 
 #[test]
@@ -75,8 +99,7 @@ fn dangling_dependency_is_not_an_edge() {
 fn detects_two_node_cycle() {
     let tasks = [task("a", &["b"]), task("b", &["a"])];
     let cycle = toposort(&tasks).unwrap_err();
-    assert!(cycle.members.contains(&"a".to_owned()));
-    assert!(cycle.members.contains(&"b".to_owned()));
+    assert_cycle_holds(&cycle, &["a", "b"]);
 }
 
 #[test]
@@ -133,8 +156,7 @@ fn toposort_kind_detects_parent_cycle_independent_of_depends_on() {
 
     assert!(toposort_kind(&[a.clone(), b.clone()], "depends-on").is_ok());
     let cycle = toposort_kind(&[a, b], "parent").unwrap_err();
-    assert!(cycle.members.contains(&"a".to_owned()));
-    assert!(cycle.members.contains(&"b".to_owned()));
+    assert_cycle_holds(&cycle, &["a", "b"]);
 }
 
 #[test]
@@ -185,6 +207,60 @@ fn edges_resolves_every_kind_in_authored_order() {
         .map(|e| (e.from.id.as_str(), e.to.id.as_str(), e.kind))
         .collect();
     assert_eq!(seen, [("a", "b", "depends-on"), ("a", "c", "parent")]);
+}
+
+/// A links config holding exactly one custom `blocking` kind named `name`.
+fn blocking_only(name: &str) -> LinksConfig {
+    LinksConfig {
+        kinds: vec![LinkKind {
+            name: name.to_owned(),
+            blocking: true,
+            ..LinkKind::default()
+        }],
+    }
+}
+
+#[test]
+fn toposort_with_follows_a_renamed_blocking_kind() {
+    let tasks = [
+        task_kind("a", "needs", &["b"]),
+        task_kind("b", "needs", &["c"]),
+        task_kind("c", "needs", &[]),
+    ];
+    let order = toposort_with(&tasks, &blocking_only("needs")).unwrap();
+    assert_before(&order, "c", "b");
+    assert_before(&order, "b", "a");
+}
+
+#[test]
+fn toposort_with_detects_a_cycle_in_a_renamed_blocking_kind() {
+    let tasks = [
+        task_kind("a", "needs", &["b"]),
+        task_kind("b", "needs", &["a"]),
+    ];
+    let cycle = toposort_with(&tasks, &blocking_only("needs")).unwrap_err();
+    assert_cycle_holds(&cycle, &["a", "b"]);
+}
+
+#[test]
+fn toposort_with_no_kinds_ignores_depends_on_edges() {
+    let tasks = [task("a", &["b"]), task("b", &["a"])];
+    let order = toposort_with(&tasks, &LinksConfig { kinds: Vec::new() }).unwrap();
+    assert_order(&order, &["a", "b"]);
+}
+
+#[test]
+fn toposort_with_honours_a_turned_off_depends_on_override() {
+    // A same-named kind without `blocking` replaces the default rule.
+    let links = LinksConfig {
+        kinds: vec![LinkKind {
+            name: "depends-on".to_owned(),
+            ..LinkKind::default()
+        }],
+    };
+    let tasks = [task("a", &["b"]), task("b", &["a"])];
+    let order = toposort_with(&tasks, &links).unwrap();
+    assert_order(&order, &["a", "b"]);
 }
 
 #[test]

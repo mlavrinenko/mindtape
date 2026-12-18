@@ -147,8 +147,8 @@ a status note for being present.
 = Unblocked statuses
 
 With `unblocked = true`, `mt flip` won't move a task into that status while
-it waits on an unfinished target of a `depends-on` edge, or of a kind you
-declared `blocking` (see #link(u("/links/"))[Task links]):
+it waits on an unfinished target of a configured local kind marked `blocking`
+(`depends-on` in the default pack). See #link(u("/links/"))[Task links]:
 
 #terminal("statuses-unblocked")
 
@@ -160,8 +160,9 @@ like `wip` and `done`. Leave it off statuses that blocked work must still
 reach, like `cancelled`.
 
 On a status that's also terminal, `unblocked` requires every child to finish:
-every task whose `parent` edge names this one. A child in a terminal
-status counts as finished. `mt flip` names each unfinished child, `--force`
+every task whose edge of the `hierarchy`-role kind (`parent` by default) names
+this one. A child in a terminal status counts as finished. `mt flip` names each
+unfinished child, `--force`
 overrides, and `mt check` warns about a parent already closed over an
 unfinished child. A status that's `unblocked` but not terminal, like `wip`,
 lets a parent start while its children are open.

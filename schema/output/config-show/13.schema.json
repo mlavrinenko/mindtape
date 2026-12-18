@@ -612,7 +612,54 @@
               "format": "string"
             },
             "links": {
-              "kinds": []
+              "kinds": [
+                {
+                  "acyclic": true,
+                  "blocking": true,
+                  "name": "depends-on",
+                  "note": "optional",
+                  "validate": "local-task-path"
+                },
+                {
+                  "acyclic": true,
+                  "blocking": false,
+                  "max": 1,
+                  "name": "parent",
+                  "note": "optional",
+                  "role": "hierarchy",
+                  "validate": "local-task-path"
+                },
+                {
+                  "acyclic": false,
+                  "blocking": false,
+                  "max": 1,
+                  "name": "recurred-from",
+                  "note": "optional",
+                  "role": "recurrence",
+                  "validate": "local-task-path"
+                },
+                {
+                  "acyclic": false,
+                  "blocking": false,
+                  "name": "supersedes",
+                  "note": "optional",
+                  "validate": "local-task-path"
+                },
+                {
+                  "acyclic": false,
+                  "blocking": false,
+                  "name": "duplicates",
+                  "note": "optional",
+                  "validate": "local-task-path"
+                },
+                {
+                  "acyclic": false,
+                  "blocking": false,
+                  "name": "related",
+                  "note": "required",
+                  "validate": "local-task-path"
+                }
+              ]
             },
             "naming": {},
             "recur": {
@@ -1608,7 +1655,7 @@
     },
     "LinkKind": {
       "additionalProperties": false,
-      "description": "One custom link kind.",
+      "description": "One configured link kind.",
       "properties": {
         "acyclic": {
           "default": false,
@@ -1617,7 +1664,7 @@
         },
         "blocking": {
           "default": false,
-          "description": "Whether an unfinished target keeps the task from being ready. Applies\nonly when `validate` is `local-task-path`, because only a task can stay\nunfinished.",
+          "description": "Whether an unfinished target keeps the task from being ready and drives\ntoposort and the `blocks` rank. Applies only when `validate` is\n`local-task-path`, because only a task can stay unfinished.",
           "type": "boolean"
         },
         "max": {
@@ -1646,6 +1693,17 @@
             "null"
           ]
         },
+        "role": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LinkRole"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Binds this kind to engine behavior. `hierarchy` makes it the parent\nrelation behind `children`, `progress` and the close guard.\n`recurrence` makes it the edge `mt recur` walks and writes. A role\napplies only when `validate` is `local-task-path`, and at most one kind\nmay hold each role."
+        },
         "validate": {
           "$ref": "#/$defs/TargetValidator",
           "default": "local-task-path",
@@ -1654,13 +1712,75 @@
       },
       "type": "object"
     },
+    "LinkRole": {
+      "description": "A configured behavior a link kind binds to.",
+      "oneOf": [
+        {
+          "const": "hierarchy",
+          "description": "Edges of this kind form the parent relation and feed `children`,\n`progress` and the close guard.",
+          "type": "string"
+        },
+        {
+          "const": "recurrence",
+          "description": "The chain `mt recur` walks and follows: edges of this kind link each\noccurrence to its predecessor.",
+          "type": "string"
+        }
+      ]
+    },
     "LinksConfig": {
       "additionalProperties": false,
       "description": "The link kinds a task's `links:` edges may use.",
       "properties": {
         "kinds": {
-          "default": [],
-          "description": "Custom link kinds, added to the built-in ones. A built-in kind stays\nfixed.",
+          "default": [
+            {
+              "acyclic": true,
+              "blocking": true,
+              "name": "depends-on",
+              "note": "optional",
+              "validate": "local-task-path"
+            },
+            {
+              "acyclic": true,
+              "blocking": false,
+              "max": 1,
+              "name": "parent",
+              "note": "optional",
+              "role": "hierarchy",
+              "validate": "local-task-path"
+            },
+            {
+              "acyclic": false,
+              "blocking": false,
+              "max": 1,
+              "name": "recurred-from",
+              "note": "optional",
+              "role": "recurrence",
+              "validate": "local-task-path"
+            },
+            {
+              "acyclic": false,
+              "blocking": false,
+              "name": "supersedes",
+              "note": "optional",
+              "validate": "local-task-path"
+            },
+            {
+              "acyclic": false,
+              "blocking": false,
+              "name": "duplicates",
+              "note": "optional",
+              "validate": "local-task-path"
+            },
+            {
+              "acyclic": false,
+              "blocking": false,
+              "name": "related",
+              "note": "required",
+              "validate": "local-task-path"
+            }
+          ],
+          "description": "Link kinds a task's `links:` edges may use. A declared list replaces the\ndefault kinds whole, `kinds = []` leaves none, and omitting the list\nkeeps the defaults from the `mindtape:links` pack.",
           "items": {
             "$ref": "#/$defs/LinkKind"
           },
@@ -1848,7 +1968,7 @@
       "oneOf": [
         {
           "const": "required",
-          "description": "A non-empty note is mandatory, as on the built-in `related` kind.",
+          "description": "A non-empty note is mandatory, as on the default `related` kind.",
           "type": "string"
         },
         {
@@ -2543,9 +2663,56 @@
         "links": {
           "$ref": "#/$defs/LinksConfig",
           "default": {
-            "kinds": []
+            "kinds": [
+              {
+                "acyclic": true,
+                "blocking": true,
+                "name": "depends-on",
+                "note": "optional",
+                "validate": "local-task-path"
+              },
+              {
+                "acyclic": true,
+                "blocking": false,
+                "max": 1,
+                "name": "parent",
+                "note": "optional",
+                "role": "hierarchy",
+                "validate": "local-task-path"
+              },
+              {
+                "acyclic": false,
+                "blocking": false,
+                "max": 1,
+                "name": "recurred-from",
+                "note": "optional",
+                "role": "recurrence",
+                "validate": "local-task-path"
+              },
+              {
+                "acyclic": false,
+                "blocking": false,
+                "name": "supersedes",
+                "note": "optional",
+                "validate": "local-task-path"
+              },
+              {
+                "acyclic": false,
+                "blocking": false,
+                "name": "duplicates",
+                "note": "optional",
+                "validate": "local-task-path"
+              },
+              {
+                "acyclic": false,
+                "blocking": false,
+                "name": "related",
+                "note": "required",
+                "validate": "local-task-path"
+              }
+            ]
           },
-          "description": "Custom link kinds that `links:` edges may use, beside the built-in ones."
+          "description": "Link kinds that `links:` edges may use. Omitting the list keeps the\ndefault kinds from the `mindtape:links` pack. A declared list replaces\nthem whole."
         },
         "naming": {
           "$ref": "#/$defs/NamingConfig",

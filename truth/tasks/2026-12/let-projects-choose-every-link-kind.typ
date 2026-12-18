@@ -8,7 +8,7 @@
   ),
   tags: ("found", "stateless"),
   x-assignee: "agent",
-  status: proposed(2026, 12, 17),
+  status: done(2026, 12, 18),
 )
 
 == AS-IS

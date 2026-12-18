@@ -17,11 +17,18 @@ use crate::support;
 
 use support::{git_commit_all, scaffold_config};
 
-/// A tasks root plus a custom `blocks` edge kind, so the survivor's
-/// `edge("blocks", …)` resolves and `mt check` accepts it.
-const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n[[tasks.links.kinds]]\nname = \"blocks\"\n";
+/// A tasks root plus the default edge kinds and a custom `blocks` edge kind,
+/// so the survivor's `edge("blocks", …)` resolves and `mt check` accepts it.
+const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
+    [[tasks.links.kinds]]\nname = \"depends-on\"\nblocking = true\nacyclic = true\n\n\
+    [[tasks.links.kinds]]\nname = \"related\"\nnote = \"required\"\n\n\
+    [[tasks.links.kinds]]\nname = \"blocks\"\n";
 
-const BATCH_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n[[tasks.links.kinds]]\nname = \"blocks\"\n\n[rm]\ndefault-filter = \"status != none and status.name == \\\"wip\\\"\"\n";
+const BATCH_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
+    [[tasks.links.kinds]]\nname = \"depends-on\"\nblocking = true\nacyclic = true\n\n\
+    [[tasks.links.kinds]]\nname = \"related\"\nnote = \"required\"\n\n\
+    [[tasks.links.kinds]]\nname = \"blocks\"\n\n\
+    [rm]\ndefault-filter = \"status != none and status.name == \\\"wip\\\"\"\n";
 
 /// A terminal task, so `mt rm` sweeps it without a target override.
 const GONE: &str = mindtape::typst_task!(

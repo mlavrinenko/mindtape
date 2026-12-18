@@ -272,16 +272,17 @@ fn fields() -> Vec<Value> {
         .collect()
 }
 
-/// The built-in link kinds in table order, each with the rule `mt check`
-/// holds its edges to. The docs render the kinds the code resolves.
+/// The default link kinds in pack order, each with the rule `mt check` holds
+/// its edges to. The docs render the kinds the code resolves.
 fn link_kinds() -> Vec<Value> {
-    mindtape::link::builtin_kinds()
-        .map(|(name, rule)| {
+    mindtape::link::default_kinds()
+        .iter()
+        .map(|kind| {
             json!({
-                "name": name,
-                "max": rule.max,
-                "blocking": rule.blocking,
-                "acyclic": rule.acyclic,
+                "name": kind.name,
+                "max": kind.max,
+                "blocking": kind.blocking,
+                "acyclic": kind.acyclic,
             })
         })
         .collect()

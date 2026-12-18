@@ -98,6 +98,24 @@ fn reports_a_violation_against_the_unwritten_candidate() {
     assert!(!dir.path().join(rel).exists());
 }
 
+/// [`check_candidate`] for `source` at `rel` against `existing`.
+fn check_at(
+    dir: &Path,
+    config: &Config,
+    existing: &[Task],
+    rel: &Path,
+    source: &str,
+) -> Vec<Violation> {
+    check_candidate(
+        dir,
+        config,
+        existing,
+        Candidate { rel, source },
+        BodyRules::default(),
+    )
+    .unwrap()
+}
+
 /// [`check_candidate`] against `existing`, for a `"wip"` candidate at
 /// `tasks/build.typ` under the floor config. Both
 /// [`filters_out_violations_of_the_existing_tasks`] and
@@ -439,4 +457,39 @@ fn an_already_present_cycle_is_not_attributed_to_the_batch() {
     let kept = elsewhere_violations(&existing, &config, &none, std::slice::from_ref(cycle));
 
     assert!(kept.is_empty(), "{kept:?}");
+}
+
+/// The `links[].path` rule refuses a write when the loaded target moved to
+/// another month and the edge doesn't point at the approved path.
+#[test]
+fn a_link_path_rule_refuses_a_write_when_the_target_moved() {
+    let dir = setup();
+    let config = parse_config(
+        "[[tasks.rules]]\nname = \"approved-target\"\nassert = 'links.all(l => l.kind != \"depends-on\" or l.path == \"tasks/2026-11/approved.typ\")'\n",
+    )
+    .unwrap();
+    let mut approved = crate::test_support::bare_task("approved");
+    let rel = Path::new("tasks/2026-12/source.typ");
+    for (month, refused) in [("2026-11", false), ("2026-10", true)] {
+        approved.file = format!("tasks/{month}/approved.typ").into();
+        let source = linked(&[&format!("../{month}/approved.typ")]);
+        let violations = check_at(
+            dir.path(),
+            &config,
+            std::slice::from_ref(&approved),
+            rel,
+            &source,
+        );
+        assert_eq!(
+            violations
+                .iter()
+                .any(|v| v.field == "rules.approved-target"),
+            refused,
+            "{violations:?}"
+        );
+        assert!(
+            !violations.iter().any(|v| v.field == "depends-on"),
+            "the target resolves: {violations:?}"
+        );
+    }
 }

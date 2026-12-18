@@ -121,6 +121,7 @@ mod read_no_write_e2e;
 mod recur_anchor_e2e;
 mod recur_e2e;
 mod recur_import_roundtrip_e2e;
+mod recur_kind_e2e;
 mod release_workflow_e2e;
 mod retired_fields_e2e;
 mod review_e2e;

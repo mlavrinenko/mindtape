@@ -55,10 +55,11 @@
       refuses a stem another task already has, or a file that already exists.
       Inside a git repository it renames with `git mv`. That stages the rename
       and git keeps the file's history. Outside git, or for an
-      untracked file, it renames the file directly. `mt mv` rewrites every
-      edge that points at the task in the same pass, and each edge keeps its
-      relative prefix: `../sub/old.typ` becomes `../sub/new.typ`. `mt` checks
-      every change before it writes.],
+      untracked file, it renames the file directly. `mt mv` rewrites the
+      edges that point at the task in the same pass, and each edge keeps its
+      relative prefix: `../sub/old.typ` becomes `../sub/new.typ`. An ambiguous
+      or computed target it cannot rewrite refuses the move with a hint to
+      edit the link by hand. `mt` checks every change before it writes.],
     outputs: ("mv",),
   ),
   // ── Fields ──────────────────────────────────────────────────────────────────
@@ -155,7 +156,7 @@
       kind and target isn't added twice, so running either again writes
       nothing new. With `--apply`, `--replace` uses the map as the edge set
       of each stem in the map. `mt` checks the kind and the target before it
-      writes. `mt` refuses a kind that requires a note, such as the built-in
+      writes. `mt` refuses a kind that requires a note, such as the default
       `related`, when the edge has none. When one entry fails, `mt` reports it and writes
       the rest. `--dry-run` prints the plan instead.],
     outputs: ("link",),

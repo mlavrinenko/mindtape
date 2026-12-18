@@ -7,7 +7,8 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use mindtape::{AddConfig, FieldOp, LinkValue, RawValue, SlotSpec, discover_slots};
+use mindtape::test_support::link_value;
+use mindtape::{AddConfig, FieldOp, RawValue, SlotSpec, discover_slots};
 
 use super::interactive::parse_buffer;
 use super::scaffold::scaffold;
@@ -114,16 +115,8 @@ pub(crate) fn list(items: &[&str]) -> RawValue {
 /// The two links the link fixtures share.
 pub(crate) fn links() -> RawValue {
     RawValue::Links(vec![
-        LinkValue {
-            task: "origin.typ".to_owned(),
-            kind: "surfaced-by".to_owned(),
-            note: None,
-        },
-        LinkValue {
-            task: "other.typ".to_owned(),
-            kind: "related".to_owned(),
-            note: Some("why".to_owned()),
-        },
+        link_value("origin.typ", "surfaced-by", None),
+        link_value("other.typ", "related", Some("why")),
     ])
 }
 

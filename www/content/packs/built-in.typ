@@ -7,7 +7,7 @@
   route: "/packs/built-in/",
   label: "Built-in packs",
   title: "Built-in packs",
-  summary: "The rules and parameters of `mindtape:tasks`, `mindtape:flow`, `mindtape:ice` and the other packs `mt` ships.",
+  summary: "The rules and parameters of `mindtape:tasks`, `mindtape:links`, `mindtape:flow`, `mindtape:ice` and the other packs `mt` ships.",
 )
 #metadata(meta) <page-meta>
 
@@ -134,6 +134,13 @@ These run on a commit from `mt check --commit-msg` and on a range from
 
 #rule-table(pack.commits.rules)
 
+= The kinds in `mindtape:links`
+
+`extends = ["mindtape:links"]` gives the default link kinds. A project
+inherits them when its config declares no `[[tasks.links.kinds]]`. Declaring
+a list replaces them whole. #link(u("/links/"))[Task links] lists the kinds
+and their rules.
+
 = The rules in `mindtape:wip-caps`
 
 `extends = ["mindtape:wip-caps"]` keeps one milestone and one other task open
@@ -190,9 +197,9 @@ the same as `mindtape:budget`, so a project can adopt both. Your own
 = The field in `mindtape:dates`
 
 `extends = ["mindtape:dates"]` gives a task a due date. The pack declares the
-`x-due` date field, the column that shows it, and the field the `"due"` recur
-anchor reads. A `display` rule colors an overdue date red and keeps the raw
-date. The raw date still backs a filter and a sort.
+`x-due` date field and the column that shows it. It also declares the field
+the `"due"` recur anchor reads. A `display` rule colors an overdue date red
+while the raw date still backs a filter and a sort.
 
 #let dates = toml("../../generated/packs/dates.toml")
 
@@ -328,8 +335,7 @@ filter and a sort.
 
 == The `display` bands
 
-The collector's `display` list names the bands the score falls in. A
-`[[tasks.collectors]]` entry of yours replaces them. See
+A `[[tasks.collectors]]` entry of yours replaces the `display` entries. See
 #link(u("/priority/"))[Priority] for the record and the formula behind them.
 
 = The rules in `mindtape:rice`

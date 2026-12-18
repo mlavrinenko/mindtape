@@ -119,8 +119,12 @@ file and leaves the task you ran it on alone:
 
 #terminal("recurring-spawn")
 
-The new task has a `recurred-from` edge to the one before it. The series forms
-a chain of files:
+The new task has an edge of the kind holding the `recurrence` role to the one
+before it (`recurred-from` by default). A project can bind another kind to
+that role in `[[tasks.links.kinds]]`. `mt recur` refuses to spawn a successor
+or run `--advance` when no configured kind holds the role. `"mutate"` and
+`--skip` change the task in place and don't write a recurrence edge. The series
+forms a chain of files:
 
 #raw(
   render-slices(slices, (

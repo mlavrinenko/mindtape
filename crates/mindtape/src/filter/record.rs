@@ -34,7 +34,7 @@ use typst::foundations::{Array, Datetime, Value};
 use typst_harvest::HVal;
 
 use crate::config::Config;
-use crate::expr::{Compiled, task_value, tasks_value, timestamp};
+use crate::expr::{Compiled, project_with, task_value, tasks_value_with, timestamp};
 use crate::filter::error_map::{enrich_compile_error, public_error};
 use crate::filter::prelude::{Inputs, Key};
 use crate::filter::record_native::Dyn;
@@ -48,7 +48,12 @@ type Reader = fn(&mut Query, &crate::filter::Ctx<'_>) -> Value;
 
 const PARAMS: [(&str, Reader); 10] = [
     ("task", |query, ctx| {
-        crate::expr::project(ctx.task, ctx.config, |name| query.inputs.field(name))
+        let links = if query.inputs.field("links") && !ctx.task.links.is_empty() {
+            ctx.readiness.set().links()
+        } else {
+            None
+        };
+        project_with(ctx.task, ctx.config, |name| query.inputs.field(name), links)
     }),
     ("__mt_tasks", |query, ctx| {
         if query.reads_tasks {
@@ -271,7 +276,7 @@ impl Query {
         {
             return value.clone();
         }
-        let value = tasks_value(&tasks, ctx.config);
+        let value = tasks_value_with(&tasks, ctx.config, ctx.readiness.set().links());
         self.tasks_cache = Some((Arc::downgrade(&tasks), value.clone()));
         #[cfg(test)]
         {

@@ -138,8 +138,8 @@ fn add_offers_template_stems() {
     );
 }
 
-/// `mt link <task> <TAB>` offers the edge kinds this project accepts: the six
-/// built-ins plus its own `[[tasks.links.kinds]]`.
+/// `mt link <task> <TAB>` offers the edge kinds this project accepts: the
+/// default kinds plus its own `[[tasks.links.kinds]]`.
 #[test]
 fn link_offers_edge_kinds() {
     let candidates = complete(&example("minimal"), &["mt", "link", "write-docs", ""]);
