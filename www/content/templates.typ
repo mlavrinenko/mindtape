@@ -27,25 +27,43 @@ status, checks the task against your rules and writes it only if it passes. If
 #link(u("/templates/filling/"))[Filling a template] covers the values, the
 destination file and the editor.
 
-The examples below run against `examples/api-service/`, the sample backend
-project #link(u("/agents/"))[Agents] describes.
+= Choose a template <choose-a-template>
+
+Run `mt templates` to see the available names. If neither your project nor
+its packs supplies a template, `mt` offers `built-in` as the default. It has
+one slot, `title`.
+
+If a project directory or a pack supplies any templates, `mt` offers only
+those files. Pass `--template <name>` to choose one. To let `mt add` run
+without that flag, set `[templates] default` to an available name. The
+sample backend in `examples/api-service/` makes its `task.typ` the default:
+
+#slice-block(
+  "templates-config",
+  ("default", "verify-when"),
+  (("default", "file with task.typ unless the caller names another form"),),
+)
+
+Without a valid default, `mt add` refuses and tells you how to choose, even
+if the only template file is `task.typ`:
+
+#terminal("template-no-default")
+
+If you pass a name that's not available, `mt add` refuses rather than
+choosing another template.
 
 = Write a template <where-a-template-lives>
 
-`mt add` reads templates from `.mindtape/templates/`, or from the directories
-in `[templates] dirs`. It uses `task.typ` unless you pick another with
-`--template <name>`. To change that default name, set `[templates] default`.
-If the project has no such file, `mt add` uses a built-in template whose only
-slot is `title`. `mt templates` lists the templates it finds, with its slot
-count. A
-#link(u("/packs/sources/#a-pack-in-a-directory"))[directory pack] can include templates too. They
-come after your own directories, so a template of yours with the same name
-wins.
+Put `.typ` templates in `.mindtape/templates/`, or set `[templates] dirs` to
+use other directories. Each file's stem is its template name. A
+#link(u("/packs/sources/#a-pack-in-a-directory"))[directory pack] can supply
+its own templates. If a pack and your project use the same name, your
+project's file wins.
 
 Sometimes `mt add` refuses a task because of one field, and another template
 would have set that field the way you wanted. In that case the error suggests
 that template:
-#capture-line("add-template-hint", "^hint: "). Each matching
+#capture-line("add-template-hint", "^hint: .*sets that field itself"). Each matching
 template gets its own line.
 
 The template in `examples/api-service/.mindtape/templates/task.typ`:
@@ -161,7 +179,8 @@ A `text` slot's example can't show a code span. `mt add` escapes the
 backticks, so anyone who copies the example's style files literal backslashes.
 `mt check` names the slot, and you either make it `raw` or drop the backticks.
 
-`mt check` reports the built-in template as `built-in template task`, at the
-severity `[templates] fallback-severity` sets: `"warning"` by default, or
-`"error"`. Any #link(u("/config/#layers"))[config layer] can set it, the global
-`defaults.toml` included. Your project's own templates always report errors.
+`mt check` reports breaches in `built-in` as warnings unless
+`[templates] fallback-severity` is `"error"`. Any
+#link(u("/config/#layers"))[config layer] can set it, including the global
+`defaults.toml`. This key doesn't change how project or pack templates report
+breaches.

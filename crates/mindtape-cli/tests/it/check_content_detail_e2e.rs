@@ -3,8 +3,6 @@
 //! and in a write the rule refuses.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
-use mindtape::test_support::write_file;
-
 use crate::support;
 
 const QUESTIONS: &str = "[tasks]\nroots = [\"tasks\"]\n\n\
@@ -28,15 +26,10 @@ const DETAIL: &str = "section `TO-BE` sentence 2 (\"Should it also cover the boa
 /// A project with `config` whose one task, `board`, asks a question in its
 /// TO-BE.
 fn board(config: &str) -> tempfile::TempDir {
-    let dir = support::scaffold_project(config);
-    write_file(
-        dir.path(),
-        "tasks/board.typ",
-        "#import \"@local/mindtape:0.6.0\": *\n\n\
+    let source = "#import \"@local/mindtape:0.6.0\": *\n\n\
          #show: task.with(\n  title: \"Cover the board\",\n  status: accepted(2026, 6, 1),\n)\n\n\
-         = TO-BE\n\n- Run `mt ls ?` first.\n- Should it also cover the board?\n",
-    );
-    dir
+         = TO-BE\n\n- Run `mt ls ?` first.\n- Should it also cover the board?\n";
+    support::scaffold_config(config, &[("board.typ", source)])
 }
 
 /// The stderr of `mt <args>` in [`board`], which must exit 1.

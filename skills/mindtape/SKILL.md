@@ -19,8 +19,8 @@ A project holds `.mindtape/config.toml`. Run `mt` at or below that directory, or
 
 1. `mt config show --resolved` prints every key the project sets, with each default filled in: its roots, statuses, templates, rules, and the fields a task takes.
 2. `mt ls` lists what the default view picks and names the filter it applied. `mt find <words>` lists the tasks that contain every word.
-3. `mt add --describe` lists the template’s slots and the `[[on.add]]` hooks that fill a new task or choose its folder. `mt templates` lists the templates and their slot counts.
-4. `mt add` files the task.
+3. `mt templates` lists the available forms and marks the default, if any. When neither the project nor its packs supplies a template, `mt` offers `built-in` as the default. Run `mt add --describe` to see the form’s slots and the `[[on.add]]` hooks that fill a new task or choose its folder.
+4. `mt add` files the task. Pass `--template <name>` to both `--describe` and the filing command if there’s no default or you want another form.
 5. `mt check` checks every task against the project’s rules.
 
 ## Commands the config runs

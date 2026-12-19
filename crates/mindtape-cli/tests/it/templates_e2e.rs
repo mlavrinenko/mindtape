@@ -1,44 +1,70 @@
 //! End-to-end tests for `mt templates`: the listing, its JSON shape, and the
 //! two spellings it replaced.
-#![allow(clippy::unwrap_used, clippy::indexing_slicing)]
-
-use mindtape::test_support::write_file;
 
 use crate::support;
-use support::{json, run_text, scaffold_project, stdout};
+use support::{assert_absent, json, run_text, scaffold_project, stdout, write_template};
 
-/// `mt templates` lists every template `mt add` accepts, one line each: the
-/// name, its slot count, and `default` on the one `mt add` picks. A template
-/// dropped into the configured directory appears without a config change.
+const TITLE_TEMPLATE: &str = mindtape::typst_task!("(title: slot(\"title\"))\n\n== Custom body\n");
+
 #[test]
-fn lists_each_template_with_its_slots() {
-    let dir = scaffold_project("[tasks]\nroots = [\"tasks\"]\n");
-    write_file(
-        dir.path(),
-        ".mindtape/templates/dev.typ",
-        "#show: task.with(title: slot(\"title\"), kind: \"dev\")\n",
+fn a_project_without_templates_lists_only_the_built_in_default() {
+    let dir = support::scaffold();
+    assert_eq!(
+        stdout(dir.path(), &["templates"]),
+        "built-in  1 slot   default\n"
     );
-    let text = stdout(dir.path(), &["templates"]);
-    assert_eq!(text, "dev   1 slot\ntask  1 slot   default\n");
+}
+
+#[test]
+fn a_custom_task_template_requires_an_available_default() {
+    for (config, error) in [
+        ("", "no default template configured"),
+        (
+            "[templates]\ndefault = \"absent\"\n",
+            "default template not found: 'absent'",
+        ),
+    ] {
+        let project = scaffold_project(&format!("[tasks]\nroots = [\"tasks\"]\n{config}"));
+        let root = project.path();
+        write_template(root, "task", TITLE_TEMPLATE);
+        assert_eq!(stdout(root, &["templates"]), "task  1 slot\n");
+        support::assert_stderr(
+            root,
+            &["add", "Document the choices"],
+            2,
+            &format!(
+                "error: {error}\n\
+                 hint: run mt templates, then pass --template or set [templates] default\n"
+            ),
+        );
+        assert_absent(root, "tasks/document-the-choices.typ");
+
+        let written = support::add_and_read(root, "explicit", &["-t", "task", "Explicit"]);
+        assert!(written.contains("== Custom body"), "{written}");
+        support::assert_stderr(
+            root,
+            &["add", "-t", "built-in", "Not filed"],
+            2,
+            "error: unknown template: 'built-in'\nhint: run mt templates to see the templates\n",
+        );
+        assert_absent(root, "tasks/not-filed.typ");
+    }
 }
 
 /// The JSON wraps the same rows in `templates` under `$schema`.
 #[test]
 fn json_wraps_the_rows_in_templates() {
-    let dir = scaffold_project("[tasks]\nroots = [\"tasks\"]\n");
-    write_file(
+    let dir = scaffold_project("[tasks]\nroots = [\"tasks\"]\n[templates]\ndefault = \"slots\"\n");
+    write_template(
         dir.path(),
-        ".mindtape/templates/slots.typ",
+        "slots",
         "#show: task.with(title: slot(\"title\"), kind: slot(\"kind\"))\n",
     );
     let value = json(dir.path(), &["templates", "--json"]);
     support::assert_schema_at(&value, "templates", 2);
     assert_eq!(
-        value["templates"],
-        serde_json::json!([
-            {"name": "slots", "slots": 2, "default": false},
-            {"name": "task", "slots": 1, "default": true},
-        ])
+        value.get("templates"),
+        Some(&serde_json::json!([{"name": "slots", "slots": 2, "default": true}]))
     );
 }
 

@@ -148,8 +148,6 @@ display = [
 [tasks.comments]
 policy = "forbid"
 
-# The required spec sections, all gated to non-terminal tasks.
-
 # What problem, stated once, in one place.
 [[tasks.body.headers.rules]]
 path = ["Summary"]
@@ -188,6 +186,11 @@ action = "order"
 before = ["Summary"]
 after = ["Acceptance criteria"]
 message = "move Summary before Acceptance criteria"
+
+[templates]
+default = "task"
+
+# The required spec sections, all gated to non-terminal tasks.
 
 # `mt ls @wip` is the work-in-progress check. Keep this at one: a change set can
 # only be attributed to a task when one task is in flight.

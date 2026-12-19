@@ -729,6 +729,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `mt add`, `mt templates` and `mt check` use the `built-in` starter only
+  when neither the project nor its packs supply templates. Projects with
+  templates must set `[templates] default` or pass `--template`, even for
+  `task.typ`. Replace explicit requests for the old starter with `built-in`.
+
 - **`--sort` takes a collection of text.** `--sort tags` orders by the joined
   tags, the rule an `x-<ns>` list already follows; it used to read as an
   unknown field. A name that resolves to a list of records has no order, so

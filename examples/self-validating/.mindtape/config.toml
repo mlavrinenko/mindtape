@@ -11,6 +11,9 @@
 name = "mindtape"
 path = "../../lib"
 
+[templates]
+default = "task"
+
 [tasks]
 roots = ["tasks"]
 

@@ -56,8 +56,8 @@ use crate::model::Task;
 use crate::model::writable::{self, FieldOp, Shape};
 use crate::template::RawValue;
 
-/// The built-in template every project has, even with no `templates.dirs`.
-pub const BUILTIN_TEMPLATE: &str = "task";
+/// The starter for projects without template files.
+pub const BUILTIN_TEMPLATE: &str = "built-in";
 
 /// One `[[on.add]]` entry: when it fires, and what it does.
 #[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, schemars::JsonSchema)]
@@ -195,27 +195,10 @@ impl DirValue {
     }
 }
 
-/// Every template `mt add` accepts: the built-in `task` plus every `*.typ`
-/// stem under `config.templates.dirs`. The CLI's `mt templates` reads
-/// this same list, so the two cannot drift.
+/// Every template accepted by filing, completion and hook validation.
 #[must_use]
 pub fn template_names(config: &Config, root: &Path) -> Vec<String> {
-    let mut names = BTreeSet::new();
-    names.insert(BUILTIN_TEMPLATE.to_owned());
-    for dir in config.templates.normalized_dirs() {
-        let Ok(entries) = std::fs::read_dir(root.join(dir)) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.extension().and_then(|ext| ext.to_str()) == Some("typ")
-                && let Some(stem) = path.file_stem().and_then(|stem| stem.to_str())
-            {
-                names.insert(stem.to_owned());
-            }
-        }
-    }
-    names.into_iter().collect()
+    config.templates.files(root).into_keys().collect()
 }
 
 /// Whether `name` is a writable scalar a `dir` template may expand. That is a

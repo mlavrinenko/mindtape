@@ -1,0 +1,4 @@
+built-in  1 slot   default
+wrote tasks/document-the-setup.typ (f3a)
+next: mt eval f3a
+ok: 6 tasks

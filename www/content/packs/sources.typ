@@ -120,11 +120,13 @@ In CI, run `mt packs install && mt check`.
 
 A folder named in `extends` is one pack or a set of chunks. A folder with
 `pack.toml` inside is one pack, and `mt` reads that file. Its `templates/`
-joins `[templates] dirs` behind your own directories, so `mt add -t feat` finds
-a template the pack provides. #link(u("/templates/#where-a-template-lives"))[Where
-  a template lives] says which one wins. `mt templates` lists both:
+joins `[templates] dirs` behind your own directories. This project's only
+form is `feat` from the pack, so `mt templates` lists `feat` and no `built-in`:
 
 #terminal("packs-dir")
+
+File with `mt add --template feat` or
+#link(u("/templates/#choose-a-template"))[set a default].
 
 A folder without `pack.toml` is a set of chunks: every `*.toml` file directly
 in it, one pack each, read in bytewise file name order. The order is

@@ -20,8 +20,7 @@ pub use super::values_ops::{Collected, collect_values, reject_unknown_keys};
 
 type Result<T> = std::result::Result<T, Diag>;
 
-/// Built-in default task template, used when no `task.typ` turns up under the
-/// configured template dirs.
+/// Starter for a project without templates.
 pub const BUILTIN_TASK: &str = include_str!("templates/task.typ");
 
 /// How `describe` renders a template's slots.
@@ -49,51 +48,58 @@ impl DescribeFormat {
     }
 }
 
-/// Read a template by stem from the configured dirs, falling back to the
-/// built-in `task` template.
-///
-/// # Errors
-/// Returns an error when a named template is absent and is not the built-in.
-pub fn resolve_template(config: &Config, root: &Path, name: &str) -> Result<String> {
-    if let Some(path) = template_path(config, root, name) {
-        return std::fs::read_to_string(&path).map_err(|err| Diag::cannot_read(&path, &err));
+pub(crate) use mindtape::config::add_hooks::template_names as list_templates;
+
+pub(crate) fn default_template(
+    config: &Config,
+    files: &BTreeMap<String, Option<std::path::PathBuf>>,
+) -> Result<String> {
+    let name = &config.templates.default;
+    if files.contains_key(name) {
+        return Ok(name.clone());
     }
-    if name == mindtape::config::add_hooks::BUILTIN_TEMPLATE {
-        return Ok(BUILTIN_TASK.to_owned());
-    }
-    Err(unknown_template(config, root, name))
+    let diagnostic = if name.is_empty() {
+        if let Some((starter, None)) = files.first_key_value() {
+            return Ok(starter.clone());
+        }
+        Diag::usage("no default template configured")
+    } else {
+        Diag::usage("default template not found").value(name)
+    };
+    Err(diagnostic.hint(Hint::new(
+        "run mt templates, then pass --template or set [templates] default",
+    )))
 }
 
-/// The refusal for a missing template: the nearest template when one is close,
-/// else where to list them.
-fn unknown_template(config: &Config, root: &Path, name: &str) -> Diag {
-    let names = list_templates(config, root);
-    let known: Vec<&str> = names.iter().map(String::as_str).collect();
-    crate::diag::unknown_name(
+pub(crate) fn read_template(path: Option<&Path>) -> Result<String> {
+    match path {
+        Some(path) => std::fs::read_to_string(path).map_err(|err| Diag::cannot_read(path, &err)),
+        None => Ok(BUILTIN_TASK.to_owned()),
+    }
+}
+
+/// Resolve an explicit stem through the same inventory as `mt templates`.
+pub fn resolve_template(
+    config: &Config,
+    root: &Path,
+    requested: Option<&str>,
+) -> Result<(String, String)> {
+    let files = config.templates.files(root);
+    let name = match requested {
+        Some(name) => name.to_owned(),
+        None => default_template(config, &files)?,
+    };
+    if let Some(path) = files.get(&name) {
+        return Ok((name, read_template(path.as_deref())?));
+    }
+    let known: Vec<_> = files.keys().map(String::as_str).collect();
+    Err(crate::diag::unknown_name(
         "unknown template",
-        name,
+        &name,
         &known,
         &["templates"],
         "to see the templates",
-    )
-}
-
-/// The file template `name` resolves to: the first configured dir holding
-/// `<name>.typ`. `None` when no dir does, which for `task` means the built-in.
-#[must_use]
-pub fn template_path(config: &Config, root: &Path, name: &str) -> Option<std::path::PathBuf> {
-    (config.templates.dirs.iter())
-        .map(|dir| root.join(dir).join(format!("{name}.typ")))
-        .find(|path| path.is_file())
-}
-
-/// Available template stems: every `*.typ` under the configured dirs plus the
-/// built-in `task`, deduplicated and sorted. `mt templates` lists them,
-/// and the function delegates to the library list the `[[on.add]]` validator
-/// reads, so the two cannot drift.
-#[must_use]
-pub fn list_templates(config: &Config, root: &Path) -> Vec<String> {
-    mindtape::config::add_hooks::template_names(config, root)
+    ))
 }
 
 pub(super) fn read_source(source: &str) -> Result<String> {

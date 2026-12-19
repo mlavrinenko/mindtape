@@ -93,22 +93,19 @@ fn raw_slot_splices_markup_without_escaping() {
 fn raw_slot_unparseable_markup_fails_naming_the_slot_before_writing() {
     let dir = support::project_with_raw_slot_template();
 
-    let output = support::mt(dir.path())
-        .args(["add", "--name", "broken-raw", "--set", "title=Broken"])
-        .args(["--set", "summary=#unclosed["])
-        .assert()
-        .failure()
-        .get_output()
-        .clone();
-
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        stderr.contains("'summary'"),
-        "the error must name the slot: {stderr}"
-    );
-    assert!(
-        !dir.path().join("tasks/broken-raw.typ").exists(),
-        "a raw slot's markup is checked before anything is written"
+    support::assert_refused_write(
+        dir.path(),
+        &[
+            "add",
+            "--name",
+            "broken-raw",
+            "--set",
+            "title=Broken",
+            "--set",
+            "summary=#unclosed[",
+        ],
+        "'summary'",
+        "tasks/broken-raw.typ",
     );
 }
 

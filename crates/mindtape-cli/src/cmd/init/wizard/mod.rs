@@ -255,7 +255,8 @@ fn accept_defaults<R: BufRead, W: Write>(reader: &mut R, writer: &mut W) -> Resu
 /// when the composed config fails validation.
 pub fn assemble(answers: Answers) -> Result<Outcome> {
     let comment = render_answer_comment(answers);
-    let fragments: Vec<(&str, String)> = vec![
+    let templates = templates(answers);
+    let mut fragments: Vec<(&str, String)> = vec![
         ("answers", comment),
         ("workflow", answers.workflow.fragment().to_owned()),
         ("priority", answers.priority.fragment().to_owned()),
@@ -265,6 +266,9 @@ pub fn assemble(answers: Answers) -> Result<Outcome> {
         ("headers", answers.headers.fragment().to_owned()),
         ("recurrence", answers.recurrence.fragment().to_owned()),
     ];
+    if !templates.is_empty() {
+        fragments.push(("templates", "[templates]\ndefault = \"task\"\n".to_owned()));
+    }
     let config = crate::cmd::init::compose::compose(&fragments)?;
     let parsed = mindtape::parse_config(&config).map_err(|err| {
         Diag::from(err).note(Note::new("this is the config composed from your answers"))
@@ -274,10 +278,7 @@ pub fn assemble(answers: Answers) -> Result<Outcome> {
             .unknown(msg.unknown.as_ref())
             .note(Note::new("this is the config composed from your answers"))
     })?;
-    Ok(Outcome {
-        config,
-        templates: templates(answers),
-    })
+    Ok(Outcome { config, templates })
 }
 
 /// The templates the answers require, in the order `mt init` writes them. A

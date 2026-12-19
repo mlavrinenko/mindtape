@@ -1,10 +1,10 @@
 //! `[templates]` config: where `mt add` finds task templates.
 
+use super::add_hooks::BUILTIN_TEMPLATE;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-
-use crate::config::add_hooks::BUILTIN_TEMPLATE;
 
 /// Where `mt add` finds task templates.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, schemars::JsonSchema)]
@@ -15,7 +15,7 @@ pub struct TemplatesConfig {
     /// Template stem `mt add` uses when the caller gives none.
     pub default: String,
     /// How `mt check` reports a breach of the built-in template, which `mt add`
-    /// falls back to when no template dir holds `task.typ`. A project's own
+    /// uses only when no directory supplies a template. A project's own
     /// templates always report errors.
     pub fallback_severity: FallbackSeverity,
     /// Whether `mt check` also files each template with its defaults, not only
@@ -46,7 +46,7 @@ impl Default for TemplatesConfig {
     fn default() -> Self {
         Self {
             dirs: vec![".mindtape/templates".to_owned()],
-            default: BUILTIN_TEMPLATE.to_owned(),
+            default: String::new(),
             fallback_severity: FallbackSeverity::Warning,
             check_defaults: false,
         }
@@ -54,6 +54,30 @@ impl Default for TemplatesConfig {
 }
 
 impl TemplatesConfig {
+    /// First directory wins. Only the embedded starter has no source path.
+    #[must_use]
+    pub fn files(&self, root: &Path) -> BTreeMap<String, Option<PathBuf>> {
+        let mut files = BTreeMap::new();
+        for dir in self.normalized_dirs() {
+            let Ok(entries) = std::fs::read_dir(root.join(dir)) else {
+                continue;
+            };
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.extension().and_then(|ext| ext.to_str()) == Some("typ")
+                    && path.is_file()
+                    && let Some(stem) = path.file_stem().and_then(|stem| stem.to_str())
+                {
+                    files.entry(stem.to_owned()).or_insert(Some(path));
+                }
+            }
+        }
+        if files.is_empty() {
+            files.insert(BUILTIN_TEMPLATE.to_owned(), None);
+        }
+        files
+    }
+
     /// The template directories as normalized [`PathBuf`]s, each still
     /// relative to the project root unless it is absolute. The method drops `.`
     /// components and resolves interior `..` lexically.

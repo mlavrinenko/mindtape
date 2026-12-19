@@ -114,9 +114,8 @@ fn describe_json_emits_slot_schema() {
     );
 }
 
-/// A directory pack outside the project provides `feat` and `shared`, and the
-/// project has its own `shared`. `mt templates` lists all three, and `-t
-/// shared` files the project's, since a project template wins by name.
+/// A directory pack alone replaces the starter. The project config selects a
+/// pack template as the default. A local template wins when the names match.
 #[test]
 fn a_directory_pack_ships_its_templates_beneath_the_projects_own() {
     let pack = tempdir();
@@ -128,32 +127,31 @@ fn a_directory_pack_ships_its_templates_beneath_the_projects_own() {
     write_file(
         pack.path(),
         "templates/shared.typ",
-        template("from the pack"),
+        template("from the shared template"),
     );
     let dir = support::scaffold_project(&format!(
-        "extends = [{:?}]\n\n[tasks]\nroots = [\"tasks\"]\n",
+        "extends = [{:?}]\n\n[tasks]\nroots = [\"tasks\"]\n\
+         [[tasks.rules]]\nname = \"pack-title\"\nassert = 'title.starts-with(\"from the \")'\n\
+         severity = \"error\"\n\
+         [templates]\ndefault = \"feat\"\nfallback-severity = \"error\"\n",
         pack.path()
     ));
-    write_file(
-        dir.path(),
-        ".mindtape/templates/shared.typ",
-        template("from the project"),
-    );
-
-    let listed = support::ok(dir.path(), &["templates"]);
-    let stdout = String::from_utf8_lossy(&listed.get_output().stdout).into_owned();
-    let names: Vec<&str> = stdout
+    let listing = support::stdout(dir.path(), &["templates"]);
+    let names: Vec<_> = listing
         .lines()
         .filter_map(|line| line.split_whitespace().next())
         .collect();
-    assert_eq!(names, ["feat", "shared", "task"], "{stdout}");
+    assert_eq!(names, ["feat", "shared"], "{listing}");
+    let expected = support::add_and_read(dir.path(), "pack-default", &[]);
+    assert!(expected.contains("from the pack"), "{expected}");
+    support::check_ok(dir.path());
 
-    let printed = |name: &str| {
-        let out = support::ok(dir.path(), &["add", "-t", name, "--name", "x", "--print"]);
-        String::from_utf8_lossy(&out.get_output().stdout).into_owned()
-    };
-    assert!(printed("shared").contains("from the project"));
-    assert!(printed("feat").contains("from the pack"));
+    support::write_template(dir.path(), "shared", &template("from the project"));
+    let rendered = support::stdout(
+        dir.path(),
+        &["add", "-t", "shared", "--name", "x", "--print"],
+    );
+    assert!(rendered.contains("from the project"), "{rendered}");
 }
 
 #[test]

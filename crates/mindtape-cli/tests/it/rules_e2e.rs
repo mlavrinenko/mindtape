@@ -223,25 +223,25 @@ fn a_malformed_when_is_one_config_error_at_load() {
     support::assert_check_fails(dir.path(), "tasks.rules[0].when");
 }
 
+fn assert_builtin_rule_refuses(dir: &Path, title: &str, rule: &str) -> String {
+    let stderr = support::failed(
+        dir,
+        &["add", "--name", "leftover", title],
+        "an error rule must refuse the write",
+    );
+    let expected = format!("error: <new task from template 'built-in'>:3: rules.{rule}");
+    assert!(stderr.contains(&expected), "{stderr}");
+    support::assert_absent(dir, "tasks/leftover.typ");
+    stderr
+}
+
 #[test]
 fn mt_add_refuses_a_write_that_breaches_an_error_rule() {
     let dir = project(&imperative_rule("error"), "Refactor the loader");
-    let stderr = support::failed(
-        dir.path(),
-        &["add", "--name", "leftover", "--set", "title=Loader rewrite"],
-        "an error rule must refuse the write",
-    );
-    assert!(
-        stderr.contains("error: <new task from template 'task'>:3: rules.start-title-with-verb"),
-        "a blocking problem reports as an error: {stderr}"
-    );
+    let stderr = assert_builtin_rule_refuses(dir.path(), "Loader rewrite", "start-title-with-verb");
     assert!(
         !stderr.contains(&support::shown("warning: tasks/leftover.typ", SHOWN)),
         "a refused write is not a warning: {stderr}"
-    );
-    assert!(
-        !dir.path().join("tasks/leftover.typ").exists(),
-        "a refused write must leave nothing behind to repair"
     );
 }
 
@@ -255,7 +255,9 @@ fn mt_add_lets_a_warn_rule_through() {
     assert!(out.status.success(), "a warn rule lets the write land");
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(
-        stderr.contains("warning: <new task from template 'task'>:3: rules.start-title-with-verb"),
+        stderr.contains(
+            "warning: <new task from template 'built-in'>:3: rules.start-title-with-verb"
+        ),
         "a non-blocking breach reports as a warning: {stderr}"
     );
     assert!(
@@ -408,29 +410,7 @@ fn a_check_breach_names_the_file_the_rule_and_the_functions_own_string() {
 #[test]
 fn mt_add_refuses_a_write_a_check_rule_rejects() {
     let dir = check_project(&check_title_rule("error"), "Refactor the loader");
-    let out = support::run(
-        dir.path(),
-        &[
-            "add",
-            "--name",
-            "leftover",
-            "--set",
-            "title=Loader refactoring",
-        ],
-    );
-    assert!(
-        !out.status.success(),
-        "an error-severity check rule must refuse the write"
-    );
-    let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(
-        stderr.contains("error: <new task from template 'task'>:3: rules.no-loader-refactoring"),
-        "a blocking check problem reports as an error: {stderr}"
-    );
-    assert!(
-        !dir.path().join("tasks/leftover.typ").exists(),
-        "a refused write must leave nothing behind to repair"
-    );
+    assert_builtin_rule_refuses(dir.path(), "Loader refactoring", "no-loader-refactoring");
 }
 
 #[test]

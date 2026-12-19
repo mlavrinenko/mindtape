@@ -5,10 +5,10 @@
 # so this script takes no lock of its own. It is a separate file to keep
 # generate.sh under the 300-line Shell cap.
 #
-# The terminal transcripts are records (www/capture.sh). Each page prints the
-# command from the run. Every command must succeed, except the one refusal
-# /agents/ shows, which must exit 1. The JSON and Typst outputs the pages
-# quote as code are plain files that `run` writes.
+# The terminal transcripts are records (www/capture.sh). The capture checks
+# each refusal's exit code and reason, and the page prints the command it ran.
+# The JSON and Typst outputs the pages quote as code are plain files that
+# `run` writes.
 set -eo pipefail
 
 REPO="$1"
@@ -81,6 +81,9 @@ roots = ["tasks"]
 type = { type = "string", enum = ["feat", "dev"] }
 required = true
 
+[tasks.fields.x-difficulty]
+type = "integer"
+
 [[tasks.rules]]
 name = "dev-sets-difficulty"
 when = 'x-kind == "dev"'
@@ -88,6 +91,13 @@ assert = 'x-kind != "dev" or x-difficulty == 3'
 message = "a dev chore carries x-difficulty 3"
 severity = "error"
 TOML
+cat >"$T/.mindtape/templates/task.typ" <<'TYP'
+#import "@local/mindtape:0.3.0": *
+#show: task.with(
+  title: slot("title"),
+  x-kind: slot("x-kind"),
+)
+TYP
 cat >"$T/.mindtape/templates/dev.typ" <<'TYP'
 #import "@local/mindtape:0.3.0": *
 #show: task.with(
@@ -96,7 +106,11 @@ cat >"$T/.mindtape/templates/dev.typ" <<'TYP'
   x-difficulty: 3,
 )
 TYP
-capture --exit 1 --expect 'hint: ' add-template-hint "$T" 'mt add --name t --set title=T --set x-kind=dev'
+capture --exit 1 --expect 'rules\.dev-sets-difficulty.*hint: .*sets that field itself: mt add -t dev' \
+  add-template-hint "$T" 'mt add --template task --name t --set title=T --set x-kind=dev'
+capture_prep "$T" 'test ! -e tasks/t.typ'
+capture --expect 'x-difficulty: 3' add-template-hint "$T" \
+  'mt add -t dev --name t --set title=T --print'
 
 capture_scratch B
 mkdir -p "$B/.mindtape/templates"
@@ -118,8 +132,8 @@ TYP
 done
 capture --exit 1 --expect 'is not an allowed value' check-template-stale "$B" 'mt check'
 
-# /templates/: a code span filed into a `text` slot, which files escaped and
-# warns.
+# /templates/: even a lone task.typ needs `--template` or a configured default.
+# With an explicit template, the text slot escapes the code span and warns.
 capture_scratch S
 mkdir -p "$S/.mindtape/templates"
 printf '[tasks]\nroots = ["tasks"]\n' >"$S/.mindtape/config.toml"
@@ -129,7 +143,12 @@ cat >"$S/.mindtape/templates/task.typ" <<'TYP'
 
 #slot("summary", kind: "text", example: "Lint before you push")
 TYP
-capture add-text-slot-span "$S" "mt add Speed up CI --set 'summary=Run \`make lint\` first'"
+capture --expect '^task +2 slots$' template-no-default "$S" 'mt templates'
+capture --exit 2 --expect 'no default template configured.*hint: run mt templates, then pass --template or set \[templates\] default' \
+  template-no-default "$S" "mt add Speed up CI --set 'summary=Lint before you push'"
+capture_prep "$S" 'test ! -e tasks/speed-up-ci.typ'
+capture --expect 'warning: escaped the markup in a text slot.*summary' add-text-slot-span "$S" \
+  "mt add --template task Speed up CI --set 'summary=Run \`make lint\` first'"
 
 # /derived-tags/: every task with the tags mt derives for it, and a filter on
 # one derived tag.

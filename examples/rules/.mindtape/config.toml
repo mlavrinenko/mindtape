@@ -11,6 +11,9 @@
 # proves each one loads and holds. www/generate.sh runs the refused writes
 # against a copy.
 
+[templates]
+default = "task"
+
 [tasks]
 roots = ["tasks"]
 

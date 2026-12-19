@@ -141,15 +141,14 @@ fn dictionary_task(title: &str, assignee: &str) -> String {
 
 /// [`DICTIONARY_CONFIG`] with `actors.toml` and one task per assignee.
 fn dictionary_scaffold() -> tempfile::TempDir {
-    let dir = support::scaffold_project(DICTIONARY_CONFIG);
+    let dir = support::scaffold_config(
+        DICTIONARY_CONFIG,
+        &[
+            ("max-one.typ", &dictionary_task("max-one", "max")),
+            ("agent-one.typ", &dictionary_task("agent-one", "agent")),
+        ],
+    );
     write_file(dir.path(), "actors.toml", DICTIONARY);
-    for (stem, assignee) in [("max-one", "max"), ("agent-one", "agent")] {
-        write_file(
-            dir.path(),
-            format!("tasks/{stem}.typ"),
-            dictionary_task(stem, assignee),
-        );
-    }
     dir
 }
 

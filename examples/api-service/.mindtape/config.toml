@@ -165,6 +165,11 @@ description = "Work due this week"
 [ls]
 default-sort = ["ready", "derived.priority:desc", "status", "x-due", "id"]
 
+# docs:slice templates/default
+[templates]
+default = "task"
+# docs:end
+
 # Check the tasks against this checkout's prelude in lib/.
 [[typst.local-packages]]
 name = "mindtape"

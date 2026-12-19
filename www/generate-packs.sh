@@ -47,8 +47,8 @@ capture packs-merge "$merge" 'head .mindtape/config.toml team.toml'
 capture packs-merge "$merge" \
   "mt config show --json | jq -c '.config.tasks.fields.\"x-priority\" | {required, type}'"
 
-# A directory pack is its `pack.toml`, and the template beside it reaches
-# `mt templates`.
+# The directory pack supplies the only template. `mt templates` lists it
+# without the built-in form or an implicit default.
 dirpack=
 capture_scratch dirpack
 mkdir -p "$dirpack/.mindtape" "$dirpack/team/templates"
@@ -56,7 +56,7 @@ printf 'extends = ["./team"]\n' >"$dirpack/.mindtape/config.toml"
 : >"$dirpack/team/pack.toml"
 cp "$REPO/examples/api-service/.mindtape/templates/task.typ" "$dirpack/team/templates/feat.typ"
 capture packs-dir "$dirpack" 'find team -type f'
-capture packs-dir "$dirpack" 'mt templates'
+capture --expect '^feat +[0-9]+ slots?$' packs-dir "$dirpack" 'mt templates'
 
 # A folder without `pack.toml` is a chunk folder: one pack per `*.toml` file,
 # folded in bytewise file-name order. `config.toml` keeps one `extends` line.

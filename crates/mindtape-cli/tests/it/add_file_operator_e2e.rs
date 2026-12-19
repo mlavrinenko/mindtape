@@ -8,19 +8,21 @@
 //!
 //! Its own binary rather than more of `add_e2e.rs`, along the same subject
 //! seam `add_config_scaffold_e2e.rs` follows.
-#![allow(clippy::unwrap_used, clippy::disallowed_methods)]
 
 use crate::support;
-
+use mindtape::test_support::write_file;
 use std::path::Path;
 
-/// Write `body` to `<dir>/<name>` and return the path as a token would spell
-/// it. Absolute, because `mt` runs with `dir` as its cwd but the process
-/// resolves the token, not the project root.
-fn fixture(dir: &Path, name: &str, body: &str) -> String {
-    let path = dir.join(name);
-    std::fs::write(&path, body).unwrap();
-    path.to_string_lossy().into_owned()
+/// Write the slot's input file and return a `slot@path` token.
+fn slot_file(dir: &Path, slot: &str, name: &str, body: &str) -> String {
+    write_file(dir, name, body);
+    format!("{slot}@{}", mindtape::slash_path(&dir.join(name)))
+}
+
+fn slot_file_project(slot: &str, body: &str) -> (tempfile::TempDir, String) {
+    let dir = support::project_with_slot_template();
+    let token = slot_file(dir.path(), slot, "input.txt", body);
+    (dir, token)
 }
 
 /// A `text` slot markup-escapes the file's bytes exactly as it escapes a
@@ -31,9 +33,7 @@ fn fixture(dir: &Path, name: &str, body: &str) -> String {
 /// to Typst, so a `#` in the file is a literal `#`, not a heading.
 #[test]
 fn a_text_slot_escapes_the_files_bytes_like_any_other_value() {
-    let dir = support::project_with_slot_template();
-    let hazards = support::MARKUP_HAZARDS;
-    let path = fixture(dir.path(), "notes.txt", &format!("{hazards}\n"));
+    let (dir, token) = slot_file_project("summary", &format!("{}\n", support::MARKUP_HAZARDS));
 
     let written = support::add_and_read(
         dir.path(),
@@ -44,7 +44,7 @@ fn a_text_slot_escapes_the_files_bytes_like_any_other_value() {
             "--set",
             "why=a note",
             "--",
-            &format!("summary@{path}"),
+            &token,
         ],
     );
     assert!(
@@ -62,12 +62,12 @@ fn a_raw_slot_splices_the_file_verbatim() {
     let dir = support::project_with_raw_slot_template();
     let body = "- Carve the file along a seam that means something.\n\
                 - Or raise its cap in `.linecop.yaml`, with a reason.\n";
-    let path = fixture(dir.path(), "remedy.typ", body);
+    let token = slot_file(dir.path(), "summary", "remedy.typ", body);
 
     let written = support::add_and_read(
         dir.path(),
         "from-typ",
-        &["--set", "title=From typ", "--", &format!("summary@{path}")],
+        &["--set", "title=From typ", "--", &token],
     );
     assert!(
         written.contains("- Or raise its cap in `.linecop.yaml`, with a reason."),
@@ -89,20 +89,12 @@ fn a_raw_slot_splices_the_file_verbatim() {
 /// practice rather than only on paper. An `int` slot fed `7\n` fills as `7`.
 #[test]
 fn a_typed_slot_reads_the_file_too() {
-    let dir = support::project_with_slot_template();
-    let path = fixture(dir.path(), "weight.txt", "7\n");
+    let (dir, token) = slot_file_project("weight", "7\n");
 
     let written = support::add_and_read(
         dir.path(),
         "typed",
-        &[
-            "--set",
-            "title=Typed",
-            "--set",
-            "why=a note",
-            "--",
-            &format!("weight@{path}"),
-        ],
+        &["--set", "title=Typed", "--set", "why=a note", "--", &token],
     );
     assert!(written.contains("x-weight: 7,"), "{written}");
     assert_eq!(
@@ -116,23 +108,23 @@ fn a_typed_slot_reads_the_file_too() {
 /// every kind, and the design puts the kind check there rather than upstream.
 #[test]
 fn a_file_that_does_not_fit_the_kind_fails_naming_the_slot() {
-    let dir = support::project_with_slot_template();
-    let path = fixture(dir.path(), "weight.txt", "heavy\n");
+    let (dir, token) = slot_file_project("weight", "heavy\n");
 
-    let output = support::mt(dir.path())
-        .args(["add", "--name", "bad-typed", "--set", "title=Bad"])
-        .args(["--set", "why=a note"])
-        .args(["--", &format!("weight@{path}")])
-        .assert()
-        .failure()
-        .get_output()
-        .clone();
-
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("'weight'"), "{stderr}");
-    assert!(
-        !dir.path().join("tasks/bad-typed.typ").exists(),
-        "nothing may be written when a slot rejects its value"
+    support::assert_refused_write(
+        dir.path(),
+        &[
+            "add",
+            "--name",
+            "bad-typed",
+            "--set",
+            "title=Bad",
+            "--set",
+            "why=a note",
+            "--",
+            &token,
+        ],
+        "'weight'",
+        "tasks/bad-typed.typ",
     );
 }
 
@@ -140,21 +132,8 @@ fn a_file_that_does_not_fit_the_kind_fails_naming_the_slot() {
 /// do. Asserting only the `--` form would let the flag form drift.
 #[test]
 fn the_set_flag_carries_the_file_operator_too() {
-    let dir = support::project_with_slot_template();
-    let path = fixture(dir.path(), "why.txt", "because the file says so");
-
-    support::run_ok(
-        dir.path(),
-        &[
-            "add",
-            "--name",
-            "via-set",
-            "--set",
-            "title=Via set",
-            "--set",
-            &format!("why@{path}"),
-        ],
-    );
+    let (dir, token) = slot_file_project("why", "because the file says so");
+    support::add(dir.path(), &["Via set", "--set", &token]);
 
     assert_eq!(
         support::at(&support::task_json(dir.path(), "via-set"), "/links/0/note").as_str(),
@@ -168,21 +147,10 @@ fn the_set_flag_carries_the_file_operator_too() {
 fn an_unreadable_file_fails_before_writing() {
     let dir = support::project_with_slot_template();
 
-    let output = support::mt(dir.path())
-        .args(["add", "--name", "missing", "--set", "title=Missing"])
-        .args(["--", "summary@no/such/notes.txt"])
-        .assert()
-        .failure()
-        .get_output()
-        .clone();
-
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        stderr.contains("error: can't read slot file: 'no/such/notes.txt' for slot 'summary'"),
-        "{stderr}"
-    );
-    assert!(
-        !dir.path().join("tasks/missing.typ").exists(),
-        "a bad token may not leave a file behind"
+    support::assert_refused_write(
+        dir.path(),
+        &["add", "Missing", "--", "summary@no/such/notes.txt"],
+        "error: can't read slot file: 'no/such/notes.txt' for slot 'summary'",
+        "tasks/missing.typ",
     );
 }

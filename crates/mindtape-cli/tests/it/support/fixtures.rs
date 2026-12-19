@@ -37,17 +37,24 @@ pub fn project_with_template(source: &str) -> tempfile::TempDir {
 }
 
 /// [`project_with_template`], but with `config` written to
-/// `.mindtape/config.toml` in place of the bare `[tasks] roots = ["tasks"]`
-/// default, for a test whose default template must clear a rule the
-/// project's own config declares (`[[tasks.body.headers.rules]]`,
+/// `.mindtape/config.toml` alongside the explicit template default, for a test
+/// whose template must clear a rule the config declares (`[[tasks.body.headers.rules]]`,
 /// `[[tasks.body.content.rules]]`).
 pub fn project_with_template_and_config(config: &str, source: &str) -> tempfile::TempDir {
     let dir = tempdir();
     install_lib(dir.path());
-    std::fs::create_dir_all(dir.path().join(".mindtape/templates")).unwrap();
-    write_file(dir.path(), ".mindtape/config.toml", config);
-    write_file(dir.path(), ".mindtape/templates/task.typ", source);
+    write_file(
+        dir.path(),
+        ".mindtape/config.toml",
+        format!("{config}\n[templates]\ndefault = \"task\"\n"),
+    );
+    write_template(dir.path(), "task", source);
     dir
+}
+
+/// Write a project template without changing its configured default.
+pub fn write_template(dir: &Path, name: &str, source: &str) {
+    write_file(dir, format!(".mindtape/templates/{name}.typ"), source);
 }
 
 /// A throwaway project whose default template is [`SLOT_TEMPLATE`], with the

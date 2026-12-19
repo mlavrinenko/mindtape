@@ -10,7 +10,7 @@ use std::path::Path;
 use mindtape::{Config, load_config};
 use serde::Serialize;
 
-use crate::cmd::add::values::{list_templates, resolve_template};
+use crate::cmd::add::values::{default_template, read_template};
 use crate::cmd::schema::TEMPLATES;
 use crate::diag::Result;
 use crate::render::envelope::Envelope;
@@ -79,14 +79,15 @@ pub fn run(args: &TemplatesArgs) -> Result<()> {
 
 /// Every template `mt add` accepts, in name order, with the slots it declares.
 fn collect(config: &Config, root: &Path) -> Result<Vec<Template>> {
-    let default = config.templates.default.as_str();
-    list_templates(config, root)
+    let files = config.templates.files(root);
+    let default = default_template(config, &files).ok();
+    files
         .into_iter()
-        .map(|name| {
-            let source = resolve_template(config, root, &name)?;
+        .map(|(name, path)| {
+            let source = read_template(path.as_deref())?;
             Ok(Template {
                 slots: mindtape::discover_slots(&source).len(),
-                default: name == default,
+                default: default.as_ref() == Some(&name),
                 name,
             })
         })

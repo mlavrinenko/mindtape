@@ -115,7 +115,7 @@ fn both_template_forms_and_operators_are_valid() {
         "template == \"fix\"",
         "template != \"fix\"",
         "from_template(\"fix\")",
-        "template == \"task\" and not terminal",
+        "template == \"fix\" and not terminal",
         "title == \"template\"",
     ] {
         accepts(&hook(when, "{ set = { x-kind = \"fix\" } }"), Some("fix"));
@@ -250,9 +250,9 @@ fn dir_reads_the_parent_of_path() {
 }
 
 #[test]
-fn template_names_lists_the_builtin_and_every_configured_stem() {
+fn configured_stems_replace_the_starter() {
     let (_dir, root) = project(Some("fix"));
-    assert_eq!(template_names(&Config::default(), &root), ["fix", "task"]);
+    assert_eq!(template_names(&Config::default(), &root), ["fix"]);
 }
 
 #[test]

@@ -1,0 +1,5 @@
+[
+  ["templates"],
+  ["add", "Track duplicate invoice retries", "--set", "symptom=A retry can charge the same invoice twice."],
+  ["check"]
+]

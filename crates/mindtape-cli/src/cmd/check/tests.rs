@@ -410,11 +410,11 @@ fn every_breach_line_starts_with_a_severity() {
 fn a_built_in_template_breach_names_no_path() {
     let mut builtin = breach(mindtape::Severity::Warn, 3);
     builtin.location = mindtape::Location::Builtin {
-        template: "task".to_owned(),
+        template: "built-in".to_owned(),
         line: 3,
     };
     assert_eq!(
         crate::render::breach::line(&builtin),
-        "warning: built-in template task:3: f: m"
+        "warning: built-in template built-in:3: f: m"
     );
 }

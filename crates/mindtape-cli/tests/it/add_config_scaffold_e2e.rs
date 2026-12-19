@@ -124,12 +124,8 @@ fn derives_initial_status_from_a_custom_legend() {
 /// name, stamps the date again, and `--status` still overrides it.
 #[test]
 fn files_at_the_status_the_template_names() {
-    let dir = support::scaffold_project(CUSTOM_LEGEND_CONFIG);
-    let templates = dir.path().join(".mindtape/templates");
-    std::fs::create_dir_all(&templates).unwrap();
-    write_file(
-        &templates,
-        "task.typ",
+    let dir = support::project_with_template_and_config(
+        CUSTOM_LEGEND_CONFIG,
         mindtape::typst_task!("(title: slot(\"title\"), status: done(2020, 1, 1))\n"),
     );
 
@@ -165,7 +161,8 @@ const ESTIMATE_REQUIRED_CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
      [tasks.fields.x-assignee]\ntype = \"string\"\n\
      [tasks.estimate]\nunits = [\"src-files\"]\nrequired = \"not terminal\"\n\
      example = { src-files = 2 }\n\
-     [[tasks.rules]]\nassert = \"estimate.src-files <= 5\"\nseverity = \"error\"\n";
+     [[tasks.rules]]\nassert = \"estimate.src-files <= 5\"\nseverity = \"error\"\n\
+     [templates]\ndefault = \"task\"\n";
 
 /// `add` splices in a required estimate the production template omits, and the
 /// caller fills it with a dict inside the cap. The task then passes `check` the

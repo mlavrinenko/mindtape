@@ -126,7 +126,13 @@ pub fn assert_fails(dir: &Path, args: &[&str]) -> assert_cmd::assert::Assert {
     mt(dir).args(args).assert().failure()
 }
 
-/// `mt <args>` in `dir` with `stdin` on its standard input, asserting it
+/// Assert a write fails with `reason` on stderr and `rel` stays absent.
+pub fn assert_refused_write(dir: &Path, args: &[&str], reason: &str, rel: &str) {
+    assert_fails(dir, args).stderr(predicates::str::contains(reason));
+    assert_absent(dir, rel);
+}
+
+/// Run `mt <args>` in `dir` with `stdin` on its standard input, asserting it
 /// succeeded: the finished run, for a test that reads what it printed.
 pub fn ok_stdin(dir: &Path, args: &[&str], stdin: &str) -> assert_cmd::assert::Assert {
     mt(dir).args(args).write_stdin(stdin).assert().success()
@@ -278,6 +284,11 @@ pub fn assert_exists(dir: &Path, rel: &str) {
 /// [`assert_exists`] with `why` naming what the file proves.
 pub fn assert_exists_because(dir: &Path, rel: &str, why: &str) {
     assert!(dir.join(rel).exists(), "{rel} must exist: {why}");
+}
+
+/// Assert `rel` is absent, as after a refused write.
+pub fn assert_absent(dir: &Path, rel: &str) {
+    assert!(!dir.join(rel).exists(), "unexpected file: {rel}");
 }
 
 /// `text` with each of `paths` in it in the separator `mt` shows on this

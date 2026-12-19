@@ -18,9 +18,11 @@ const PINNED: &str = mindtape::typst_task!(
     "(\n  title: slot(\"title\"),\n  x-kind: \"dev\",\n  x-difficulty: 3,\n)\n"
 );
 
-fn scaffold() -> tempfile::TempDir {
-    let dir = support::scaffold_project(CONFIG);
-    std::fs::create_dir_all(dir.path().join(".mindtape/templates")).unwrap();
+fn scaffold(config: &str) -> tempfile::TempDir {
+    let dir = support::project_with_template_and_config(
+        config,
+        mindtape::typst_task!("(title: slot(\"title\"))\n"),
+    );
     write_file(dir.path(), ".mindtape/templates/dev.typ", PINNED);
     dir
 }
@@ -35,7 +37,7 @@ fn add(dir: &std::path::Path, kind: &str, extra: &[&str]) -> assert_cmd::assert:
 
 #[test]
 fn refusal_names_the_template_that_pins_the_value() {
-    let dir = scaffold();
+    let dir = scaffold(CONFIG);
     let out = add(dir.path(), "x-kind=dev", &[]).failure();
     let stderr = support::stderr_of(&out);
     assert!(
@@ -47,7 +49,7 @@ fn refusal_names_the_template_that_pins_the_value() {
 
 #[test]
 fn no_hint_when_no_template_pins_the_value() {
-    let dir = scaffold();
+    let dir = scaffold(CONFIG);
     let out = add(dir.path(), "x-kind=feat", &["--set", "x-kind=bogus"]).failure();
     let stderr = support::stderr_of(&out);
     assert!(!stderr.contains("hint:"), "{stderr}");
@@ -57,12 +59,11 @@ fn no_hint_when_no_template_pins_the_value() {
 /// pins `x-kind`. The refusal then points at no template.
 #[test]
 fn no_hint_when_the_breach_names_another_field() {
-    let dir = scaffold();
     let config = format!(
         "{CONFIG}[[tasks.rules]]\nname = \"no-bare-t\"\nassert = 'title != \"T\"'\n\
          severity = \"error\"\n"
     );
-    write_file(dir.path(), ".mindtape/config.toml", &config);
+    let dir = scaffold(&config);
     write_file(
         dir.path(),
         ".mindtape/templates/feat.typ",
@@ -79,7 +80,6 @@ fn no_hint_when_the_breach_names_another_field() {
 /// template that writes the Rollback section is the fix.
 #[test]
 fn a_body_header_rule_is_about_the_field_its_when_reads() {
-    let dir = scaffold();
     // Only the body rule can refuse here, so the hint cannot come from another
     // breach's field.
     let config = "[tasks]\nroots = [\"tasks\"]\n\
@@ -87,7 +87,7 @@ fn a_body_header_rule_is_about_the_field_its_when_reads() {
          [[tasks.body.headers.rules]]\nname = \"rollback-for-dev\"\n\
          path = [\"Rollback\"]\naction = \"require\"\nwhen = 'x-kind == \"dev\"'\n\
          message = \"a dev chore says how to undo it\"\n";
-    write_file(dir.path(), ".mindtape/config.toml", config);
+    let dir = scaffold(config);
     write_file(
         dir.path(),
         ".mindtape/templates/dev.typ",
@@ -107,7 +107,7 @@ fn a_body_header_rule_is_about_the_field_its_when_reads() {
 /// `x-kind: slot("type")`, and the hint still points at the field.
 #[test]
 fn a_field_filled_by_a_differently_named_slot_still_hints() {
-    let dir = scaffold();
+    let dir = scaffold(CONFIG);
     write_file(
         dir.path(),
         ".mindtape/templates/typed.typ",

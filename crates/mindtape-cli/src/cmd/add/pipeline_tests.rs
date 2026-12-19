@@ -207,7 +207,8 @@ fn filed_from(dir: &Path, template: &str, policy: CommentsPolicy) -> (String, St
     config.tasks.comments.policy = policy;
     let project = make_project_in(dir, &[], config);
     write_file(dir, ".mindtape/templates/task.typ", template);
-    let source = super::super::template_source(&project.config, &project.root, "task").unwrap();
+    let (_, source) =
+        super::super::template_source(&project.config, &project.root, Some("task")).unwrap();
     let specs = discover_slots(&source);
     let values = BTreeMap::new();
     let explicit = BTreeSet::new();

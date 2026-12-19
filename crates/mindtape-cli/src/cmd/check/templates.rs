@@ -21,7 +21,7 @@ use mindtape::{
     TemplateHome, TemplateSources, Violation, template_failure,
 };
 
-use crate::cmd::add::values::{list_templates, resolve_template, template_path};
+use crate::cmd::add::values::read_template;
 use crate::cmd::add::{inject_header, minted_stem, splice_config_slots};
 use crate::cmd::install::hint::{names_prelude_package, prelude_diag, unsupported_prelude_diag};
 use crate::diag::{Diag, Kind};
@@ -93,14 +93,13 @@ pub(crate) fn breaches(project: &Project, body_rules: BodyRules<'_>) -> Result<F
         });
     };
     let mut templates = Vec::new();
-    for name in list_templates(&project.config, &project.root) {
-        let path = template_path(&project.config, &project.root, &name);
+    for (name, path) in project.config.templates.files(&project.root) {
+        let authored = read_template(path.as_deref())?;
         let file = path.map(|path| {
             path.strip_prefix(&project.root)
                 .unwrap_or(&path)
                 .to_path_buf()
         });
-        let authored = resolve_template(&project.config, &project.root, &name)?;
         let mut template = Filed {
             rel: dest.join(format!(
                 "{}.typ",

@@ -17,10 +17,12 @@
 // `just check-examples` validates; www/generate-guides.sh captures the runs.
 = See the slots
 
-To see what a template requires, `mt add --describe` lists each slot with its
-kind, whether it's required, the values a `choice` slot accepts, and its
-prompt. When the project declares `[[on.add]]` hooks, a blank line and a
-`hooks` heading separate them from the slots:
+Run `mt add --template <name> --describe` to see a template's slots. You can
+omit `--template` to describe the
+#link(u("/templates/#choose-a-template"))[default template], as this example
+does. The listing gives each slot's kind, whether it's required, the values a
+`choice` slot accepts and its prompt. When the project declares `[[on.add]]`
+hooks, a blank line and a `hooks` heading separate them from the slots:
 
 #terminal("api-service-describe")
 
@@ -167,7 +169,7 @@ checks, as a #link(u("/conditions/"))[condition] over the ambient record:
 
 #slice-block(
   "templates-config",
-  ("verify-when",),
+  ("default", "verify-when"),
   (
     (
       "verify-when",

@@ -33,3 +33,7 @@ value = "wip"
 [[tasks.status]]
 value = "done"
 terminal = true
+
+[templates]
+dirs = ["tasks"]
+default = "incident"

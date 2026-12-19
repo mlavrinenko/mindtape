@@ -1,15 +1,19 @@
 //! Every `add` test that needs its own process: the stdin-title fill, the
-//! `--no-verify` guard in `run()`, and the outside-roots warning.
+//! `--no-verify` guard and template selection in `run()`, and the outside-roots
+//! warning.
 //!
 //! Each execs the test binary itself as a child to get a controllable stdin,
 //! cwd, or capturable stderr. The shared test process can assert none of those.
 //! Pure-helper tests live in `cmd/add/tests.rs`.
 
+use std::process::Command;
+
 use super::super::title::fill_title_from_stdin;
 use super::super::{effective_format, run, warn_if_outside_roots};
 use super::*;
-use mindtape::test_support::tempdir;
-use mindtape::test_support::write_file;
+use mindtape::test_support::{
+    PRELUDE, assert_child_ok, current_test_name, run_self_test, tempdir, write_file,
+};
 
 // ── effective_format tests ──
 
@@ -177,15 +181,14 @@ fn fill_stdin_reads_when_values_have_non_dash() {
 /// Environment variable that gates the inner side of the `run`/`no_verify` test.
 const RUN_NO_VERIFY_INNER: &str = "_MT_ADD_RUN_NO_VERIFY";
 
-/// In-tree prelude for the @local/mindtape package override.
-use mindtape::test_support::PRELUDE;
+const TASK_TEMPLATE_DEFAULT: &str = "[templates]\ndefault = \"task\"\n";
 
 /// A throwaway project for `run()` tests: config with a single tasks root, a
 /// custom template, the @local/mindtape lib, and an empty tasks dir.
-fn run_scenario_project(dir: &Path, template: &str) {
+fn run_scenario_project(dir: &Path, template: &str, template_config: &str) {
     std::fs::create_dir_all(dir.join(".mindtape")).unwrap();
     let config = format!(
-        "[tasks]\nroots = [\"tasks\"]\n{}",
+        "[tasks]\nroots = [\"tasks\"]\n\n{template_config}{}",
         mindtape::test_support::LIB_ENTRY
     );
     write_file(dir, ".mindtape/config.toml", &config);
@@ -207,13 +210,29 @@ const BAD_TEMPLATE: &str = mindtape::typst_task!(
 "#
 );
 
-/// Enter the project the outer half of a `run()` test wrote, and return its
-/// root. The inner half runs in a child process, so it re-enters the fixture
-/// from the environment variable that names it.
-fn enter_fixture(var: &str) -> std::path::PathBuf {
-    let root = std::env::var(var).unwrap();
-    std::env::set_current_dir(&root).unwrap();
-    std::path::PathBuf::from(root)
+/// Rerun the test inside a fresh project. Returns `false` in the child so it
+/// can run the assertions.
+fn rerun_in_project(
+    sentinel: &str,
+    template: &str,
+    template_config: &str,
+    configure: impl FnOnce(&mut Command),
+) -> bool {
+    if std::env::var(sentinel).is_ok() {
+        return false;
+    }
+    let dir = tempdir();
+    run_scenario_project(dir.path(), template, template_config);
+    let out = run_self_test(&current_test_name(), sentinel, |child| {
+        child
+            .current_dir(dir.path())
+            .env(mindtape::CONFIG_HOME_ENV, dir.path())
+            .env("HOME", dir.path())
+            .env("USERPROFILE", dir.path());
+        configure(child);
+    });
+    assert_child_ok(&out);
+    true
 }
 
 /// Pins delete ! in `if !args.no_verify`.
@@ -226,35 +245,25 @@ fn enter_fixture(var: &str) -> std::path::PathBuf {
 /// which fails validation.
 #[test]
 fn run_with_no_verify_skips_validation() {
-    if std::env::var(RUN_NO_VERIFY_INNER).is_ok() {
-        enter_fixture(RUN_NO_VERIFY_INNER);
-        let args = AddArgs {
-            set: vec!["title=Test".to_owned()],
-            name: Some("no-verify-test".to_owned()),
-            no_verify: true,
-            ..super::bare_args()
-        };
-        let result = run(&args);
-        assert!(
-            result.is_ok(),
-            "run with --no-verify should succeed: {result:?}",
-        );
+    if rerun_in_project(
+        RUN_NO_VERIFY_INNER,
+        BAD_TEMPLATE,
+        TASK_TEMPLATE_DEFAULT,
+        |_| {},
+    ) {
         return;
     }
-
-    let dir = tempdir();
-    // Custom template that produces a task with an unresolvable depends-on.
-    run_scenario_project(dir.path(), BAD_TEMPLATE);
-
-    let path = dir.path().to_str().unwrap().to_owned();
-    let out = mindtape::test_support::run_self_test(
-        &mindtape::test_support::current_test_name(),
-        RUN_NO_VERIFY_INNER,
-        |child| {
-            child.env(RUN_NO_VERIFY_INNER, &path);
-        },
+    let args = AddArgs {
+        set: vec!["title=Test".to_owned()],
+        name: Some("no-verify-test".to_owned()),
+        no_verify: true,
+        ..bare_args()
+    };
+    let result = run(&args);
+    assert!(
+        result.is_ok(),
+        "run with --no-verify should succeed: {result:?}",
     );
-    mindtape::test_support::assert_child_ok(&out);
 }
 
 // ── declared-env fill through run() ──
@@ -276,36 +285,53 @@ const ENV_TEMPLATE: &str = mindtape::typst_task!(
 /// the env value).
 #[test]
 fn run_fills_slot_from_declared_env() {
-    if std::env::var(ENV_FILL_INNER).is_ok() {
-        let root = enter_fixture(ENV_FILL_INNER);
-        let args = AddArgs {
-            name: Some("env-fill-test".to_owned()),
-            ..super::bare_args()
-        };
-        run(&args).expect("run should fill the slot from its declared env");
-        let written =
-            std::fs::read_to_string(root.join("tasks/env-fill-test.typ")).expect("read task");
-        assert!(
-            written.contains("Env Filled Title"),
-            "task should carry the env value, got: {written}",
-        );
+    if rerun_in_project(
+        ENV_FILL_INNER,
+        ENV_TEMPLATE,
+        TASK_TEMPLATE_DEFAULT,
+        |child| {
+            child.env("MT_ADD_E2E_TITLE", "Env Filled Title");
+        },
+    ) {
         return;
     }
-
-    let dir = tempdir();
-    run_scenario_project(dir.path(), ENV_TEMPLATE);
-
-    let path = dir.path().to_str().unwrap().to_owned();
-    let out = mindtape::test_support::run_self_test(
-        &mindtape::test_support::current_test_name(),
-        ENV_FILL_INNER,
-        |child| {
-            child
-                .env(ENV_FILL_INNER, &path)
-                .env("MT_ADD_E2E_TITLE", "Env Filled Title");
-        },
+    let args = AddArgs {
+        name: Some("env-fill-test".to_owned()),
+        ..bare_args()
+    };
+    run(&args).expect("run should fill the slot from its declared env");
+    let written = std::fs::read_to_string("tasks/env-fill-test.typ").expect("read task");
+    assert!(
+        written.contains("Env Filled Title"),
+        "task should carry the env value, got: {written}",
     );
-    mindtape::test_support::assert_child_ok(&out);
+}
+
+#[test]
+fn bare_add_does_not_infer_a_default_from_task_typ() {
+    const CHILD: &str = "_MT_ADD_NO_TEMPLATE_DEFAULT";
+    if rerun_in_project(CHILD, ENV_TEMPLATE, "", |_| {}) {
+        return;
+    }
+    let mut args = AddArgs {
+        title: vec!["Document the choices".to_owned()],
+        name: Some("choices".to_owned()),
+        no_verify: true,
+        ..bare_args()
+    };
+    let err = run(&args).unwrap_err();
+    assert_eq!(err.kind().code(), 2);
+    crate::diag::assert_plain(
+        &err,
+        "error: no default template configured\n\
+         hint: run mt templates, then pass --template or set [templates] default\n",
+    );
+    let task = Path::new("tasks/choices.typ");
+    assert!(!task.exists());
+
+    args.template = Some("task".to_owned());
+    run(&args).unwrap();
+    assert!(task.is_file());
 }
 
 // ── warn_if_outside_roots tests ──

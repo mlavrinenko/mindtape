@@ -4,7 +4,6 @@
 #![allow(clippy::unwrap_used, clippy::disallowed_methods)]
 
 use crate::support;
-use mindtape::test_support::write_file;
 
 fn refusal(dir: &std::path::Path, args: &[&str]) -> String {
     let out = support::mt(dir)
@@ -18,11 +17,12 @@ fn refusal(dir: &std::path::Path, args: &[&str]) -> String {
 
 #[test]
 fn a_template_name_beside_describe_suggests_dash_t() {
-    let dir = support::scaffold();
-    std::fs::create_dir_all(dir.path().join(".mindtape/templates")).unwrap();
-    write_file(
+    let dir = support::scaffold_project(
+        "[tasks]\nroots = [\"tasks\"]\n[templates]\ndefault = \"finding\"\n",
+    );
+    support::write_template(
         dir.path(),
-        ".mindtape/templates/finding.typ",
+        "finding",
         mindtape::typst_task!("(title: slot(\"title\"))\n"),
     );
     let stderr = refusal(dir.path(), &["--describe", "finding"]);
@@ -47,5 +47,5 @@ fn any_other_title_beside_describe_is_refused() {
 #[test]
 fn describe_alone_and_with_a_template_still_describes() {
     let dir = support::scaffold();
-    support::add(dir.path(), &["--describe", "-t", "task"]);
+    support::add(dir.path(), &["--describe", "-t", "built-in"]);
 }

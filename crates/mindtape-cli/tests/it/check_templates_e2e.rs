@@ -2,35 +2,25 @@
 //! `example`, else its `default`, and reports every breach of the result at
 //! the template's file and line. A slot with neither leaves the field empty.
 //! The check then reports a template error with the slot name.
-#![allow(clippy::unwrap_used, clippy::disallowed_methods)]
+#![allow(clippy::unwrap_used)]
 
 use crate::support;
-use mindtape::test_support::tempdir;
-use mindtape::test_support::write_file;
+use mindtape::test_support::{tempdir_with_config, write_file};
 
-/// The two template paths every expected message in this file names.
-const TEMPLATES: &[&str] = &[
-    ".mindtape/templates/bug.typ",
-    ".mindtape/templates/task.typ",
-];
+const TEMPLATES: &[&str] = &[".mindtape/templates/bug.typ"];
 
 const CONFIG: &str = "[tasks]\nroots = [\"tasks\"]\n\
      [tasks.fields.x-kind]\ntype = { type = \"string\", enum = [\"fix\"] }\n\
      [tasks.fields.x-due]\ntype = \"date\"\n";
 
-/// A project whose one template is `bug.typ`, also written as `task.typ` so
-/// the built-in fallback is out of the listing.
+/// A project whose only template is `bug.typ`.
 fn scaffold(template: &str) -> tempfile::TempDir {
     scaffold_with(CONFIG, template)
 }
 
 fn scaffold_with(config: &str, template: &str) -> tempfile::TempDir {
-    let dir = tempdir();
-    let templates = dir.path().join(".mindtape/templates");
-    std::fs::create_dir_all(&templates).unwrap();
-    write_file(dir.path(), ".mindtape/config.toml", config);
-    write_file(&templates, "bug.typ", template);
-    write_file(&templates, "task.typ", template);
+    let dir = tempdir_with_config(config);
+    support::write_template(dir.path(), "bug", template);
     support::install_lib(dir.path());
     dir
 }
@@ -201,10 +191,12 @@ fn a_spliced_slot_without_an_example_names_its_config_path() {
 }
 
 #[test]
-fn a_healthy_template_passes() {
-    let dir = scaffold(&template("slot(\"kind\", example: \"fix\")"));
-    let (ok, text) = check(dir.path());
-    assert!(ok, "{text}");
+fn a_healthy_custom_template_passes_without_checking_the_starter() {
+    let config = format!(
+        "{}[templates]\nfallback-severity = \"error\"\n",
+        rule("classified", "x-kind != none")
+    );
+    support::check_ok(scaffold_with(&config, &template("slot(\"kind\", example: \"fix\")")).path());
 }
 
 /// A project whose root is `.` reaches the template dir as a subtree. The
@@ -218,13 +210,11 @@ fn a_root_dot_project_lists_only_the_real_task_and_passes() {
 
     let listing = support::stdout(dir.path(), &["ls", "", "--format", "path"]);
     assert_eq!(
-        listing.lines().collect::<Vec<_>>(),
-        [support::native("tasks/dev/real-task.typ")]
+        listing.trim_end(),
+        support::native("tasks/dev/real-task.typ")
     );
-
-    let (ok, text) = check(dir.path());
-    assert!(ok, "{text}");
-    assert!(text.contains("ok: 1 task"), "{text}");
+    let summary = support::stdout(dir.path(), &["check"]);
+    assert_eq!(summary.trim_end(), "ok: 1 task");
 }
 
 #[test]
@@ -325,10 +315,17 @@ fn a_template_status_is_the_status_it_is_filed_at() {
     assert!(ok, "{text}");
 }
 
-/// A project with no `task.typ` gets the built-in template, whose breaches
+/// A project with no custom templates gets the built-in template, whose breaches
 /// warn unless `[templates] fallback-severity` says `error`.
 fn fallback_project(extra: &str) -> tempfile::TempDir {
     support::scaffold_project(&format!("{}{extra}", rule("dated", "x-due != none")))
+}
+
+const DATED_BREACH: &str = "built-in template built-in:3: rules.dated";
+const FALLBACK_ERROR: &str = "[templates]\nfallback-severity = \"error\"\n";
+
+fn assert_dated_error(dir: &std::path::Path) {
+    support::assert_check_fails(dir, &format!("error: {DATED_BREACH}"));
 }
 
 #[test]
@@ -336,16 +333,12 @@ fn the_built_in_template_warns_by_default() {
     let dir = fallback_project("");
     let (ok, text) = check(dir.path());
     assert!(ok, "{text}");
-    assert!(
-        text.contains("warning: built-in template task:3: rules.dated"),
-        "{text}"
-    );
+    assert!(text.contains(&format!("warning: {DATED_BREACH}")), "{text}");
 }
 
 #[test]
 fn fallback_severity_error_fails_on_the_built_in_template() {
-    let dir = fallback_project("[templates]\nfallback-severity = \"error\"\n");
-    support::assert_check_fails(dir.path(), "error: built-in template task:3: rules.dated");
+    assert_dated_error(fallback_project(FALLBACK_ERROR).path());
 }
 
 /// The key is settable in the global defaults layer like any other.
@@ -356,24 +349,17 @@ fn fallback_severity_reads_the_global_defaults_layer() {
         .into_iter()
         .find(|(key, _)| *key == mindtape::CONFIG_HOME_ENV)
         .unwrap();
-    std::fs::create_dir_all(home.join("mindtape")).unwrap();
-    write_file(
-        &home,
-        "mindtape/defaults.toml",
-        "[templates]\nfallback-severity = \"error\"\n",
-    );
-    support::assert_check_fails(dir.path(), "error: built-in template task:3: rules.dated");
+    write_file(&home, "mindtape/defaults.toml", FALLBACK_ERROR);
+    assert_dated_error(dir.path());
 }
 
 /// A task file at `tasks/<stem>.typ`, valid under [`CONFIG`].
 fn add_task(dir: &std::path::Path, stem: &str, title: &str) {
-    let file = dir.join(format!("tasks/{stem}.typ"));
-    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
     let source = format!(
         "#import \"@local/mindtape:0.6.0\": *\n#show: task.with(\n  title: \"{title}\",\n  \
          x-kind: \"fix\",\n  status: proposed(2026, 1, 1),\n)\n"
     );
-    std::fs::write(file, source).unwrap();
+    write_file(dir, format!("tasks/{stem}.typ"), source);
 }
 
 /// A cap the backlog holds is not the template's to break. The check reads each

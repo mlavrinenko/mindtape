@@ -61,6 +61,14 @@ fn complete(dir: &Path, words: &[&str]) -> Vec<String> {
         .collect()
 }
 
+fn assert_candidate(project: &str, words: &[&str], expected: &str) {
+    let candidates = complete(&example(project), words);
+    assert!(
+        candidates.iter().any(|candidate| candidate == expected),
+        "{words:?} did not offer {expected:?}: {candidates:?}"
+    );
+}
+
 /// The red test this whole change targets: `mt flip <TAB>` in
 /// `examples/minimal` offers that project's four-value legend. `todo` belongs to
 /// minimal and `proposed` to api-service, so a baked list, a list read from the
@@ -127,26 +135,22 @@ fn dicts_offers_the_dictionary_names() {
     }
 }
 
-/// `mt add -t <TAB>` offers the template stems this project carries, plus the
-/// built-in `task` fallback.
+/// `mt add -t <TAB>` offers the project's template stems, or the starter if
+/// it has none.
 #[test]
 fn add_offers_template_stems() {
-    let candidates = complete(&example("api-service"), &["mt", "add", "-t", ""]);
-    assert!(
-        candidates.contains(&"task".to_owned()),
-        "template stems: {candidates:?}"
-    );
+    let words = &["mt", "add", "-t", ""];
+    let mut candidates = complete(&example("api-service"), words);
+    candidates.sort();
+    assert_eq!(candidates, ["milestone", "task"]);
+    assert_eq!(complete(&example("minimal"), words), ["built-in"]);
 }
 
 /// `mt link <task> <TAB>` offers the edge kinds this project accepts: the
 /// default kinds plus its own `[[tasks.links.kinds]]`.
 #[test]
 fn link_offers_edge_kinds() {
-    let candidates = complete(&example("minimal"), &["mt", "link", "write-docs", ""]);
-    assert!(
-        candidates.contains(&"depends-on".to_owned()),
-        "edge kinds: {candidates:?}"
-    );
+    assert_candidate("minimal", &["mt", "link", "write-docs", ""], "depends-on");
 }
 
 /// A status shortcut verb completes its task argument exactly as the canonical
@@ -248,11 +252,7 @@ fn init_offers_the_preset_registry() {
 /// refusal reads, so a tab press can never offer a field `mt set` would reject.
 #[test]
 fn set_offers_its_writable_fields() {
-    let candidates = complete(&example("minimal"), &["mt", "set", "add-dark-mode", "tit"]);
-    assert!(
-        candidates.contains(&"title=".to_owned()),
-        "writable fields: {candidates:?}"
-    );
+    assert_candidate("minimal", &["mt", "set", "add-dark-mode", "tit"], "title=");
 }
 
 /// Once the token carries a value there is no field name left to complete, and
@@ -290,13 +290,10 @@ fn set_offers_the_allowed_tags_as_whole_tokens() {
 /// same set, filtered by the prefix typed so far.
 #[test]
 fn add_set_offers_the_tags_its_tasks_carry() {
-    let candidates = complete(
-        &example("minimal"),
-        &["mt", "add", "-t", "task", "--set", "tags=ba"],
-    );
-    assert!(
-        candidates.contains(&"tags=backend".to_owned()),
-        "minimal's tags: {candidates:?}"
+    assert_candidate(
+        "minimal",
+        &["mt", "add", "-t", "built-in", "--set", "tags=ba"],
+        "tags=backend",
     );
 }
 

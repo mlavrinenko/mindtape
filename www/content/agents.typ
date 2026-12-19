@@ -25,8 +25,8 @@ examples below run against `examples/api-service/`, a sample backend project.
 The #mindtape repository includes an agent skill in
 #link(REPO + "/tree/main/skills/mindtape")[`skills/mindtape/`]. Its `SKILL.md`
 opens with the recipe an agent runs: `mt config show --resolved` for the
-project's shape, `mt ls` and `mt find <words>` to pick a task,
-`mt add --describe` and `mt add` to file one, and `mt check` to validate.
+project's shape, `mt ls` and `mt find <words>` to pick a task, `mt templates`
+and `mt add` to file one, and `mt check` to validate.
 
 The rest of the skill points at `mt <cmd> --help` and the files in
 `references/` instead of repeating what the CLI says. It uses the
@@ -100,6 +100,9 @@ values, so an agent can learn the CLI without parsing `--help`.
 
 = File a task without prompts
 
+Start with `mt templates --json`. Name a form with `--template <name>` for
+both `--describe=json` and filing if you don't use the
+#link(u("/templates/#choose-a-template"))[default template].
 `mt add --describe=json` lists the template's slots under `slots`: each one's
 name, kind, whether it's required, its default and its prompt. The same object
 carries the project's `[[on.add]]` hooks under `hooks`, with the `before`

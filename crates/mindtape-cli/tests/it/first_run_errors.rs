@@ -34,16 +34,15 @@ fn fresh_project() -> (tempfile::TempDir, std::path::PathBuf) {
     (home, project)
 }
 
-/// Point `project`'s default template at a prelude version this `mt` does not
-/// support, as a project pinned to another release does.
+/// Give `project` a template pinned to a prelude version this `mt` does not
+/// support.
 fn pin_an_unsupported_prelude(project: &Path) {
-    const BUILTIN: &str = include_str!("../../src/cmd/add/templates/task.typ");
-    let pinned = BUILTIN.replacen("@local/mindtape:0.4.0", "@local/mindtape:0.1.0", 1);
-    assert_ne!(
-        pinned, BUILTIN,
-        "the built-in template no longer imports 0.4.0"
+    write_file(
+        project,
+        ".mindtape/templates/task.typ",
+        "#import \"@local/mindtape:0.1.0\": *\n\
+         #show: task.with(title: slot(\"title\", example: \"Fix login\"))\n",
     );
-    write_file(project, ".mindtape/templates/task.typ", &pinned);
 }
 
 #[test]
@@ -211,7 +210,7 @@ fn add_names_the_supported_set_for_a_template_on_an_old_prelude() {
     let (_home, project) = fresh_project();
     pin_an_unsupported_prelude(&project);
 
-    let (ok, stderr) = run_fresh(&project, &["add", "Fix login"]);
+    let (ok, stderr) = run_fresh(&project, &["add", "-t", "task", "Fix login"]);
 
     assert!(!ok && stderr.contains("did not load"), "{stderr}");
     support::assert_unsupported_prelude(&stderr, "0.1.0");

@@ -246,9 +246,9 @@ fn print_describe(
 /// # Errors
 /// Returns an error when the template is missing or unreadable, or when no
 /// template dir holds it and it is not the built-in.
-fn template_source(config: &Config, root: &Path, name: &str) -> Result<String> {
-    let source = resolve_template(config, root, name)?;
-    Ok(mindtape::strip(&source, &config.tasks.comments))
+fn template_source(config: &Config, root: &Path, name: Option<&str>) -> Result<(String, String)> {
+    let (name, source) = resolve_template(config, root, name)?;
+    Ok((name, mindtape::strip(&source, &config.tasks.comments)))
 }
 
 /// Run the `add` command.
@@ -265,11 +265,7 @@ pub fn run(args: &AddArgs) -> Result<()> {
     let project = util::open()?;
     let config = &project.config;
 
-    let template_name = args
-        .template
-        .clone()
-        .unwrap_or_else(|| config.templates.default.clone());
-    let source = template_source(config, &project.root, &template_name)?;
+    let (template_name, source) = template_source(config, &project.root, args.template.as_deref())?;
     let status = filing_status(config, &source, args.status.as_deref());
     let (source, injected) = splice_config_slots(&source, config, status.as_deref())?;
     retired::refuse_template(&source, config)?;

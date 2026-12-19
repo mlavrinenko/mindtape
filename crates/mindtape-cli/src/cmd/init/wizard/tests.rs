@@ -3,7 +3,7 @@
 use std::io::Cursor;
 
 use super::{
-    Answers, Axis, Estimate, Flags, Headers, Organization, Priority, Recurrence, Required,
+    Answers, Axis, Estimate, Flags, Headers, Organization, Outcome, Priority, Recurrence, Required,
     Workflow, assemble, parse_answer_comment, resolve,
 };
 
@@ -235,6 +235,7 @@ fn default_answers_assemble_and_validate() {
     // parse_config + validate already ran inside assemble; re-confirm here.
     let config = mindtape::parse_config(&outcome.config).unwrap();
     config.validate().unwrap();
+    assert!(config.templates.default.is_empty());
 }
 
 /// `sets` with each one's `pick` axis set to every value of `A`, one after
@@ -282,7 +283,7 @@ fn no_answer_set_declares_a_command() {
 /// The `spec` body-headers answer writes the task template that produces its
 /// required sections.
 #[test]
-fn spec_headers_ship_a_template() {
+fn spec_headers_ship_a_default_template() {
     let mut answers = all_default();
     answers.headers = Headers::Spec;
     let outcome = assemble(answers).unwrap();
@@ -290,6 +291,8 @@ fn spec_headers_ship_a_template() {
     let (name, body) = outcome.templates.first().unwrap();
     assert_eq!(name, "task.typ");
     assert!(body.contains("Acceptance criteria"));
+    let config = mindtape::parse_config(&outcome.config).unwrap();
+    assert_eq!(config.templates.default, "task");
 }
 
 /// The ICE answer extends the `mindtape:ice` pack instead of copying its keys.
@@ -298,10 +301,13 @@ fn spec_headers_ship_a_template() {
 fn the_ice_priority_adopts_the_pack() {
     let mut answers = all_default();
     answers.priority = Priority::Ice;
-    let config = assemble(answers).unwrap().config;
+    let Outcome { config, templates } = assemble(answers).unwrap();
     assert!(config.contains("extends = [\"mindtape:ice\"]"), "{config}");
     assert!(!config.contains("[tasks.priority]"), "{config}");
     assert!(config.contains("/packs/"), "{config}");
+    assert!(templates.iter().any(|(name, _)| name == "task.typ"));
+    let config = mindtape::parse_config(&config).unwrap();
+    assert_eq!(config.templates.default, "task");
 }
 
 /// Parsing the recorded answer comment back yields the answers it recorded.

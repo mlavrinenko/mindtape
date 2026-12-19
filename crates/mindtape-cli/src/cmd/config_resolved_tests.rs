@@ -184,7 +184,7 @@ before = [
 
 [[on.add]]
 name = "stamp"
-when = "template == \"task\""
+when = "template == \"built-in\""
 before = [
   { set = { x-kind = "bug", x-due = "2026-12-01" }, append = { tags = ["mt"] } },
   { dir = "backlog" },

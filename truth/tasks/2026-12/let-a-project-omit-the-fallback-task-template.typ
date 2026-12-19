@@ -8,7 +8,7 @@
   links: (
     (task: "rebuild-the-filing-templates.typ", kind: "surfaced-by", note: none),
   ),
-  status: accepted(2026, 12, 19),
+  status: done(2026, 12, 19),
 )
 
 == AS-IS

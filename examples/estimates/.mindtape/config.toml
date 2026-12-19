@@ -24,6 +24,9 @@
 # `x-difficulty` field is declared above so the ceiling's `when` reads a
 # number; a project that extends `mindtape:budget` gets the same table.
 
+[templates]
+default = "task"
+
 [tasks]
 roots = ["tasks"]
 

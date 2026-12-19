@@ -5,8 +5,8 @@
 #
 # The session starts in an empty directory with an empty config and data home.
 # It prints what a newcomer's first commands print: install, a project from
-# the default preset, three tasks, a listing and a filter. Then a status
-# change the legend refuses and the two it allows, and a check.
+# the default preset, its available template, three tasks, a listing and a
+# filter. Then a status change the legend refuses, two it allows and a check.
 set -eo pipefail
 
 REPO="$1"
@@ -21,6 +21,7 @@ capture_scratch QS
 
 capture qs-install "$QS" 'mt install'
 capture qs-init "$QS" 'mt init --no-input'
+capture --expect '^built-in +1 slot +default$' qs-add "$QS" 'mt templates'
 capture_lines qs-add "$QS" <<'EOF'
 mt add "Fix the login bug"
 mt add "Write the onboarding guide"

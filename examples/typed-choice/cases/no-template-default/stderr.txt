@@ -1,0 +1,2 @@
+error: no default template configured
+hint: run mt templates, then pass --template or set [templates] default

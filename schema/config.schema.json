@@ -2555,7 +2555,7 @@
           "type": "boolean"
         },
         "default": {
-          "default": "task",
+          "default": "",
           "description": "Template stem `mt add` uses when the caller gives none.",
           "type": "string"
         },
@@ -2572,7 +2572,7 @@
         "fallback-severity": {
           "$ref": "#/$defs/FallbackSeverity",
           "default": "warning",
-          "description": "How `mt check` reports a breach of the built-in template, which `mt add`\nfalls back to when no template dir holds `task.typ`. A project's own\ntemplates always report errors."
+          "description": "How `mt check` reports a breach of the built-in template, which `mt add`\nuses only when no directory supplies a template. A project's own\ntemplates always report errors."
         }
       },
       "type": "object"
@@ -2942,7 +2942,7 @@
       "$ref": "#/$defs/TemplatesConfig",
       "default": {
         "check-defaults": false,
-        "default": "task",
+        "default": "",
         "dirs": [
           ".mindtape/templates"
         ],

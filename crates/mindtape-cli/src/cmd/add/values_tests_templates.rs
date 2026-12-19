@@ -144,16 +144,22 @@ fn describe_surfaces_declared_env() {
 }
 
 #[test]
-fn resolve_falls_back_to_builtin_task() {
+fn resolve_falls_back_to_builtin_when_no_custom_templates_exist() {
     let dir = tempdir();
-    let source = resolve_template(&Config::default(), dir.path(), "task").unwrap();
-    assert!(source.contains("task.with"));
+    let config = Config::default();
+    assert_eq!(
+        resolve_template(&config, dir.path(), Some("built-in"))
+            .unwrap()
+            .1,
+        BUILTIN_TASK
+    );
+    assert!(resolve_template(&config, dir.path(), Some("task")).is_err());
 }
 
 #[test]
 fn resolve_unknown_template_errors() {
     let dir = tempdir();
-    assert!(resolve_template(&Config::default(), dir.path(), "bug").is_err());
+    assert!(resolve_template(&Config::default(), dir.path(), Some("bug")).is_err());
 }
 
 /// A missing template is a usage error quoting the name, with where to list the
@@ -161,15 +167,15 @@ fn resolve_unknown_template_errors() {
 #[test]
 fn an_unknown_template_hints_where_to_list_them() {
     let dir = tempdir();
-    let err = resolve_template(&Config::default(), dir.path(), "bug").unwrap_err();
+    let err = resolve_template(&Config::default(), dir.path(), Some("bug")).unwrap_err();
     crate::diag::assert_plain(
         &err,
         "error: unknown template: 'bug'\nhint: run mt templates to see the templates\n",
     );
-    let near = resolve_template(&Config::default(), dir.path(), "tsk").unwrap_err();
+    let near = resolve_template(&Config::default(), dir.path(), Some("buit-in")).unwrap_err();
     assert_eq!(
         crate::diag::plain(&near),
-        "error: unknown template: 'tsk'\nhint: did you mean task?\n"
+        "error: unknown template: 'buit-in'\nhint: did you mean built-in?\n"
     );
 }
 
@@ -183,14 +189,12 @@ fn an_unknown_describe_format_says_what_it_takes() {
 }
 
 #[test]
-fn list_includes_builtin_and_local() {
+fn local_templates_displace_the_builtin() {
     let dir = tempdir();
-    let templates = dir.path().join(".mindtape/templates");
-    std::fs::create_dir_all(&templates).unwrap();
-    write_file(&templates, "bug.typ", "x");
-    let names = list_templates(&Config::default(), dir.path());
-    assert!(names.contains(&"task".to_owned()));
-    assert!(names.contains(&"bug".to_owned()));
+    write_file(dir.path(), ".mindtape/templates/bug.typ", "x");
+    let config = Config::default();
+    assert_eq!(list_templates(&config, dir.path()), ["bug"]);
+    assert!(resolve_template(&config, dir.path(), Some("built-in")).is_err());
 }
 
 #[test]

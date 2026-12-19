@@ -137,6 +137,9 @@ before = [
 ]
 # docs:end
 
+[templates]
+default = "task"
+
 # docs:slice templates/verify-when
 [add]
 verify-when = "not tty or not stdin-tty"

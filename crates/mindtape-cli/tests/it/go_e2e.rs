@@ -30,9 +30,8 @@ fn go_prints_opened_message() {
 
 /// A project with `config` and one task `x` filed.
 fn project_with_config(config: &str) -> tempfile::TempDir {
-    let dir = support::scaffold_project(config);
-    support::add(dir.path(), &["--name", "x", "--set", "title=Test"]);
-    dir
+    let source = mindtape::typst_task!("(title: \"Test\", status: proposed(2026, 6, 1))\n");
+    support::scaffold_config(config, &[("x.typ", source)])
 }
 
 /// A project whose `[go] editor` is `editor`, allowed, with one task `x` filed.

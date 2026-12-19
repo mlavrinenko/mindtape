@@ -102,8 +102,8 @@ and #link(u("/config/"))[Configuration] covers what the file can contain.
 = File your first task
 
 A task is a plain text file, so you can write one in any editor. Or let
-`mt add` fill in a template for you. The default template has only a title
-slot:
+`mt add` fill in a template for you. The `flow` preset doesn't install a
+filing template, so `mt templates` shows `built-in`. Give `mt add` a title:
 
 #terminal("qs-add")
 
@@ -112,8 +112,8 @@ slot:
 #raw(read("../generated/qs-written.typ"), lang: "typ", block: true)
 
 #link(u("/task-files/"))[Task files] walks through each line.
-#link(u("/templates/"))[Templates & slots] covers editor mode, named templates
-and templates with more than a title. Each value a template takes is a slot.
+#link(u("/templates/#choose-a-template"))[Choose a template] shows how to
+replace `built-in` with your own forms.
 
 = List and query
 

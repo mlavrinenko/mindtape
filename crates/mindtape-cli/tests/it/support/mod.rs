@@ -29,16 +29,16 @@ pub use fixtures::{
     project_with_raw_slot_template, project_with_slot_template, project_with_task,
     project_with_tasks, project_with_template, project_with_template_and_config, scaffold,
     scaffold_config, scaffold_project, scaffold_with_existing_dup, stage_file, with_due_field,
-    write_aliased_task,
+    write_aliased_task, write_template,
 };
 #[cfg(unix)]
 pub use merge_driver::{merge_branches, run_driver, text_merge_conflicts};
 pub use run::{
     add, add_and_read, add_stderr, add_then_done, add_then_ls_and_check, add_wired_json, allow,
-    assert_check_fails, assert_exists, assert_exists_because, assert_fails, assert_stderr,
-    check_ok, failed, failed_stdin, flip, flip_done, json, listed, ls_ids, mt_on_path, ok,
-    ok_stdin, parts, parts_of, refusal, refusal_parts, run, run_at, run_ok, run_stderr, run_text,
-    shown, stderr_of, stdout, stdout_of, text_of,
+    assert_absent, assert_check_fails, assert_exists, assert_exists_because, assert_fails,
+    assert_refused_write, assert_stderr, check_ok, failed, failed_stdin, flip, flip_done, json,
+    listed, ls_ids, mt_on_path, ok, ok_stdin, parts, parts_of, refusal, refusal_parts, run, run_at,
+    run_ok, run_stderr, run_text, shown, stderr_of, stdout, stdout_of, text_of,
 };
 #[cfg(unix)]
 pub use shell::{checkout, shell};

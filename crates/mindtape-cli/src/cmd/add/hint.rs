@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 
 use mindtape::{Config, discover_slots};
 
-use crate::cmd::add::values::{list_templates, resolve_template};
+use crate::cmd::add::values::{list_templates, read_template};
 use crate::diag::{Command, Diag, Hint, Note};
 use crate::task_edit::task_with;
 
@@ -86,11 +86,13 @@ impl RefusalContext<'_> {
         else {
             return Vec::new();
         };
-        list_templates(self.config, self.root)
+        self.config
+            .templates
+            .files(self.root)
             .into_iter()
-            .filter(|name| name != self.template)
-            .filter_map(|name| {
-                let source = resolve_template(self.config, self.root, &name).ok()?;
+            .filter(|(name, _)| name != self.template)
+            .filter_map(|(name, path)| {
+                let source = read_template(path.as_deref()).ok()?;
                 pins_any(&source, &slotted).then(|| {
                     Hint::command(
                         "file it with the template that sets that field itself",

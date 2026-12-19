@@ -321,11 +321,8 @@ when = '\"sandbox\" in tags'
 before = [{{ set = {{ x-kind = \"bug\" }} }}]
 "
     );
-    let dir = support::scaffold_project(&extra);
-    std::fs::create_dir_all(dir.path().join(".mindtape/templates")).unwrap();
-    std::fs::write(dir.path().join(".mindtape/templates/task.typ"), TEMPLATE).unwrap();
-    let (_, stderr, ok) = add(dir.path(), &["add", "--name", "clean", "Clean"]);
-    assert!(ok, "{stderr}");
+    let dir = support::project_with_template_and_config(&extra, TEMPLATE);
+    support::run_ok(dir.path(), &["add", "--name", "clean", "Clean"]);
     assert!(!read(dir.path(), "tasks/clean.typ").contains("x-kind:"));
     assert!(!dir.path().join("tasks/__draft__.typ").exists());
 }

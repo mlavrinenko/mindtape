@@ -7,6 +7,9 @@
 read back, and doesn't leave a file behind:
 #link(u("/concepts/#which-files-count-as-tasks"))[Which files count as tasks].
 
+#link(u("/templates/#choose-a-template"))[Choose a template] covers
+`--template` and project defaults.
+
 `--set` names a template slot or a field `mt set` writes. `mt add` inserts a field the
 template has no slot for after fill, and `mt add --set x-due=2026-12-01` works on
 any template. `--dir <path>` sets one

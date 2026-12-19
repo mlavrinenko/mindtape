@@ -106,14 +106,16 @@ fn no_preset_is_named_for_its_position() {
     }
 }
 
-/// A preset that constrains task bodies carries the template that produces them.
+/// The gated preset uses the template that produces its required body sections.
 #[test]
-fn gated_preset_ships_a_template() {
+fn gated_preset_ships_its_default_template() {
     let preset = resolve("gated", None).unwrap();
     assert!(
         preset.templates.iter().any(|(file, _)| file == "task.typ"),
         "gated constrains body headers, so it must ship a task template"
     );
+    let config = mindtape::parse_config(&preset.render(false)).unwrap();
+    assert_eq!(config.templates.default, "task");
 }
 
 /// The work-shaped presets refuse starting or closing blocked work.

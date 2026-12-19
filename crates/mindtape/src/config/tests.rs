@@ -290,17 +290,9 @@ fn a_view_and_a_required_filter_fail_load_too() {
 }
 
 #[test]
-fn the_builtin_template_name_lives_in_one_constant() {
-    use crate::config::add_hooks::BUILTIN_TEMPLATE;
-
-    assert_eq!(
-        crate::config::templates::TemplatesConfig::default().default,
-        BUILTIN_TEMPLATE
-    );
-    assert_eq!(
-        parse_config("").unwrap().templates.default,
-        BUILTIN_TEMPLATE
-    );
+fn neither_config_floor_picks_a_project_template() {
+    assert!(crate::Config::default().templates.default.is_empty());
+    assert!(parse_config("").unwrap().templates.default.is_empty());
 }
 
 #[test]

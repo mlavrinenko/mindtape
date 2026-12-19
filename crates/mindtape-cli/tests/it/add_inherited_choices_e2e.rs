@@ -24,18 +24,12 @@ const OWN_KIND_TEMPLATE: &str = mindtape::typst_task!(
 #[test]
 fn a_templates_own_slot_refuses_a_value_outside_config_naming_the_choices() {
     let dir = support::project_with_template_and_config(NO_CHORE_CONFIG, OWN_KIND_TEMPLATE);
-    let output = support::mt(dir.path())
-        .args(["add", "--name", "x", "--set", "title=x", "--", "kind=chore"])
-        .assert()
-        .failure()
-        .get_output()
-        .clone();
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        stderr.contains("error: not one of the slot's choices: 'chore' for slot 'kind': expected one of feat, test"),
-        "{stderr}"
+    support::assert_refused_write(
+        dir.path(),
+        &["add", "--name", "x", "--set", "title=x", "--", "kind=chore"],
+        "error: not one of the slot's choices: 'chore' for slot 'kind': expected one of feat, test",
+        "tasks/x.typ",
     );
-    assert!(!dir.path().join("tasks/x.typ").exists());
 }
 
 /// The `--describe` row for the slot named `name`, with its kind and choices
