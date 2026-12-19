@@ -6,7 +6,11 @@
   x-assignee: "agent",
   tags: ("substrate",),
   links: (),
-  status: proposed(2026, 12, 19),
+  status: cancelled(
+    2026,
+    12,
+    19,
+  )[Keep the core focused on tasks. Explore other records in a separate product.],
 )
 
 == AS-IS
