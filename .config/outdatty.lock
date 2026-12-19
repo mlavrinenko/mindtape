@@ -350,16 +350,16 @@ groups:
       .just/scripts/wt-carry-lcov.sh: 97a4ef31a342a808c516133529368b33c6f976f8fb0cf5c573902ff4d0229d28
       .just/session.just: 4ec3006fe2b7e0d475e4cde780ead2e19d61a90ca48847664a3ef03a80955a04
       Justfile: 6067de72129c2bb0aa21ba0da18ae60839bb6f6aa8009058daa874b0e24d5be0
-      flake.nix: 325112feb8cc629198bd6721f88d54efc933a1aebbf80d9a2e32f5f5ffc3cbc0
-      nix/dev/flake.nix: 2109a30b4a29d2d764c7c4bfcae205fefd1bb129927bc3e4600b53bc34b5d5d9
-      nix/dev/shell.nix: fb77fa04008579f17a01ddd1c548828e5e5fe83f9ce4ffea2fdad8786bbe47ec
+      flake.nix: 5f0a97041eeba920a0ac7f01e25d4af4761b74eced23fa65a63fe4e4accbd59c
+      nix/dev/flake.nix: 22dc7ea65de5edae011c1eacf325372570fe2eaa22e7dcd49709ac02227deda9
+      nix/dev/shell.nix: 2c1dfe2bba86fc8f08b530e9c43ed30ac601fc8d6786edb972b60a880f43eb90
       nix/dev/typst2vast.nix: 6f61bbabac8a0be7c9da97bd37af7d23ac8c65fe4176a957b4be82f80893405a
       nix/dev/vale-grammars.nix: 85993191fcba292d43062397720bc1990089d62a986529daa3bd9936e1166738
       nix/dev/vale.nix: 86aa6e042b719684294a2533b6f2f7dcd0b1bdd53906e58ebacbe6bf0f285bac
     dependents:
       docs/src/agents.typ: cd9094de81c1be472a434301fe24048081a2059934824f74032046c179242470
       docs/src/contributing.typ: 3ab9781620219697d4b74bb3cefedaaf9e125a3cae97177798ad2dc101be5c92
-      docs/src/contributing/coverage-crap.typ: 65539e3bdc7d0041c4f7376ae5cab0040d59ddebc915104d88a803cee96c06a2
+      docs/src/contributing/coverage-crap.typ: bd2180ec3046412df7fb951f9dd4793d0cd884099c2496c083aba54dec5ad1b7
       docs/src/contributing/crap-baseline.typ: 07406188acce4909e9a893d47453e4b54547f0a98035e8ec37955420be958c61
       docs/src/contributing/docs-site-build.typ: c72a21072352a2ccd920afee553ffdbb0815896f71dcd7e4af35d3317db00512
       docs/src/contributing/documentation.typ: 400470992069a770bec0b378e4f45b4ee0ac5c34836cb9b5a4ab1129264c04b6
@@ -705,9 +705,9 @@ groups:
       .config/vale/local/config/vocabularies/Prose/reject.txt: a3b08836e6c7cf1ed5a3336dd61288b513049ab260e651f74f8d474e8bbbe501
       .just/scripts/check-commit-prose.sh: 9a5750972b7481794882f281bf9411b3f120f6357544da89cfd96d28d412eb5a
       .just/scripts/check-vale-levels.sh: 1556070fa5376083821b9c081dda93ee5d76a90491e1cdb69181462460ac6067
-      nix/dev/flake.lock: 373d163c49929a3930958db23d02e7777eb60583d9368ddb9e26b5dfca43503b
-      nix/dev/flake.nix: 2109a30b4a29d2d764c7c4bfcae205fefd1bb129927bc3e4600b53bc34b5d5d9
-      nix/dev/shell.nix: fb77fa04008579f17a01ddd1c548828e5e5fe83f9ce4ffea2fdad8786bbe47ec
+      nix/dev/flake.lock: 4d5a59e26b4b2cf565fbe67e4b84591884432451146f0f2083917d5b0ce85e0c
+      nix/dev/flake.nix: 22dc7ea65de5edae011c1eacf325372570fe2eaa22e7dcd49709ac02227deda9
+      nix/dev/shell.nix: 2c1dfe2bba86fc8f08b530e9c43ed30ac601fc8d6786edb972b60a880f43eb90
       nix/dev/vale-grammars.nix: 85993191fcba292d43062397720bc1990089d62a986529daa3bd9936e1166738
       nix/dev/vale-styles.nix: 5c4a19798137fcab82ce4f80822d17b8e52c67a020190785f83bd28cfacf8f0d
     dependents:

@@ -38,10 +38,19 @@
       };
 
       perSystem =
-        { pkgs, ... }:
+        { lib, pkgs, ... }:
         let
           naersk' = pkgs.callPackage inputs.naersk { };
           cargoToml = builtins.fromTOML (builtins.readFile ./Cargo.toml);
+          src = lib.fileset.toSource {
+            root = ./.;
+            fileset = lib.fileset.unions [
+              ./Cargo.toml
+              ./Cargo.lock
+              ./crates
+              ./lib
+            ];
+          };
         in
         {
           # For `nix build` & `nix run` (produces the `mt` binary):
@@ -49,7 +58,7 @@
             # naersk would name a virtual workspace `rust-workspace`, and `nix run`
             # runs `bin/<name>` unless `mainProgram` says otherwise.
             name = "mindtape";
-            src = ./.;
+            inherit src;
             inherit (cargoToml.workspace.package) version;
             doCheck = false;
             meta.mainProgram = "mt";

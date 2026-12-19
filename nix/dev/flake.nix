@@ -13,11 +13,15 @@
     # Newer than the root toolchain: Typst and its editor tools, worktrunk,
     # Vale's Go compiler and tombi >= 1.5 for per-schema format rules.
     nixpkgs-tombi.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    # qahq ships `mt` too; this repo builds its own, so the cycle is cut.
-    qahq = {
-      url = "github:mlavrinenko/qahq";
-      inputs.mindtape.follows = "";
-    };
+    # Project tools, pinned at their own flakes rather than shared through qahq.
+    canibump.url = "github:mlavrinenko/canibump";
+    ejectest.url = "github:mlavrinenko/ejectest";
+    # This revision still accepts the repo's `limits` config schema.
+    linecop.url = "github:mlavrinenko/linecop/0e3a45c7b7a253b3cbad03a8a74a73b068401320";
+    outdatty.url = "github:mlavrinenko/outdatty";
+    jscpd.url = "github:kucherenko/jscpd/v5.4.3";
+    # Keep cargo-crap-nix's own nixpkgs pin so the published cache matches.
+    cargo-crap-nix.url = "github:mlavrinenko/cargo-crap-nix";
     # Typst-native static site generator that builds the docs under www/.
     tola.url = "github:tola-rs/tola-ssg/v0.8.3";
     # Vale rules. `vale-styles.nix` builds the style from these revisions, so

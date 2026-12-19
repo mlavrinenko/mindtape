@@ -56,4 +56,4 @@ A CRAP band below 30 would flag the wrong functions. Of the 15 functions here th
 
 ## Tool sources
 
-`nix/dev/shell.nix` takes cargo-crap from qahq and supplies the LLVM tools `cargo-llvm-cov` needs, and its comments explain both.
+`nix/dev/shell.nix` takes cargo-crap from the standalone [cargo-crap-nix](https://github.com/mlavrinenko/cargo-crap-nix) flake and supplies the LLVM tools `cargo-llvm-cov` needs.

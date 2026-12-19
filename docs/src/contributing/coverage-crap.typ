@@ -160,5 +160,6 @@ the faster stages pass.
 
 = Tool sources
 
-`nix/dev/shell.nix` takes cargo-crap from qahq and supplies the LLVM tools
-`cargo-llvm-cov` needs, and its comments explain both.
+`nix/dev/shell.nix` takes cargo-crap from the standalone
+#link("https://github.com/mlavrinenko/cargo-crap-nix")[cargo-crap-nix] flake
+and supplies the LLVM tools `cargo-llvm-cov` needs.

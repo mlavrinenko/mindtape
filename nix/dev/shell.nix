@@ -53,15 +53,14 @@
         # shell inherits it and it never reaches the `nix build` sandbox.
         nativeBuildInputs =
           [
-            # The CRAP-metric gate behind `just crap::check`, built and
-            # cached once in qahq.
-            inputs.qahq.packages.${system}.cargo-crap
+            # `cargo-crap` runs the CRAP-metric gate behind `just crap::check`.
+            inputs.cargo-crap-nix.packages.${system}.default
             inputs.mmz.packages.${system}.default
-            inputs.qahq.packages.${system}.canibump
-            inputs.qahq.packages.${system}.jscpd
-            inputs.qahq.packages.${system}.ejectest
-            inputs.qahq.packages.${system}.linecop
-            inputs.qahq.packages.${system}.outdatty
+            inputs.canibump.packages.${system}.default
+            inputs.jscpd.packages.${system}.default
+            inputs.ejectest.packages.${system}.default
+            inputs.linecop.packages.${system}.default
+            inputs.outdatty.packages.${system}.default
             inputs.tola.packages.${system}.default
             vale
             (pkgs.callPackage ./typst2vast.nix { })
