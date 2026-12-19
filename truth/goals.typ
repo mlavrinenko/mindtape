@@ -42,7 +42,7 @@
     to: "keep the engine agnostic",
     from: "keeping the engine agnostic",
     title: "A project defines its own work",
-    acid-test: [A project decides what a task looks like, what its fields mean and how work happens. It can build every practice we ship with the same public tools we use. Show how in config or Typst. If it cannot, the engine lacks a primitive.],
+    acid-test: [A project defines its task shape, fields and workflow. At filing, show how to build each practice we ship with public config or Typst. Link any missing capability instead of claiming success.],
   ),
   adopt-in-one-line: goal(
     to: "adopt in one line",

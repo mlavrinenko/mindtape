@@ -37,7 +37,7 @@ def snapshot(tree, root, *paths):
         files.extractall(root, filter='data')
 
 
-def query(root, task, packages, *, drafts=True):
+def query(root, task, packages, *, drafts=True, driver=DRIVER):
     # Match the project's local-package override, not a user's installed copy.
     package = packages / 'local/mindtape/0.4.0'
     package.mkdir(parents=True, exist_ok=True)
@@ -50,7 +50,7 @@ def query(root, task, packages, *, drafts=True):
         '--input', 'mindtape-declared=' + json.dumps(list(fields)),
         '--input', 'drafts=' + str(int(drafts)),
         '--input', 'task=/' + str(task), '-', '<result>', '--field', 'value', '--one',
-    ], cwd=root, input=DRIVER)
+    ], cwd=root, input=driver)
     return json.loads(result)
 
 
@@ -59,7 +59,7 @@ def approved(files):
     result = {}
     for name, text in files:
         case = r'cases/[a-z0-9-]+/(?:args\.json|(?:std(?:in|out|err)|status|tty)\.txt)'
-        allowed = rf'examples/[a-z0-9-]+/(?:{case}|\.mindtape/config\.toml|tasks/[a-z0-9-]+\.typ)'
+        allowed = rf'examples/[a-z0-9-]+/(?:{case}|[a-z0-9-]+\.toml|\.mindtape/config\.toml|tasks/[a-z0-9-]+\.typ)'
         require(re.fullmatch(allowed, name), f'unsupported example path: {name}')
         require(name not in result, f'duplicate example: {name}')
         result[name] = None if text is None else text.encode()

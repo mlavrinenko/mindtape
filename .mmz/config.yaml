@@ -95,6 +95,8 @@ scopes:
   # `mt flip`'s own writes to that tree. The shared `truth/*.typ` files beside
   # it are no task, so they are listed.
   typ-fmt:
+    - "contrib/*.typ"
+    - "truth/prelude/**"
     - "lib/**"
     - "truth/*.typ"
     - "examples/api-service/tasks/**"
@@ -449,6 +451,7 @@ scopes:
   # that scope carries the docs and examples a task check never reads.
   truth-shared:
     - "truth/*.typ"
+    - "truth/prelude/**"
 
   # The scripts outside .just/scripts/ that a `just check` arm can reach, for
   # `just meta::gate-drift`, which follows the call graph out of `check` and
@@ -568,6 +571,9 @@ scopes:
     - "contrib/golden.sh"
     - "contrib/golden.typ"
     - "contrib/test_golden.py"
+    - "contrib/practice.py"
+    - "contrib/practice.typ"
+    - "contrib/test_practice.py"
     - "contrib/sessions.py"
     - "contrib/test_sessions.py"
     - "examples/*/cases/**"

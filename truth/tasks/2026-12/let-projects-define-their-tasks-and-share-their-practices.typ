@@ -5,7 +5,7 @@
   x-kind: "dx-change",
   tags: ("mt", "stateless"),
   x-assignee: "agent",
-  status: accepted(2026, 12, 19),
+  status: done(2026, 12, 19),
 )
 
 == AS-IS

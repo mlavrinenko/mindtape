@@ -13,3 +13,13 @@
 #let supersedes(..args) = edge("supersedes", ..args)
 #let duplicates(..args) = edge("duplicates", ..args)
 #let related(..args) = edge("related", ..args)
+
+#import "/truth/prelude/1/lib.typ" as base
+#import "/truth/practice.typ" as practice
+
+// A rule over metadata alone cannot see the labelled blocks or task links.
+#let task(body, ..args) = {
+  let items = if body.has("children") { body.children } else { (body,) }
+  let _ = practice.evidence(items, args.named().at("links", default: ()))
+  base.task(body, ..args)
+}

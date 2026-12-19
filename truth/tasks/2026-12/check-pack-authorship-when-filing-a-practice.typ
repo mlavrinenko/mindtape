@@ -5,7 +5,7 @@
   x-kind: "dev",
   tags: ("mt", "stateless"),
   x-assignee: "agent",
-  status: accepted(2026, 12, 17),
+  status: done(2026, 12, 19),
   links: parent(
     "let-projects-define-their-tasks-and-share-their-practices.typ",
   ),

@@ -33,6 +33,10 @@ if ! git diff --cached --quiet -- truth/tasks; then
     direnv exec "$root" python3 "$root/contrib/golden.py" --staged
 fi
 
+if ! git diff --cached --quiet -- crates/mindtape/src/packs; then
+    direnv exec "$root" python3 "$root/contrib/practice.py" "$msg_file"
+fi
+
 scope="${MINDTAPE_GATE_SCOPE:-}"
 [[ -z "$scope" ]] && exit 0
 

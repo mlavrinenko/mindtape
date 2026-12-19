@@ -344,12 +344,12 @@ groups:
       .just/meta.just: 50f81441c79a969597f3538652bcd95391806d272137b9bb5ac16388ca8a45fe
       .just/mutants.just: 2fc963a8cf93ea6a7ddea17132d68ae6a349489af89a4a83455fdd99386dd6d0
       .just/outdatty.just: fb95f90850c8179bb3fba01a8ae90e2fe703c1c551cb8181892bd24b03f95866
-      .just/scripts/check-examples.sh: b8e0e7b426056153b8c14bb7f09b6ddaae4e6db9eff7ffdc2f9c7cda4db9f25c
+      .just/scripts/check-examples.sh: 672f4a7e6d090bbf86839755591a608289df0f00c985effb9d57d6fb3c2308f2
       .just/scripts/clippy.sh: d586661b1bca816bcdf145d4fdd785125624d5b79e78f493b65811c66fb87df4
       .just/scripts/dry-reasons.sh: 9d4fd7e54d91f97df09efd1e47f8f9ffe7309811fb6397d3da50392e2fd4e4e2
       .just/scripts/wt-carry-lcov.sh: 97a4ef31a342a808c516133529368b33c6f976f8fb0cf5c573902ff4d0229d28
       .just/session.just: 4ec3006fe2b7e0d475e4cde780ead2e19d61a90ca48847664a3ef03a80955a04
-      Justfile: 68f2aff446a75e97d3857a217579bdc253d1d21d028f8574cabf80187de481de
+      Justfile: 6067de72129c2bb0aa21ba0da18ae60839bb6f6aa8009058daa874b0e24d5be0
       flake.nix: 325112feb8cc629198bd6721f88d54efc933a1aebbf80d9a2e32f5f5ffc3cbc0
       nix/dev/flake.nix: 7dc39578b41326c6c8c2e129756bcdfea195de702f7ac254a7649bec47467734
       nix/dev/shell.nix: 02cf465d9ffc1463ea8d94472310443706d86595d49a8a1f2a15272ec9030bea
@@ -369,7 +369,7 @@ groups:
       docs/src/contributing/signal-sweep.typ: 025249e02bad95c0157f86681d1800d6cc5e5e278faf9b8b5d2ec295a0ddf645
       docs/src/contributing/windows.typ: d19d7853f501ffaaf49f885c87f657d517d4e475f6683e532983c51441a47022
       www/content/internals.typ: 149bbdc69f1d00412221d1f92f941314790c3c70faf0fc1b15339833e6184e98
-      www/content/quickstart.typ: e5ba00283aae770cd0c781c2dbfab55cb21aef5e8d609adc9a23e365f0bfdec1
+      www/content/quickstart.typ: a81140c21e54fc551082cbe0624ea7fdedcd848caf072070478b884cd423a6f4
   dict-words-docs:
     source:
       crates/mindtape/src/dicts/dev-verbs.txt: 1d44018123133b9cd533d473d9f9df0f24a44131e77961178424f7311782d648
@@ -453,13 +453,13 @@ groups:
       docs/src/contributing/gates.typ: 5b174cd646030b5757d91b89e9565cce9c5cdcad9c3765b548e8832f49126594
   githooks-docs:
     source:
-      .githooks/commit-msg: ed68a7f595cbd2f08ae6212bea96d6978e1d705f39c42fd69aed5141caa30f8f
+      .githooks/commit-msg: bccf9735b6c0e5fb06cadc6cfafe43002dc08ab129b62a2466a345c8bea0db58
       .githooks/local-paths: 3fed9f65a80f886ec6fa219ac250234b875faa01a6aab6ecc229cc83264e205e
       .githooks/pre-commit: 14b990351d7a7e6f02cbae59c8c2c00da81e35ef25cfe5fc85ab3423176af227
       .just/scripts/outdatty-review-trailer.sh: a645af24f532f8e2e21d4267de2658415af9832432e248be582ecc277282a7ee
     dependents:
       docs/src/contributing.typ: 3ab9781620219697d4b74bb3cefedaaf9e125a3cae97177798ad2dc101be5c92
-      docs/src/contributing/commit-messages.typ: c7ea065c4023a07e116637616fb34ac706d43af8a35a8c42b47b0daae842ee4f
+      docs/src/contributing/commit-messages.typ: 966445c38f4057456e9db646e6ab95c3f18d97d5cd3d461db321e3bf0bc473b4
       docs/src/contributing/gates.typ: 5b174cd646030b5757d91b89e9565cce9c5cdcad9c3765b548e8832f49126594
   goals-recipe:
     source:

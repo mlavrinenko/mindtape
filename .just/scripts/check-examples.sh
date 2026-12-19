@@ -37,6 +37,7 @@ MINDTAPE_DATA_HOME='' ./target/debug/mt -w examples/own-kind ls @features --json
 # Rename the date field to catch a renderer that only colors x-due.
 dates=$(mktemp -d)
 trap 'rm -rf "$dates"' EXIT
+date_ls() { MINDTAPE_NOW=2026-12-19 MINDTAPE_DATA_HOME='' ./target/debug/mt -w "$1" ls "${@:2}"; }
 for variant in builtin local renamed; do
     root="$dates/$variant"
     mkdir -p "$root/.mindtape" "$root/tasks"
@@ -54,16 +55,27 @@ when = "not column.empty"
 EOF
     fi
     printf 'extends = ["%s"]\n[tasks]\nroots = ["tasks"]\n' "$pack" > "$root/.mindtape/config.toml"
+    header=${field#x-}
+    printf '#import "@local/mindtape:0.5.0": *\n#show: task.with(title: "Undated review")\n' > "$root/tasks/undated.typ"
+    date_ls "$root" --color never > "$root/undated-list"
+    grep -Fq 'Undated review' "$root/undated-list"
+    if grep -qw "${header^^}" "$root/undated-list"; then exit 1; fi
+    rm "$root/tasks/undated.typ"
     for year in 2000 2100; do
         printf '#import "@local/mindtape:0.5.0": *\n#show: task.with(title: "Review %s", %s: datetime(year: %s, month: 1, day: 1))\n' \
             "$year" "$field" "$year" > "$root/tasks/review-$year.typ"
     done
-    MINDTAPE_DATA_HOME='' ./target/debug/mt -w "$root" ls "$field < datetime.today()" \
-        --columns "title,$field" --color always > "$root/list"
+    date_ls "$root" --color never > "$root/default-list"
+    grep -qw "${header^^}" "$root/default-list"
+    grep -Fq '2000-01-01' "$root/default-list"
+    grep -Fq '2100-01-01' "$root/default-list"
+    date_ls "$root" "$field < datetime.today()" --columns "title,$field" --color always > "$root/list"
     grep -q 'Review 2000' "$root/list"
     if grep -q 'Review 2100' "$root/list"; then exit 1; fi
     grep -oE $'\033\\[[0-9;]*31m2000-01-01' "$root/list" > "$root/cell"
 done
+# Compare headers because the file paths differ between fixtures.
+diff -u <(head -n1 "$dates/builtin/default-list") <(head -n1 "$dates/local/default-list")
 diff -u "$dates/builtin/list" "$dates/local/list"
 diff -u "$dates/builtin/cell" "$dates/renamed/cell"
 
@@ -71,6 +83,7 @@ export MT=./target/debug/mt
 bash contrib/golden.sh
 python3 contrib/test_sessions.py
 python3 contrib/test_golden.py
+python3 contrib/test_practice.py
 
 # Isolate the project rules from the real backlog and its external hooks.
 project="$dates/filing"
@@ -90,6 +103,47 @@ refuse() {
         exit 1
     fi
 }
+
+# kr7: a project-authored example or a linked gap, not just pack adoption.
+(
+    cp -r "$project" "$dates/kr7"
+    file() { "$MT" -w "$dates/kr7" "$@"; }
+    export MINDTAPE_NOW=2026-12-19
+
+    practice_example() {
+        {
+            printf '%s\n\n%s\n' '#metadata("examples/own-kind/.mindtape/config.toml") <mindtape:dates>' '```toml'
+            cat
+            printf '%s\n' '```' '#label("examples/own-kind/.mindtape/config.toml")'
+        } | jq -Rs '{title: "Show overdue dates", kind: "feat", "as-is": "The listing does not show which dates are overdue.", "to-be": .}'
+    }
+    practice_example > "$dates/practice-builtin.json" <<'EOF'
+extends = ["mindtape:dates"]
+EOF
+    refuse 'mindtape:dates' file add -t implementation-change --name practice-builtin --verify -f "$dates/practice-builtin.json"
+
+    practice_example < "$dates/local/dates.toml" > "$dates/practice-local.json"
+    file add -t implementation-change --name practice-local --verify -f "$dates/practice-local.json" >/dev/null
+    file check -q
+
+    file add -t implementation-change --name gap --verify -f - >/dev/null <<'EOF'
+{"title":"Add conditional date coloring","kind":"feat","as-is":"Projects cannot color an overdue date.","to-be":"Projects can color dates with a display rule."}
+EOF
+    cat > "$dates/practice-gap.json" <<'EOF'
+{
+  "title": "Show overdue dates",
+  "kind": "feat",
+  "as-is": "The listing does not show which dates are overdue.",
+  "to-be": "#metadata(\"gap.typ\") <mindtape:dates>\n\nProjects need conditional coloring for date columns.",
+  "links": [{"task": "gap.typ", "kind": "depends-on", "note": "Date columns need conditional coloring."}]
+}
+EOF
+    jq 'del(.links)' "$dates/practice-gap.json" > "$dates/practice-unlinked.json"
+    refuse 'mindtape:dates' file add -t implementation-change --name practice-unlinked --verify -f "$dates/practice-unlinked.json"
+    file add -t implementation-change --name practice-gap --verify -f "$dates/practice-gap.json" >/dev/null
+    file check -q
+)
+
 file add -t ux-change --describe=json | jq '[.slots[] | {key:.name,value:.example}] | from_entries' > "$dates/ux.json"
 file add -t ux-change --name example --verify -f "$dates/ux.json" >/dev/null
 ux=$(find "$project/truth/tasks" -name example.typ)

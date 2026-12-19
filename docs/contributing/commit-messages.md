@@ -28,7 +28,7 @@ The `mindtape:commits` pack (`crates/mindtape/src/packs/commits.toml`) adds one 
 
 `mt check --commit-msg` also refuses a `Refs:` value that’s a path to a task, or that doesn’t refer to a task. A repo that tracks work elsewhere can accept the second kind instead. Its `[commits] external-refs` key lists regexes. A value that doesn’t refer to a task but matches one is an external ref, kept opaque. A value may list more than one ref, split on commas or whitespace. A ref that contains either goes in double quotes, or escapes that character with a backslash.
 
-For a `ux-change`, show each resulting file under `TO-BE` in a code block. Follow it with its path, like `#label("examples/own-kind/cases/report/stdout.txt")`. Use a task in `tasks/`, `.mindtape/config.toml` or a file in a command case. To remove a file, use an empty block with the language `delete`. A rename removes the old file and adds the new one.
+For a `ux-change`, show each resulting file under `TO-BE` in a code block. Follow it with its path, like `#label("examples/own-kind/cases/report/stdout.txt")`. Use a task in `tasks/`, `.mindtape/config.toml`, a pack at the example root or a command case. To remove a file, use an empty block with the language `delete`. A rename removes the old file and adds the new one.
 
 Review the hooks with `mt allow`. On `mt accepted`, the hook checks that the examples would change. It saves a checksum of the proposal and the current files under the Git directory. A missing file differs from an empty one. Commit the approval with any changes to those files, including new files. The hook checks the index against the checksum. After that, Git holds the snapshot. A later `wip` stamp does not renew approval.
 
@@ -37,6 +37,12 @@ Run `python3 contrib/golden.py <task-file>` to try the files on a copy. Typst su
 An independent edit to a file under review makes the approval stale. The patch checks the working files. The close and commit hooks compare the last commit with the approval, not with the proposed result. To reconsider, set the task back to `proposed` in its file, commit the draft and have the owner accept it again.
 
 Commit each closing change with its approved files. The commit can include code, other examples and multiple closing tasks. The hook compares each approved file with the index and refuses conflicting approvals. Return a changed proposal to draft.
+
+For a practice, declare the example under `TO-BE` with the pack name as a Typst label. `#metadata("examples/own-kind/dates.toml") <mindtape:dates>` points to the block that ends with `#label("examples/own-kind/dates.toml")`.
+
+An `extends` entry alone cannot prove that a project can define the practice. If the project lacks a capability, write `#metadata("gap.typ") <mindtape:dates>` instead. Link `gap.typ` with `depends-on` and explain the missing capability in the link note.
+
+When a built-in pack changes, the commit hook checks the index. A task in `Refs:` or an approved `ux-change` it implements must show the matching file. A gap doesn’t count. Show the pack settings in project config or in a local pack the example loads. For Typst, include a command case. The hook runs `mt check` and the example cases. Comment edits don’t need new evidence.
 
 Last, `.just/scripts/outdatty-review-trailer.sh` requires a re-record to have the `Docs-Unaffected:` footer CONTRIBUTING.md’s Dependency Drift section asks for. It refuses a commit whose staged `.config/outdatty.lock` changes a group’s source hash while the commit changes none of that group’s dependents, unless a footer lists the group. A dependent hash that the re-record includes doesn’t count, since no one edited that file. A merge commit passes, because the merged commits have their own footers. A rebase pick doesn’t run a hook at all.
 

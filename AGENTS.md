@@ -17,7 +17,7 @@ A user-facing name is a design decision. Bring a new key, flag, command, status,
 - Tasks read at a glance: Anyone opening an open task file can say within 30 seconds what is broken, why it matters, and how it should work instead.
 - Tasks guide the implementer: An implementer in a fresh session, given only the task file, lands the change without asking where to start or what done looks like.
 - A project's rules run at the write: `mt add` and `mt flip` refuse what a rule rejects. A git-reading rule reports `skipped`.
-- A project defines its own work: A project decides what a task looks like, what its fields mean and how work happens. It can build every practice we ship with the same public tools we use. Show how in config or Typst. If it cannot, the engine lacks a primitive.
+- A project defines its own work: A project defines its task shape, fields and workflow. At filing, show how to build each practice we ship with public config or Typst. Link any missing capability instead of claiming success.
 - Best practice adopts in one line: A repo takes the flagship’s practice with one config line, overrides what it disagrees with, and gets later fixes without copying.
 - Typst beats Markdown with frontmatter: A field, slot or marker reaches a rule as a value, never by parsing prose. A collector may derive one; a rule reads the value. Prose rules may match markup and headings, but none re-derives a field. A misspelled helper is a compile error.
 - Plain files, no infrastructure: `mt` binary is the whole setup: no daemon, no database, no index, and nothing outside the repo to lose.

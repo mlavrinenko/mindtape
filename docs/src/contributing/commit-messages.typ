@@ -85,7 +85,7 @@ with a backslash.
 
 For a `ux-change`, show each resulting file under `TO-BE` in a code block.
 Follow it with its path, like `#label("examples/own-kind/cases/report/stdout.txt")`.
-Use a task in `tasks/`, `.mindtape/config.toml` or a file in a command case.
+Use a task in `tasks/`, `.mindtape/config.toml`, a pack at the example root or a command case.
 To remove a file, use an empty block with the language `delete`.
 A rename removes the old file and adds the new one.
 
@@ -112,6 +112,20 @@ Commit each closing change with its approved files. The commit can include
 code, other examples and multiple closing tasks. The hook compares each
 approved file with the index and refuses conflicting approvals. Return a
 changed proposal to draft.
+
+For a practice, declare the example under `TO-BE` with the pack name as a
+Typst label. `#metadata("examples/own-kind/dates.toml") <mindtape:dates>`
+points to the block that ends with `#label("examples/own-kind/dates.toml")`.
+
+An `extends` entry alone cannot prove that a project can define the practice. If the project lacks a capability, write
+`#metadata("gap.typ") <mindtape:dates>` instead. Link `gap.typ` with
+`depends-on` and explain the missing capability in the link note.
+
+When a built-in pack changes, the commit hook checks the index. A task in
+`Refs:` or an approved `ux-change` it implements must show the matching file.
+A gap doesn't count. Show the pack settings in project config or in a local
+pack the example loads. For Typst, include a command case. The hook runs
+`mt check` and the example cases. Comment edits don't need new evidence.
 
 Last, `.just/scripts/outdatty-review-trailer.sh` requires a re-record to have
 the `Docs-Unaffected:` footer CONTRIBUTING.md's Dependency Drift section asks

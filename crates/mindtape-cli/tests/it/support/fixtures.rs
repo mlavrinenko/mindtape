@@ -204,6 +204,10 @@ fn copy_goal_files(dir: &Path) {
     };
     copy("lib.typ", include_str!("../../../../../truth/lib.typ"));
     copy(
+        "practice.typ",
+        include_str!("../../../../../truth/practice.typ"),
+    );
+    copy(
         "goal-dsl.typ",
         include_str!("../../../../../truth/goal-dsl.typ"),
     );
