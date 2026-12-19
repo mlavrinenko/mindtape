@@ -22,3 +22,9 @@ The list includes a fourth form. `mt check` warns about a built-in form that can
 Let projects expose only their own forms. Verify that discovery, filing and template checks agree.
 Keep a working fallback in an empty project. Start in `crates/mindtape/src/config/templates.rs`.
 
+Propose the following examples for owner review before changing the product:
+
+- No template files: the built-in `task` keeps `mt add` usable.
+- A project or pack supplies templates: list and check only those forms. An explicit request for a missing `task` must not resurrect the built-in.
+- No usable default: explain how to set `[templates] default` rather than choosing a form for the project. Cover a local `task.typ` and a missing file set as the default.
+

@@ -29,6 +29,14 @@ Project pack with the same behavior    accept
 Missing capability named               track the gap, not a finished practice
 ```
 
+Reuse labelled examples under `TO-BE` for the project version. Decide which filings need evidence:
+
+- Ask the author to declare a practice. This covers config and Typst but the author can forget.
+- Check changes to built-in packs. Git can catch an omission at commit time, not at filing, and a practice can live outside a pack.
+- Combine the two. Check the declaration at filing and use the pack diff as a backstop.
+
+Do not infer a new practice from a goal verdict. Removing a restriction can help the same goal. For a missing capability, link the gap to work that can close it rather than counting a built-in as evidence.
+
 == Changes
 
 - `truth/goals.typ`: revise the policy test without adding a goal.

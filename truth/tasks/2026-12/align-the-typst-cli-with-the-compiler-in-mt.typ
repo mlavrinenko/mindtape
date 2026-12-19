@@ -19,7 +19,11 @@ Read the #link("https://typst.app/docs/changelog/0.15.0/")[release notes] and th
 
 == TO-BE
 
-Before changing the pins, try native paths across a package boundary and the new `typst-kit` World APIs. Show which code they can replace. Paths alone do not prove task membership or identify a source edit.
+Try the `typst-kit` World APIs before changing the pins. Show which code they can replace.
+
+The embedded compiler passed the package test: give a package helper `#let fetch(p) = read(p)` a task's `path("same.txt")` and it reads the task's copy. A bare string reads the package's copy. Use different contents to check both.
+
+Do not infer a link from that result. Project and package paths to `/same.txt` compare unequal in Typst but reach `mt eval` as the same string. Check `typst-world` value conversion before relying on root identity. A path proves neither task membership nor which argument to edit.
 
 Compare `typst eval` with `query` in `contrib/golden.py` and `docs/generate-md.sh`. Measure lazy font loading and check HTML export changes.
 
