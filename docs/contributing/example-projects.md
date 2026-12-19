@@ -20,6 +20,8 @@ Each directory under `examples/own-kind/cases/` describes one session. `args.jso
 
 ## Validation against this checkout
 
+The example check compares the Typst CLI version with the compiler in `Cargo.lock`. It also runs a failing assertion through `typst eval`. The proposal verifier needs a nonzero exit to tell a failed query from a result.
+
 A task file imports `@local/mindtape`. Typst resolves that import from one directory per machine, which `mt install` fills from whichever checkout ran it last. A worktree’s example would then validate against another checkout’s prelude. The check would pass even when a prelude change needs that validation, because it never tests the changed prelude.
 
 So each example’s config points the import at this checkout’s `lib/` with a `[[typst.local-packages]]` entry. The recipe also sets `MINDTAPE_DATA_HOME` to an empty value, which `mt` reads as no directory, so no machine-wide package resolves at all. An example that lost its entry then reads the prelude built into `mt`. A test keeps that prelude equal to `lib/`. The example then never reads another checkout’s. `XDG_DATA_HOME` wouldn’t work, because `dirs` reads it on Linux only.

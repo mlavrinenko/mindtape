@@ -13,13 +13,10 @@ gen:
     bash www/generate.sh
     bash www/generate-facts.sh
 
-# `--clean`: tola does not track a `json()` read as a page dependency, so an
-# incremental build keeps the HTML of a page whose facts changed.
-
 [doc("Build the docs site, its Markdown copies and llms.txt")]
 [working-directory("www")]
 build: gen
-    out=$(tola build --clean 2>&1) || { printf '%s\n' "$out"; exit 1; }
+    out=$(tola build 2>&1) || { printf '%s\n' "$out"; exit 1; }
     bash post-build.sh
     pagefind --site public/mindtape --silent
     bash generate-md.sh
@@ -27,7 +24,7 @@ build: gen
 [doc("Serve the docs locally with hot reload (no search index)")]
 [working-directory("www")]
 serve: gen
-    tola serve
+    tola dev
 
 # Regenerates through mmz, not a `gen` dependency, so the gates that read
 # www/generated/ share one run per tree.
@@ -37,12 +34,11 @@ serve: gen
 check:
     cd .. && mkdir -p target && flock target/www-generated.lock env MINDTAPE_GENERATED_LOCK=1 mmz just docs::gen
     cd .. && bash .just/scripts/check-schema-urls.sh
-    out=$(tola build --clean 2>&1) || { printf '%s\n' "$out"; exit 1; }
+    out=$(tola build 2>&1) || { printf '%s\n' "$out"; exit 1; }
     bash post-build.sh
     pagefind --site public/mindtape --silent
     bash generate-md.sh
     cd .. && typst query --root . --target html --features html www/utils/readtime-test.typ '<readtime-ok>' --field value --one >/dev/null
-    out=$(tola validate 2>&1) || { printf '%s\n' "$out"; exit 1; }
     cd .. && bash .just/scripts/check-doc-anchors.sh
 
 [doc("Render docs/src Typst sources to repo-root Markdown")]

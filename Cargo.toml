@@ -8,7 +8,7 @@ resolver = "3"
 [workspace.package]
 version = "0.6.0"
 edition = "2024"
-rust-version = "1.89"
+rust-version = "1.92"
 repository = "https://github.com/mlavrinenko/mindtape"
 license = "MIT"
 

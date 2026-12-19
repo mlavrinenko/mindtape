@@ -1,7 +1,7 @@
 # `typst2vast` is Vale's Typst reader: it parses a document with the Typst
 # compiler's own syntax tree and emits the HTML Vale lints. No package carries
 # it, and Vale looks it up on PATH by name, so the dev shell builds it from the
-# tagged source. The version tracks the Cargo.lock the upstream tag ships.
+# pinned source. Upstream targets the 0.13 syntax tree.
 {
   lib,
   rustPlatform,
@@ -18,7 +18,12 @@ rustPlatform.buildRustPackage {
     hash = "sha256-ifgUVUdrA9vihj4s0d44VkY/4i3YxXMek4KSZJrMvkY=";
   };
 
-  cargoHash = "sha256-Uodxp2ejlYtL3W5n63XoiEp5gK16w38OhoCGPR3vCLY=";
+  cargoLock.lockFile = ./typst2vast.lock;
+  postPatch = ''
+    cp ${./typst2vast.lock} Cargo.lock
+    substituteInPlace Cargo.toml --replace-fail 'typst-syntax = "0.13"' 'typst-syntax = "=0.15.1"'
+    substituteInPlace src/lib.rs --replace-fail '.text()' '.leaf_text()'
+  '';
 
   meta = {
     description = "Convert Typst to HTML for Vale, parsing without evaluating";

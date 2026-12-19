@@ -20,18 +20,6 @@
 # this file: the install page must derive from the pipeline that actually
 # releases artifacts, never transcribe it by hand.
 #
-# Docs SSG gotchas (tola), learned building this generator:
-#   - Build-time images (the hero-card SVG) live only under generated/, never
-#     copied to public/. `tola validate` statically flags an `image("<path>")`
-#     string literal as a broken link when the target isn't a copied asset.
-#     The pages inline these via `image(read(path, encoding: none), format: "svg")`
-#     because validate ignores byte reads (as it does the `.txt`/`.json` reads)
-#     and the inline is identical. Keep any new build-time image on the read()
-#     path, not a bare `image(path)`.
-#   - `tola serve` caches its file index at startup: a brand-new generated/ file
-#     is not found by an already-running serve (pre-existing files read fine).
-#     Restart serve (`just docs::serve`) after adding a capture here.
-#     `tola build` (the gate path) always re-scans and remains unaffected.
 set -eo pipefail
 
 # The fixed docs clock. The fixtures under examples/ set their dates around

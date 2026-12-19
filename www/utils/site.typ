@@ -40,21 +40,9 @@
 // is what lets `SITE_URL + route` compose cleanly for a route that already
 // opens with `/`.
 #let TOLA = toml("../tola.toml")
-#let SITE_URL = TOLA.site.info.url.trim("/", at: end)
-
-// The product's name, read from the site title in tola.toml, so a doc source
-// writes `#mindtape` and never types the name. `just docs::vale-prose` fails on
-// a typed one in prose.
-#let mindtape = TOLA.site.info.title
-
-// GitHub Pages serves the site under the URL's path ("/mindtape"). u()
-// prefixes internal page links with it. Assets stay source-relative
-// (/assets/...), because tola prefixes those on build.
-#let _url-path(url) = {
-  let parts = url.split("://").last().split("/")
-  if parts.len() < 2 { "" } else { "/" + parts.slice(1).join("/") }
-}
-#let PREFIX = _url-path(SITE_URL)
+#let PREFIX = TOLA.site.base-path.trim("/", at: end)
+#let SITE_URL = TOLA.site.origin + PREFIX
+#let mindtape = TOLA.site.title
 
 // The Markdown copy of a page route: `/cli/ls/#flags` becomes
 // `/cli/ls/index.md#flags`. In the Markdown copy (mode.typ), u() links to the

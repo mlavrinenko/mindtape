@@ -1,7 +1,7 @@
 <!-- Generated from docs/src/readme.typ by `just docs md`. Do not edit; edit the source. -->
 
 <h1 align="center"><img src="https://raw.githubusercontent.com/mlavrinenko/mindtape/main/www/assets/images/logo.svg" alt="Mindtape" width="120" /><br />
- Mindtape</h1>
+Mindtape</h1>
 
 <h4 align="center">Tasks as code. A tracker in your repo, one Typst file per task, checked against your own rules. Write rules in <code>.mindtape/config.toml</code>, and <code>mt check</code> runs them over every task and commit.</h4>
 

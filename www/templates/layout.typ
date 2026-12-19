@@ -1,8 +1,8 @@
 // Page chrome: <head>, masthead, route strip, line-map sidebar, main, footer.
 
 #import "../utils/site.typ": (
-  NAV, NAV_CHILDREN, REPO, SITE, SITE_URL, md-copy-button, md-path, mindtape,
-  mt-version, page-meta, render-summary, u,
+  NAV, NAV_CHILDREN, PREFIX, REPO, SITE, SITE_URL, md-copy-button, md-path,
+  mindtape, mt-version, page-meta, render-summary, u,
 )
 #import "../utils/readtime.typ": read-time
 
@@ -117,7 +117,7 @@ requestAnimationFrame(function(){g.classList.add('line-drawn')});
 
 // Bootstrap Pagefind's search UI. The bundle (UI JS/CSS + index) is generated
 // post-build by `pagefind --site public/mindtape` (.just/docs.just's `build`)
-// into /mindtape/pagefind/, which is invisible to `tola build`/`validate`.
+// into /mindtape/pagefind/, which is invisible to `tola build`.
 // Injecting the stylesheet + script at runtime (rather than static
 // <link>/<script>) keeps tola's asset validator, which only knows build-time
 // assets, from failing on them. Once the script loads, mount PagefindUI into
@@ -125,7 +125,7 @@ requestAnimationFrame(function(){g.classList.add('line-drawn')});
 // race), then make the results drawer behave like a popup: dismiss on
 // outside-click / Escape via a `search--closed` class the CSS honors, and
 // re-open when the input regains focus. Search is a production-build feature;
-// `tola serve` has no index.
+// `tola dev` has no index.
 #let _search-init = (
   "(function(){var p='"
     + u("/pagefind/")
@@ -377,7 +377,7 @@ update();
 });"
 
 // The page's Markdown copy, which www/generate-md.sh writes beside its HTML.
-// The URL is absolute because `tola validate` resolves a site path against
+// The URL is absolute because `tola build` resolves a site path against
 // its own page list, which holds no `.md` file.
 #let _md-url(route) = SITE_URL + md-path(route)
 
@@ -398,7 +398,7 @@ update();
   ))
   html.elem("link", attrs: (
     rel: "icon",
-    href: "/assets/images/logo.svg",
+    href: PREFIX + "/assets/images/logo.svg",
     type: "image/svg+xml",
   ))
   // Raster fallbacks for browsers/contexts that skip the svg favicon above,
@@ -406,13 +406,13 @@ update();
   // hand-maintained second copy of the mark.
   html.elem("link", attrs: (
     rel: "icon",
-    href: "/assets/images/favicon-32.png",
+    href: PREFIX + "/assets/images/favicon-32.png",
     type: "image/png",
     sizes: "32x32",
   ))
   html.elem("link", attrs: (
     rel: "apple-touch-icon",
-    href: "/assets/images/apple-touch-icon.png",
+    href: PREFIX + "/assets/images/apple-touch-icon.png",
     sizes: "180x180",
   ))
   // The faces are self-hosted (assets/fonts/, @font-face in main.css), so the
@@ -420,7 +420,7 @@ update();
   // CSS load would otherwise wait on HTML parsing first.
   html.elem("link", attrs: (
     rel: "preload",
-    href: "/assets/fonts/archivo-latin.woff2",
+    href: PREFIX + "/assets/fonts/archivo-latin.woff2",
     "as": "font",
     type: "font/woff2",
     crossorigin: "anonymous",
@@ -430,11 +430,13 @@ update();
     type: "text/markdown",
     href: _md-url(m.active),
   ))
-  // Assets stay source-relative; tola applies the site prefix on build.
-  html.elem("link", attrs: (rel: "stylesheet", href: "/assets/styles/main.css"))
   html.elem("link", attrs: (
     rel: "stylesheet",
-    href: "/assets/styles/components.css",
+    href: PREFIX + "/assets/styles/main.css",
+  ))
+  html.elem("link", attrs: (
+    rel: "stylesheet",
+    href: PREFIX + "/assets/styles/components.css",
   ))
   html.script(_theme-script)
   html.script(_nav-script)
@@ -744,7 +746,7 @@ update();
       _brand
       // Pagefind mounts its input here; the results drawer floats as a popup.
       // The static field underneath keeps the search affordance visible before
-      // the index loads, and on `tola serve`, which has no index. Its icon and
+      // the index loads, and on `tola dev`, which has no index. Its icon and
       // label are drawn in CSS so the flow holds no block inside an inline.
       html.elem("div", attrs: (class: "search-wrap"), {
         html.elem("span", attrs: (

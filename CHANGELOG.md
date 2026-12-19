@@ -729,6 +729,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `mt` uses Typst 0.15.1. Building from source requires Rust 1.92.
+
 - `mt add`, `mt templates` and `mt check` use the `built-in` starter only
   when neither the project nor its packs supply templates. Projects with
   templates must set `[templates] default` or pass `--template`, even for

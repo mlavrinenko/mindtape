@@ -1,4 +1,6 @@
 /public
+/.tola-build.lock
+/.public-swap/
 /.tola/
 .DS_Store
 /generated

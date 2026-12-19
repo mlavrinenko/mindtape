@@ -10,11 +10,8 @@
     # .mmz/config.yaml already passed against this worktree instead of
     # running any of them again.
     mmz.url = "github:mlavrinenko/mmz";
-    # A second nixpkgs, read for `tombi` and `worktrunk`. The root flake's pin
-    # stays where the tinymist/Typst note in shell.nix wants it; it predates
-    # worktrunk's package, and tombi >= 1.5 is the first with per-schema
-    # `format.rules` that switch key and array-value sorting off (see
-    # .config/tombi.toml).
+    # Newer than the root toolchain: Typst and its editor tools, worktrunk,
+    # Vale's Go compiler and tombi >= 1.5 for per-schema format rules.
     nixpkgs-tombi.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     # qahq ships `mt` too; this repo builds its own, so the cycle is cut.
     qahq = {
@@ -22,7 +19,7 @@
       inputs.mindtape.follows = "";
     };
     # Typst-native static site generator that builds the docs under www/.
-    tola.url = "github:tola-rs/tola-ssg/v0.7.1";
+    tola.url = "github:tola-rs/tola-ssg/v0.8.3";
     # Vale rules. `vale-styles.nix` builds the style from these revisions, so
     # the root lock stays free of a prose gate only the dev shell reads.
     vale-ai-tells = {

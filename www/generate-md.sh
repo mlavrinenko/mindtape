@@ -16,7 +16,7 @@
 #
 # Usage: www/generate-md.sh [SITE_DIR]. SITE_DIR defaults to the directory
 # `tola build` writes, www/public plus the site's path prefix. Run it after
-# `tola build`, because `tola build --clean` empties that directory.
+# `tola build`, because `tola build` replaces that directory.
 set -eo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

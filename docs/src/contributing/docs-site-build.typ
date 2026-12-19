@@ -2,8 +2,6 @@
 // docs/contributing/docs-site-build.md through docs/generate-md.sh (typlite;
 // docs/src/lib.typ lists the constraints).
 //
-// `--clean` is a flag in .just/docs.just. generated-docs.typ covers the other
-// render path, the typlite Markdown sources.
 #import "../lib.typ": doc-title, just
 
 #metadata((
@@ -12,30 +10,13 @@
 
 #doc-title[The docs site build]
 
-Why #just.docs-build() and #just.docs-check() rebuild the site under
-`www/content/` from scratch every time, and how they write each page's
-Markdown copy.
+#just.docs-build() and #just.docs-check() run `tola build`.
+`www/templates/site.typ` collects the sources under `www/content/` into one
+Typst bundle, with an HTML document per route and a sitemap. The build checks
+links, fragments and assets before it replaces `www/public/mindtape/`.
+`www/post-build.sh` checks the version on each page before pagefind indexes it.
 
-= A clean build on every run
-
-Both recipes pass `--clean` to `tola build`. tola doesn't track a `json()`
-read as a page dependency, so an incremental build can keep a page's old HTML
-after the generated fact it reads changes. Any page that reads a generated
-fact can be stale, and #just.docs-check() would then validate HTML that no
-current source produces. With `--clean`, every page recompiles on every
-build.
-
-#just.docs-serve() keeps the incremental build. It isn't a gate, and a full
-rebuild on each keystroke would make hot reload useless.
-
-= The hidden enhance stylesheet
-
-tola writes its own `enhance-*.css` under `.tola/` and links it from every page.
-`www/post-build.sh` removes that link from the built HTML and deletes the
-directory. The rules the site depends on live at the end of
-`www/assets/styles/main.css`. Both build recipes run the script after
-`tola build` and before pagefind indexes the pages. A static capture tool that
-refuses hidden paths can then read the page.
+#just.docs-serve() runs `tola dev` for local edits without the search index.
 
 = The Markdown copies and llms.txt
 
@@ -59,7 +40,7 @@ The script fails the build on a page typlite can't render or on an HTML tag
 typlite wrote outside a code block. It also fails on a link to a copy that
 doesn't exist. So if your page uses a new `html.elem`, give it a Markdown
 branch, or the build fails. The header's Markdown link is a full URL too, because
-`tola validate` checks a site path against its own page list, which holds no
+`tola build` checks a site path against its own page list, which holds no
 `.md` file.
 
 = Read time

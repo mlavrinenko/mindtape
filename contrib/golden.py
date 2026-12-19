@@ -46,10 +46,11 @@ def query(root, task, packages, *, drafts=True, driver=DRIVER):
     shutil.copyfile(root / 'lib/prelude.typ', package / 'prelude.typ')
     fields = tomllib.loads((root / ".mindtape/config.toml").read_text())["tasks"]["fields"]
     result = subprocess.check_output([
-        'typst', 'query', '--root', '.', '--package-path', str(packages),
+        'typst', 'eval', '--root', '.', '--package-path', str(packages),
         '--input', 'mindtape-declared=' + json.dumps(list(fields)),
         '--input', 'drafts=' + str(int(drafts)),
-        '--input', 'task=/' + str(task), '-', '<result>', '--field', 'value', '--one',
+        '--input', 'task=/' + str(task), '--in', '-',
+        '{ let hits = query(<result>); assert(hits.len() == 1); hits.first().value }',
     ], cwd=root, input=driver)
     return json.loads(result)
 

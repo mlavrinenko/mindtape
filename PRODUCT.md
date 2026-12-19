@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Typst content rendered by tola 0.7.1 to static HTML, with hand-written CSS in `www/assets/styles/` and small inline scripts. The existing stack is kept; the redesign changes the visual world, not the build system.
+Typst content rendered by tola to static HTML, with hand-written CSS in `www/assets/styles/` and small inline scripts. The existing stack is kept; the redesign changes the visual world, not the build system.
 
 ## Users
 

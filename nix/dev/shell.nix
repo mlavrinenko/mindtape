@@ -6,8 +6,7 @@
   perSystem =
     { pkgs, system, ... }:
     let
-      # Only `tombi`, `worktrunk` and Vale's Go 1.27 toolchain are read from
-      # this one; see the input's comment in nix/dev/flake.nix.
+
       pkgs-tombi = (import inputs.nixpkgs-tombi) { inherit system; };
 
       # nixpkgs' rustc ships no `llvm-tools-preview` component, so
@@ -152,22 +151,16 @@
             # (`$out/bin/typlite`) renders the docs/src/*.typ sources into
             # the repo-root Markdown (`docs/generate-md.sh`) and the site's
             # Markdown copies. Its language server is what
-            # www/lsp-capture.sh records for the Overview. The closure is
-            # about 196 MiB, and the nixpkgs binary cache holds it under
-            # this flake's pinned input, so nothing builds locally.
-            # Pin note: tinymist 0.14.10 (this pin) embeds Typst 0.14,
-            # matching the `typst` below. Verify that still holds after any
-            # nixpkgs bump, since a later tinymist moved to Typst 0.15.
-            tinymist
+            # www/lsp-capture.sh records for the Overview. Check the Typst
+            # version in `tinymist --version` against Cargo.lock on bumps.
+            pkgs-tombi.tinymist
             # `tombi` and `typstyle` are the project formatters: Tombi is
             # the canonical TOML formatter (`format` / `format --check` /
             # `lint`); typstyle is the Typst formatter `just fmt` runs after
             # `cargo fmt`. Both stay on the project PATH so editor-on-save
-            # and `just fmt-check` are byte-identical. tombi comes from
-            # `nixpkgs-tombi` (>= 1.5, needed to turn sorting off), the rest
-            # from the main pin.
-            typst
-            typstyle
+            # and `just fmt-check` are byte-identical.
+            pkgs-tombi.typst
+            pkgs-tombi.typstyle
             util-linux
             yq
           ]);

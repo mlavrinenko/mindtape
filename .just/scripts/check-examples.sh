@@ -10,6 +10,17 @@
 # One `--tests` build, then the binary itself: a plain `cargo run` relinks
 # target/debug/mt without the features the test arm links it with.
 set -eo pipefail
+
+# The proposal verifier trusts eval's exit status, even on an invalid expression.
+if typst eval 'assert(false)' >/dev/null 2>&1; then
+    echo 'typst eval accepted a failed assertion; enter the pinned dev shell' >&2
+    exit 1
+fi
+typst eval --root . '{
+  let versions = toml("/Cargo.lock").package.filter(p => p.name == "typst").map(p => p.version)
+  assert.eq(versions, (str(sys.version),), message: "Typst CLI and mt disagree; check the dev shell and Cargo.lock")
+}' >/dev/null
+
 examples=(
     minimal links estimates dsl statuses rules goals api-service derived-tags
     round-trip named-sets own-kind priority recurring task-files typed-choice records

@@ -191,16 +191,10 @@
 
   show: tola-base
 
-  // Keep this top-level branch outside context so query/validate sees body directly.
-  let is-html = sys.inputs.at("format", default: "paged") == "html"
-  if is-html {
-    html.html[
-      #html.head[#head]
-      #html.body[#body]
-    ]
-  } else {
-    body
-  }
+  html.html(lang: "en")[
+    #html.head[#head]
+    #html.body[#body]
+  ]
 }
 
 // ============================================================================

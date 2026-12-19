@@ -200,24 +200,29 @@
     title: "mt " + name,
   )
   [#metadata(meta) <page-meta>]
-  page(..meta, {
-    body
-    parbreak()
-    [Every command also takes the #link(u("/cli/#global-flags"))[global flags].]
-    context {
-      let rendered = query(<cli-command>).map(m => m.value)
-      if rendered != (name,) {
-        panic(
-          "cli page "
-            + name
-            + " must call cli-command("
-            + repr(name)
-            + ") once, and it renders "
-            + repr(rendered),
-        )
+  context {
+    let scope = here()
+    page(..meta, {
+      body
+      parbreak()
+      [Every command also takes the #link(u("/cli/#global-flags"))[global flags].]
+      context {
+        let rendered = query(selector(<cli-command>).within(scope)).map(m => {
+          m.value
+        })
+        if rendered != (name,) {
+          panic(
+            "cli page "
+              + name
+              + " must call cli-command("
+              + repr(name)
+              + ") once, and it renders "
+              + repr(rendered),
+          )
+        }
       }
-    }
-  })
+    })
+  }
 }
 
 // The command's reference: its description, notes, arguments, examples,
@@ -273,7 +278,7 @@
 
 // Two-way completeness gate for the index: every command sits in exactly one
 // group, and every note names a command or argument. The index links each
-// grouped command to its page, so `tola validate` also fails on a command
+// grouped command to its page, so `tola build` also fails on a command
 // with no page.
 #let cli-gate(data, groups) = {
   let by = _by-name(data)

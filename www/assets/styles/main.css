@@ -627,15 +627,7 @@ pre span[style*="color: #74747c"] { color: #6d6d72 !important; }
   .js-nav .sidebar, .nav-open .sidebar, .nav-scrim { transition: none; }
 }
 
-/* tola 0.7.1 injects these rules as a link to a hidden .tola/ file. They live
-   here instead because a static capture never serves hidden paths, and the
-   build (www/post-build.sh) removes that link. Keep the rules in step with the
-   generator only where this site depends on them: smooth scrolling, current
-   color for black Typst SVG ink in dark mode, and math/table overflow. */
 html { scroll-behavior: smooth; }
-.typst-text use[fill="#000000"], .typst-group use[fill="#000000"] { fill: currentColor; }
-path.typst-shape[fill="#000000"] { fill: currentColor; }
-path.typst-shape[stroke="#000000"] { stroke: currentColor; }
 .tola-block-math { display: flex; justify-content: center; width: 100%; margin: 1em 0; overflow-x: auto; overflow-y: hidden; }
 .tola-inline-math { display: inline; }
 .tola-table { margin: 1em 0; overflow-x: auto; overflow-y: hidden; }

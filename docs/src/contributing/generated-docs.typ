@@ -33,10 +33,8 @@ regenerates, and mmz finds the record fresh for the rest.
 
 `docs/generate-md.sh` renders each source with typlite, from nixpkgs' `tinymist` package.
 
-The site pages under `www/content/` are a separate render path. They open
-with `#show: page.with(...)`, import `@tola` and target HTML. A `docs/src`
-source does none of these, so typlite can render it alone. Why the site always
-rebuilds clean, and how typlite renders each site page's Markdown copy, is in
+The site has a separate render path. Its bundle imports `@tola` and renders
+one HTML document per page. For the Markdown copy beside each page, see
 #link("docs/contributing/docs-site-build.md")[docs/contributing/docs-site-build.md].
 
 == Adding a source
@@ -92,10 +90,9 @@ a backtick with no closing backtick on its line. An escaped backtick and
 
 == What typlite can and can't do
 
-Checked against the tinymist this flake pins and the typst 0.14.2 inside it.
-That typst is separate from the `typst` and `typst-eval` crates mindtape links
-(0.15.0, in `www/generated/crate-map.json`), so recheck this table when a
-nixpkgs bump updates tinymist.
+Run `tinymist --version` to see which Typst typlite uses. Compare it with
+`typst --version` and the `typst` entry in `www/generated/crate-map.json`.
+Recheck this table when the flake updates tinymist.
 
 #table(
   columns: 2,
@@ -122,7 +119,7 @@ nixpkgs bump updates tinymist.
   [Both work, so a source can read `www/generated/*.json` or another file.],
 
   [`#metadata(v) <label>`],
-  [Typst leaves the Markdown unchanged. `typst query` reads it back, which is how `<mindtape-md>` works],
+  [Typst leaves the Markdown unchanged. `typst eval --in` reads it back, which is how `<mindtape-md>` works],
 
   [`\@foo`],
   [Literal `@foo`. Typst can read an unescaped `@foo` as a citation.],

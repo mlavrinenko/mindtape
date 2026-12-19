@@ -38,21 +38,8 @@
 # grepping the file for `output:`. A source's Typst code could compute the
 # value, as docs/src/agents.typ's crate-derived bullets do elsewhere in the
 # same file. A regex has no way to know that is even the same kind of
-# expression. `typst query` is the read-back tool every other generator in
-# this repo already uses for exactly this (see check-doc-coverage.sh /
-# check-doc-facts.sh). The query needs `--target html --features html` here
-# only because every source imports docs/src/lib.typ's `doc-title`, which
-# calls `html.elem`. That function does not exist in the query's evaluation
-# scope without both flags, and errors "unknown variable: html" if either is
-# without both flags, and errors "unknown variable: html" if either is
-# missing. `--features html` is typlite's own render path's business, not
-# this script's: it does not need the flag to walk `html.elem` itself.
-#
-# A source with no `<mindtape-md>` block (docs/src/lib.typ, or any future
-# helper module) queries back zero matches. `--one` cannot express "zero or
-# one". This script queries without it and checks the match count itself,
-# skipping on zero and failing loudly on more than one (a source should never
-# carry two).
+# expression. Evaluate in the HTML document because doc-title uses html.elem.
+# Keep all matches: skip helper modules and reject duplicate output blocks.
 set -eo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -106,9 +93,9 @@ rendered=0
 for src in docs/src/**/*.typ; do
   [ "$(basename "$src")" = "lib.typ" ] && continue
 
-  if ! matches="$(typst query --root "$REPO" --target html --features html \
-      "$src" '<mindtape-md>' --field value 2>"$err")"; then
-    echo "docs/generate-md.sh: typst query failed on $src:" >&2
+  if ! matches="$(typst eval --root "$REPO" --target html --features html \
+      --in "$src" 'query(<mindtape-md>).map(it => it.value)' 2>"$err")"; then
+    echo "docs/generate-md.sh: typst eval failed on $src:" >&2
     cat "$err" >&2
     exit 1
   fi

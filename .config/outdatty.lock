@@ -338,22 +338,22 @@ groups:
       .just/advisory.just: aba945d5469a9c6241742b71cc5dc883f3d746c62015347a7f3c501433220574
       .just/bench.just: 8bf02fd6de39d38f667c455904d5681dea4dc9d677ac9bdaa25589b0c3faabf6
       .just/crap.just: 76f4c1401a351afd26d0745916906ff602dc14dbb2d41ac7c107ae5a63889ec8
-      .just/docs.just: 260b543d7af5bbd668bff78ff1b586a7f66693a12bad56163e865826bde6a6ed
+      .just/docs.just: bbcf1f6faab34298f16648f78f0fd565e96cb643b753b6c5a3027995c9d7580c
       .just/install.just: d5b6fa1381014bf12de6551f5356a832667bd0d107998cbe86c03ce7eee16989
       .just/lint.just: b315dd52021a01a0708153b30fa1d34db134db2ceb4df1a5dfb90cca80d022a0
       .just/meta.just: 50f81441c79a969597f3538652bcd95391806d272137b9bb5ac16388ca8a45fe
       .just/mutants.just: 2fc963a8cf93ea6a7ddea17132d68ae6a349489af89a4a83455fdd99386dd6d0
       .just/outdatty.just: fb95f90850c8179bb3fba01a8ae90e2fe703c1c551cb8181892bd24b03f95866
-      .just/scripts/check-examples.sh: 672f4a7e6d090bbf86839755591a608289df0f00c985effb9d57d6fb3c2308f2
+      .just/scripts/check-examples.sh: 3300c30d896b7c5b06539f84902eb06c17210889ff12db814cb37dc64ff03302
       .just/scripts/clippy.sh: d586661b1bca816bcdf145d4fdd785125624d5b79e78f493b65811c66fb87df4
       .just/scripts/dry-reasons.sh: 9d4fd7e54d91f97df09efd1e47f8f9ffe7309811fb6397d3da50392e2fd4e4e2
       .just/scripts/wt-carry-lcov.sh: 97a4ef31a342a808c516133529368b33c6f976f8fb0cf5c573902ff4d0229d28
       .just/session.just: 4ec3006fe2b7e0d475e4cde780ead2e19d61a90ca48847664a3ef03a80955a04
       Justfile: 6067de72129c2bb0aa21ba0da18ae60839bb6f6aa8009058daa874b0e24d5be0
       flake.nix: 325112feb8cc629198bd6721f88d54efc933a1aebbf80d9a2e32f5f5ffc3cbc0
-      nix/dev/flake.nix: 7dc39578b41326c6c8c2e129756bcdfea195de702f7ac254a7649bec47467734
-      nix/dev/shell.nix: 02cf465d9ffc1463ea8d94472310443706d86595d49a8a1f2a15272ec9030bea
-      nix/dev/typst2vast.nix: bb7f1223d483e31fc74b9d60b595dbff4e6f7d4fcac59e8cda787f0a96a91359
+      nix/dev/flake.nix: 2109a30b4a29d2d764c7c4bfcae205fefd1bb129927bc3e4600b53bc34b5d5d9
+      nix/dev/shell.nix: fb77fa04008579f17a01ddd1c548828e5e5fe83f9ce4ffea2fdad8786bbe47ec
+      nix/dev/typst2vast.nix: 6f61bbabac8a0be7c9da97bd37af7d23ac8c65fe4176a957b4be82f80893405a
       nix/dev/vale-grammars.nix: 85993191fcba292d43062397720bc1990089d62a986529daa3bd9936e1166738
       nix/dev/vale.nix: 86aa6e042b719684294a2533b6f2f7dcd0b1bdd53906e58ebacbe6bf0f285bac
     dependents:
@@ -361,9 +361,9 @@ groups:
       docs/src/contributing.typ: 3ab9781620219697d4b74bb3cefedaaf9e125a3cae97177798ad2dc101be5c92
       docs/src/contributing/coverage-crap.typ: 65539e3bdc7d0041c4f7376ae5cab0040d59ddebc915104d88a803cee96c06a2
       docs/src/contributing/crap-baseline.typ: 07406188acce4909e9a893d47453e4b54547f0a98035e8ec37955420be958c61
-      docs/src/contributing/docs-site-build.typ: 1b066bc48b0a020dbb4dfc9f7b5e72b0ab26f13324ad2377e6a2633a47c576d0
+      docs/src/contributing/docs-site-build.typ: c72a21072352a2ccd920afee553ffdbb0815896f71dcd7e4af35d3317db00512
       docs/src/contributing/documentation.typ: 400470992069a770bec0b378e4f45b4ee0ac5c34836cb9b5a4ab1129264c04b6
-      docs/src/contributing/example-projects.typ: 55bb5b0ca991b60acb74f592dc950cc5d737af4d29212cde0292455bc06c9240
+      docs/src/contributing/example-projects.typ: a8fe3a03c9cd27608386c640764162cb067f5b4892b3c87c2af5553c2bd35258
       docs/src/contributing/gates.typ: 5b174cd646030b5757d91b89e9565cce9c5cdcad9c3765b548e8832f49126594
       docs/src/contributing/mutation-testing.typ: f36778b2af5e2af51105d606e374e4ff25e93adc2931244ec788b4d70902ba50
       docs/src/contributing/signal-sweep.typ: 025249e02bad95c0157f86681d1800d6cc5e5e278faf9b8b5d2ec295a0ddf645
@@ -397,7 +397,7 @@ groups:
       .just/scripts/docs-md-check.sh: 44c328130f317954d8b5a90b32cab4eb69dda94a8a4f7099c7f8309089e85f78
     dependents:
       docs/src/contributing/documentation.typ: 400470992069a770bec0b378e4f45b4ee0ac5c34836cb9b5a4ab1129264c04b6
-      docs/src/contributing/generated-docs.typ: b2662692a466ca6b1111e62e1e056a6594b8656d93425098c950bb2b7dacbbd9
+      docs/src/contributing/generated-docs.typ: 87ff5f31c30e20e56e654b5f0041b6a216d7c13e14e11071b45c9981434263c0
   filter-docs:
     source:
       crates/mindtape/src/filter/aggregate.rs: a3b11953f440b76a73e14db2666da34dbc6a9087aa1ce1b4adb55b8b292094a9
@@ -528,9 +528,9 @@ groups:
       docs/src/contributing/release.typ: d800b97a88da256e68bfa606e27f4f5dc2bbd745f531d1c3758fa05cfa4352bc
   release-notes:
     source:
-      Cargo.toml: a1b7fd65282dc73d34774010535bfa892b9548c0092f06d815746f08644736c7
+      Cargo.toml: 5c72268bdda6bfa216b362f34fae10175eee9a022b0df6075c72250dad95a18c
     dependents:
-      CHANGELOG.md: bb902ac6ba21503c661550c377eaddff50e1f24dfd08aa896a38bca866fd2e23
+      CHANGELOG.md: ec68a82148cb299a554a90bc05632983f142bd6feeeaa99e5139741753c65a86
   schema-url-docs:
     source:
       .just/scripts/check-schema-urls.sh: 8e0b3828908dad08239963dee8d7dc534fabb1c54f063dbf267aab1da18d49ee
@@ -574,11 +574,11 @@ groups:
       www/utils/cli-notes.typ: 7aae6e30eddff4dbd0b9ac841213eab3af11db1af5e10f0dddc2e9e50a43bcf8
   site-markdown-docs:
     source:
-      www/generate-md.sh: 62d67245820eb2d6fed5c48dcae24523d3eb644dd0594f06afa3892dd68a8383
+      www/generate-md.sh: f57a5260124051c6fe47ced40b10b727d2baedf3967ccfc8139c05f46eec4bb4
     dependents:
-      docs/src/contributing/docs-site-build.typ: 6dee8629cb4d56d1eebb8b47f07c33859d4a00f1f6855f2f067383e0fd61d918
-      docs/src/skill.typ: f4ba635341662e23ac85eb9107589b7101c96db8ddee2adf59063516705d63e2
-      www/content/agents.typ: 6b56e7fc0f4e54308818d3a593bd4d18ce414372cbcf7f87912c13394e43343f
+      docs/src/contributing/docs-site-build.typ: c72a21072352a2ccd920afee553ffdbb0815896f71dcd7e4af35d3317db00512
+      docs/src/skill.typ: e4507a3861b3778c841b829758de333b047e1c82fd52dd1c258b53214bfa4599
+      www/content/agents.typ: d60eb88d2d396218051a10ee97fcc82e99d2d2fd4419e1647fab001b29e660ae
   skill-evals-docs:
     source:
       .env.schema: 57ecd84e0d075beb3c0bfb192ffbc716242182ae21245d759f625da07c1c396b
@@ -705,13 +705,13 @@ groups:
       .config/vale/local/config/vocabularies/Prose/reject.txt: a3b08836e6c7cf1ed5a3336dd61288b513049ab260e651f74f8d474e8bbbe501
       .just/scripts/check-commit-prose.sh: 9a5750972b7481794882f281bf9411b3f120f6357544da89cfd96d28d412eb5a
       .just/scripts/check-vale-levels.sh: 1556070fa5376083821b9c081dda93ee5d76a90491e1cdb69181462460ac6067
-      nix/dev/flake.lock: 95b8736f1552c1f635ab4a885052697c46002bfcae208b1a84caf4f3dae566b3
-      nix/dev/flake.nix: 7dc39578b41326c6c8c2e129756bcdfea195de702f7ac254a7649bec47467734
-      nix/dev/shell.nix: 02cf465d9ffc1463ea8d94472310443706d86595d49a8a1f2a15272ec9030bea
+      nix/dev/flake.lock: 373d163c49929a3930958db23d02e7777eb60583d9368ddb9e26b5dfca43503b
+      nix/dev/flake.nix: 2109a30b4a29d2d764c7c4bfcae205fefd1bb129927bc3e4600b53bc34b5d5d9
+      nix/dev/shell.nix: fb77fa04008579f17a01ddd1c548828e5e5fe83f9ce4ffea2fdad8786bbe47ec
       nix/dev/vale-grammars.nix: 85993191fcba292d43062397720bc1990089d62a986529daa3bd9936e1166738
       nix/dev/vale-styles.nix: 5c4a19798137fcab82ce4f80822d17b8e52c67a020190785f83bd28cfacf8f0d
     dependents:
-      docs/src/contributing/commit-messages.typ: c7ea065c4023a07e116637616fb34ac706d43af8a35a8c42b47b0daae842ee4f
+      docs/src/contributing/commit-messages.typ: 966445c38f4057456e9db646e6ab95c3f18d97d5cd3d461db321e3bf0bc473b4
       docs/src/contributing/documentation.typ: 400470992069a770bec0b378e4f45b4ee0ac5c34836cb9b5a4ab1129264c04b6
       docs/src/contributing/gates.typ: 5b174cd646030b5757d91b89e9565cce9c5cdcad9c3765b548e8832f49126594
   waits-docs:

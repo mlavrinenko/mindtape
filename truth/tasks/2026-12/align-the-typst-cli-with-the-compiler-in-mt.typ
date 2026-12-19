@@ -6,7 +6,7 @@
   x-assignee: "agent",
   tags: ("substrate", "tooling"),
   links: (),
-  status: proposed(2026, 12, 19),
+  status: wip(2026, 12, 19),
 )
 
 == AS-IS
@@ -30,3 +30,24 @@ Compare `typst eval` with `query` in `contrib/golden.py` and `docs/generate-md.s
 Wait for a clear benefit. Then align the shell, CI and compiler dependencies on a compatible release. Use at least `0.15.1` for the exit code fix on a failed `eval`.
 
 Verify failure exits, example proposals, generated Markdown and the site. Run `just check` and the flake checks. Record any tools that still need `query`.
+
+=== Results
+
+The 0.15.1 CLI returned exit 1 for a failed assertion. We queried one HTML marker nine times. Runs of `query` gave a median of 84 ms on 0.14.2 and 7 ms on 0.15.1. With `--ignore-system-fonts` the medians were 10 and 7 ms. The gain comes from skipping font discovery, not from renaming the command.
+
+`typst eval --in` returned the same JSON as `query` for an example proposal, the README, a contributor page and a helper without metadata. Keep the count checks. The doc coverage and fact gates, site manifest, DSL facts, read-time fixture and `goal_markers_e2e.rs` still call the deprecated command. None needs the old CLI. A rendered marker still needs document context.
+
+tola builds all 73 pages in one bundle. A plain `query` sees every command in it. `within` scoped the check to one page and rejected zero and two calls while accepting one. Move an old `www/public/mindtape/` aside before the first build if tola refuses to replace it.
+
+A scratch `typst-kit` probe loaded one source and its bytes, recorded one dependency and cleared it on reset. `FileStore` could replace the private source cache in `typst-world`. Its dependency list covers the whole store, not one task in a shared snapshot. Keep the project provider and per-task tracking. `Time` handled a negative half-hour offset at the Unix epoch.
+
+The package test returned `task` and `package`. The two paths compared unequal, but `typst-world` 0.5.8 falls back to `repr` in `src/value.rs`. Both extras read `path("/same.txt")` in `mt eval`. Do not derive links from that text.
+
+== Out of scope
+
+Keep the task format, link semantics and edit spans unchanged.
+
+== Rollback
+
++ Revert the toolchain and site changes together. Move the generated site aside and enter the previous dev shell.
++ Run `just check` and `nix flake check` and verify the site rebuilds.

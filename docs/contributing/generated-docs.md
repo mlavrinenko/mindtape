@@ -12,7 +12,7 @@ The root docs repeat facts that have a machine-readable source: the crate map, t
 
 `docs/generate-md.sh` renders each source with typlite, from nixpkgs’ `tinymist` package.
 
-The site pages under `www/content/` are a separate render path. They open with `#show: page.with(...)`, import `@tola` and target HTML. A `docs/src` source does none of these, so typlite can render it alone. Why the site always rebuilds clean, and how typlite renders each site page’s Markdown copy, is in [docs/contributing/docs-site-build.md](docs/contributing/docs-site-build.md).
+The site has a separate render path. Its bundle imports `@tola` and renders one HTML document per page. For the Markdown copy beside each page, see [docs/contributing/docs-site-build.md](docs/contributing/docs-site-build.md).
 
 ### Adding a source
 
@@ -43,7 +43,7 @@ The banner is an HTML comment that gives the source, as in `<!-- Generated from 
 
 ### What typlite can and can’t do
 
-Checked against the tinymist this flake pins and the typst 0.14.2 inside it. That typst is separate from the `typst` and `typst-eval` crates mindtape links (0.15.0, in `www/generated/crate-map.json`), so recheck this table when a nixpkgs bump updates tinymist.
+Run `tinymist --version` to see which Typst typlite uses. Compare it with `typst --version` and the `typst` entry in `www/generated/crate-map.json`. Recheck this table when the flake updates tinymist.
 
 | Construct | Result |
 | --- | --- |
@@ -54,7 +54,7 @@ Checked against the tinymist this flake pins and the typst 0.14.2 inside it. Tha
 | `#html.elem` with `h1`..`h6`, `img`, `br`, `center`, `blockquote` | Kept as literal HTML tags, attributes included. |
 | `#link("a/b.md")[x]` | Becomes `[x](a/b.md)`, or a raw `<a href>` inside an `html.elem`. |
 | `json(...)`, `raw(read(...))` | Both work, so a source can read `www/generated/*.json` or another file. |
-| `#metadata(v) <label>` | Typst leaves the Markdown unchanged. `typst query` reads it back, which is how `<mindtape-md>` works |
+| `#metadata(v) <label>` | Typst leaves the Markdown unchanged. `typst eval --in` reads it back, which is how `<mindtape-md>` works |
 | `\@foo` | Literal `@foo`. Typst can read an unescaped `@foo` as a citation. |
 | `->` | Escaped as `-\>`. Use backticks or `→` |
 | `"straight quotes"`, an apostrophe | Turned into curly quotes outside a raw span. |

@@ -49,6 +49,10 @@ that fall outside the local command list in `contrib/sessions.py`.
 
 = Validation against this checkout
 
+The example check compares the Typst CLI version with the compiler in
+`Cargo.lock`. It also runs a failing assertion through `typst eval`. The
+proposal verifier needs a nonzero exit to tell a failed query from a result.
+
 A task file imports `@local/mindtape`. Typst resolves that import from one
 directory per machine, which `mt install` fills from whichever checkout ran
 it last. A worktree's example would then validate against another checkout's
