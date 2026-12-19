@@ -330,7 +330,7 @@ fn flip_target(
     }
     let note = note_with_overrides(args.note.as_deref(), &outcome.forced);
     let restamp = task.status.as_ref().is_some_and(|s| s.name == status);
-    flip_one(batch, world, abs, note.as_deref())?;
+    flip_one(batch, world, task, abs, note.as_deref())?;
     report_flip(task, status, restamp);
     notice_recur(task, status, legend, &batch.project.config.tasks.recur);
     Ok(outcome.matched)
@@ -357,6 +357,7 @@ fn asked(task: &mindtape::Task, project: &Project) -> mindtape::Task {
 fn flip_one(
     batch: &Batch<'_>,
     world: &mut Vec<mindtape::Task>,
+    original: &mindtape::Task,
     abs: &Path,
     note: Option<&str>,
 ) -> Result<()> {
@@ -364,20 +365,18 @@ fn flip_one(
     let source = std::fs::read_to_string(abs).map_err(|err| Diag::cannot_read(abs, &err))?;
     let updated =
         status_edit(&source, batch.status, batch.ymd, note).map_err(|err| err.at_file(abs))?;
-    let task = crate::pre_write::verify_one(project, world, abs, &updated)?
-        .filter(|task| {
-            task.status.as_ref().is_some_and(|s| {
-                s.name == batch.status
-                    && s.date.as_deref().and_then(mindtape::parse_ymd) == Some(batch.ymd)
-            })
-        })
-        .ok_or_else(|| {
-            Diag::refused("the edit did not produce the requested status and date")
-                .at_file(abs)
-                .hint(Hint::new(
-                    "check the status helper or edit the file by hand",
-                ))
-        })?;
+    let (year, month, day) = batch.ymd;
+    let mut expected = original.clone();
+    expected.status = Some(mindtape::Status {
+        name: batch.status.to_owned(),
+        date: Some(format!("{year:04}-{month:02}-{day:02}")),
+        note: note
+            .map(str::trim)
+            .filter(|text| !text.is_empty())
+            .map(mindtape::emit::status_value::projected_note),
+    });
+    let task = crate::pre_write::verify_one(project, world, abs, &updated)?;
+    let task = crate::pre_write::verify_edit(&expected, task)?;
     util::write_task(&project.config, abs, updated)?;
     crate::pre_write::absorb(world, task);
     Ok(())

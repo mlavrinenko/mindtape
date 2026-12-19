@@ -16,4 +16,7 @@ filed task and a new one. `+=` appends to a list field, and `=` replaces it. A
 directory is not a field: `mt set dir=…` refuses, because `mt mv` only renames
 a filed task and `--dir` chooses the folder only when adding.
 
+`mt set` evaluates the edited task before writing. If a later spread overrides
+the value or the edit loses a sibling field, it leaves the file alone.
+
 #cli-command("set")

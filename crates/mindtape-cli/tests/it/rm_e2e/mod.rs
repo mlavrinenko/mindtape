@@ -262,13 +262,51 @@ fn rm_strips_inbound_edges_and_deletes_without_git() {
     support::assert_exists(dir.path(), "tasks/gone.typ");
 
     support::run_ok(dir.path(), &["rm", "-y", "gone"]);
+    support::check_ok(dir.path());
 
     assert!(!dir.path().join("tasks/gone.typ").exists());
     let live = std::fs::read_to_string(dir.path().join("tasks/live.typ")).unwrap();
     assert!(!live.contains("gone.typ"), "edge survived:\n{live}");
     assert!(!live.contains("+"), "separator survived:\n{live}");
     assert!(!live.contains("swh:1:rev:"), "tombstone written:\n{live}");
-    support::check_ok(dir.path());
+}
+
+fn assert_rewrite_refused(live: &str, error: &str) {
+    let files = [
+        ("gone.typ", GONE),
+        ("live.typ", live),
+        ("unrelated.typ", UNRELATED),
+    ];
+    let dir = scaffold_files(&files);
+    let root = dir.path();
+    support::check_ok(root);
+
+    let stderr = support::refusal(root, &["rm", "-y", "gone"]);
+    assert!(stderr.contains(error), "expected {error:?}: {stderr}");
+
+    for (name, source) in files {
+        let bytes = std::fs::read(root.join("tasks").join(name)).unwrap();
+        assert_eq!(bytes, source.as_bytes(), "{name} changed");
+    }
+}
+
+#[test]
+fn rm_refuses_to_drop_an_unrelated_edge_emitted_by_the_same_helper() {
+    let live = mindtape::typst_import!(
+        "#let two(target) = edge(\"related\", target)[first] + edge(\"related\", \"unrelated.typ\")[second]\n",
+        "#show: task.with(title: \"Live\", status: wip(2026, 6, 1), links: two(\"gone.typ\"))\n"
+    );
+    assert_rewrite_refused(live, "unexpected value for: 'links'");
+}
+
+#[test]
+fn rm_refuses_a_survivor_rewrite_that_does_not_evaluate() {
+    let live = mindtape::typst_import!(
+        "#let label = link(\"gone.typ\")[label]\n",
+        "#show: task.with(title: \"Live\", status: wip(2026, 6, 1))\n",
+        "#label\n"
+    );
+    assert_rewrite_refused(live, "expected expression");
 }
 
 #[test]

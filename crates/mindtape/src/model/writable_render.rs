@@ -387,12 +387,17 @@ fn temporal_literal(shape: Shape, name: &str, text: &str) -> Result<String, Writ
 }
 
 /// A date argument as the prelude's `on(y, m, d)` call.
-pub(super) fn date_literal(field: &str, text: &str) -> Result<String, WritableError> {
-    let (year, month, day) = parse_ymd(text).ok_or_else(|| WritableError::NotADate {
+fn date_literal(field: &str, text: &str) -> Result<String, WritableError> {
+    let (year, month, day) = date_parts(field, text)?;
+    Ok(format!("on({year}, {month}, {day})"))
+}
+
+/// Parse the same date for the Typst literal and the expected task.
+pub(super) fn date_parts(field: &str, text: &str) -> Result<(i32, u8, u8), WritableError> {
+    parse_ymd(text).ok_or_else(|| WritableError::NotADate {
         field: field.to_owned(),
         value: text.to_owned(),
-    })?;
-    Ok(format!("on({year}, {month}, {day})"))
+    })
 }
 
 /// A date-time argument as the quoted timestamp a task file spells. A value

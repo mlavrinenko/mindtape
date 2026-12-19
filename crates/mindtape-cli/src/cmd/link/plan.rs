@@ -17,7 +17,7 @@
 use std::path::{Path, PathBuf};
 
 use mindtape::Task;
-use mindtape::link::{NoteRule, kind_names, kind_targets_tasks, resolve_kind};
+use mindtape::link::{Link, NoteRule, kind_names, kind_targets_tasks, resolve_kind};
 
 use crate::cmd::link::edit::{EdgeSpec, Mode, links_edit};
 use crate::cmd::link::input::Entry;
@@ -30,8 +30,8 @@ pub struct Staged {
     pub stem: String,
     /// Absolute path to its file.
     pub abs: PathBuf,
-    /// The loaded task, for the post-write revalidation pass.
-    pub task: Task,
+    /// The loaded task with only its links changed to the planned value.
+    pub expected: Task,
     /// The rewritten source, canonicalized on write, not here.
     pub updated: String,
     /// Edges this rewrite adds.
@@ -99,7 +99,10 @@ fn stage(project: &Project, refs: &Refs<'_>, entry: &Entry, mode: Mode, plan: &m
         Ok(Some(rewritten)) => plan.staged.push(Staged {
             stem: task.id.clone(),
             abs,
-            task,
+            expected: Task {
+                links: rewritten.links,
+                ..task
+            },
             updated: rewritten.updated,
             added: rewritten.added,
             removed: rewritten.removed,
@@ -110,6 +113,7 @@ fn stage(project: &Project, refs: &Refs<'_>, entry: &Entry, mode: Mode, plan: &m
 /// Holds one file's computed rewrite: the new source and what changed in it.
 struct Rewritten {
     updated: String,
+    links: Vec<Link>,
     added: Vec<EdgeSpec>,
     removed: usize,
 }
@@ -133,8 +137,14 @@ fn rewrite(
             .at_file(abs)
             .cause(&err)
     })?;
+    let (mut links, written) = match mode {
+        Mode::Merge => (task.links.clone(), edit.added.as_slice()),
+        Mode::Replace => (Vec::new(), edges),
+    };
+    links.extend(written.iter().map(EdgeSpec::to_link));
     Ok(Some(Rewritten {
         updated,
+        links,
         added: edit.added,
         removed: edit.removed,
     }))

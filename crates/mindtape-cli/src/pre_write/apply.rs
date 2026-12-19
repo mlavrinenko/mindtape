@@ -13,7 +13,7 @@ use crate::diag::Result;
 use crate::util::Project;
 
 use super::settle::refuse_rejected;
-use super::{Pending, check};
+use super::{Pending, Verdict, check, verify_edit};
 
 /// Check `pending` as one batch and refuse the whole of it if any entry fails.
 /// A refused batch leaves the disk untouched.
@@ -41,8 +41,7 @@ pub fn ensure(project: &Project, pending: &[Pending<'_>]) -> Result<()> {
 /// Returns the last problem, after printing the others. The disk keeps its old
 /// contents when it does.
 pub fn ensure_in(project: &Project, world: &[Task], pending: &[Pending<'_>]) -> Result<()> {
-    let verdicts = check(project, world, pending)?;
-    refuse_rejected(pending, &verdicts)
+    verify_batch(project, world, pending).map(drop)
 }
 
 /// [`ensure`] one file's new `source` at its own path, then write it. A
@@ -50,14 +49,14 @@ pub fn ensure_in(project: &Project, world: &[Task], pending: &[Pending<'_>]) -> 
 ///
 /// # Errors
 /// Returns the refusal, or an error when the file write fails.
-pub fn write_checked(project: &Project, file: &Path, source: String) -> Result<()> {
-    ensure(
-        project,
-        &[Pending {
-            file,
-            source: &source,
-        }],
-    )?;
+pub fn write_checked(
+    project: &Project,
+    file: &Path,
+    source: String,
+    expected: &Task,
+) -> Result<()> {
+    let actual = verify_one(project, &project.outcome.tasks, file, &source)?;
+    verify_edit(expected, actual)?;
     crate::util::write_task(&project.config, file, source)
 }
 
@@ -78,10 +77,21 @@ pub fn verify_one(
     source: &str,
 ) -> Result<Option<Task>> {
     let pending = [Pending { file, source }];
-    let mut verdicts = check(project, world, &pending)?;
-    refuse_rejected(&pending, &verdicts)?;
-    // One verdict per pending write, and exactly one was asked about.
-    Ok(verdicts.pop().and_then(|verdict| verdict.task))
+    Ok(verify_batch(project, world, &pending)?
+        .pop()
+        .and_then(|v| v.task))
+}
+
+/// Return the evaluated candidates in plan order. Do not silently skip an
+/// unchecked entry: that would shift every subsequent comparison by one.
+pub fn verify_batch(
+    project: &Project,
+    world: &[Task],
+    pending: &[Pending<'_>],
+) -> Result<Vec<Verdict>> {
+    let verdicts = check(project, world, pending)?;
+    refuse_rejected(pending, &verdicts)?;
+    Ok(verdicts)
 }
 
 /// Fold the task of an accepted write back into `world`, replacing whatever

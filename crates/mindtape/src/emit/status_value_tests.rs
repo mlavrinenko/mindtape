@@ -1,56 +1,40 @@
 //! Tests for status-value rendering and prelude-shortcut drift.
-#![allow(clippy::unwrap_used)]
 
 use super::{STATUS_SHORTCUTS, status_value};
 
 use crate::test_support::PRELUDE;
 
 #[test]
-fn shortcut_name_uses_bare_constructor() {
-    assert_eq!(
-        status_value("done", (2026, 6, 28), None),
-        "done(2026, 6, 28)"
-    );
+fn status_literals_use_shortcuts_and_escape_nonblank_notes() {
+    for (name, note, expected) in [
+        ("done", None, "done(2026, 6, 28)"),
+        ("icebox", None, "status(\"icebox\", 2026, 6, 28)"),
+        ("wip", Some("on it"), "wip(2026, 6, 28)[on it]"),
+        (
+            "icebox",
+            Some("later"),
+            "status(\"icebox\", 2026, 6, 28, note: [later])",
+        ),
+        ("done", Some("   "), "done(2026, 6, 28)"),
+        (
+            "done",
+            Some("see [#1] *now*"),
+            r"done(2026, 6, 28)[see \[\#1\] \*now\*]",
+        ),
+    ] {
+        assert_eq!(status_value(name, (2026, 6, 28), note), expected);
+    }
 }
 
 #[test]
-fn custom_name_uses_verbose_form() {
+fn note_projection_reads_lists_but_never_accepts_a_missing_note() {
     assert_eq!(
-        status_value("icebox", (2026, 6, 28), None),
-        "status(\"icebox\", 2026, 6, 28)"
+        super::projected_note("First\n\n- a\n- b").trim(),
+        "First a b"
     );
-}
-
-#[test]
-fn shortcut_note_rides_as_content_block() {
-    assert_eq!(
-        status_value("wip", (2026, 6, 28), Some("on it")),
-        "wip(2026, 6, 28)[on it]"
-    );
-}
-
-#[test]
-fn verbose_note_rides_as_named_arg() {
-    assert_eq!(
-        status_value("icebox", (2026, 6, 28), Some("later")),
-        "status(\"icebox\", 2026, 6, 28, note: [later])"
-    );
-}
-
-#[test]
-fn blank_note_is_dropped() {
-    assert_eq!(
-        status_value("done", (2026, 6, 28), Some("   ")),
-        "done(2026, 6, 28)"
-    );
-}
-
-#[test]
-fn note_markup_is_escaped() {
-    assert_eq!(
-        status_value("done", (2026, 6, 28), Some("see [#1] *now*")),
-        "done(2026, 6, 28)[see \\[\\#1\\] \\*now\\*]"
-    );
+    // A comment consumes the closing bracket of a standalone block. Keep
+    // the requested text for comparison rather than assuming an empty note.
+    assert_eq!(super::projected_note("// comment"), "// comment");
 }
 
 #[test]

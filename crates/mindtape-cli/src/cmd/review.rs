@@ -31,8 +31,11 @@ pub struct ReviewArgs {
 /// wrong-shaped (no `task.with(…)` call found).
 pub fn run(args: &ReviewArgs) -> Result<()> {
     let project = util::open_warned()?;
+    run_in(&project, &args.task.task, &today_iso())
+}
 
-    let (task, abs) = util::resolve_task(&project, &args.task.task)?;
+fn run_in(project: &util::Project, reference: &str, today: &str) -> Result<()> {
+    let (mut task, abs) = util::resolve_task(project, reference)?;
 
     if task.is_terminal(&project.config.tasks.status.terminal()) {
         return Err(Diag::refused("can't review a task with a terminal status")
@@ -40,15 +43,15 @@ pub fn run(args: &ReviewArgs) -> Result<()> {
             .hint(Hint::new("a finished task needs no review")));
     }
 
-    let today = today_iso();
-    if task.reviewed.as_deref() == Some(today.as_str()) {
+    if task.reviewed.as_deref() == Some(today) {
         println!("unchanged: {} was already reviewed today", task.id);
         return Ok(());
     }
 
-    let updated = rewrite_field(&abs, "reviewed", &on_date(&today)?)?;
-    pre_write::write_checked(&project, &abs, updated)?;
-    util::report_change("reviewed", &task, &today);
+    let updated = rewrite_field(&abs, "reviewed", &on_date(today)?)?;
+    task.reviewed = Some(today.to_owned());
+    pre_write::write_checked(project, &abs, updated, &task)?;
+    util::report_change("reviewed", &task, today);
     println!("{}", next_line(Command::mt().word("eval").arg(&task.id)));
     Ok(())
 }
@@ -63,7 +66,10 @@ fn on_date(today: &str) -> Result<String> {
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
-    use super::{on_date, rewrite_field};
+    use mindtape::test_support::PRELUDE;
+
+    use super::{on_date, rewrite_field, run_in};
+    use crate::test_util::make_project_with_lib;
 
     /// `source` with today's `reviewed:` stamp written in, as `mt review` does.
     fn stamp(source: &str, today: &str) -> crate::diag::Result<String> {
@@ -106,6 +112,31 @@ mod tests {
         // An absent stamp lands after the last field.
         let inserted = stamp(TASK_SOURCE, "2026-06-18").unwrap();
         assert!(inserted.contains("priority: \"low\",\n  reviewed: on(2026, 6, 18),"));
+    }
+
+    #[test]
+    fn refuses_a_stamp_overridden_by_a_later_spread() {
+        let source = mindtape::typst_task!(
+            r#"(
+  title: "Do thing",
+  status: wip(2026, 6, 1),
+  reviewed: on(2026, 1, 1),
+  ..(reviewed: on(2026, 2, 1)),
+)
+"#
+        );
+        let (dir, project) = make_project_with_lib(PRELUDE, &[("a.typ", source)], "");
+        let file = dir.path().join("tasks/a.typ");
+        let (task, _) = crate::util::resolve_task(&project, "a").unwrap();
+        assert_eq!(task.reviewed.as_deref(), Some("2026-02-01"));
+
+        let error = run_in(&project, "a", "2026-06-18").unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .ends_with("unexpected value for: 'reviewed'")
+        );
+        assert_eq!(std::fs::read_to_string(file).unwrap(), source);
     }
 
     #[test]

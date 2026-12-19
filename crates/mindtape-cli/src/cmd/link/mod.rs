@@ -168,12 +168,14 @@ pub(crate) fn run_with(project: &Project, args: &LinkArgs) -> Result<()> {
         .collect();
     let verdicts = pre_write::check(project, &project.outcome.tasks, &pending)?;
 
-    for (staged, verdict) in plan.staged.iter().zip(&verdicts) {
-        // Prints this entry's warnings and breaches, and returns its refusal.
-        if let Some(refusal) = pre_write::settle(
+    for (staged, verdict) in plan.staged.iter().zip(verdicts) {
+        // Print warnings and breaches before comparing the evaluated edit.
+        let refusal = pre_write::settle(
             std::slice::from_ref(&staged.stem),
-            std::slice::from_ref(verdict),
-        ) {
+            std::slice::from_ref(&verdict),
+        )
+        .or_else(|| pre_write::verify_edit(&staged.expected, verdict.task).err());
+        if let Some(refusal) = refusal {
             problems.push(refusal);
             failed += 1;
             continue;
@@ -182,7 +184,7 @@ pub(crate) fn run_with(project: &Project, args: &LinkArgs) -> Result<()> {
             Ok(()) => {
                 report_written(staged);
                 // `mt link` runs no `[[on.flip]]` hook, so no hook matched.
-                landed.record(&staged.task, Vec::new());
+                landed.record(&staged.expected, Vec::new());
             }
             Err(err) => {
                 problems.push(err);

@@ -12,6 +12,49 @@ use super::{Pending, absorb, check, ensure, verify_one};
 use crate::test_util::make_project;
 use crate::util::Project;
 
+/// Compare authored values even when the loader expands counts and the cache
+/// stores dates as text.
+#[test]
+fn edit_compares_authored_values_not_cached_types_or_query_results() {
+    use mindtape::estimate_queries::CountEstimate;
+    use mindtape::test_support::bare_task;
+    use typst_harvest::HVal;
+
+    let values = |date, number| HVal::Array(vec![date, number]);
+    let mut loaded = bare_task("a");
+    loaded.estimate_counts.insert(
+        "files".into(),
+        CountEstimate {
+            manual: 2.0,
+            queries: vec![],
+            matches: vec![3],
+            problem: None,
+        },
+    );
+    loaded.estimate.insert("files".into(), 5.0);
+    loaded.extras.insert(
+        "x-values".into(),
+        values(HVal::Str("2026-06-01".into()), HVal::Float(1.0)),
+    );
+    let mut candidate = loaded.clone();
+    candidate.estimate.clear();
+    candidate
+        .estimate_counts
+        .get_mut("files")
+        .unwrap()
+        .matches
+        .clear();
+    *candidate.extras.get_mut("x-values").unwrap() =
+        values(HVal::Date("2026-06-01".into()), HVal::Int(1));
+    let mut verified = super::verify_edit(&loaded, Some(candidate)).unwrap();
+    assert!(super::verify_edit(&loaded, None).is_err());
+    verified.estimate_counts.get_mut("files").unwrap().manual = 3.0;
+    assert!(super::verify_edit(&loaded, Some(verified)).is_err());
+    let mut changed = loaded.clone();
+    changed.waits_on.push("ci:1".into());
+    assert!(super::verify_edit(&loaded, Some(changed)).is_err());
+}
+
 /// A task marker with the given status and `depends-on` edges, written as a
 /// bare `#metadata(...)` so no `@local/mindtape` package needs installing.
 fn marker(status: &str, deps: &[&str]) -> String {

@@ -11,8 +11,9 @@ survivors' evaluated `links`, so an edge with a computed target is not missed. A
 file git cannot recover (untracked, carrying uncommitted changes, or outside
 the repository) has no id to point at, and `mt rm` strips its inbound
 references instead. If a reference that must change is ambiguous or computed,
-`mt rm` refuses the removal and hints `edit the link by hand`. It doesn't
-commit.
+`mt rm` refuses the removal and hints `edit the link by hand`. Before deleting
+anything, it evaluates each rewritten task. If a helper would also drop a link
+to a surviving task, it stops. It doesn't commit.
 
 Refer to a task by stem, hash or path. Give a folder under a task root instead,
 and `mt rm` retires every task inside it too, as if you had listed each file.

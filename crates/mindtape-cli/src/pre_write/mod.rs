@@ -33,6 +33,7 @@
 //!
 //! - `apply.rs`: the write helpers a command calls once a batch passes, and the
 //!   one-file check a batch folds back into its working set.
+//! - `edit.rs` checks evaluated fields against the intended edit.
 //! - `settle.rs` prints a batch's verdicts and builds the refusal.
 
 use std::collections::BTreeSet;
@@ -46,7 +47,10 @@ use crate::diag::{Diag, Kind, Result};
 use crate::util::Project;
 
 mod apply;
-pub use apply::{absorb, ensure, ensure_in, verify_one, write_checked};
+pub use apply::{absorb, ensure, ensure_in, verify_batch, verify_one, write_checked};
+
+mod edit;
+pub(crate) use edit::verify_edit;
 
 mod settle;
 pub(crate) use settle::settle;

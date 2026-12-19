@@ -37,6 +37,8 @@ fn date(y: i32, m: u32, d: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(y, m, d).unwrap()
 }
 
+pub(super) use crate::diag::assert_failure;
+
 /// `recur` planned from `today` under the default recurrence config.
 fn plan(recur: &Recur, today: NaiveDate) -> crate::diag::Result<NaiveDate> {
     plan_next(recur, &RecurConfig::default(), today, None)
@@ -118,8 +120,10 @@ fn successor_of_none_without_a_successor() {
 
 #[test]
 fn plan_next_errors_when_count_is_zero() {
-    let err = plan(&weekly(Some(0), None), date(2026, 6, 18)).unwrap_err();
-    crate::diag::assert_plain(&err, "error: series exhausted: count has reached 0\n");
+    assert_failure(
+        plan(&weekly(Some(0), None), date(2026, 6, 18)),
+        "error: series exhausted: count has reached 0\n",
+    );
 }
 
 #[test]
@@ -127,9 +131,8 @@ fn plan_next_errors_past_until() {
     let recur = weekly(None, Some("2026-06-20"));
     // Completion anchor: today 2026-06-18 + 1 week = 2026-06-25, past the
     // 2026-06-20 series bound.
-    let err = plan(&recur, date(2026, 6, 18)).unwrap_err();
-    crate::diag::assert_plain(
-        &err,
+    assert_failure(
+        plan(&recur, date(2026, 6, 18)),
         "error: series ended: the next occurrence is past until: '2026-06-25'\n",
     );
 }
@@ -156,9 +159,8 @@ fn guard_double_spawn_refuses_an_existing_successor_unless_forced() {
     let dir = tempdir_with_dirs(&[".mindtape"]);
     let (original, tasks) = spawned_chain();
     let project = project_with(dir.path(), mindtape::Config::default(), tasks.to_vec());
-    let err = guard_double_spawn(&project, &original, false).unwrap_err();
-    crate::diag::assert_plain(
-        &err,
+    assert_failure(
+        guard_double_spawn(&project, &original, false),
         "error: task already has a successor: 'chore'\n\
          hint: pass --force to spawn another\n\
          note: successor: chore-2026-06-08\n",
@@ -225,11 +227,10 @@ fn a_policy_that_rejects_a_recur_reports_the_first_problem_and_notes_the_rest() 
 
 #[test]
 fn a_file_with_no_parent_names_itself() {
-    let err = parent_dir(Path::new("/")).unwrap_err();
     let expected = format!(
         "error: task file has no parent directory: '{}'\n",
         mindtape::display_path("/")
     );
-    crate::diag::assert_plain(&err, &expected);
+    assert_failure(parent_dir(Path::new("/")), &expected);
     assert_eq!(parent_dir(Path::new("a/b.typ")).unwrap(), Path::new("a"));
 }

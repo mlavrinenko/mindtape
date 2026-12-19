@@ -114,11 +114,7 @@ fn select_targets_ref_and_filter_union() {
 
 #[test]
 fn select_targets_same_task_named_twice_retires_once() {
-    let project = stub_project(
-        Config::default(),
-        vec![task("a", "tasks/a.typ", Some("wip"))],
-    );
-    let got = select_targets(&project, &targets(&["a", "a"]), &readiness_of(&project)).unwrap();
+    let got = select(Config::default(), &[("a", "wip")], &["a", "a"]);
     assert_eq!(got, ids(&["a"]));
 }
 
@@ -140,8 +136,10 @@ fn an_unknown_single_word_says_no_task_matches() {
         Config::default(),
         vec![task("alpha", "tasks/alpha.typ", Some("wip"))],
     );
-    let err = select_targets(&project, &targets(&["alpah"]), &readiness_of(&project)).unwrap_err();
-    crate::diag::assert_plain(&err, "error: no task: 'alpah'\nhint: did you mean alpha?\n");
+    crate::diag::assert_failure(
+        select_targets(&project, &targets(&["alpah"]), &readiness_of(&project)),
+        "error: no task: 'alpah'\nhint: did you mean alpha?\n",
+    );
 }
 
 #[test]
@@ -162,13 +160,14 @@ fn several_unresolved_targets_end_with_one_summary() {
         Config::default(),
         vec![task("a", "tasks/a.typ", Some("wip"))],
     );
-    let err = select_targets(
-        &project,
-        &targets(&["a", "nope", "nada"]),
-        &readiness_of(&project),
-    )
-    .unwrap_err();
-    crate::diag::assert_plain(&err, "error: resolved 1 of 3 tasks; 2 failed\n");
+    crate::diag::assert_failure(
+        select_targets(
+            &project,
+            &targets(&["a", "nope", "nada"]),
+            &readiness_of(&project),
+        ),
+        "error: resolved 1 of 3 tasks; 2 failed\n",
+    );
 }
 
 #[test]

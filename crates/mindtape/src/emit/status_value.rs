@@ -91,6 +91,19 @@ pub fn escape_markup(text: &str) -> String {
     out
 }
 
+/// The text a note block should yield, without running any project helpers.
+/// Let Typst handle paragraph breaks, list markers and escapes just as it
+/// does in the task. This projects only the new note, not the whole file.
+#[must_use]
+pub fn projected_note(note: &str) -> String {
+    let source = format!("[{}]", escape_markup(note));
+    let value = crate::expr::Compiled::new(&source, &[]).and_then(|mut expr| expr.call(&[]));
+    match value.as_ref().map(typst_harvest::convert) {
+        Ok(typst_harvest::HVal::Str(text)) => text,
+        _ => note.to_owned(),
+    }
+}
+
 #[cfg(test)]
 #[path = "status_value_tests.rs"]
 mod tests;

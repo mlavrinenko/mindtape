@@ -218,6 +218,7 @@ fn a_flip_refuses_an_ambiguous_header_or_a_helper_that_ignores_the_edit() {
         "#let unused = task.with(title: \"Unused\")",
         "#let done(..args) = wip(2026, 6, 1)",
         "#let done(..args) = status(\"done\", 1990, 1, 1)",
+        "#let done(y, m, d) = status(\"done\", y, m, d, note: [Unexpected])",
     ] {
         let source = ALPHA.replace("#show:", &format!("{binding}\n#show:"));
         assert_refused(&[("alpha.typ", &source)], LEGEND_CONFIG, "done", "alpha");

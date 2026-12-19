@@ -1,11 +1,6 @@
 //! `mt recur --advance N`: pre-materialize N future spawns forward from a
-//! task, without closing the current instance. This module lives apart from
-//! `cmd/recur/mod.rs` to stay under the file-size gate. The single-step
-//! materialize paths (`spawn`/`mutate`/`skip`) and the planning primitives this
-//! chain builds on (`dates`, `plan_next`, `mint_stem`, `spawn_source`,
-//! `occurrence_index`, `guard_double_spawn`) stay there. `do_spawn` leans on the
-//! same toolkit. `--advance` is the one materialize path that walks it in a loop
-//! instead of once.
+//! task, without closing the current instance. Plan a chain in memory, then
+//! check both the rules and the evaluated occurrences before writing any file.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -15,13 +10,11 @@ use chrono::NaiveDate;
 use mindtape::Task;
 use mindtape::recur::Recur;
 use mindtape::recur::dates::{self as recur_dates, effective_materialize};
-use mindtape::today_ymd;
 
 use super::{
-    RecurArgs, StemDest, dates, guard_double_spawn, mint_stem, occurrence_index, parent_dir,
-    plan_next, plan_step, recurrence_kind, shown, spawn_source, stem_of,
+    Materialize, Occurrence, RecurArgs, Rewrite, StemDest, dates, guard_double_spawn, mint_stem,
+    occurrence_index, parent_dir, plan_next, plan_step, recurrence_kind, shown,
 };
-use crate::cmd::recur::edit::OccurrenceDates;
 use crate::cmd::write_guard::{self, Mode};
 use crate::diag::{self, Diag, Hint, Kind, Note};
 use crate::pre_write::{self, Pending};
@@ -68,6 +61,12 @@ pub(super) fn check_advance_preconditions(
     guard_double_spawn(project, task, args.force)
 }
 
+pub(super) struct Spawn {
+    pub file: PathBuf,
+    pub due: NaiveDate,
+    pub rewrite: Rewrite,
+}
+
 /// Chain `count` future spawns forward from `task` in memory: each entry's
 /// content already carries its own recurrence-role edge back to the previous
 /// one.
@@ -89,24 +88,21 @@ pub(super) fn build_advance_chain(
     abs: &Path,
     recur: &Recur,
     count: u32,
-) -> Result<Vec<(PathBuf, NaiveDate, String)>> {
+) -> Result<Vec<Spawn>> {
     let recur_config = &project.config.tasks.recur;
     let kind = recurrence_kind(&project.config)?;
     let dir = parent_dir(abs)?;
     let (today, mut due_cursor, mut start_cursor) = dates(task, &project.config)?;
     let mut current = recur.clone();
-    let mut occurrence = occurrence_index(&project.outcome.tasks, task, kind);
-    let mut predecessor_stem = stem_of(&task.file);
-    let mut predecessor_source =
-        std::fs::read_to_string(abs).map_err(|err| Diag::cannot_read(abs, &err))?;
-    let mut claimed: HashSet<String> = HashSet::new();
-    let mut chain_cursor: Option<NaiveDate> = None;
-    let mut spawned: Vec<(PathBuf, NaiveDate, String)> = Vec::new();
+    let mut index = occurrence_index(&project.outcome.tasks, task, kind);
+    let source = std::fs::read_to_string(abs).map_err(|err| Diag::cannot_read(abs, &err))?;
+    let mut claimed = HashSet::new();
+    let mut spawned: Vec<Spawn> = Vec::new();
 
     for _ in 0..count {
-        let planned = match chain_cursor {
+        let planned = match spawned.last() {
             None => plan_next(&current, recur_config, today, due_cursor),
-            Some(from) => plan_step(&current, from),
+            Some(previous) => plan_step(&current, previous.due),
         };
         let next = match planned {
             Ok(next) => next,
@@ -123,7 +119,7 @@ pub(super) fn build_advance_chain(
             project,
             task,
             next,
-            occurrence,
+            index,
             &StemDest {
                 dir,
                 claimed: &claimed,
@@ -131,28 +127,26 @@ pub(super) fn build_advance_chain(
         )?;
         claimed.insert(stem.clone());
         let file = dir.join(format!("{stem}.typ"));
-        let occurrence_dates = OccurrenceDates {
-            today: today_ymd(),
-            old_due: due_cursor,
-            old_start: start_cursor,
-            next_due: next,
-        };
-        let new_source = spawn_source(
-            &predecessor_source,
+        let occurrence = Occurrence::new(today, due_cursor, start_cursor, next, &current);
+        let (predecessor, source) = spawned.last().map_or((task, source.as_str()), |previous| {
+            (&previous.rewrite.expected, previous.rewrite.source.as_str())
+        });
+        let rewrite = Rewrite::build(
+            source,
+            predecessor,
             &project.config,
-            &occurrence_dates,
-            &current,
-            &predecessor_stem,
+            &occurrence,
+            Materialize::Spawn { stem: &stem, kind },
         )?;
-
-        spawned.push((file, next, new_source.clone()));
-        start_cursor = crate::cmd::recur::edit::shift_start(due_cursor, start_cursor, next);
+        spawned.push(Spawn {
+            file,
+            due: next,
+            rewrite,
+        });
+        start_cursor = occurrence.start;
         due_cursor = Some(next);
-        chain_cursor = Some(next);
-        current.count = recur_dates::carry_count(&current);
-        predecessor_stem = stem;
-        predecessor_source = new_source;
-        occurrence += 1;
+        current.count = occurrence.count;
+        index += 1;
     }
     Ok(spawned)
 }
@@ -172,18 +166,18 @@ pub(super) fn build_advance_chain(
 /// unpick afterwards.
 pub(super) fn write_advance_chain(
     project: &Project,
-    spawned: &[(PathBuf, NaiveDate, String)],
+    spawned: &[Spawn],
     dry_run: bool,
 ) -> Result<()> {
-    for (file, _, _) in spawned {
+    for Spawn { file, .. } in spawned {
         write_guard::check(project, file, Mode::Recur)?;
     }
     if dry_run {
-        for (file, next, _) in spawned {
+        for Spawn { file, due, .. } in spawned {
             println!(
                 "would spawn {} (due {})",
                 shown(project, file),
-                recur_dates::format_iso(*next)
+                recur_dates::format_iso(*due)
             );
         }
         return Ok(());
@@ -191,16 +185,26 @@ pub(super) fn write_advance_chain(
 
     let pending: Vec<Pending<'_>> = spawned
         .iter()
-        .map(|(file, _, source)| Pending { file, source })
+        .map(|entry| Pending {
+            file: &entry.file,
+            source: &entry.rewrite.source,
+        })
         .collect();
-    pre_write::ensure(project, &pending)?;
+    let mut evaluated =
+        pre_write::verify_batch(project, &project.outcome.tasks, &pending)?.into_iter();
+    for entry in spawned {
+        pre_write::verify_edit(
+            &entry.rewrite.expected,
+            evaluated.next().and_then(|v| v.task),
+        )?;
+    }
 
-    for (file, next, source) in spawned {
-        util::write_task(&project.config, file, source.clone())?;
+    for Spawn { file, due, rewrite } in spawned {
+        util::write_task(&project.config, file, rewrite.source.clone())?;
         println!(
             "spawned {} (due {})",
             shown(project, file),
-            recur_dates::format_iso(*next)
+            recur_dates::format_iso(*due)
         );
     }
     Ok(())

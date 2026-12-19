@@ -209,12 +209,16 @@ impl ExtraField {
         let ty = self.leaf_ty(config).ok_or_else(|| WritableError::Record {
             field: self.path.clone(),
         })?;
-        if !self.is_leaf() && matches!(ty, ValueShape::List(..)) {
+        let shape = shape_of(ty);
+        if !self.is_leaf()
+            && (matches!(ty.resolved(), ValueShape::List(..))
+                || matches!(shape, Some(Shape::List(_))))
+        {
             return Err(WritableError::ListLeaf {
                 field: self.path.clone(),
             });
         }
-        shape_of(ty).ok_or_else(|| WritableError::Record {
+        shape.ok_or_else(|| WritableError::Record {
             field: self.path.clone(),
         })
     }
@@ -234,7 +238,7 @@ impl ExtraField {
 /// dict-key span edit writes, and for a list of anything but a scalar, which no
 /// single literal spells. A union renders the first branch that has a shape,
 /// the branch [`ValueShape::entry_type`] follows.
-fn shape_of(ty: &ValueShape) -> Option<Shape> {
+pub(super) fn shape_of(ty: &ValueShape) -> Option<Shape> {
     match ty.resolved() {
         ValueShape::Atom(..) => match ty.atoms().and_then(Atoms::single) {
             Some(Atom::String) => Some(Shape::Text),
@@ -408,8 +412,7 @@ pub enum WritableError {
         /// The path the token named.
         field: String,
     },
-    /// A dotted path, which [`apply_op_in`] does not write: a leaf reaches the
-    /// file through the dict-key span edit, not through `task.extras`.
+    /// A dotted path through an authored value that is not a record.
     #[error("a record leaf is a hand edit")]
     Leaf {
         /// The path the token named.

@@ -2,9 +2,9 @@
 
 use chrono::NaiveDate;
 
+use super::super::tests::assert_failure;
 use super::{
-    OccurrenceDates, apply_edits, decrement_count_edit, due_start_edits, on_call,
-    set_recurred_from, shift_start, status_due_start_edits,
+    apply_edits, count_edit, due_start_edits, on_call, set_recurred_from, shift_start, status_edit,
 };
 use crate::task_edit::task_with;
 
@@ -99,6 +99,14 @@ fn assert_contains(result: &str, needle: &str) {
     assert!(result.contains(needle), "{result}");
 }
 
+fn assert_edit_error<T: std::fmt::Debug>(result: crate::diag::Result<T>, message: &str) {
+    assert_contains(&crate::diag::plain(&result.unwrap_err()), message);
+}
+
+fn edit_count(source: &str, count: Option<u32>) -> crate::diag::Result<Option<typst_edit::Edit>> {
+    count_edit(source, &task_with(source)?, count)
+}
+
 #[test]
 fn on_call_renders_typst_source() {
     assert_eq!(on_call(date(2026, 6, 18)), "on(2026, 6, 18)");
@@ -155,23 +163,19 @@ fn due_start_edits_skips_start_when_no_shift() {
 }
 
 #[test]
-fn status_due_start_edits_stamps_the_initial_legend_value() {
+fn status_edit_stamps_the_initial_legend_value() {
     // `Config::default()` alone carries an empty legend (the deliberate
     // unconstrained shape); the embedded floor is what supplies the shipped
     // "proposed" first value, same as a real project sees.
     let config = mindtape::parse_config("").unwrap();
-    let dates = OccurrenceDates {
-        today: (2026, 6, 15),
-        old_due: Some(date(2026, 6, 8)),
-        old_start: Some(date(2026, 6, 6)),
-        next_due: date(2026, 6, 15),
-    };
-    let edits = status_due_start_edits(SOURCE, &config, &dates).unwrap();
-    let result = apply_edits(SOURCE, edits).unwrap();
+    let call = task_with(SOURCE).unwrap();
+    let (edit, expected) = status_edit(SOURCE, &call, &config, date(2026, 6, 15)).unwrap();
+    let result = apply_edits(SOURCE, vec![edit]).unwrap();
     // The embedded floor's first non-terminal legend value is "proposed".
     assert!(result.contains("proposed(2026, 6, 15)"));
-    assert!(result.contains("x-due: on(2026, 6, 15)"));
-    assert!(result.contains("start: on(2026, 6, 13)"));
+    assert_eq!(expected.name, "proposed");
+    assert_eq!(expected.date.as_deref(), Some("2026-06-15"));
+    assert_eq!(expected.note, None);
 }
 
 #[test]
@@ -346,44 +350,55 @@ fn set_recurred_from_refuses_an_ambiguous_recurrence_edge() {
 )
 "#
     );
-    let err = set_recurred_from(source, "chore-2026-06-08", "recurred-from").unwrap_err();
-    assert!(crate::diag::plain(&err).contains("ambiguous recurrence edge"));
-}
-
-#[test]
-fn decrement_count_edit_none_when_no_count_set() {
-    assert!(
-        decrement_count_edit(SOURCE_NO_RECUR_LINKS, None)
-            .unwrap()
-            .is_none()
+    assert_edit_error(
+        set_recurred_from(source, "chore-2026-06-08", "recurred-from"),
+        "ambiguous recurrence edge",
     );
 }
 
 #[test]
-fn decrement_count_edit_rewrites_the_nested_count() {
-    let edit = decrement_count_edit(SOURCE, Some(5)).unwrap().unwrap();
-    let result = apply_edits(SOURCE, vec![edit]).unwrap();
-    assert!(result.contains("every(weeks: 1, count: 4)"));
+fn count_edit_leaves_an_unbounded_rule_alone() {
+    assert!(edit_count(SOURCE_NO_RECUR_LINKS, None).unwrap().is_none());
 }
 
 #[test]
-fn decrement_count_edit_saturates_at_zero() {
-    let edit = decrement_count_edit(SOURCE, Some(0)).unwrap().unwrap();
-    let result = apply_edits(SOURCE, vec![edit]).unwrap();
-    assert!(result.contains("every(weeks: 1, count: 0)"));
+fn count_edit_ignores_an_unused_every_before_recur() {
+    let source = mindtape::typst_task!(
+        r#"(
+  title: "Water plants",
+  recur: rrule("FREQ=WEEKLY", count: 1),
+)
+"#
+    )
+    .replace("#show:", "#let unused = every(days: 1, count: 99)\n#show:");
+    let edit = edit_count(&source, Some(0)).unwrap().unwrap();
+    let result = apply_edits(&source, vec![edit]).unwrap();
+    assert!(result.contains("let unused = every(days: 1, count: 99)"));
+    assert!(result.contains(r#"recur: rrule("FREQ=WEEKLY", count: 0)"#));
+}
+
+#[test]
+fn count_edit_refuses_ambiguous_calls_inside_recur() {
+    let source = mindtape::typst_task!(
+        "(recur: if true { every(days: 1, count: 2) } else { every(days: 2, count: 2) })"
+    );
+    assert_edit_error(
+        edit_count(source, Some(1)),
+        "can't tell which recurrence call to update",
+    );
 }
 
 #[test]
 fn a_project_with_no_statuses_cannot_stamp_a_fresh_occurrence() {
-    let dates = OccurrenceDates {
-        today: (2026, 6, 18),
-        old_due: None,
-        old_start: None,
-        next_due: NaiveDate::from_ymd_opt(2026, 6, 25).unwrap(),
-    };
-    let err = status_due_start_edits(SOURCE, &mindtape::Config::default(), &dates).unwrap_err();
-    crate::diag::assert_plain(
-        &err,
+    let call = task_with(SOURCE).unwrap();
+    let result = status_edit(
+        SOURCE,
+        &call,
+        &mindtape::Config::default(),
+        date(2026, 6, 18),
+    );
+    assert_failure(
+        result,
         "error: can't stamp a fresh occurrence: [tasks.status] is empty\n\
          hint: declare the statuses in [tasks.status]\n",
     );
@@ -391,9 +406,8 @@ fn a_project_with_no_statuses_cannot_stamp_a_fresh_occurrence() {
 
 #[test]
 fn a_count_without_a_recur_call_to_update_says_what_is_missing() {
-    let err = decrement_count_edit(SOURCE_WITH_LINKS_NO_CALL, Some(3)).unwrap_err();
-    crate::diag::assert_plain(
-        &err,
+    assert_failure(
+        edit_count(SOURCE_WITH_LINKS_NO_CALL, Some(3)),
         "error: can't find the every() or rrule() call to update its count\n",
     );
 }
@@ -402,8 +416,10 @@ fn a_count_without_a_recur_call_to_update_says_what_is_missing() {
 fn overlapping_edits_are_reported_as_a_failed_apply() {
     let call = task_with(SOURCE).unwrap();
     let edit = |text: &str| typst_edit::Edit::new(call.range.clone(), text.to_owned());
-    let err = apply_edits(SOURCE, vec![edit("a"), edit("b")]).unwrap_err();
-    assert!(crate::diag::plain(&err).starts_with("error: can't apply the edits: "));
+    assert_edit_error(
+        apply_edits(SOURCE, vec![edit("a"), edit("b")]),
+        "error: can't apply the edits: ",
+    );
 }
 
 const SOURCE_WITH_LINKS_NO_CALL: &str = mindtape::typst_task!(

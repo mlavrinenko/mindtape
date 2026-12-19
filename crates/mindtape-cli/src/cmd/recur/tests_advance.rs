@@ -1,5 +1,5 @@
 //! cargo-mutants regression tests for the `--advance` chain:
-//! `check_advance_preconditions`, `do_skip`, `do_advance`,
+//! `check_advance_preconditions`, `do_in_place`, `do_advance`,
 //! `build_advance_chain`, and `write_advance_chain`. Each test targets one or
 //! more surviving mutants listed in the task. Core planning-helper tests
 //! (`plan_next`, `occurrence_index`, the double-spawn guard) live in
@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use mindtape::test_support::bare_task;
 use mindtape::{LoadOutcome, parse_config};
 
-use super::tests::weekly;
+use super::tests::{assert_failure, weekly};
 use super::*;
 use crate::util::Project;
 
@@ -72,9 +72,8 @@ fn check_advance_preconditions_rejects_non_spawn() {
         ..weekly(None, None)
     };
     let task = bare_task("chore");
-    let err = check_advance_preconditions(&project, &task, &recur, &args, 1).unwrap_err();
-    crate::diag::assert_plain(
-        &err,
+    assert_failure(
+        check_advance_preconditions(&project, &task, &recur, &args, 1),
         "error: --advance needs a task that spawns, but its materialize is: 'mutate'\n\
          hint: run mt recur without --advance\n",
     );
@@ -90,9 +89,8 @@ fn check_advance_preconditions_rejects_excessive_count() {
     let (_dir, project, args) = advance_precondition_fixture(5, 10);
     let task = bare_task("chore");
     let recur = weekly(None, None);
-    let err = check_advance_preconditions(&project, &task, &recur, &args, 10).unwrap_err();
-    crate::diag::assert_plain(
-        &err,
+    assert_failure(
+        check_advance_preconditions(&project, &task, &recur, &args, 10),
         "error: --advance is over [tasks.recur] max-advance: '10'\n\
          note: max-advance: 5\n",
     );
@@ -109,7 +107,7 @@ fn check_advance_preconditions_passes_at_max_advance_boundary() {
     assert!(check_advance_preconditions(&project, &task, &recur, &args, 5).is_ok());
 }
 
-/// The config shared by the `do_skip`/`do_advance`/`build_advance_chain`/
+/// The config shared by the `do_in_place`/`do_advance`/`build_advance_chain`/
 /// `write_advance_chain` fixture.
 const ADVANCE_CONFIG: &str = "[[tasks.status]]\nvalue = \"wip\"\n\
                        [[tasks.status]]\nvalue = \"done\"\nterminal = true\n\
@@ -129,10 +127,14 @@ fn read(path: &Path) -> String {
     std::fs::read_to_string(path).unwrap()
 }
 
-/// Run `do_skip` on the fixture and return the rewritten source.
-fn skipped(project: &Project, task: &Task, abs: &Path, recur: &Recur) -> String {
-    do_skip(project, task, abs, recur, false).unwrap();
-    read(abs)
+pub(super) fn recur_args(skip: bool, dry_run: bool) -> RecurArgs {
+    RecurArgs {
+        task: "chore".into(),
+        dry_run,
+        advance: None,
+        skip,
+        force: false,
+    }
 }
 
 /// A project with one loaded recurring task (`chore.typ`, from
@@ -149,26 +151,22 @@ fn fixture_with_config(config_text: &str) -> (tempfile::TempDir, Project, Task, 
 
 /// A project with one loaded recurring task (`chore.typ`, from
 /// `RECUR_TASK_SRC`), plus that task's absolute file path and parsed `Recur`.
-/// Shared setup for the `do_skip`/`do_advance`/`build_advance_chain`/
+/// Shared setup for the `do_in_place`/`do_advance`/`build_advance_chain`/
 /// `write_advance_chain` regression tests below.
 fn advance_fixture() -> (tempfile::TempDir, Project, Task, PathBuf, Recur) {
     fixture_with_config(ADVANCE_CONFIG)
 }
 
-// do_skip (survivor 1)
-// Pins replace do_skip -> Result<()> with Ok(()).
+// In-place skip: pins replacing do_in_place -> Result<()> with Ok(()).
 
 #[test]
-fn do_skip_advances_due_and_decrements_count() {
-    // Real do_skip reads the file, edits due/start/count, and writes back.
-    // The Ok(()) mutant does none of that. Verify side effects.
+fn skip_advances_due_and_decrements_count() {
     let (_dir, project, task, abs, recur) = advance_fixture();
-
     let original = read(&abs);
 
-    let content = skipped(&project, &task, &abs, &recur);
-    // File must be modified by do_skip (kills the Ok(()) mutant)
-    assert_ne!(original, content, "file must change after do_skip");
+    do_in_place(&project, &task, &abs, &recur, &recur_args(true, false)).unwrap();
+    let content = read(&abs);
+    assert_ne!(original, content, "skip must rewrite the file");
     // Original count 3 → must be decremented
     assert!(
         content.contains("count: 2"),
@@ -177,15 +175,15 @@ fn do_skip_advances_due_and_decrements_count() {
 }
 
 #[test]
-fn do_skip_dry_run_writes_nothing() {
-    // Real do_skip with dry_run=true prints the preview and returns early.
+fn skip_dry_run_writes_nothing() {
+    // A skip dry run prints the preview without rewriting.
     // The if dry_run → false mutant falls through and rewrites the file;
     // the → true mutant hijacks the write path (pinned by the test above).
     let (_dir, project, task, abs, recur) = advance_fixture();
 
     let original = read(&abs);
 
-    do_skip(&project, &task, &abs, &recur, true).unwrap();
+    do_in_place(&project, &task, &abs, &recur, &recur_args(true, true)).unwrap();
 
     let content = read(&abs);
     assert_eq!(original, content, "dry-run must not write the file");
@@ -198,20 +196,19 @@ fn do_skip_dry_run_writes_nothing() {
 fn do_advance_spawns_files() {
     // Real do_advance pre-materializes future spawns as new files.
     // The Ok(()) mutant produces no files.
-    // Use advance=1 so the single spawn passes verify_written (no double
-    // recurred-from edge).
+
     let (_dir, project, task, abs, recur) = advance_fixture();
     let args = RecurArgs {
         task: "chore".into(),
         dry_run: false,
-        advance: Some(1),
+        advance: Some(2),
         skip: false,
         force: false,
     };
 
     do_advance(&project, &task, &abs, &recur, &args).unwrap();
 
-    // Should have created 1 new .typ file in the tasks directory
+    // Both hops must pass verification as one batch.
     let tasks_dir = project.root.join("tasks");
     let typ_files: Vec<_> = std::fs::read_dir(&tasks_dir)
         .unwrap()
@@ -220,8 +217,8 @@ fn do_advance_spawns_files() {
         .collect();
     assert_eq!(
         typ_files.len(),
-        2,
-        "expected 2 total .typ files (original + 1 spawn)"
+        3,
+        "expected 3 total .typ files (original + 2 spawns)"
     );
 }
 
@@ -281,7 +278,10 @@ fn build_advance_chain_returns_correct_count() {
     let result = build_advance_chain(&project, &task, &abs, &recur, 2).unwrap();
     assert_eq!(result.len(), 2, "expected 2 entries, got {}", result.len());
     // Each entry must have distinct content (different due dates)
-    assert_ne!(result[0].2, result[1].2, "spawn content must differ");
+    assert_ne!(
+        result[0].rewrite.source, result[1].rewrite.source,
+        "spawn content must differ"
+    );
 }
 
 #[test]
@@ -329,24 +329,14 @@ fn build_advance_chain_increments_occurrence() {
     assert_eq!(result.len(), 2);
 
     // Unique paths kills the *= mutant (which produces duplicate stems).
-    let mut paths: Vec<_> = result.iter().map(|(p, _, _)| p.as_path()).collect();
+    let mut paths: Vec<_> = result.iter().map(|entry| entry.file.as_path()).collect();
     paths.sort();
     paths.dedup();
     assert_eq!(paths.len(), 2, "stems must be unique");
 
-    // Real occurrence progression: 1 then 2.
-    let stem1 = result[0]
-        .0
-        .file_stem()
-        .unwrap()
-        .to_string_lossy()
-        .into_owned();
-    let stem2 = result[1]
-        .0
-        .file_stem()
-        .unwrap()
-        .to_string_lossy()
-        .into_owned();
+    // Real: occurrence progression: 1 then 2.
+    let stem1 = stem_of(&result[0].file);
+    let stem2 = stem_of(&result[1].file);
     assert_eq!(stem1, "1", "first spawn occurrence");
     assert_eq!(stem2, "2", "second spawn occurrence");
 }
@@ -361,7 +351,7 @@ fn build_advance_chain_steps_the_date_off_the_cursor() {
     let result = build_advance_chain(&project, &task, &abs, &recur, 3).unwrap();
     assert_eq!(result.len(), 3);
 
-    let dates: Vec<_> = result.iter().map(|(_, date, _)| *date).collect();
+    let dates: Vec<_> = result.iter().map(|entry| entry.due).collect();
     assert_eq!(
         dates[1],
         dates[0] + chrono::Duration::weeks(1),
@@ -384,10 +374,7 @@ fn build_advance_chain_disambiguates_against_stems_claimed_in_flight() {
     let (project, task, abs, recur) = chain_project(dir.path(), "{slug}");
     let result = build_advance_chain(&project, &task, &abs, &recur, 3).unwrap();
 
-    let stems: Vec<String> = result
-        .iter()
-        .map(|(path, _, _)| path.file_stem().unwrap().to_string_lossy().into_owned())
-        .collect();
+    let stems: Vec<String> = result.iter().map(|entry| stem_of(&entry.file)).collect();
     assert_eq!(stems, ["chore-2", "chore-3", "chore-4"], "{stems:?}");
 }
 
@@ -424,21 +411,12 @@ fn advance_and_forced_spawn_refuse_without_a_recurrence_role() {
 
 #[test]
 fn skip_and_mutate_still_work_without_a_recurrence_role() {
-    let (_dir, project, task, abs, recur) = no_recurrence_role_fixture();
-    let before = read(&abs);
-    let skipped = skipped(&project, &task, &abs, &recur);
-    assert_ne!(before, skipped, "skip must still advance the task");
-    assert!(skipped.contains("count: 2"), "{skipped}");
-
-    let (_dir2, project, task, abs, recur) = no_recurrence_role_fixture();
-    let mutate = Recur {
-        materialize: Some("mutate".into()),
-        ..recur
-    };
-    do_mutate(&project, &task, &abs, &mutate, false).unwrap();
-    let refreshed = read(&abs);
-    assert_ne!(before, refreshed, "mutate must rewrite the task");
-    assert!(refreshed.contains("count: 2"), "{refreshed}");
+    for skip in [true, false] {
+        let (_dir, project, task, abs, recur) = no_recurrence_role_fixture();
+        do_in_place(&project, &task, &abs, &recur, &recur_args(skip, false)).unwrap();
+        let content = read(&abs);
+        assert!(content.contains("count: 2"), "skip={skip}: {content}");
+    }
 }
 
 // write_advance_chain
@@ -447,15 +425,19 @@ fn skip_and_mutate_still_work_without_a_recurrence_role() {
 fn write_advance_chain_writes_files() {
     // Kills write_advance_chain -> Result<()> with Ok(()).
     // Real: writes each entry to disk.  Ok(()) mutant writes nothing.
-    // Single entry so verification passes (no double-recurred-from edge).
+
     let (_dir, project, task, abs, recur) = advance_fixture();
     let entries = build_advance_chain(&project, &task, &abs, &recur, 1).unwrap();
     assert_eq!(entries.len(), 1);
 
     write_advance_chain(&project, &entries, false).unwrap();
 
-    for (path, _, _) in &entries {
-        assert!(path.exists(), "spawned file missing: {}", path.display());
+    for entry in &entries {
+        assert!(
+            entry.file.exists(),
+            "spawned file missing: {}",
+            entry.file.display()
+        );
     }
 }
 

@@ -1,16 +1,16 @@
 //! Unit tests for `cmd/set.rs`'s decision table: which field is writable, what
 //! literal a value renders to, and what the command refuses before it reads a
-//! file. The write itself, and the property that a refusal leaves the file
-//! byte-identical, belongs to `tests/it/set_e2e.rs`.
+//! file. A project fixture also checks the evaluated rewrite before it lands.
 #![allow(clippy::unwrap_used)]
 
 use mindtape::Atom;
 use mindtape::Config;
 use mindtape::config::FieldConfig;
 use mindtape::model::writable::{self as writer, FieldOp};
-use mindtape::test_support::{bare_task, declared_fields_config, list_of, tempdir};
+use mindtape::test_support::{PRELUDE, bare_task, declared_fields_config, list_of, tempdir};
 
-use super::{long_about, op_text, parse_assignment, writable, writable_fields};
+use super::{long_about, op_text, parse_assignment, run_in, writable, writable_fields};
+use crate::test_util::make_project_with_lib;
 
 /// [`declared_fields_config`] with `x-ship` declared as a list of dates,
 /// `x-flags` as a list of booleans and `x-review-log` as a list of timestamps.
@@ -189,38 +189,27 @@ fn a_record_field_names_the_hand_edit_and_a_dotted_path_renders() {
     assert!(err.contains("mt set <task> <path>=<value>"), "{err}");
     assert_renders("x-goals.impact=3", "3");
 }
-/// A task whose `x-goals` record follows the layout an author writes: one leaf
-/// per line, with prose in `reason`.
-const NESTED_TASK: &str = mindtape::typst_task!(
-    r#"(title: "Ship the readable task list", x-goals: (
-  product: (
-    readable-tasks: (
-      effect: "helps",
-      reason: "a reader names the open work in one line",
-    ),
-  ),
-))
-"#
-);
 
 /// A config whose `x-goals` is a record of records of records, the shape a
 /// project rates a goal in.
-fn nested_config() -> Config {
-    toml::from_str(
-        r#"
+const NESTED_CONFIG: &str = r#"
 [tasks.fields.x-goals]
 type = { type = "object", properties = { product = { type = "object", properties = { readable-tasks = { type = "object", properties = { effect = "string", reason = "string" } } } } } }
-"#,
-    )
-    .unwrap()
-}
+"#;
 
 /// A dotted path resolves to its leaf, renders the literal the leaf's declared
 /// type spells, and rewrites that one value span. Every other leaf, the
 /// author's order, the line breaks and the prose stay as written.
 #[test]
 fn a_dotted_path_rewrites_one_leaf_and_keeps_the_layout() {
-    let config = nested_config();
+    let source = mindtape::typst_task!(
+        r#"(x-goals: (product: (readable-tasks: (
+  effect: "helps",
+  reason: "titles explain the work",
+))))
+"#
+    );
+    let config = toml::from_str(NESTED_CONFIG).unwrap();
     let (name, op) = parse_assignment("x-goals.product.readable-tasks.effect=hurts").unwrap();
     let field = writable(&name, &config).unwrap();
     assert!(!field.is_leaf());
@@ -229,15 +218,57 @@ fn a_dotted_path_rewrites_one_leaf_and_keeps_the_layout() {
         .unwrap()
         .unwrap();
     assert_eq!(value, "\"hurts\"");
-    let out = crate::task_edit::rewrite_leaf_in(NESTED_TASK, field.path(), &value).unwrap();
-    assert_eq!(out, NESTED_TASK.replace("\"helps\"", "\"hurts\""));
+    let out = crate::task_edit::rewrite_leaf_in(source, field.path(), &value).unwrap();
+    assert_eq!(out, source.replace("\"helps\"", "\"hurts\""));
+}
+
+fn assert_write_refused(source: &str, config: &str, assignment: &str) {
+    let (dir, project) = make_project_with_lib(PRELUDE, &[("a.typ", source)], config);
+    let (task, _) = crate::util::resolve_task(&project, "a").unwrap();
+    assert_eq!(task.title, "Old");
+
+    let result = run_in(&project, "a", assignment);
+    assert!(
+        result
+            .as_ref()
+            .is_err_and(|error| error.to_string().contains("unexpected value")),
+        "{result:?}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.path().join("tasks/a.typ")).unwrap(),
+        source
+    );
+}
+
+#[test]
+fn refuses_a_title_overridden_by_a_later_spread() {
+    let source =
+        mindtape::typst_task!(r#"(title: "Fallback", status: wip(2026, 6, 1), ..(title: "Old"))"#);
+    assert_write_refused(source, "", "title=New");
+}
+
+#[test]
+fn refuses_a_leaf_edit_that_would_drop_a_sibling_from_a_spread() {
+    let source = mindtape::typst_task!(
+        r#"(
+  title: "Old",
+  status: wip(2026, 6, 1),
+  ..(x-goals: (product: (readable-tasks: (reason: "Keep me")))),
+)
+"#
+    );
+    assert_write_refused(
+        source,
+        NESTED_CONFIG,
+        "x-goals.product.readable-tasks.effect=hurts",
+    );
 }
 
 /// A key the declared type does not carry reads as an unknown field, and a
 /// record leaf earns the hand-edit refusal.
 #[test]
 fn a_dotted_path_refuses_a_key_the_type_lacks() {
-    let config = nested_config();
+    let config = toml::from_str(NESTED_CONFIG).unwrap();
     let err = crate::diag::plain(&writable("x-goals.product.nope", &config).unwrap_err());
     assert!(err.contains("unknown field"), "{err}");
     let field = writable("x-goals.product", &config).unwrap();

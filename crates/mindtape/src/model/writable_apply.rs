@@ -1,10 +1,9 @@
 //! A writable field's value written into a [`Task`], so a caller can render
 //! the task it is about to write.
 //!
-//! `mt add` calls [`apply_op_in`] after it evaluates the draft task, so a field
-//! the template omits can take its authored value. The coercion is
-//! `writable_render.rs`'s, so the value a task holds and the value a file gets
-//! cannot disagree.
+//! `mt add` applies values to its draft and `mt set` applies them to the task
+//! it expects the edited file to evaluate to. Both use the same coercion as
+//! `writable_render.rs`.
 
 use typst_harvest::HVal;
 
@@ -12,12 +11,12 @@ use crate::config::Config;
 use crate::config::value_type::{Atom, Shape};
 use crate::model::Task;
 use crate::model::writable::{
-    ExtraField, FieldOp, Writable, WritableError, WritableField, scalar_atom,
+    ExtraField, FieldOp, Writable, WritableError, WritableField, scalar_atom, shape_of,
 };
 use crate::template::RawValue;
 
 use super::writable_render::{
-    bool_literal, date_literal, datetime_literal, extra_items, list_items, number, scalar_text,
+    bool_literal, date_parts, datetime_literal, extra_items, list_items, number, scalar_text,
 };
 
 /// Mutate `task`'s core field from `op`, coercing the value exactly as
@@ -38,11 +37,12 @@ pub fn apply_op(task: &mut Task, field: &WritableField, op: &FieldOp) -> Result<
 }
 
 /// [`apply_op`] for either kind of field: a core one, or a declared `x-` one
-/// written into `task.extras` as the type its config declares.
+/// written into `task.extras` as the type its config declares. A dotted path
+/// sets one leaf, keeping the other values in its record.
 ///
 /// # Errors
-/// As [`apply_op`], plus a record field and a dotted path, which no single
-/// literal spells.
+/// As [`apply_op`], plus whole records, lists inside records, and paths
+/// through non-record values.
 pub fn apply_op_in(
     task: &mut Task,
     field: &Writable,
@@ -63,8 +63,17 @@ fn apply_extra(
     op: &FieldOp,
     config: &Config,
 ) -> Result<(), WritableError> {
-    let name = extra.name();
-    match (declared(extra, config)?, op) {
+    if !extra.is_leaf() {
+        extra.shape_or_refuse(config)?;
+    }
+    let name = extra.path.as_str();
+    let ty = extra
+        .leaf_ty(config)
+        .and_then(declared)
+        .ok_or_else(|| WritableError::Record {
+            field: name.to_owned(),
+        })?;
+    match (ty, op) {
         (Declared::List(atom), FieldOp::Append(item)) => {
             let mut items = extra_items(extra, task);
             if !items.iter().any(|held| held == item) {
@@ -86,13 +95,34 @@ fn apply_extra(
         (Declared::Scalar(atom), FieldOp::Set(value)) => {
             let text = scalar_text(name, value)?;
             let held = extra_hval(name, atom, &text)?;
-            task.extras.insert(name.to_owned(), held);
-            Ok(())
+            set_extra_value(task, name, held)
         }
     }
 }
 
-/// What a declared field holds, past the record and dotted-path refusal.
+/// Set a leaf without replacing the containing dictionaries or their siblings.
+fn set_extra_value(task: &mut Task, path: &str, value: HVal) -> Result<(), WritableError> {
+    let mut keys = path.split('.').peekable();
+    let mut entries = &mut task.extras;
+    while let Some(key) = keys.next() {
+        if keys.peek().is_none() {
+            entries.insert(key.to_owned(), value);
+            break;
+        }
+        let entry = entries
+            .entry(key.to_owned())
+            .or_insert_with(|| HVal::Dict(Default::default()));
+        let HVal::Dict(nested) = entry else {
+            return Err(WritableError::Leaf {
+                field: path.to_owned(),
+            });
+        };
+        entries = nested;
+    }
+    Ok(())
+}
+
+/// What a writable extra field or record leaf holds.
 enum Declared {
     /// One scalar, held as this atom.
     Scalar(Atom),
@@ -100,42 +130,29 @@ enum Declared {
     List(Atom),
 }
 
-/// The kind of value a declared field holds.
-///
-/// # Errors
-/// [`WritableError::Leaf`] for a dotted path, and [`WritableError::Record`] for
-/// a record field and for a list of anything but a scalar.
-fn declared(extra: &ExtraField, config: &Config) -> Result<Declared, WritableError> {
-    if !extra.is_leaf() {
-        return Err(WritableError::Leaf {
-            field: extra.path.clone(),
-        });
-    }
-    match extra.ty_in(config).resolved() {
-        Shape::Atom(atoms, _) => {
-            atoms
-                .single()
-                .map(Declared::Scalar)
-                .ok_or_else(|| WritableError::Record {
-                    field: extra.path.clone(),
-                })
-        }
-        Shape::List(inner, _) => {
-            scalar_atom(inner)
-                .map(Declared::List)
-                .ok_or_else(|| WritableError::Record {
-                    field: extra.path.clone(),
-                })
-        }
-        _ => Err(WritableError::Record {
-            field: extra.path.clone(),
-        }),
+/// The kind of value a declared field holds, using the same union branch as
+/// the renderer.
+fn declared(ty: &Shape) -> Option<Declared> {
+    match ty.resolved() {
+        Shape::Atom(atoms, _) => atoms.single().map(Declared::Scalar),
+        Shape::List(inner, _) => scalar_atom(inner).map(Declared::List),
+        Shape::Union(branches, ..) => branches
+            .iter()
+            .find(|branch| shape_of(branch).is_some())
+            .and_then(declared),
+        _ => None,
     }
 }
 
 /// One list field's items as the `HVal::Array` a task holds, each read as the
 /// element atom the config declares.
 fn held_array(field: &str, atom: Atom, items: Vec<String>) -> Result<HVal, WritableError> {
+    // The renderer quotes path items just like strings, but does not write scalar paths.
+    let atom = if atom == Atom::Path {
+        Atom::String
+    } else {
+        atom
+    };
     let items = items
         .into_iter()
         .map(|item| extra_hval(field, atom, &item))
@@ -150,10 +167,7 @@ fn extra_hval(field: &str, atom: Atom, text: &str) -> Result<HVal, WritableError
         Atom::String => Ok(HVal::Str(text.to_owned())),
         Atom::Int => Ok(HVal::Int(whole(field, text)?)),
         Atom::Number => Ok(HVal::Float(number(field, text)?)),
-        Atom::Date => {
-            date_literal(field, text)?;
-            Ok(HVal::Date(text.to_owned()))
-        }
+        Atom::Date => date_value(field, text).map(HVal::Date),
         Atom::DateTime => {
             datetime_literal(field, text)?;
             Ok(HVal::Str(text.to_owned()))
@@ -207,10 +221,10 @@ fn set_scalar(
     Ok(())
 }
 
-/// A date field's value from its text, refusing a date the writer cannot read.
+/// The padded date text the harvest returns.
 fn date_value(field: &str, text: &str) -> Result<String, WritableError> {
-    date_literal(field, text)?;
-    Ok(text.to_owned())
+    let (year, month, day) = date_parts(field, text)?;
+    Ok(format!("{year:04}-{month:02}-{day:02}"))
 }
 
 /// Append one item to a core list field, doing nothing when the field holds

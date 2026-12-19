@@ -1,17 +1,15 @@
 //! Typst-source rewriting helpers for `mt recur`.
 //!
-//! The status/due/start edits shared by spawn and mutate, the `links:`
-//! recurrence-role edge rewrite (spawn only), and the nested `every()`/`rrule()`
-//! `count:` decrement. Same `task_edit::{task_with, upsert_named_arg}` +
-//! `typst_edit::apply` shape as `cmd/flip/mod.rs`'s `status_edit` and `cmd/review.rs`'s
-//! `build_edit`, just more fields rewritten at once.
+//! Edits for status, the two task dates, the recurrence-role edge, and the
+//! `count:` inside the active `recur:` argument.
 
 use std::ops::Range;
 
 use crate::diag::Result;
 use chrono::{Datelike, NaiveDate};
-use mindtape::Config;
 use mindtape::link::scan::{EdgeScan, scan_edges};
+use mindtape::recur::dates::{date_to_ymd, format_iso};
+use mindtape::{Config, Status};
 use typst_edit::{Call, Edit, apply, find_calls};
 
 use crate::diag::{Diag, Hint};
@@ -22,23 +20,6 @@ use crate::task_edit::{initial_status, task_with, upsert_named_arg};
 #[must_use]
 pub fn on_call(date: NaiveDate) -> String {
     format!("on({}, {}, {})", date.year(), date.month(), date.day())
-}
-
-/// The date inputs one occurrence-advance needs: today (for the status
-/// stamp), the source task's current anchor date and `start`, and the freshly
-/// computed `next_due`. Bundled so [`status_due_start_edits`] takes one
-/// argument instead of four.
-#[derive(Debug, Clone, Copy)]
-pub struct OccurrenceDates {
-    /// Today's date, which the status stamp carries.
-    pub today: (i32, u8, u8),
-    /// The source task's current date in the `[tasks.recur] due-field` field,
-    /// if it set one.
-    pub old_due: Option<NaiveDate>,
-    /// The source task's current `start:`, if it set one.
-    pub old_start: Option<NaiveDate>,
-    /// The freshly computed next occurrence date.
-    pub next_due: NaiveDate,
 }
 
 /// The shifted `start` for one occurrence advance: moves by the same delta as
@@ -76,37 +57,29 @@ pub fn due_start_edits(
     Ok(edits)
 }
 
-/// The full set of edits a fresh occurrence needs: status reset to the
-/// initial legend value dated `today`, plus [`due_start_edits`]. Shared by
-/// spawn (on the copied source) and mutate (in place). `mt recur --skip` calls
-/// [`due_start_edits`] directly since it must not touch status.
-///
-/// # Errors
-/// Returns an error when `source` holds no `task.with(…)` call, the config has
-/// no status to stamp, or an edit fails to build.
-pub fn status_due_start_edits(
+/// Reset a fresh occurrence to the initial status dated `today`, with no note.
+pub(super) fn status_edit(
     source: &str,
+    call: &Call,
     config: &Config,
-    dates: &OccurrenceDates,
-) -> Result<Vec<Edit>> {
-    let call = task_with(source)?;
-    let Some(status) = initial_status(config) else {
+    today: NaiveDate,
+) -> Result<(Edit, Status)> {
+    let Some(name) = initial_status(config) else {
         return Err(
             Diag::failed("can't stamp a fresh occurrence: [tasks.status] is empty")
                 .hint(Hint::new("declare the statuses in [tasks.status]")),
         );
     };
-    let mut edits = vec![upsert_named_arg(
-        source,
-        &call,
-        "status",
-        &mindtape::status_value(&status, dates.today, None),
-    )?];
-    let next_start = shift_start(dates.old_due, dates.old_start, dates.next_due);
-    let field = &config.tasks.recur.due_field;
-    let due_edits = due_start_edits(source, &call, field, dates.next_due, next_start)?;
-    edits.extend(due_edits);
-    Ok(edits)
+    let value = mindtape::status_value(&name, date_to_ymd(today), None);
+    let edit = upsert_named_arg(source, call, "status", &value)?;
+    Ok((
+        edit,
+        Status {
+            name,
+            date: Some(format_iso(today)),
+            note: None,
+        },
+    ))
 }
 
 /// Point `links:` at `predecessor_stem` with a single `edge(kind,
@@ -212,45 +185,26 @@ fn calls_account_for_value(source: &str, range: &Range<usize>, calls: &[EdgeScan
         .is_some_and(|tail| tail.chars().all(|ch| ch.is_whitespace() || ch == '+'))
 }
 
-/// Decrement the recur rule's `count:` in place, when the task set one
-/// (`None` stays unbounded, so there is nothing to rewrite).
-///
-/// # Errors
-/// Returns an error when `old_count` holds a value but `source` has no
-/// `every(...)`/`rrule(...)` call.
-pub fn decrement_count_edit(source: &str, old_count: Option<u32>) -> Result<Option<Edit>> {
-    let Some(old_count) = old_count else {
+/// Write the planned count unless the series runs indefinitely.
+pub(super) fn count_edit(source: &str, task: &Call, count: Option<u32>) -> Result<Option<Edit>> {
+    let Some(count) = count else {
         return Ok(None);
     };
-    let call = recur_call(source)?;
-    let new_count = old_count.saturating_sub(1);
-    Ok(Some(upsert_named_arg(
-        source,
-        &call,
-        "count",
-        &new_count.to_string(),
-    )?))
-}
-
-/// Locate the task's `every(...)`/`rrule(...)` call (the `recur:` value).
-fn recur_call(source: &str) -> Result<Call> {
-    find_calls(source, "every")
+    let missing = || Diag::failed("can't find the every() or rrule() call to update its count");
+    let range = &task.named("recur").ok_or_else(missing)?.value_range;
+    let mut calls = find_calls(source, "every")
         .into_iter()
         .chain(find_calls(source, "rrule"))
-        .next()
-        .ok_or_else(|| Diag::failed("can't find the every() or rrule() call to update its count"))
-}
-
-/// Apply `edits` to `source` with the recur rule's `count:` decremented
-/// ([`decrement_count_edit`]), in one atomic splice.
-///
-/// # Errors
-/// Returns an error when the command cannot find the count or apply the edits.
-pub fn apply_counted(source: &str, mut edits: Vec<Edit>, count: Option<u32>) -> Result<String> {
-    if let Some(edit) = decrement_count_edit(source, count)? {
-        edits.push(edit);
+        .filter(|call| range.start <= call.range.start && call.range.end <= range.end);
+    let call = calls.next().ok_or_else(missing)?;
+    if calls.next().is_some() {
+        return Err(
+            Diag::refused("can't tell which recurrence call to update").hint(Hint::new(
+                "use one every() or rrule() call in recur: or edit the file by hand",
+            )),
+        );
     }
-    apply_edits(source, edits)
+    upsert_named_arg(source, &call, "count", &count.to_string()).map(Some)
 }
 
 /// Apply `edits` to `source` in one atomic splice.

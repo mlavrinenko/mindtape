@@ -449,6 +449,13 @@ pub(crate) fn plain(diag: &Diag) -> String {
     render::render(diag, false)
 }
 
+/// Check a refusal and its full diagnostic in one assertion.
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+pub(crate) fn assert_failure<T: fmt::Debug>(result: Result<T>, expected: &str) {
+    assert_plain(&result.unwrap_err(), expected);
+}
+
 /// Assert `diag` renders, uncoloured, as exactly `expected`.
 #[cfg(test)]
 pub(crate) fn assert_plain(diag: &Diag, expected: &str) {

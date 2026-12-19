@@ -12,4 +12,8 @@ describes the schedule format and what a new occurrence keeps.
 #link(u("/concepts/#which-files-count-as-tasks"))[task sources] it already
 lives in.
 
+For a bounded series, keep one `every()` or `rrule()` call inside `recur:`.
+`mt recur` checks the resulting dates, count and other task fields before
+writing. With `--advance`, it checks the whole chain before writing any file.
+
 #cli-command("recur")

@@ -5,12 +5,12 @@
 use typst_harvest::HVal;
 
 use crate::config::Config;
-use crate::config::value_type::{Atom, Atoms, Shape};
+use crate::config::value_type::{Atom, Atoms, Shape, UnionKind};
 use crate::model::Task;
 use crate::model::writable::{ExtraField, FieldOp, Writable, WritableError, WritableField};
 use crate::template::RawValue;
 use crate::test_support::{
-    bare_task, declared_field, declared_fields_config, list_of, writable_field,
+    bare_task, declared_field, declared_fields_config, keyed, list_of, writable_field,
 };
 
 use super::{apply_op, apply_op_in};
@@ -50,6 +50,12 @@ fn refused(task: &mut Task, name: &str, op: &FieldOp, config: &Config) -> Writab
     apply_op_in(task, &declared_field(name), op, config).unwrap_err()
 }
 
+fn config_with_type(name: &str, ty: Shape) -> Config {
+    let mut config = declared_fields_config();
+    config.tasks.fields.get_mut(name).unwrap().ty = ty.into();
+    config
+}
+
 /// A `Writable::Extra` built by hand, against a config that does not declare
 /// it.
 fn hand_built(ty: Shape) -> Writable {
@@ -78,7 +84,7 @@ fn apply_sets_and_appends_the_task_fields() {
 
     for (field, op) in [
         set("title", "Renamed"),
-        set("start", "2026-11-01"),
+        set("start", "2026-11-1"),
         set_list("tags", &["backend"]),
         set_list("waits-on", &["ci:abc"]),
         (writable_field("tags"), FieldOp::Append("auth".to_owned())),
@@ -162,7 +168,7 @@ fn a_declared_field_lands_as_the_hval_its_type_holds() {
         ("x-points", "2.5", HVal::Float(2.5)),
         ("x-count", "3", HVal::Int(3)),
         ("x-shipped", "true", HVal::Bool(true)),
-        ("x-due", "2026-07-01", HVal::Date("2026-07-01".to_owned())),
+        ("x-due", "2026-7-1", HVal::Date("2026-07-01".to_owned())),
     ] {
         apply_op_in(
             &mut task,
@@ -219,8 +225,8 @@ fn a_date_time_field_holds_a_timestamp_and_refuses_a_date() {
     assert!(matches!(err, WritableError::NotADateTime { .. }), "{err:?}");
 }
 
-/// A declared field refuses what its type cannot hold, and a record field and
-/// a dotted path earn the hand-edit refusal.
+/// A declared field refuses what its type cannot hold, and a whole record
+/// earns the hand-edit refusal.
 #[test]
 fn a_declared_field_refuses_what_it_cannot_hold() {
     let mut task = bare_task("subject");
@@ -243,11 +249,6 @@ fn a_declared_field_refuses_what_it_cannot_hold() {
             "+= appends to a list field",
         ),
         ("x-goals", assign("3"), "a record field is a hand edit"),
-        (
-            "x-goals.impact",
-            assign("3"),
-            "a record leaf is a hand edit",
-        ),
     ] {
         assert_eq!(
             refused(&mut task, name, &op, &config).to_string(),
@@ -255,6 +256,46 @@ fn a_declared_field_refuses_what_it_cannot_hold() {
             "{name}"
         );
     }
+}
+
+#[test]
+fn a_dotted_path_creates_a_missing_record() {
+    let mut task = bare_task("subject");
+    applied(
+        &mut task,
+        "x-goals.impact",
+        &assign("3"),
+        &declared_fields_config(),
+    );
+    assert_eq!(
+        task.extras.get("x-goals"),
+        Some(&HVal::Dict(std::collections::BTreeMap::from([(
+            "impact".to_owned(),
+            HVal::Float(3.0),
+        )])))
+    );
+}
+
+#[test]
+fn a_dotted_list_is_refused() {
+    let config = config_with_type(
+        "x-goals",
+        Shape::record(keyed(&[("impact", list_of(Atom::Number))])),
+    );
+    let path = "x-goals.impact";
+    let error = refused(&mut bare_task("subject"), path, &assign("3"), &config);
+    assert_eq!(error, WritableError::ListLeaf { field: path.into() });
+}
+
+#[test]
+fn a_dotted_path_through_a_non_record_leaves_it_unchanged() {
+    let mut task = bare_task("subject");
+    task.extras.insert("x-goals".to_owned(), HVal::Bool(false));
+    let config = declared_fields_config();
+    let path = "x-goals.impact";
+    let error = refused(&mut task, path, &assign("3"), &config);
+    assert_eq!(error, WritableError::Leaf { field: path.into() });
+    assert_eq!(task.extras.get("x-goals"), Some(&HVal::Bool(false)));
 }
 
 /// A `["number"]` list lands as numbers, so a task `mt add` renders carries
@@ -300,8 +341,24 @@ fn a_list_of_a_list_is_refused() {
     ));
 }
 
-/// The load refuses a `path` field, and a hand-built one still cannot hold a
-/// value: the writer has no path reader.
+#[test]
+fn a_list_of_paths_holds_strings_like_the_rendered_literal() {
+    let mut task = bare_task("subject");
+    let field = "x-owners";
+    let config = config_with_type(field, list_of(Atom::Path));
+    set_list_in(&mut task, field, &["src/main.rs"], &config);
+    let append = FieldOp::Append("src/lib.rs".to_owned());
+    applied(&mut task, field, &append, &config);
+    assert_eq!(
+        task.extras.get(field),
+        Some(&HVal::Array(vec![
+            HVal::Str("src/main.rs".to_owned()),
+            HVal::Str("src/lib.rs".to_owned()),
+        ]))
+    );
+}
+
+/// The load refuses a scalar `path` field, and the writer does too.
 #[test]
 fn a_hand_built_path_field_is_refused() {
     let mut task = bare_task("subject");
@@ -325,6 +382,36 @@ fn a_hand_built_extra_writes_by_its_carried_type() {
     let field = hand_built(Shape::atom(Atom::Bool));
     apply_op_in(&mut task, &field, &assign("false"), &Config::default()).unwrap();
     assert_eq!(task.extras.get("x-machine"), Some(&HVal::Bool(false)));
+}
+
+#[test]
+fn a_declared_union_uses_the_first_writable_branch_or_refuses() {
+    let mut task = bare_task("subject");
+    let field = "x-machine";
+    let record = Shape::record(Default::default());
+    let config = config_with_type(
+        field,
+        Shape::union(
+            vec![
+                record.clone(),
+                Shape::atom(Atom::Int),
+                Shape::atom(Atom::String),
+            ],
+            UnionKind::AnyOf,
+        ),
+    );
+    let op = assign("3");
+    applied(&mut task, field, &op, &config);
+    assert_eq!(task.extras.get(field), Some(&HVal::Int(3)));
+
+    let unwritable = Shape::union(vec![record, list_of_list()], UnionKind::AnyOf);
+    let error = refused(&mut task, field, &op, &config_with_type(field, unwritable));
+    assert_eq!(
+        error,
+        WritableError::Record {
+            field: field.into()
+        }
+    );
 }
 
 /// A union of atoms has no single element atom. A write refuses it.

@@ -42,6 +42,15 @@ impl EdgeSpec {
     fn key(&self) -> (&str, String) {
         (self.kind.as_str(), normalize_link(&self.target))
     }
+
+    /// The authored value an `edge(...)` call should evaluate to.
+    pub(super) fn to_link(&self) -> Link {
+        Link {
+            task: self.target.clone(),
+            kind: self.kind.clone(),
+            note: note_text(self.note.as_deref()).map(mindtape::emit::status_value::projected_note),
+        }
+    }
 }
 
 /// How a run reconciles the edges the caller gives it with the ones already
@@ -103,12 +112,7 @@ fn flush(run: &mut Vec<&EdgeSpec>, out: &mut Vec<String>) {
         let targets: Vec<String> = run.iter().map(|edge| quote(&edge.target)).collect();
         let args = targets.join(", ");
         let mut call = format!("edge({}, {args})", quote(&first.kind));
-        if let Some(note) = first
-            .note
-            .as_deref()
-            .map(str::trim)
-            .filter(|n| !n.is_empty())
-        {
+        if let Some(note) = note_text(first.note.as_deref()) {
             call.push_str(&format!("[{}]", escape_markup(note)));
         }
         out.push(call);

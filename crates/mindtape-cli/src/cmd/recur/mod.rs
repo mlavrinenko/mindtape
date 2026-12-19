@@ -12,6 +12,7 @@
 //!
 //! - `advance.rs`: `--advance N`, pre-materializing future spawns.
 //! - `edit.rs`: the Typst-source rewrites for `mt recur`.
+//! - `occurrence.rs`: a planned step and its expected evaluated task.
 //! - `stem.rs`: the stem and occurrence number of the next spawn.
 
 pub(crate) mod edit;
@@ -29,18 +30,16 @@ use mindtape::recur::dates::{
 use mindtape::recur::{Recur, RecurConfig};
 use mindtape::{Task, today_ymd};
 
-use crate::cmd::recur::edit::{
-    OccurrenceDates, apply_counted, due_start_edits, set_recurred_from, status_due_start_edits,
-};
 use crate::cmd::write_guard::{self, Mode};
 use crate::diag::{Diag, Hint, Kind, Note};
 use crate::pre_write;
 use crate::render::file_path;
-use crate::task_edit::task_with;
 use crate::util::{self, Project};
 
 mod advance;
 use advance::do_advance;
+mod occurrence;
+use occurrence::{Materialize, Occurrence, Rewrite};
 mod stem;
 use stem::{StemDest, mint_stem, occurrence_index, stem_of, successor_of};
 // Only reachable from the `--advance` test module below (glob-imported via
@@ -88,7 +87,7 @@ pub fn run(args: &RecurArgs) -> Result<()> {
 
 fn run_with(project: &Project, args: &RecurArgs) -> Result<()> {
     let (task, abs) = util::resolve_task(project, &args.task.task)?;
-    let Some(recur) = task.recur.clone() else {
+    let Some(recur) = &task.recur else {
         return Err(Diag::refused("task has no recur field")
             .value(&args.task.task)
             .hint(Hint::new(
@@ -97,21 +96,18 @@ fn run_with(project: &Project, args: &RecurArgs) -> Result<()> {
     };
 
     let recur_config = &project.config.tasks.recur;
-    let problems = mindtape::recur::check_policy(&recur, recur_config);
+    let problems = mindtape::recur::check_policy(recur, recur_config);
     if let Some(policy) = policy_refusal(&problems) {
         return Err(policy);
     }
 
-    if args.skip {
-        return do_skip(project, &task, &abs, &recur, args.dry_run);
+    if !args.skip && args.advance.is_some() {
+        return do_advance(project, &task, &abs, recur, args);
     }
-    if args.advance.is_some() {
-        return do_advance(project, &task, &abs, &recur, args);
+    if args.skip || effective_materialize(recur, recur_config) == "mutate" {
+        return do_in_place(project, &task, &abs, recur, args);
     }
-    match effective_materialize(&recur, recur_config) {
-        "mutate" => do_mutate(project, &task, &abs, &recur, args.dry_run),
-        _ => do_spawn(project, &task, &abs, &recur, args),
-    }
+    do_spawn(project, &task, &abs, recur, args)
 }
 
 /// The configured kind holding the `recurrence` role: the edge `mt recur`
@@ -236,19 +232,17 @@ pub(crate) fn plan_step(recur: &Recur, from: NaiveDate) -> Result<NaiveDate> {
     guard_until(recur, next)
 }
 
-/// The shared prologue every single-step materialize path starts from: the
-/// task's current dates, the planned next occurrence date (series stop
-/// conditions already enforced), and its source text.
+/// Plan one step under the series' stop conditions and read the task's source.
 fn plan_and_read(
     project: &Project,
     task: &Task,
     abs: &Path,
     recur: &Recur,
-) -> Result<(NaiveDate, Option<NaiveDate>, Option<NaiveDate>, String)> {
+) -> Result<(Occurrence, String)> {
     let (today, due, start) = dates(task, &project.config)?;
     let next = plan_next(recur, &project.config.tasks.recur, today, due)?;
     let source = std::fs::read_to_string(abs).map_err(|err| Diag::cannot_read(abs, &err))?;
-    Ok((next, due, start, source))
+    Ok((Occurrence::new(today, due, start, next, recur), source))
 }
 
 /// The folder `abs` sits in, where the command writes its occurrences.
@@ -269,8 +263,9 @@ fn do_spawn(
 ) -> Result<()> {
     guard_double_spawn(project, task, args.force)?;
     let kind = recurrence_kind(&project.config)?;
-    let (next, due, start, source) = plan_and_read(project, task, abs, recur)?;
-    let occurrence = occurrence_index(&project.outcome.tasks, task, kind);
+    let (occurrence, source) = plan_and_read(project, task, abs, recur)?;
+    let next = occurrence.due;
+    let index = occurrence_index(&project.outcome.tasks, task, kind);
     let dir = parent_dir(abs)?;
     // A single-step spawn is a batch of one: nothing else is in flight to
     // collide with, so the claimed set is empty and disk decides alone.
@@ -279,7 +274,7 @@ fn do_spawn(
         project,
         task,
         next,
-        occurrence,
+        index,
         &StemDest {
             dir,
             claimed: &claimed,
@@ -288,18 +283,12 @@ fn do_spawn(
     let file = dir.join(format!("{stem}.typ"));
     write_guard::check(project, &file, Mode::Recur)?;
 
-    let occurrence_dates = OccurrenceDates {
-        today: today_ymd(),
-        old_due: due,
-        old_start: start,
-        next_due: next,
-    };
-    let new_source = spawn_source(
+    let rewrite = Rewrite::build(
         &source,
+        task,
         &project.config,
-        &occurrence_dates,
-        recur,
-        &stem_of(&task.file),
+        &occurrence,
+        Materialize::Spawn { stem: &stem, kind },
     )?;
 
     if args.dry_run {
@@ -311,7 +300,7 @@ fn do_spawn(
         );
         return Ok(());
     }
-    pre_write::write_checked(project, &file, new_source)?;
+    pre_write::write_checked(project, &file, rewrite.source, &rewrite.expected)?;
     println!(
         "spawned {} (due {})",
         shown(project, &file),
@@ -334,22 +323,6 @@ fn guard_double_spawn(project: &Project, task: &Task, force: bool) -> Result<()>
     Ok(())
 }
 
-/// Build the new occurrence's file content: `source` (X's own) rewritten with
-/// status/due/start, an edge of the configured `recurrence`-role kind pointing
-/// at `predecessor_stem`, and the carried-forward `count` (decremented).
-fn spawn_source(
-    source: &str,
-    config: &mindtape::Config,
-    dates: &OccurrenceDates,
-    recur: &Recur,
-    predecessor_stem: &str,
-) -> Result<String> {
-    let kind = recurrence_kind(config)?;
-    let mut edits = status_due_start_edits(source, config, dates)?;
-    edits.push(set_recurred_from(source, predecessor_stem, kind)?);
-    apply_counted(source, edits, recur.count)
-}
-
 /// A new occurrence's file as `mt add` names one: its path from the project
 /// root.
 fn shown(project: &Project, file: &Path) -> String {
@@ -359,76 +332,30 @@ fn shown(project: &Project, file: &Path) -> String {
     )
 }
 
-/// Write an in-place rewrite over `abs`, or on a dry run leave it be. The
-/// destination guard checks whether the loader would still see the file, for a
-/// preview as much as for a write. A preview that exits 0 while the write it
-/// previews fails would stop being a preflight. Returns the verb to report:
-/// `verbs` holds the dry-run one, then the written one.
-fn land(
-    project: &Project,
-    abs: &Path,
-    source: String,
-    dry_run: bool,
-    verbs: [&'static str; 2],
-) -> Result<&'static str> {
-    write_guard::check(project, abs, Mode::Recur)?;
-    if dry_run {
-        return Ok(verbs[0]);
-    }
-    pre_write::write_checked(project, abs, source)?;
-    Ok(verbs[1])
-}
-
-// mutate: refresh the same file in place
-
-fn do_mutate(
+/// Skip the next occurrence or refresh the existing file in place.
+fn do_in_place(
     project: &Project,
     task: &Task,
     abs: &Path,
     recur: &Recur,
-    dry_run: bool,
+    args: &RecurArgs,
 ) -> Result<()> {
-    let (next, due, start, source) = plan_and_read(project, task, abs, recur)?;
-    let occurrence_dates = OccurrenceDates {
-        today: today_ymd(),
-        old_due: due,
-        old_start: start,
-        next_due: next,
+    let (occurrence, source) = plan_and_read(project, task, abs, recur)?;
+    let (mode, preview, written, due_label) = if args.skip {
+        (Materialize::Skip, "would skip", "skipped", "now due")
+    } else {
+        (Materialize::Mutate, "would refresh", "refreshed", "due")
     };
-    let edits = status_due_start_edits(&source, &project.config, &occurrence_dates)?;
-    let new_source = apply_counted(&source, edits, recur.count)?;
-
-    let verb = land(
-        project,
-        abs,
-        new_source,
-        dry_run,
-        ["would refresh", "refreshed"],
-    )?;
-    util::report_change(
-        verb,
-        task,
-        &format!("due {}", recur_dates::format_iso(next)),
-    );
-    Ok(())
-}
-
-// skip: advance the anchor/count, materialize nothing
-
-fn do_skip(project: &Project, task: &Task, abs: &Path, recur: &Recur, dry_run: bool) -> Result<()> {
-    let (next, due, start, source) = plan_and_read(project, task, abs, recur)?;
-    let call = task_with(&source)?;
-    let next_start = crate::cmd::recur::edit::shift_start(due, start, next);
-    let field = &project.config.tasks.recur.due_field;
-    let edits = due_start_edits(&source, &call, field, next, next_start)?;
-    let new_source = apply_counted(&source, edits, recur.count)?;
-
-    let verb = land(project, abs, new_source, dry_run, ["would skip", "skipped"])?;
-    util::report_change(
-        verb,
-        task,
-        &format!("now due {}", recur_dates::format_iso(next)),
-    );
+    let rewrite = Rewrite::build(&source, task, &project.config, &occurrence, mode)?;
+    write_guard::check(project, abs, Mode::Recur)?;
+    let verb = if args.dry_run {
+        preview
+    } else {
+        pre_write::write_checked(project, abs, rewrite.source, &rewrite.expected)?;
+        written
+    };
+    let due = recur_dates::format_iso(occurrence.due);
+    util::report_change(verb, task, &format!("{due_label} {due}"));
     Ok(())
 }
 
@@ -437,3 +364,6 @@ mod tests;
 
 #[cfg(test)]
 mod tests_advance;
+
+#[cfg(test)]
+mod tests_verify;

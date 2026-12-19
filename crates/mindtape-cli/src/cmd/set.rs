@@ -70,9 +70,12 @@ pub struct SetArgs {
 /// failed write.
 pub fn run(args: &SetArgs) -> Result<()> {
     let project = util::open_warned()?;
+    run_in(&project, &args.task.task, &args.assignment)
+}
 
-    let (task, abs) = util::resolve_task(&project, &args.task.task)?;
-    let (name, op) = parse_assignment(&args.assignment)?;
+fn run_in(project: &util::Project, reference: &str, assignment: &str) -> Result<()> {
+    let (task, abs) = util::resolve_task(project, reference)?;
+    let (name, op) = parse_assignment(assignment)?;
     let field = writable(&name, &project.config)?;
     let Some(value_text) =
         writable::render_op_in(&field, &op, &task, &project.config).map_err(Diag::from)?
@@ -91,7 +94,9 @@ pub fn run(args: &SetArgs) -> Result<()> {
     } else {
         rewrite_leaf(&abs, field.path(), &value_text)?
     };
-    pre_write::write_checked(&project, &abs, updated)?;
+    let mut expected = task.clone();
+    writable::apply_op_in(&mut expected, &field, &op, &project.config).map_err(Diag::from)?;
+    pre_write::write_checked(project, &abs, updated, &expected)?;
     util::report_change("set", &task, &format!("{}: {value_text}", field.path()));
     println!("{}", next_line(Command::mt().word("eval").arg(&task.id)));
     Ok(())
