@@ -51,50 +51,18 @@ pub(crate) fn setup() -> tempfile::TempDir {
 fn checks_a_candidate_without_creating_its_file() {
     let dir = setup();
     let rel = Path::new("tasks/build.typ");
-    let source = marker("wip");
-
-    let violations = check_candidate(
-        dir.path(),
-        &floor(),
-        &[],
-        Candidate {
-            rel,
-            source: &source,
-        },
-        BodyRules::default(),
-    )
-    .unwrap();
+    let violations = check_at(dir.path(), &floor(), &[], rel, &marker("wip"));
 
     assert!(violations.is_empty(), "{violations:?}");
     assert!(
         !dir.path().join(rel).exists(),
         "checking a candidate must not write it"
     );
-}
 
-/// The check catches a status outside the legend before the write, and the
-/// violation reports on the candidate instead of leaving a broken file behind.
-#[test]
-fn reports_a_violation_against_the_unwritten_candidate() {
-    let dir = setup();
-    let rel = Path::new("tasks/build.typ");
-    let source = marker("bogus");
-
-    let violations = check_candidate(
-        dir.path(),
-        &floor(),
-        &[],
-        Candidate {
-            rel,
-            source: &source,
-        },
-        BodyRules::default(),
-    )
-    .unwrap();
-
-    assert_eq!(violations.len(), 1, "{violations:?}");
-    assert_eq!(violations[0].task_id, "build");
-    assert_eq!(violations[0].field, "status");
+    let bad = check_at(dir.path(), &floor(), &[], rel, &marker("bogus"));
+    assert_eq!(bad.len(), 1, "{bad:?}");
+    let problem = &bad[0];
+    assert_eq!((&*problem.task_id, &*problem.field), ("build", "status"));
     assert!(!dir.path().join(rel).exists());
 }
 
@@ -122,18 +90,13 @@ fn check_at(
 /// [`replaces_an_existing_task_at_the_same_path`] make this call, against
 /// different `existing` sets.
 fn check_wip_candidate_for_build(dir: &Path, config: &Config, existing: &[Task]) -> Vec<Violation> {
-    let source = marker("wip");
-    check_candidate(
+    check_at(
         dir,
         config,
         existing,
-        Candidate {
-            rel: Path::new("tasks/build.typ"),
-            source: &source,
-        },
-        BodyRules::default(),
+        Path::new("tasks/build.typ"),
+        &marker("wip"),
     )
-    .unwrap()
 }
 
 /// Violations on the tasks already on disk belong to the project, not to this
@@ -492,4 +455,29 @@ fn a_link_path_rule_refuses_a_write_when_the_target_moved() {
             "the target resolves: {violations:?}"
         );
     }
+}
+
+#[test]
+fn deleting_a_target_breaks_even_a_non_acyclic_edge_on_a_survivor() {
+    let dir = setup();
+    let config = floor();
+    let source = linked(&["b.typ"]).replace("depends-on", "duplicates");
+    write_file(dir.path(), "tasks/a.typ", &source);
+    write_file(dir.path(), "tasks/b.typ", linked(&[]));
+    let existing = load_project(dir.path(), &config).tasks;
+    assert!(validate(&existing, &config).is_empty());
+    let change = super::Change {
+        removed: &[Path::new("tasks/b.typ")],
+        ..Default::default()
+    };
+    let (answers, breaches) = super::check_change(
+        dir.path(),
+        &config,
+        &existing,
+        &change,
+        BodyRules::default(),
+    );
+    assert!(answers.is_empty());
+    assert_eq!(breaches.len(), 1, "{breaches:?}");
+    assert_eq!(breaches[0].task_id, "a");
 }

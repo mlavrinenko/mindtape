@@ -3,25 +3,24 @@
 
 #show: cli-page.with("rm")
 
-`mt rm` deletes tasks. For each one it mints a `swh:1:rev` id when git can
-recover the file, then repoints every inbound reference to that id and deletes
-the file. An inbound reference is a `links:` edge, written with `edge(...)` or
-a project helper, or a `#link(...)` call in body text. `mt rm` also reads the
-survivors' evaluated `links`, so an edge with a computed target is not missed. A
-file git cannot recover (untracked, carrying uncommitted changes, or outside
-the repository) has no id to point at, and `mt rm` strips its inbound
-references instead. If a reference that must change is ambiguous or computed,
-`mt rm` refuses the removal and hints `edit the link by hand`. Before deleting
-anything, it evaluates each rewritten task. If a helper would also drop a link
-to a surviving task, it stops. It doesn't commit.
+`mt rm` deletes tasks and updates the references to them. Use a stem, hash or
+path to select a task. Pass a folder under a task root to remove every task
+inside it. `mt rm` refuses folders outside the roots. Try
+`mt rm tasks/sw1 --dry-run` to preview the plan without running hooks or
+writing files.
 
-Refer to a task by stem, hash or path. Give a folder under a task root instead,
-and `mt rm` retires every task inside it too, as if you had listed each file.
-Try `mt rm tasks/sw1 --dry-run` to see the list first. `mt rm` refuses a folder
-outside every root.
+For each file git can recover, `mt rm` mints a `swh:1:rev` id and points inbound
+references at it. If git can't recover the file, `mt rm` strips those references
+instead. It checks `links:` edges, including helper results, and `#link(...)`
+calls in body text. If a target it needs to change is ambiguous or computed,
+`mt rm` refuses the removal and hints `edit the link by hand`.
 
-A #link(u("/hooks/#removal-hooks"))[`[[on.rm]]`] hook runs before the removal
-writes anything. A gate then refuses it while every file is still there. A dry
-run doesn't run a hook.
+Before deleting anything, `mt rm` checks project rules against the tasks that
+would remain, even if it has no references to rewrite. It evaluates each
+rewritten task and refuses the removal if evaluation changes anything beyond
+the references to deleted tasks, such as a link to a surviving task.
+
+A #link(u("/hooks/#removal-hooks"))[`[[on.rm]]`] gate can also refuse the plan
+while every file is still there. `mt rm` doesn't commit.
 
 #cli-command("rm")

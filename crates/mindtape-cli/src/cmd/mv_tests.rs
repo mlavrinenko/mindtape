@@ -73,13 +73,18 @@ fn verify_refuses_a_rename_the_project_would_reject() {
          [[tasks.status]]\nvalue = \"done\"\nterminal = true\n",
     )
     .unwrap();
-    let (dir, project) = make_project(&[], config);
-    let to = dir.path().join("tasks/new.typ");
     let bad = "#metadata((\n  marker: \"mindtape.task\",\n  fields: (\n    title: \"T\",\n    \
                status: (name: \"bogus\", date: none, note: none),\n  ),\n  extras: (:),\n))\n";
+    let good = bad.replace("bogus", "wip");
+    let (_dir, project) = make_project(&[("old.typ", &good)], config);
+    let original = project.outcome.tasks.first().unwrap();
+    let mut expected = original.clone();
+    expected.file = PathBuf::from("tasks/new.typ");
+    expected.id = "new".to_owned();
+    expected.status.as_mut().unwrap().name = "bogus".to_owned();
 
     assert!(
-        verify(&project, &to, bad, &[]).is_err(),
+        verify(&project, &original.file, &expected, bad, &[]).is_err(),
         "a task the project would reject must not be verified clean"
     );
 }

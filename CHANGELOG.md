@@ -633,6 +633,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `mt mv`, `mt rm` and a flip’s `dir` action check the resulting task set
+  before moving or deleting files. A rename no longer counts both names.
+  A deletion cannot silently break a project rule on an untouched task.
+  Moves refuse unexpected field changes, and `mt mv` refuses self-links.
+
 - **Check the evaluated edit before writing.** `mt set`, `mt review`,
   `mt flip`, `mt link` and `mt recur` refuse an edit if a helper or spread
   overrides the requested value or changes another task field. `mt rm`

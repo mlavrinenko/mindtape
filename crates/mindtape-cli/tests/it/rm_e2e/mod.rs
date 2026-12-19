@@ -13,6 +13,7 @@ use std::path::Path;
 use predicates::prelude::PredicateBooleanExt;
 
 mod folder;
+mod rules;
 use crate::support;
 
 use support::{git_commit_all, scaffold_config};

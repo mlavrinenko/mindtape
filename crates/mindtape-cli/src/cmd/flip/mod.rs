@@ -256,7 +256,7 @@ fn run_as(project: &Project, args: &FlipArgs, via: Via) -> Result<()> {
         // the files where `after` left them.
         batch
             .hooks
-            .after(&mut landed, status, &mut std::io::stdout())?;
+            .after(&mut landed, &mut world, status, &mut std::io::stdout())?;
         after_batch_diags(&project.root, &landed, &mut problems)?;
     }
     finish(problems, flipped, args.tasks.len())

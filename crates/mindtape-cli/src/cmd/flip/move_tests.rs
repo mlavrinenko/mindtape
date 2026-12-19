@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use mindtape::test_support::{PRELUDE, git, git_init};
+use mindtape::test_support::{PRELUDE, git, git_init, write_file};
 
 use super::{expand, file_name, mint, outbound_edits, repoint_outbound};
 use crate::cmd::flip::tests::{flip_args, setup};
@@ -96,11 +96,15 @@ fn a_task_already_in_the_destination_stays() {
 /// first at the path the move left it, not the path the pre-flip load named.
 #[test]
 fn a_two_task_batch_moves_both() {
-    let (dir, project) = setup(
-        &[("alpha.typ", ALPHA), ("beta.typ", BETA)],
-        &archive_config("tasks/.archive"),
+    let config = format!(
+        "{}\n[[tasks.rules]]\nname = 'archive-set'\nwhen = 'path == \"tasks/.archive/alpha.typ\"'\n\
+         assert = 'tasks.len() == 2 and tasks.all(t => t.status.name == \"done\")'\nseverity = 'error'\n",
+        archive_config("tasks/.archive")
     );
-    crate::cmd::flip::run_with(&project, &flip_args("done", &["alpha", "beta"])).unwrap();
+    let (dir, project) = setup(&[("alpha.typ", ALPHA), ("beta.typ", BETA)], &config);
+    let mut args = flip_args("done", &["alpha", "beta"]);
+    args.note = Some("finished together".to_owned());
+    crate::cmd::flip::run_with(&project, &args).unwrap();
     for name in ["alpha", "beta"] {
         assert!(
             dir.path()
@@ -110,6 +114,8 @@ fn a_two_task_batch_moves_both() {
         );
         assert!(!dir.path().join(format!("tasks/{name}.typ")).exists());
     }
+    let reloaded = crate::test_util::reload_with_lib(dir.path(), &config);
+    crate::cmd::check::run_with(&reloaded, &Default::default()).unwrap();
 }
 
 /// A link a task writes to itself follows the file too. The source spells it
@@ -118,7 +124,7 @@ fn a_two_task_batch_moves_both() {
 #[test]
 fn a_self_link_follows_the_file() {
     let source = mindtape::typst_task!(
-        "(\n  title: \"Alpha\",\n  status: wip(2026, 6, 1),\n  links: edge(\"related\", \"alpha.typ\")[self],\n)\n\n== Summary\n\nBody.\n"
+        "(\n  title: \"Alpha\",\n  status: wip(2026, 6, 1),\n  links: edge(\"related\", \"../tasks/alpha.typ\")[self],\n)\n\n== Summary\n\nBody.\n"
     );
     let (dir, project) = setup(
         &[("alpha.typ", source), ("beta.typ", BETA)],
@@ -236,6 +242,93 @@ fn a_committed_file_mints_a_revision_id() {
 fn an_untracked_file_mints_nothing() {
     let dir = git_project(false);
     assert!(mint(&dir.path().join("tasks/alpha.typ"), dir.path()).is_none());
+}
+
+#[test]
+fn a_second_off_board_move_checks_the_rule_on_an_untouched_survivor() {
+    let config = format!(
+        "{}\n[[tasks.rules]]\nname = 'keep-two'\nwhen = 'title == \"Gamma\"'\n\
+         assert = 'tasks.any(t => t.title == \"Alpha\") or tasks.len() == 2'\nseverity = 'error'\n",
+        archive_config(".archive")
+    );
+    let gamma = super::super::tests::ALPHA.replace("Alpha", "Gamma");
+    let (dir, project) = setup(
+        &[
+            ("alpha.typ", ALPHA),
+            ("beta.typ", BETA),
+            ("gamma.typ", &gamma),
+        ],
+        &config,
+    );
+    let err =
+        crate::cmd::flip::run_with(&project, &flip_args("done", &["alpha", "beta"])).unwrap_err();
+    assert!(plain(&err).contains("keep-two"), "{err:?}");
+    assert!(read(dir.path(), ".archive/alpha.typ").contains("status: done("));
+    assert!(!dir.path().join("tasks/alpha.typ").exists());
+    let beta = read(dir.path(), "tasks/beta.typ");
+    assert!(
+        beta.contains("status: done(") && !beta.contains("alpha.typ"),
+        "{beta}"
+    );
+    assert!(!dir.path().join(".archive/beta.typ").exists());
+    assert_eq!(read(dir.path(), "tasks/gamma.typ"), gamma);
+    let reloaded = crate::test_util::reload_with_lib(dir.path(), &config);
+    crate::cmd::check::run_with(&reloaded, &Default::default()).unwrap();
+}
+
+#[test]
+fn even_an_off_board_destination_must_keep_the_title() {
+    let config = archive_config(".archive");
+    let dir = mindtape::test_support::tempdir();
+    write_file(dir.path(), "tasks/title.txt", "Alpha");
+    write_file(dir.path(), ".archive/title.txt", "Different title");
+    let alpha = ALPHA.replace("\"Alpha\"", "read(\"title.txt\")");
+    let project = crate::test_util::make_project_with_lib_in(
+        dir.path(),
+        PRELUDE,
+        &[("alpha.typ", &alpha), ("beta.typ", BETA)],
+        &config,
+    );
+    refused_edit(&project, "title", BETA);
+    assert!(!dir.path().join(".archive/alpha.typ").exists());
+}
+
+#[test]
+fn a_move_refuses_to_change_a_note_derived_from_the_target() {
+    for (alpha, beta) in [
+        (
+            noted(ALPHA, r#"edge("related", "beta.typ")[why]"#, "beta.typ"),
+            BETA.to_owned(),
+        ),
+        (
+            ALPHA.to_owned(),
+            noted(BETA, r#"edge("depends-on", "alpha.typ")"#, "alpha.typ"),
+        ),
+    ] {
+        let (dir, project) = setup(
+            &[("alpha.typ", &alpha), ("beta.typ", &beta)],
+            &archive_config("tasks/.archive"),
+        );
+        refused_edit(&project, "links", &beta);
+        assert!(!dir.path().join("tasks/.archive").exists());
+    }
+}
+
+fn refused_edit(project: &crate::util::Project, field: &str, beta: &str) {
+    let err = crate::cmd::flip::run_with(project, &flip_args("done", &["alpha"])).unwrap_err();
+    assert!(
+        plain(&err).contains(&format!("unexpected value for: '{field}'")),
+        "{err:?}"
+    );
+    assert!(read(&project.root, "tasks/alpha.typ").contains("status: done("));
+    assert_eq!(read(&project.root, "tasks/beta.typ"), beta);
+}
+
+fn noted(source: &str, edge: &str, target: &str) -> String {
+    source.replace(edge, &format!("noted({target:?})")).replace(
+        "#show:",
+        "#let noted(target) = edge(\"related\", target)[#target]\n#show:",
+    )
 }
 
 // the template

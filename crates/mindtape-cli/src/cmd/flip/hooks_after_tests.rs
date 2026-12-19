@@ -44,7 +44,10 @@ fn run_after(
         task.id = (*id).to_owned();
         batch.record(&task, outcome.matched.clone());
     }
-    hooks.after(&mut batch, target, &mut out).unwrap();
+    let mut world = project.outcome.tasks.clone();
+    hooks
+        .after(&mut batch, &mut world, target, &mut out)
+        .unwrap();
     (outcome, String::from_utf8(out).unwrap())
 }
 
@@ -167,7 +170,10 @@ fn an_after_position_past_the_hooks_is_skipped() {
     task.id = "alpha".to_owned();
     batch.record(&task, vec![99]);
     let mut out: Vec<u8> = Vec::new();
-    hooks.after(&mut batch, "done", &mut out).unwrap();
+    let mut world = project.outcome.tasks.clone();
+    hooks
+        .after(&mut batch, &mut world, "done", &mut out)
+        .unwrap();
     assert_eq!(String::from_utf8(out).unwrap(), "");
     assert!(!dir.path().join("marks.txt").exists());
 }

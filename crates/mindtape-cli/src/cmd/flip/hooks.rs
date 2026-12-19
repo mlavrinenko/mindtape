@@ -213,6 +213,7 @@ impl<'a> Hooks<'a> {
     pub(crate) fn after(
         &self,
         landed: &mut Landed,
+        world: &mut Vec<Task>,
         target: &str,
         out: &mut dyn Write,
     ) -> Result<()> {
@@ -230,15 +231,14 @@ impl<'a> Hooks<'a> {
                         if !moved {
                             moved = true;
                             let label = format!("on.flip[{index}].after[{slot}].dir");
-                            let world = self.world(landed);
-                            let plan = r#move::Move {
+                            let mut plan = r#move::Move {
                                 project: self.project,
                                 task: &task,
-                                world: &world,
+                                world,
                                 template: dir,
                                 label: &label,
                             };
-                            if let Some(to) = r#move::run(&plan)? {
+                            if let Some(to) = r#move::run(&mut plan)? {
                                 landed.relocate(&file, &to);
                                 file = to;
                             }
@@ -258,21 +258,6 @@ impl<'a> Hooks<'a> {
             }
         }
         Ok(())
-    }
-
-    /// Every task as it stands, with the moves this batch already made. The
-    /// pre-flip load is stale the moment the first `dir` lands, and the inbound
-    /// walk reads each referrer at the path this holds.
-    fn world(&self, landed: &Landed) -> Vec<Task> {
-        let mut world = self.project.outcome.tasks.clone();
-        for moved in landed.tasks() {
-            for task in &mut world {
-                if task.id == moved.id {
-                    task.file = moved.file.clone();
-                }
-            }
-        }
-        world
     }
 
     /// Run one after-the-write action. A `show` or `list` presents as it does

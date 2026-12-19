@@ -8,7 +8,7 @@ use std::path::Path;
 
 use mindtape::parse_config;
 
-use super::{Pending, absorb, check, ensure, verify_one};
+use super::{Pending, absorb, check, verify_batch, verify_one};
 use crate::test_util::make_project;
 use crate::util::Project;
 
@@ -149,18 +149,19 @@ fn resolves_an_edge_between_two_candidates_in_one_batch() {
     assert!(!alone[0].problems().is_empty());
 }
 
-/// `ensure` is all-or-nothing: one rejected entry fails the call, and the
+/// `verify_batch` is all-or-nothing: one rejected entry fails the call, and the
 /// error counts the rejections rather than naming only the first.
 #[test]
-fn ensure_refuses_the_whole_batch_on_one_bad_entry() {
+fn verify_batch_refuses_the_whole_batch_on_one_bad_entry() {
     let (dir, project) = setup(&[]);
+    let good = marker("wip", &[]);
     let good_file = dir.path().join("tasks/good.typ");
     let bad_file = dir.path().join("tasks/bad.typ");
-    let good = marker("wip", &[]);
     let bad = marker("bogus", &[]);
 
-    let err = ensure(
+    let err = verify_batch(
         &project,
+        &project.outcome.tasks,
         &[
             Pending {
                 file: &good_file,
@@ -180,7 +181,7 @@ fn ensure_refuses_the_whole_batch_on_one_bad_entry() {
         "{text}"
     );
     assert!(!text.contains("rejected"), "no summary of its own: {text}");
-    assert!(!good_file.exists(), "ensure must not write anything");
+    assert!(!good_file.exists(), "verify_batch must not write anything");
 }
 
 /// A source that does not evaluate becomes its own problem rather than costing

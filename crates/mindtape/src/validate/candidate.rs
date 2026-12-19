@@ -142,63 +142,56 @@ pub fn check_candidates(
     candidates: &[Candidate<'_>],
     body_rules: BodyRules<'_>,
 ) -> Vec<Result<Checked, LoadError>> {
-    check_candidates_mode(
-        CheckInput {
-            root,
-            config,
-            existing,
-            candidates,
-            body_rules,
-        },
-        false,
-    )
+    let writes = Change::writes(candidates);
+    check_change(root, config, existing, &writes, body_rules).0
 }
 
-/// [`check_candidates`] for `mt add`, where a retired name fails at any status.
+/// Paths are project-relative. Evaluate archived files at their destinations,
+/// but exclude them from the set that project rules see.
+#[derive(Default)]
+pub struct Change<'a> {
+    /// Sources in plan order.
+    pub candidates: &'a [Candidate<'a>],
+    /// Files that leave the collection.
+    pub removed: &'a [&'a Path],
+    /// Destinations outside the task roots.
+    pub archived: HashSet<&'a Path>,
+    /// Refuse retired names at every status for a new task.
+    pub strict: bool,
+}
+
+impl<'a> Change<'a> {
+    /// A batch of additions or replacements.
+    #[must_use]
+    pub fn writes(candidates: &'a [Candidate<'a>]) -> Self {
+        Self {
+            candidates,
+            ..Self::default()
+        }
+    }
+}
+
+/// Check a single transition. Return new breaches on untouched tasks even
+/// when the plan only deletes files and there are no candidate verdicts.
 #[must_use]
-pub fn check_candidates_add(
+pub fn check_change(
     root: &Path,
     config: &Config,
     existing: &[Task],
-    candidates: &[Candidate<'_>],
+    change: &Change<'_>,
     body_rules: BodyRules<'_>,
-) -> Vec<Result<Checked, LoadError>> {
-    check_candidates_mode(
-        CheckInput {
-            root,
-            config,
-            existing,
-            candidates,
-            body_rules,
-        },
-        true,
-    )
-}
-
-/// One candidate batch and the project it lands in.
-#[derive(Clone, Copy)]
-struct CheckInput<'a> {
-    root: &'a Path,
-    config: &'a Config,
-    existing: &'a [Task],
-    candidates: &'a [Candidate<'a>],
-    body_rules: BodyRules<'a>,
-}
-
-fn check_candidates_mode(input: CheckInput<'_>, strict: bool) -> Vec<Result<Checked, LoadError>> {
-    let CheckInput {
-        root,
-        config,
-        existing,
-        candidates,
-        body_rules,
-    } = input;
+) -> (Vec<Result<Checked, LoadError>>, Vec<Violation>) {
+    let candidates = change.candidates;
     let mut harvested: Vec<Result<Task, LoadError>> = candidates
         .iter()
-        .map(|candidate| harvest_candidate_mode(root, config, *candidate, strict))
+        .map(|candidate| harvest_candidate_mode(root, config, *candidate, change.strict))
         .collect();
 
-    let replaced: HashSet<&Path> = candidates.iter().map(|candidate| candidate.rel).collect();
+    let replaced: HashSet<&Path> = candidates
+        .iter()
+        .map(|candidate| candidate.rel)
+        .chain(change.removed.iter().copied())
+        .collect();
     let mut tasks: Vec<Task> = existing
         .iter()
         .filter(|task| !replaced.contains(task.file.as_path()))
@@ -208,6 +201,7 @@ fn check_candidates_mode(input: CheckInput<'_>, strict: bool) -> Vec<Result<Chec
         harvested
             .iter()
             .filter_map(|result| result.as_ref().ok())
+            .filter(|task| !change.archived.contains(task.file.as_path()))
             .cloned(),
     );
     tasks.sort_by(|left, right| left.id.cmp(&right.id));
@@ -230,7 +224,7 @@ fn check_candidates_mode(input: CheckInput<'_>, strict: bool) -> Vec<Result<Chec
         .collect();
     let closed = elsewhere_violations(existing, config, &ids, &violations);
 
-    harvested
+    let answers = harvested
         .into_iter()
         .zip(candidates)
         .map(|(result, candidate)| {
@@ -253,7 +247,8 @@ fn check_candidates_mode(input: CheckInput<'_>, strict: bool) -> Vec<Result<Chec
                 }
             })
         })
-        .collect()
+        .collect();
+    (answers, closed)
 }
 
 /// The add path's retirement refusal for `candidate`, or `None` when it leaves
@@ -286,20 +281,8 @@ pub fn reads_set_breach(config: &Config, violation: &Violation) -> bool {
         || crate::rules::set_labels(config).contains(&violation.field)
 }
 
-/// The violations the batch opens or closes elsewhere that `validate` names on
-/// a task outside it. Such a violation is a link cycle, or a `[[tasks.rules]]`
-/// breach whose `assert` reads the whole set (`count(...)`, or the `links:`
-/// graph through `ready`/`blocked`/`blocks`/`topo`).
-///
-/// Both share the same shape: a fact about a task outside the batch that only
-/// changed because a candidate did. Both go to every candidate's
-/// [`Checked::elsewhere`], worded as `mt check` words them and naming the task
-/// they are on. A cycle reports on its first member, which need not be a task
-/// the batch writes. Filtering by candidate id alone drops it, and the write
-/// then lands a graph `mt check` rejects on a neighbour. A WIP-cap rule the
-/// batch pushes over its cap reports on the task(s) already occupying it, which
-/// the batch never touched. Either kind the project already carried before the
-/// batch is not the batch's doing and never counts.
+/// A removal can break a link even on a kind that permits cycles. Compare
+/// untouched tasks against the real baseline, not the set minus the removals.
 fn elsewhere_violations(
     existing: &[Task],
     config: &Config,
@@ -312,7 +295,8 @@ fn elsewhere_violations(
         .iter()
         .filter(|violation| {
             !ids.contains(violation.task_id.as_str())
-                && (acyclic.contains(&violation.field.as_str())
+                && (crate::validate::links::is_unresolved(violation)
+                    || acyclic.contains(&violation.field.as_str())
                     || rule_labels.contains(&violation.field))
         })
         .collect();

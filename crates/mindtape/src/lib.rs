@@ -165,7 +165,7 @@ pub use template::{
     fill_defaults, fill_examples, fill_partial, fill_with, parse_string_array,
 };
 pub use validate::candidate::{
-    Candidate, Checked, check_candidate, check_candidates, check_candidates_add, field_candidate,
+    Candidate, Change, Checked, check_candidate, check_candidates, check_change, field_candidate,
     harvest_candidate, policy_candidate, reads_set_breach, retired_candidate,
 };
 pub use validate::severity::Severity;

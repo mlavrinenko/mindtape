@@ -47,7 +47,7 @@ use crate::diag::{Diag, Kind, Result};
 use crate::util::Project;
 
 mod apply;
-pub use apply::{absorb, ensure, ensure_in, verify_batch, verify_one, write_checked};
+pub(crate) use apply::{absorb, verify_batch, verify_change, verify_one, write_checked};
 
 mod edit;
 pub(crate) use edit::verify_edit;
@@ -297,23 +297,10 @@ fn check_with(
             .collect();
     }
 
-    let answers = if strict {
-        mindtape::check_candidates_add(
-            &project.root,
-            &project.config,
-            world,
-            &candidates,
-            body_rules,
-        )
-    } else {
-        mindtape::check_candidates(
-            &project.root,
-            &project.config,
-            world,
-            &candidates,
-            body_rules,
-        )
-    };
+    let mut change = mindtape::Change::writes(&candidates);
+    change.strict = strict;
+    let (answers, _) =
+        mindtape::check_change(&project.root, &project.config, world, &change, body_rules);
     answers
         .into_iter()
         .zip(pending.iter().zip(&sources))

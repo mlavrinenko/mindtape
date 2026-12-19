@@ -170,9 +170,8 @@ A two-target `mt flip` runs that hook twice, once per task. A `run` waits for
 
 = Moving a task
 
-`dir` moves the task's file into a project-root-relative folder, keeping its
-name. It belongs in `after`: a `dir` in `before` is a config error, and so is
-one that shares an action with another kind.
+`dir` moves a file to a project-relative folder without renaming it.
+Use it alone in an `after` action. A refused move leaves the new status intact.
 
 #raw(
   render-slices(

@@ -23,12 +23,14 @@ use std::process::Command;
 
 use crate::diag::Result;
 use clap::Args;
+use mindtape::link::{Link, kind_targets_tasks};
+use mindtape::{Task, resolve_link_path, write_atomic};
 use typst_cleanup::Rewrite;
 
+use super::transition;
 use crate::cmd::rewrite::{Retarget, inbound_rewrites, retarget_raw};
 use crate::cmd::rm::print_commit_hint;
 use crate::diag::{Diag, Hint, Note};
-use crate::pre_write::{self, Pending};
 use crate::util::Project;
 use crate::{git, util};
 
@@ -79,8 +81,9 @@ pub fn run(args: &MvArgs) -> Result<()> {
     let to = project.root.join(&to_rel);
     refuse_taken(&project, stem, &to)?;
 
+    refuse_self_link(&project, &task)?;
     let moved: HashSet<String> = std::iter::once(task.id.clone()).collect();
-    let rewrites = inbound_rewrites(
+    let mut rewrites = inbound_rewrites(
         &project.outcome.tasks,
         &moved,
         &project.root,
@@ -94,11 +97,16 @@ pub fn run(args: &MvArgs) -> Result<()> {
 
     let source =
         std::fs::read_to_string(&from).map_err(|err| Diag::cannot_read(&from_rel, &err))?;
-    verify(&project, &to, &source, &rewrites)?;
+    transition::format_rewrites(&project, &mut rewrites);
+    let mut expected = task;
+    expected.file.clone_from(&to_rel);
+    stem.clone_into(&mut expected.id);
+    verify(&project, &from_rel, &expected, &source, &rewrites)?;
 
     move_file(&project.root, &from, &to)?;
     for rewrite in &rewrites {
-        util::write_task(&project.config, &rewrite.abs, rewrite.contents.clone())?;
+        write_atomic(&rewrite.abs, rewrite.contents.as_bytes())
+            .map_err(|err| Diag::cannot_write(&rewrite.abs, &err))?;
     }
     report_applied(&from_rel, &to_rel, &rewrites, &project.root);
     Ok(())
@@ -164,30 +172,45 @@ fn refuse_taken(project: &Project, stem: &str, to: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Ask the project whether the whole move may land: the task at its new path,
-/// and every retargeted referrer, as one batch. A referrer's new edge only
-/// resolves *given* the renamed file. The two checks go through together.
-///
-/// # Errors
-/// Names each problem and refuses the batch. A refusal leaves every file
-/// untouched.
-fn verify(project: &Project, to: &Path, source: &str, rewrites: &[Rewrite]) -> Result<()> {
-    pre_write::ensure(project, &batch(to, source, rewrites))
+fn points_to(project: &Project, file: &Path, link: &Link, target: &Path) -> bool {
+    kind_targets_tasks(&link.kind, &project.config.tasks.links)
+        && resolve_link_path(file, &link.task).as_deref() == Some(target)
 }
 
-/// The whole move as one batch for [`pre_write`]: the task at its new path,
-/// then every retargeted referrer.
-pub(crate) fn batch<'a>(
-    to: &'a Path,
-    source: &'a str,
-    rewrites: &'a [Rewrite],
-) -> Vec<Pending<'a>> {
-    let mut pending = vec![Pending { file: to, source }];
-    pending.extend(rewrites.iter().map(|rewrite| Pending {
-        file: &rewrite.abs,
-        source: &rewrite.contents,
-    }));
-    pending
+/// The inbound walk skips the moved file, whose bytes a rename leaves intact.
+fn refuse_self_link(project: &Project, task: &Task) -> Result<()> {
+    if let Some(link) = task
+        .links
+        .iter()
+        .find(|link| points_to(project, &task.file, link, &task.file))
+    {
+        return Err(Diag::refused("can't rename a task that links to itself")
+            .value(&link.task)
+            .at_file(&task.file)
+            .hint(Hint::new(
+                "remove the self-link or rename the task and edit the link by hand",
+            )));
+    }
+    Ok(())
+}
+
+/// Check the resulting set, then verify that the rename only changed the
+/// moved task's identity and the targets of its inbound links.
+fn verify(
+    project: &Project,
+    from: &Path,
+    moved: &Task,
+    source: &str,
+    rewrites: &[Rewrite],
+) -> Result<()> {
+    transition::verify(
+        project,
+        &project.outcome.tasks,
+        &[from],
+        Some((moved, source)),
+        rewrites,
+    )
+    .map(drop)
 }
 
 /// Move the task file. Inside a repository it runs `git mv`, which lands the

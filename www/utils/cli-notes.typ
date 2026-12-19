@@ -52,7 +52,7 @@
       #link(u("/derived-tags/"))[derived tags]. A flip's
       #link(u("/hooks/#moving-a-task"))[`dir` action] moves a task between
       folders instead. Before it renames anything, `mt mv`
-      refuses a stem another task already has, or a file that already exists.
+      refuses a self-link, a taken stem or an existing file.
       Inside a git repository it renames with `git mv`. That stages the rename
       and git keeps the file's history. Outside git, or for an
       untracked file, it renames the file directly. `mt mv` rewrites the

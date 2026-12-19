@@ -15,6 +15,7 @@
 //! - `allow.rs`, `config.rs`, `dicts.rs`, `eval.rs`, `find.rs`, `go.rs`,
 //!   `mv.rs`, `preset.rs`, `review.rs`, `schema.rs`, `set.rs`, `templates.rs`, `at.rs`,
 //!   `board.rs`: one file each.
+//! - `transition.rs`: verify moves and deletions against the resulting task set.
 //! - `rewrite.rs`: the inbound-edge walk `mt rm` and `mt mv` share, which
 //!   splices every edge pointing at a task the run takes away.
 //! - `hooks.rs`: the `show` / `list` presentation `mt flip` and `mt rm` share
@@ -54,4 +55,5 @@ pub(crate) mod rm;
 pub(crate) mod schema;
 pub(crate) mod set;
 pub(crate) mod templates;
+pub(crate) mod transition;
 pub(crate) mod write_guard;

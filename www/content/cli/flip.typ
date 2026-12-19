@@ -3,16 +3,20 @@
 
 #show: cli-page.with("flip")
 
-`mt flip <status> <refs…>` sets a status, dated today, on one or more tasks,
-so you don't type the date yourself. Each status in the
-#link(u("/statuses/"))[status legend], the project's list of allowed statuses,
-is also a command, so `mt done x` is `mt flip done x`. The legend sets which
-changes `mt flip` allows and which need a note. Only `mt flip` and its status
-commands run #link(u("/hooks/"))[`[[on.flip]]` hooks].
+`mt flip <status> <refs…>` sets a status with today's date on one or more
+tasks. Each status in the #link(u("/statuses/"))[status legend] has its own
+command: `mt done x` is short for `mt flip done x`. The legend sets which
+transitions you can make and which need a note.
 
-Keep one `task.with(…)` call in a file you want `mt flip` to edit. If it
-finds multiple calls, it leaves the file alone. Before writing, it checks
-that the edited task has the requested status, date and note and keeps the
-other task fields. If a helper changes the result, edit the file by hand.
+Keep one `task.with(…)` call in each file you want to flip. Before writing
+each task, `mt` checks project rules with the proposed status and any earlier
+flips in the batch. It refuses the edit if the file doesn't evaluate to the
+expected status, date and note, or if another task field changes. Check the
+task helpers or edit the file by hand.
+
+Only `mt flip` and its status commands run
+#link(u("/hooks/"))[`[[on.flip]]` hooks]. An `after` hook can move the task to
+an archive with #link(u("/cli/mv/#moving-a-task-from-a-flip"))[`dir`]. If `mt`
+refuses the move, the file stays where it was with its new status.
 
 #cli-command("flip")

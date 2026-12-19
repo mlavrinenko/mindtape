@@ -134,6 +134,57 @@ fn mv_renames_the_file_and_retargets_every_inbound_edge() {
 }
 
 #[test]
+fn mv_checks_the_one_task_left_after_the_rename() {
+    let config = format!(
+        "{CONFIG}\n[[tasks.rules]]\nname = \"one-task\"\nassert = 'tasks.len() == 1'\nseverity = \"error\"\n"
+    );
+    let source = SUBJECT.replace("\"Subject\"", "read(\"../title.txt\")");
+    let dir = support::scaffold_config(&config, &[("old.typ", &source)]);
+    write_file(dir.path(), "title.txt", "Subject");
+    support::check_ok(dir.path());
+
+    support::run_ok(dir.path(), &["mv", "old", "new"]);
+
+    assert!(!dir.path().join("tasks/old.typ").exists());
+    support::check_ok(dir.path());
+    assert_eq!(read(dir.path(), "tasks/new.typ"), source);
+}
+
+#[test]
+fn mv_refuses_when_retargeting_a_helper_changes_its_note() {
+    let referrer = mindtape::typst_import!(
+        r#"#let noted(target) = edge("related", target, if target == "old.typ" { [before] } else { [after] })
+#show: task.with(title: "Referrer", status: wip(2026, 6, 1), links: noted("old.typ"))
+"#
+    );
+    refused_rename(
+        &[("old.typ", SUBJECT), ("referrer.typ", referrer)],
+        "unexpected value for: 'links'",
+    );
+}
+
+#[test]
+fn mv_refuses_to_leave_a_self_link_pointing_at_the_old_path() {
+    let source = mindtape::typst_task!(
+        r#"(title: "Subject", status: wip(2026, 6, 1), links: edge("related", "old.typ")[self])
+"#
+    );
+    refused_rename(&[("old.typ", source)], "links to itself");
+}
+
+fn refused_rename(files: &[(&str, &str)], reason: &str) {
+    let dir = support::scaffold_config(CONFIG, files);
+    let root = dir.path();
+    support::check_ok(root);
+    support::assert_fails(root, &["mv", "old", "new"])
+        .stderr(predicates::str::contains(reason.to_owned()));
+    assert!(!root.join("tasks/new.typ").exists());
+    for (name, source) in files {
+        assert_eq!(read(root, &format!("tasks/{name}")), *source);
+    }
+}
+
+#[test]
 fn mv_stages_the_rename_through_git_when_the_tree_is_a_repository() {
     let dir = scaffold();
     support::git_commit_all(dir.path());

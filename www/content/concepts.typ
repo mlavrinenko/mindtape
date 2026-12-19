@@ -158,7 +158,7 @@ to it breaks:
 
 #terminal("concepts-mv-by-hand")
 
-`mt mv` renames the file and rewrites each link to it. It keeps the file in its
+`mt mv` refuses a self-link. Otherwise it renames the file and updates links to it. It keeps the file in its
 folder, because a folder can set the task's
 #link(u("/derived-tags/"))[derived tags]:
 

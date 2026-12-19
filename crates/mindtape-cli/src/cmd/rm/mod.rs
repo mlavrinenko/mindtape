@@ -63,12 +63,8 @@ use std::path::{Path, PathBuf};
 
 use crate::diag::Result;
 use clap::Args;
-use mindtape::link::kind_targets_tasks;
 use mindtape::link::scan::{TargetSpan, link_target_scan};
-use mindtape::{
-    Candidate, Readiness, Task, harvest_candidate, is_history_pointer, normalize_link,
-    resolve_link_path,
-};
+use mindtape::{Readiness, Task, is_history_pointer, normalize_link};
 use typst_cleanup::{Artifact, Policy, Swhid, Target};
 // Re-exported so `rm`'s presentation and tests refer to one plan type.
 pub use typst_cleanup::{Plan, apply};
@@ -84,9 +80,9 @@ pub(crate) use report::print_commit_hint;
 use report::{prompt_lines, report_applied, report_plan};
 
 use crate::cmd::rewrite::{Retarget, inbound_rewrites};
-use crate::diag::{Diag, Hint, Kind};
+use crate::diag::{Diag, Hint};
 use crate::util::Project;
-use crate::{git, pre_write, util};
+use crate::{git, util};
 
 /// Arguments for `mt rm`.
 #[derive(Args)]
@@ -152,7 +148,8 @@ impl Policy for TaskLinks {
 ///
 /// # Errors
 /// Refuse an unknown target, an invalid filter or a declined prompt.
-/// Also refuse if a survivor fails to load or its edit changes the wrong fields.
+/// Also refuse if the resulting set introduces a breach, a survivor fails to
+/// load, or its edit changes the wrong fields.
 pub fn run(args: &RmArgs) -> Result<()> {
     let project = util::open_warned()?;
 
@@ -171,45 +168,21 @@ pub fn run(args: &RmArgs) -> Result<()> {
     let hooks = Hooks::new(&project, &eligible, &readiness, show);
 
     let plan = removal(&project.outcome.tasks, &eligible, &root)?;
-    verify_rewrites(&project, &plan)?;
+    verify_plan(&project, &plan)?;
     finalize(&plan, args, &root, &hooks)
 }
 
-/// Check the exact bytes `apply` will write. Strips and tombstones both remove
-/// an edge from the evaluated task graph, but no other authored value should change.
-fn verify_rewrites(project: &Project, plan: &Plan) -> Result<()> {
-    if plan.rewrites.is_empty() {
-        return Ok(());
-    }
-    let removed: HashSet<&Path> = plan
+/// Check the resulting set and the exact bytes `apply` will write. Strips and
+/// tombstones both remove an edge from the evaluated task graph, but no other
+/// authored value should change in a rewrite.
+fn verify_plan(project: &Project, plan: &Plan) -> Result<()> {
+    let world = &project.outcome.tasks;
+    let removed: Vec<_> = plan
         .deletions
         .iter()
         .map(|item| item.rel.as_path())
         .collect();
-    for rewrite in &plan.rewrites {
-        let original = project
-            .outcome
-            .tasks
-            .iter()
-            .find(|task| task.file == rewrite.rel)
-            .ok_or_else(|| Diag::failed("can't find the task to rewrite").at_file(&rewrite.rel))?;
-        let mut expected = original.clone();
-        expected.links.retain(|link| {
-            !kind_targets_tasks(&link.kind, &project.config.tasks.links)
-                || !resolve_link_path(&original.file, &link.task)
-                    .is_some_and(|path| removed.contains(path.as_path()))
-        });
-        let candidate = Candidate {
-            rel: &rewrite.rel,
-            source: &rewrite.contents,
-        };
-        let actual =
-            harvest_candidate(&project.root, &project.config, candidate).map_err(|err| {
-                util::load_diag(Kind::Refused, &err).hint(Hint::new("edit the link by hand"))
-            })?;
-        pre_write::verify_edit(&expected, Some(actual))?;
-    }
-    Ok(())
+    super::transition::verify(project, world, &removed, None, &plan.rewrites).map(drop)
 }
 
 /// The plan for `tasks` under `root`. A task nothing references skips the

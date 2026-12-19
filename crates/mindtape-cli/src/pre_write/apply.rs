@@ -15,36 +15,55 @@ use crate::util::Project;
 use super::settle::refuse_rejected;
 use super::{Pending, Verdict, check, verify_edit};
 
-/// Check `pending` as one batch and refuse the whole of it if any entry fails.
-/// A refused batch leaves the disk untouched.
-///
-/// All-or-nothing is the right shape for a batch whose members derive from one
-/// another. `mt recur --advance`'s chain is the example: each occurrence's
-/// source is the previous one rewritten, and a rejected entry condemns every
-/// entry after it too.
-///
-/// # Errors
-/// Returns the last problem, after printing the others. The disk keeps its old
-/// contents when it does.
-pub fn ensure(project: &Project, pending: &[Pending<'_>]) -> Result<()> {
-    ensure_in(project, &project.outcome.tasks, pending)
+/// Check the exact bytes of a move or removal, including the case where no
+/// file needs rewriting. Keep the original set intact for breach comparison.
+pub(crate) fn verify_change(
+    project: &Project,
+    world: &[Task],
+    removed: &[&Path],
+    pending: &[Pending<'_>],
+) -> Result<Vec<Task>> {
+    let candidates: Vec<_> = pending
+        .iter()
+        .map(|entry| mindtape::Candidate {
+            rel: entry.file.strip_prefix(&project.root).unwrap_or(entry.file),
+            source: entry.source,
+        })
+        .collect();
+    let mut change = mindtape::Change::writes(&candidates);
+    change.removed = removed;
+    change.archived = candidates
+        .iter()
+        .filter(|entry| !project.holds(&project.root.join(entry.rel)))
+        .map(|entry| entry.rel)
+        .collect();
+    let (answers, elsewhere) = super::with_body_rules(&project.config, |rules| {
+        Ok(mindtape::check_change(
+            &project.root,
+            &project.config,
+            world,
+            &change,
+            rules,
+        ))
+    })?;
+    let verdicts: Vec<_> = answers.into_iter().map(super::verdict).collect();
+    if verdicts.is_empty() {
+        for breach in &elsewhere {
+            let diag = crate::diag::Diag::from(breach);
+            if breach.is_fatal() {
+                return Err(diag);
+            }
+            crate::diag::emit(&diag);
+        }
+    }
+    refuse_rejected(pending, &verdicts)?;
+    Ok(verdicts
+        .into_iter()
+        .filter_map(|entry| entry.task)
+        .collect())
 }
 
-/// [`ensure`] against `world`, the project's tasks as the caller believes them
-/// to stand.
-///
-/// A move that keeps the task's stem passes a world without the task at its old
-/// path. The check replaces a task at a candidate's path, so the old copy would
-/// otherwise read as a duplicate id beside the candidate at the new one.
-///
-/// # Errors
-/// Returns the last problem, after printing the others. The disk keeps its old
-/// contents when it does.
-pub fn ensure_in(project: &Project, world: &[Task], pending: &[Pending<'_>]) -> Result<()> {
-    verify_batch(project, world, pending).map(drop)
-}
-
-/// [`ensure`] one file's new `source` at its own path, then write it. A
+/// Check one file's new `source` at its own path, then write it. A
 /// refused source leaves the file exactly as it was, with nothing to restore.
 ///
 /// # Errors
