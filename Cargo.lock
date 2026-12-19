@@ -1606,7 +1606,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "19753d40da53d0ec41604750eeb969097a90fb2d7f7992730d904541c04e2c19"
 dependencies = [
  "bstr",
- "hashbrown 0.16.1",
+ "hashbrown 0.17.1",
 ]
 
 [[package]]
@@ -4566,9 +4566,9 @@ dependencies = [
 
 [[package]]
 name = "typst-harvest"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b02d39cca3cb262ce930e9b83fdbb12446bffedb4a192747ac82782fd1c0746c"
+checksum = "8f6ef27c892c4e6cc6a8882767ae3c65d8858b374acce68845aa3fea295e704c"
 dependencies = [
  "comemo",
  "rayon",
@@ -4600,6 +4600,26 @@ dependencies = [
  "typst-timing",
  "typst-utils",
  "unicode-math-class",
+]
+
+[[package]]
+name = "typst-kit"
+version = "0.15.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "27ee52e27dfab0da5ac3d19e7e43a21fbc7ff83af9301119468bae89fa857a8b"
+dependencies = [
+ "chrono",
+ "ecow 0.2.6",
+ "once_cell",
+ "parking_lot",
+ "rustc-hash",
+ "serde",
+ "serde_json",
+ "typst-library",
+ "typst-syntax",
+ "typst-timing",
+ "typst-utils",
+ "url",
 ]
 
 [[package]]
@@ -4813,16 +4833,16 @@ dependencies = [
 
 [[package]]
 name = "typst-world"
-version = "0.5.8"
+version = "0.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8958fe15e75136ff00713c830108db6f61947b88728b136c53ee28fefb041bee"
+checksum = "b4e93860b038bf3826a263fcac42319dac405dd4074ce2621bb2268aa7756731"
 dependencies = [
- "chrono",
  "dirs",
  "ecow 0.2.6",
  "serde",
  "thiserror 2.0.18",
  "typst",
+ "typst-kit",
  "typst-library",
 ]
 
@@ -5281,7 +5301,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.48.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

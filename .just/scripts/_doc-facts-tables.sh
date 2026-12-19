@@ -21,9 +21,9 @@
 #
 # The control runs first, because this gate's failure mode is a false green:
 # an arm that doesn't read anything looks the same as an arm that passes. It builds
-# synthetic facts and pages under target/ and requires both answers from each
-# arm. It lives in this file rather than a sibling because it calls the arm
-# functions below, not a separate scanner, so there is no self-call to avoid.
+# synthetic facts and pages under target/ and checks both matching and
+# mismatching sets. The arms return 2 for an input error, distinct from a
+# mismatch, so a failed read cannot stand in for an empty set.
 set -eo pipefail
 
 tmp=$(mktemp -d -p target)
@@ -53,11 +53,11 @@ compare() { # <label> <fact-names> <page-names> <missing> <extra>
 # hook-env.json.
 # /hooks/ builds its table from the fact and marks each row it renders.
 hook_env_arm() { # <root> <page> <fact>
-    local root=$1 page=$2 fact=$3
-    compare "the hook environment and $page" \
-        "$(jq -r '.hook_env[].name' "$fact")" \
-        "$(typst query --root "$root" "$page" '<hook-env-name>' \
-            --field value --target html --features html | jq -r '.[]')" \
+    local root=$1 page=$2 fact=$3 names rows
+    names=$(jq -r '.hook_env[].name' "$fact") || return 2
+    rows=$(typst eval --root "$root" --in "$page" --target html --features html \
+        'query(<hook-env-name>).map(it => it.value)' | jq -r '.[]') || return 2
+    compare "the hook environment and $page" "$names" "$rows" \
         "has no row on $page" "is not in HOOK_ENV"
 }
 
@@ -67,13 +67,11 @@ hook_env_arm() { # <root> <page> <fact>
 # through pack-tags.json. Each tag needs a www/utils/pack-tag-notes.typ entry,
 # which says what it means.
 pack_tags_arm() { # <notes-import> <fact>
-    local notes=$1 fact=$2
-    printf '#import "%s": pack-tag-notes\n#metadata(pack-tag-notes.keys()) <pack-tag-notes-keys>\n' \
-        "$notes" >"$tmp/pack-tag-keys.typ"
-    compare "pack tags and $notes" \
-        "$(jq -r '.pack_tags[].tag' "$fact")" \
-        "$(typst query --root . "$tmp/pack-tag-keys.typ" '<pack-tag-notes-keys>' \
-            --field value --one | jq -r '.[]')" \
+    local notes=$1 fact=$2 names keys
+    names=$(jq -r '.pack_tags[].tag' "$fact") || return 2
+    keys=$(typst eval --root . --input "notes=$notes" \
+        '{ import sys.inputs.notes: pack-tag-notes; pack-tag-notes.keys() }' | jq -r '.[]') || return 2
+    compare "pack tags and $notes" "$names" "$keys" \
         "has no note" "is not a pack tag"
 }
 
@@ -83,11 +81,11 @@ pack_tags_arm() { # <notes-import> <fact>
 # reserved-components.json. /concepts/ builds the row from the fact and marks
 # each name it renders.
 reserved_components_arm() { # <root> <page> <fact>
-    local root=$1 page=$2 fact=$3
-    compare "the reserved components and $page" \
-        "$(jq -r '.reserved_components[]' "$fact")" \
-        "$(typst query --root "$root" "$page" '<reserved-component>' \
-            --field value --target html --features html | jq -r '.[]')" \
+    local root=$1 page=$2 fact=$3 names rows
+    names=$(jq -r '.reserved_components[]' "$fact") || return 2
+    rows=$(typst eval --root "$root" --in "$page" --target html --features html \
+        'query(<reserved-component>).map(it => it.value)' | jq -r '.[]') || return 2
+    compare "the reserved components and $page" "$names" "$rows" \
         "has no row on $page" "is not in RESERVED_COMPONENTS"
 }
 
@@ -153,6 +151,12 @@ EOF
     expect "pack tags, both names" 0 pack_tags_arm "/$d/notes-ok.typ" "$d/pack-tags.json"
     expect "pack tags, a dropped note" 1 pack_tags_arm "/$d/notes-missing.typ" "$d/pack-tags.json"
     expect "pack tags, a stray note" 1 pack_tags_arm "/$d/notes-extra.typ" "$d/pack-tags.json"
+
+    printf '{"pack_tags":[]}\n' >"$d/pack-tags-empty.json"
+    printf '#let pack-tag-notes = (:)\n' >"$d/notes-empty.typ"
+    expect "pack tags, both empty" 0 pack_tags_arm "/$d/notes-empty.typ" "$d/pack-tags-empty.json"
+    expect "pack tags, misspelled import with an empty fact" 2 \
+        pack_tags_arm "/$d/notes-typo.typ" "$d/pack-tags-empty.json"
 }
 
 control

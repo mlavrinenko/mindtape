@@ -54,18 +54,17 @@ fi
 workdir="$(mktemp -d -p "$REPO/target")"
 trap 'rm -rf "$workdir"' EXIT
 
-# One `<page-meta>` query per page. `--one` makes a page with no block (or more than one) a
-# hard failure. typst's own error names the file, so this script echoes it straight through
-# rather than swallowing it. The query needs `--target html --features html` because compiling
-# a page walks layout.typ, which calls `html.elem` (see docs/generate-md.sh's header for the
-# same requirement on a different render path). The queries are independent and read-only,
-# so they run together at the machine's core count. The script then reads the results in
-# glob order, keeping the error message and the manifest in deterministic order.
+# Require one `<page-meta>` block per page. The query runs in the page's HTML
+# context because layout.typ calls `html.elem`. The queries are independent and
+# read-only, so they run at the machine's core count. Read the results in glob
+# order to keep errors and the manifest deterministic.
 query_page() {
   local index=$1 page=$2
-  if typst query --root "$REPO/www" "$page" '<page-meta>' \
-      --field value --one --target html --features html \
-      >"$workdir/$index.json" 2>"$workdir/$index.err"; then
+  if typst eval --root "$REPO/www" --in "$page" --target html --features html '{
+      let markers = query(<page-meta>)
+      assert.eq(markers.len(), 1, message: "expected one <page-meta> block")
+      markers.first().value
+    }' >"$workdir/$index.json" 2>"$workdir/$index.err"; then
     printf '0\n' >"$workdir/$index.status"
   else
     printf '1\n' >"$workdir/$index.status"
@@ -89,7 +88,7 @@ done | xargs -0 -n2 -P "$(nproc)" bash -c 'query_page "$1" "$2"' _
 metas=()
 for i in "${!pages[@]}"; do
   if [ "$(cat "$workdir/$i.status")" != 0 ]; then
-    echo "generate-site-pages.sh: ${pages[$i]} has no <page-meta> block:" >&2
+    echo "generate-site-pages.sh: could not read <page-meta> from ${pages[$i]}:" >&2
     cat "$workdir/$i.err" >&2
     exit 1
   fi
@@ -137,17 +136,19 @@ if [ -n "$dupes" ]; then
   exit 1
 fi
 
-# The site URL, path prefix and repo link: read back off site.typ through a target/-rooted
-# driver. It is the same trick www/generate-facts.sh used for this artifact before this script
-# existed, moved here verbatim. site.typ resolves its own reads relative to itself rather than
-# the root, so `--root .` here and `--root www` above both work against the same file. `NAV`
-# rides along in the same query in two shapes. The flattened routes order the `pages` object
-# below by `NAV`'s reading order rather than the glob's alphabetical one. `groups` carries
-# each `NAV` group's title and routes in order, which docs/src/readme.typ's index reads.
-printf '#import "/www/utils/site.typ": NAV, PREFIX, REPO, SITE_URL\n#metadata((url: SITE_URL, prefix: PREFIX, repo: REPO, nav: NAV.map(g => g.items).flatten(), groups: NAV.map(g => (title: g.title, routes: g.items)))) <site-meta>\n' \
-  >"$workdir/site-meta-driver.typ"
-site_meta="$(typst query --root "$REPO" "$workdir/site-meta-driver.typ" '<site-meta>' \
-  --field value --one)"
+# Import the site settings from site.typ without a document. The flattened `NAV`
+# routes order the `pages` object below. The groups preserve titles and routes for
+# docs/src/readme.typ's index.
+site_meta="$(typst eval --root "$REPO" '{
+  import "/www/utils/site.typ": NAV, PREFIX, REPO, SITE_URL
+  (
+    url: SITE_URL,
+    prefix: PREFIX,
+    repo: REPO,
+    nav: NAV.map(g => g.items).flatten(),
+    groups: NAV.map(g => (title: g.title, routes: g.items)),
+  )
+}')"
 
 jq -s --argjson stems "$stems_json" --argjson site "$site_meta" '
   [range(0; length) as $i | {stem: $stems[$i], meta: .[$i]}]

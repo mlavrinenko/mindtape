@@ -9,17 +9,15 @@
 # and truth/tasks/derive-site-pages-json-from-the-pages-page-meta-blocks.typ back this
 # gate. Most arms pair a generated fact with the Typst dictionary that gives it meaning,
 # as crate-map.json does with crate-notes.typ. The rest follow the same shape, from
-# dsl-fields to set-commands. The three that read a page's own rendered rows live in
-# .just/scripts/_doc-facts-tables.sh, which this script's line cap pushed them out of.
+# dsl-fields to set-commands. The table checks live in .just/scripts/_doc-facts-tables.sh.
 # Two arms read the skill's filter reference instead, which an agent reads with no site
 # access. Every filter function and every filter field opens a code span there. One arm
 # compares the record fields with canonical-field-notes.typ. One checks that every
-# argument with a completion references a value source. The pages arms read a driver too
-# (for `NAV`) and compare against the filesystem as well, in three directions, each
-# failing by name. A page whose declared route disagrees with its filename fails. A page
-# with no `NAV` entry is invisible in the sidebar. A `NAV` entry with no page shows a 404
-# in it. The dictionary arms read their keys through the same target/-rooted driver trick
-# as check-doc-coverage.sh, never by grepping quoted strings.
+# argument with a completion references a value source. The pages arms compare the
+# manifest with filenames and `NAV`. A page whose declared route disagrees with its
+# filename fails. A page with no `NAV` entry is invisible in the sidebar. A `NAV` entry
+# with no page leads to a 404. Like check-doc-coverage.sh, the dictionary arms evaluate
+# the notes to read their keys rather than grep for quoted strings.
 #
 # It regenerates its own inputs through `mmz just docs::gen` rather than trusting whatever
 # www/generated/ already holds. That runs www/generate.sh, which ends by calling
@@ -31,10 +29,9 @@
 # target/www-generated.lock first runs the generator, and mmz finds the record fresh for
 # the rest.
 set -eo pipefail
-# Hold the www/generated/ lock across the regenerate and the typst queries below, not just
-# the regenerate. www/utils/gate-notes.typ reads the generated `just` module. A driver
-# querying it is a reader of that directory, and the concurrent docs::check arm `rm -rf`s
-# it. Both www/generate.sh and docs/generate-md.sh take the same fd-held lock with the
+# Hold the www/generated/ lock across generation and all reads below. Some Typst
+# imports read that directory at module scope, and docs::check can replace it while
+# generating inputs. Both www/generate.sh and docs/generate-md.sh take the lock with the
 # same MINDTAPE_GENERATED_LOCK handshake. That handshake is the reason www/generate.sh's
 # own lock acquisition below is conditional rather than unconditional. Without it,
 # generate.sh trying to take a second lock on the file this fd already holds would
@@ -44,14 +41,14 @@ exec 9>target/www-generated.lock
 flock 9
 export MINDTAPE_GENERATED_LOCK=1
 mmz just docs::gen
-tmp=$(mktemp -d -p target)
-trap 'rm -rf "$tmp"' EXIT
+
+note_keys() {
+    local notes=$1
+    typst eval --root . "{ import \"/www/utils/$notes.typ\": $notes; $notes.keys() }" | jq -r '.[]'
+}
 
 crates=$(jq -r '.workspace[].name, .substrate[].name' www/generated/crate-map.json)
-printf '#import "/www/utils/crate-notes.typ": crate-notes\n#metadata(crate-notes.keys()) <crate-notes-keys>\n' \
-    > "$tmp/crate-keys.typ"
-documented_crates=$(typst query --root . "$tmp/crate-keys.typ" '<crate-notes-keys>' \
-    --field value --one | jq -r '.[]')
+documented_crates=$(note_keys crate-notes)
 missing_crates=$(comm -23 <(sort <<<"$crates") <(sort <<<"$documented_crates"))
 if [ -n "$missing_crates" ]; then
     echo "check-doc-facts: undocumented crates (no www/utils/crate-notes.typ entry):" >&2
@@ -60,10 +57,7 @@ if [ -n "$missing_crates" ]; then
 fi
 
 fields=$(jq -r '.fields[].name' www/generated/dsl-fields.json)
-printf '#import "/www/utils/dsl-field-notes.typ": dsl-field-notes\n#metadata(dsl-field-notes.keys()) <dsl-field-notes-keys>\n' \
-    > "$tmp/field-keys.typ"
-documented_fields=$(typst query --root . "$tmp/field-keys.typ" '<dsl-field-notes-keys>' \
-    --field value --one | jq -r '.[]')
+documented_fields=$(note_keys dsl-field-notes)
 missing_fields=$(comm -23 <(sort <<<"$fields") <(sort <<<"$documented_fields"))
 if [ -n "$missing_fields" ]; then
     echo "check-doc-facts: undocumented DSL fields (no www/utils/dsl-field-notes.typ entry):" >&2
@@ -72,10 +66,7 @@ if [ -n "$missing_fields" ]; then
 fi
 
 flags=$(jq -r '.flags[].long' www/generated/sweep-flags.json)
-printf '#import "/www/utils/sweep-flag-notes.typ": sweep-flag-notes\n#metadata(sweep-flag-notes.keys()) <sweep-flag-notes-keys>\n' \
-    > "$tmp/sweep-flag-keys.typ"
-documented_flags=$(typst query --root . "$tmp/sweep-flag-keys.typ" '<sweep-flag-notes-keys>' \
-    --field value --one | jq -r '.[]')
+documented_flags=$(note_keys sweep-flag-notes)
 missing_flags=$(comm -23 <(sort <<<"$flags") <(sort <<<"$documented_flags"))
 if [ -n "$missing_flags" ]; then
     echo "check-doc-facts: undocumented sweep flags (no www/utils/sweep-flag-notes.typ entry):" >&2
@@ -99,10 +90,7 @@ if [ -n "$missing_fns" ]; then
     while IFS= read -r name; do echo "  - $name" >&2; done <<<"$missing_fns"
     exit 1
 fi
-printf '#import "/www/utils/filter-function-notes.typ": filter-function-notes\n#metadata(filter-function-notes.keys()) <filter-function-notes-keys>\n' \
-    > "$tmp/filter-function-keys.typ"
-documented_fns=$(typst query --root . "$tmp/filter-function-keys.typ" '<filter-function-notes-keys>' \
-    --field value --one | jq -r '.[]')
+documented_fns=$(note_keys filter-function-notes)
 missing_fns=$(comm -23 <(sort <<<"$fns") <(sort <<<"$documented_fns"))
 if [ -n "$missing_fns" ]; then
     echo "check-doc-facts: filter functions with no www/utils/filter-function-notes.typ entry:" >&2
@@ -131,10 +119,7 @@ fi
 # www/utils/canonical-field-notes.typ entry, and a note for a field the record
 # dropped fails too, so /schema/'s table cannot drift from the type.
 record_fields=$(jq -r '.[].name' www/generated/canonical-fields.json)
-printf '#import "/www/utils/canonical-field-notes.typ": canonical-field-notes\n#metadata(canonical-field-notes.keys()) <canonical-field-keys>\n' \
-    > "$tmp/canonical-field-keys.typ"
-documented_fields=$(typst query --root . "$tmp/canonical-field-keys.typ" '<canonical-field-keys>' \
-    --field value --one | jq -r '.[]')
+documented_fields=$(note_keys canonical-field-notes)
 missing_fields=$(comm -23 <(sort <<<"$record_fields") <(sort <<<"$documented_fields"))
 extra_fields=$(comm -13 <(sort <<<"$record_fields") <(sort <<<"$documented_fields"))
 if [ -n "$missing_fields$extra_fields" ]; then
@@ -148,10 +133,7 @@ fi
 # slot-kinds.json). Each needs a www/utils/slot-kind-notes.typ entry. The templates page
 # never renders a kind without its note.
 kinds=$(jq -r '.kinds[].name' www/generated/slot-kinds.json)
-printf '#import "/www/utils/slot-kind-notes.typ": slot-kind-notes\n#metadata(slot-kind-notes.keys()) <slot-kind-notes-keys>\n' \
-    > "$tmp/slot-kind-keys.typ"
-documented_kinds=$(typst query --root . "$tmp/slot-kind-keys.typ" '<slot-kind-notes-keys>' \
-    --field value --one | jq -r '.[]')
+documented_kinds=$(note_keys slot-kind-notes)
 missing_kinds=$(comm -23 <(sort <<<"$kinds") <(sort <<<"$documented_kinds"))
 if [ -n "$missing_kinds" ]; then
     echo "check-doc-facts: undocumented slot kinds (no www/utils/slot-kind-notes.typ entry):" >&2
@@ -163,10 +145,7 @@ fi
 # link-kinds.json). Each needs a www/utils/link-kind-notes.typ entry. The links page
 # never renders a kind without its note.
 link_kinds=$(jq -r '.kinds[].name' www/generated/link-kinds.json)
-printf '#import "/www/utils/link-kind-notes.typ": link-kind-notes\n#metadata(link-kind-notes.keys()) <link-kind-notes-keys>\n' \
-    > "$tmp/link-kind-keys.typ"
-documented_link_kinds=$(typst query --root . "$tmp/link-kind-keys.typ" '<link-kind-notes-keys>' \
-    --field value --one | jq -r '.[]')
+documented_link_kinds=$(note_keys link-kind-notes)
 missing_link_kinds=$(comm -23 <(sort <<<"$link_kinds") <(sort <<<"$documented_link_kinds"))
 if [ -n "$missing_link_kinds" ]; then
     echo "check-doc-facts: undocumented link kinds (no www/utils/link-kind-notes.typ entry):" >&2
@@ -180,10 +159,7 @@ bash .just/scripts/_doc-facts-tables.sh
 # through set-commands.json). Each needs a www/utils/set-command-notes.typ entry, so no
 # page lists a set command without saying what it does there.
 set_commands=$(jq -r '.commands[]' www/generated/set-commands.json)
-printf '#import "/www/utils/set-command-notes.typ": set-command-notes\n#metadata(set-command-notes.keys()) <set-command-notes-keys>\n' \
-    > "$tmp/set-command-keys.typ"
-documented_set_commands=$(typst query --root . "$tmp/set-command-keys.typ" '<set-command-notes-keys>' \
-    --field value --one | jq -r '.[]')
+documented_set_commands=$(note_keys set-command-notes)
 missing_set_commands=$(comm -23 <(sort <<<"$set_commands") <(sort <<<"$documented_set_commands"))
 if [ -n "$missing_set_commands" ]; then
     echo "check-doc-facts: undocumented set commands (no www/utils/set-command-notes.typ entry):" >&2
@@ -261,16 +237,13 @@ fi
 # a person writes a route by hand. The manifest doesn't feed `NAV` any more (`NAV` only
 # carries group titles and reading order). The two can disagree. A page missing from
 # `NAV` is invisible in the sidebar. A `NAV` entry for a route that doesn't exist 404s
-# the moment it's clicked. Read not by grepping quoted strings out of site.typ but
-# through the same target/-rooted driver trick as the four arms above. The
-# set-difference itself is .just/scripts/_nav-diff.sh, which
+# the moment it's clicked. Evaluate `NAV` to collect the routes. The set difference
+# itself is .just/scripts/_nav-diff.sh, which
 # truth/tasks/pin-the-docs-manifest-gate-failures-with-a-selftest.typ extracted. That
 # lets site-pages-fixture-check.sh pin it against a synthetic pair of route lists
 # without paying for this regenerate.
-printf '#import "/www/utils/site.typ": NAV\n#metadata(NAV.map(g => g.items).flatten()) <nav-routes>\n' \
-    > "$tmp/nav-routes.typ"
-nav_routes=$(typst query --root . "$tmp/nav-routes.typ" '<nav-routes>' \
-    --field value --one | jq -r '.[]')
+nav_routes=$(typst eval --root . '{ import "/www/utils/site.typ": NAV; NAV.map(g => g.items).flatten() }' \
+    | jq -r '.[]')
 # A nested page, such as /cli/ls/, opens from its parent page and shares its parent's
 # sidebar entry, so `NAV` lists top-level routes only. Its parent has to be a `NAV`
 # route, or nothing in the sidebar leads to it.

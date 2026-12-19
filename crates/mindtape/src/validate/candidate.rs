@@ -439,9 +439,10 @@ pub(super) fn eval_marker(
         ..LoadError::default()
     };
     let root_abs = crate::canonical(root).unwrap_or_else(|_| root.to_path_buf());
-    let id = project_file_id(&root_abs, &candidate_source_path(&root_abs, candidate.rel))
+    let world = project_file_id(&root_abs, &candidate_source_path(&root_abs, candidate.rel))
+        .map(|id| HarvestWorld::with_main_source(id, root_abs, candidate.source))
+        .and_then(crate::with_pinned_time)
         .map_err(|err| fail(err.to_string()))?;
-    let world = HarvestWorld::with_main_source(id, root_abs, candidate.source);
     let overrides = crate::loader::package_overrides(root, config);
     let world = match packages {
         Some(packages) => crate::loader::with_packages_and(world, &overrides, packages),

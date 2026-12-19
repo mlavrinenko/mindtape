@@ -38,14 +38,14 @@ jiff = "0.2"
 # Every build carries it, so a calendar rule works in the binary a user
 # installs. It adds chrono-tz to the build.
 rrule = "0.14"
-typst-harvest = "0.6.0"
+typst-harvest = "0.7.0"
 # Already in the tree at this exact version, transitively under `typst-harvest`
 # (which re-exports its `World` as `HarvestWorld`), so this edge adds no crate
 # to the build. It is direct for what the re-export does not carry: the
 # `project_file_id` and `root_file_id` that name a generated main source, and
 # the `serde` feature that reads and writes an `HVal` as JSON, and the providers
 # that serve the embedded prelude (`loader/embedded.rs`).
-typst-world = { version = "0.5.8", features = ["serde"] }
+typst-world = { version = "0.5.9", features = ["serde"] }
 typst-cst = "0.3.0"
 typst-edit = "0.1.0"
 # Normalize the Typst source `mt` writes to typstyle's canonical form

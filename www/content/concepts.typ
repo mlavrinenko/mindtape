@@ -135,8 +135,8 @@ config to what they contain. So the next command sees a saved change, whether
 it came from your editor, a script, an agent or `mt` itself. Git versions the
 backlog with the code, and each branch has its own tasks.
 
-To keep this fast, `mt` caches each file's result in `.mindtape/cache/`, keyed
-by a hash of the file's bytes, and skips a file that hasn't changed.
+To keep this fast, `mt` reuses results in `.mindtape/cache/` for unchanged
+files unless they read the clock. See #link(u("/internals/#the-cache"))[The cache].
 
 = Identity
 

@@ -19,8 +19,8 @@ visible=$(./target/debug/mt _cli --json | jq -r '.commands[].name' | sort)
 
 # cli-notes.typ imports www/utils/site.typ, which reads www/generated/ at
 # module top level. The docs arms of `just check` rewrite that directory in
-# parallel with this one. The query waits on the lock they hold while they
-# write. This script doesn't write anything there.
+# parallel with this one. Hold the lock while evaluating the notes.
+# This script doesn't write anything there.
 mkdir -p target
 exec 9>target/www-generated.lock
 flock 9
@@ -28,14 +28,8 @@ export MINDTAPE_GENERATED_LOCK=1
 
 # The note keys come from evaluating the Typst dict, because a regex for
 # quoted strings would also match a dotted argument key like "ls.sort".
-# `typst query` reads document content only, so a driver under target/ (inside
-# `--root .`, as typst requires) re-exports the keys as metadata.
-tmp=$(mktemp -d -p target)
-trap 'rm -rf "$tmp"' EXIT
-printf '#import "/www/utils/cli-notes.typ": cli-notes\n#metadata(cli-notes.keys()) <cli-notes-keys>\n' \
-    > "$tmp/keys.typ"
-documented=$(typst query --root . "$tmp/keys.typ" '<cli-notes-keys>' \
-    --field value --one | jq -r '.[]' | sort)
+documented=$(typst eval --root . '{ import "/www/utils/cli-notes.typ": cli-notes; cli-notes.keys() }' \
+    | jq -r '.[]' | sort)
 shopt -s nullglob
 paged=$(for f in www/content/cli/*.typ; do basename "$f" .typ; done | sort)
 

@@ -38,7 +38,7 @@ check:
     bash post-build.sh
     pagefind --site public/mindtape --silent
     bash generate-md.sh
-    cd .. && typst query --root . --target html --features html www/utils/readtime-test.typ '<readtime-ok>' --field value --one >/dev/null
+    cd .. && typst eval --root . --target html --features html --in www/utils/readtime-test.typ 'assert.eq(query(<readtime-ok>).map(it => it.value), ("ok",))' >/dev/null
     cd .. && bash .just/scripts/check-doc-anchors.sh
 
 [doc("Render docs/src Typst sources to repo-root Markdown")]

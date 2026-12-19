@@ -128,6 +128,78 @@ fn mindtape_now_drives_the_now_filter() {
     assert_eq!(after, vec!["wire-oauth"]);
 }
 
+fn pinned_ls_ids(dir: &Path, pin: &str, filter: &str) -> Vec<String> {
+    support::ls_ids(
+        dir,
+        filter,
+        &[
+            ("MINDTAPE_NOW", pin),
+            ("MINDTAPE_NO_CACHE", ""),
+            ("TZ", "MTW+08"),
+        ],
+    )
+}
+
+#[test]
+fn mindtape_now_refreshes_imported_task_dates_and_agrees_with_the_filter() {
+    let source = mindtape::typst_import!(
+        r#"#import "../clock.typ": today, late-yesterday
+#show: task.with(
+  title: "Pinned dates",
+  status: wip(2026, 6, 1),
+  reviewed: today(),
+  x-due: late-yesterday(),
+)
+
+== Body
+"#
+    );
+    let dir = support::scaffold_config(CONFIG, &[("pinned-dates.typ", source)]);
+    write_file(
+        dir.path(),
+        "clock.typ",
+        "#let today() = datetime.today()\n\
+         #let late-yesterday() = datetime.today(offset: duration(minutes: -30))\n",
+    );
+
+    // Both runs use the same project cache and unchanged sources. A date-only
+    // pin is midnight UTC, so UTC-00:30 is still on the previous day.
+    for (pin, month, day) in [("2026-08-01", 7, 31), ("2026-08-02", 8, 1)] {
+        let filter = format!(
+            "reviewed == datetime.today() and reviewed == date(now()) and \
+             x-due == datetime.today(offset: duration(minutes: -30)) and \
+             x-due == datetime(year: 2026, month: {month}, day: {day})"
+        );
+        assert_eq!(
+            pinned_ls_ids(dir.path(), pin, &filter),
+            ["pinned-dates"],
+            "{pin}"
+        );
+    }
+}
+
+#[test]
+fn mindtape_now_does_not_reuse_a_cached_missing_marker() {
+    let source = mindtape::typst_import!(
+        r#"#show: body => if datetime.today() >= on(2026, 8, 2) {
+  task(body, title: "Starts in August", status: proposed(2026, 8, 2))
+} else { body }
+
+== Body
+"#
+    );
+    let dir = support::scaffold_config(CONFIG, &[("starts-in-august.typ", source)]);
+
+    // The first harvest succeeds without a task marker. A negative cache hit
+    // must not hide the task once the pin reaches the date that emits it.
+    let before = pinned_ls_ids(dir.path(), "2026-08-01", "");
+    assert!(before.is_empty(), "{before:?}");
+    assert_eq!(
+        pinned_ls_ids(dir.path(), "2026-08-02", ""),
+        ["starts-in-august"]
+    );
+}
+
 #[test]
 fn mindtape_now_rfc3339_timestamp_truncates_to_its_date() {
     let dir = scaffold();

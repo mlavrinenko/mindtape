@@ -93,15 +93,18 @@ jq -f "$SCRIPT_DIR/crate-map.jq" \
 # signature. A regex drifts the moment the signature's formatting does. This
 # doesn't, because it evaluates the same code the marker comes from. Importing
 # by path (`/lib/prelude.typ`), not `@local/mindtape`, means this never depends
-# on `just install::lib` having run. The driver lives under target/ because
-# `typst query --root .` refuses a source outside the project root, the same
-# trick `just docs::coverage` already uses.
-tmp="$(mktemp -d -p target)"
-trap 'rm -rf "$tmp"' EXIT
-printf '#import "/lib/prelude.typ": task\n#show: task.with()\n= body\n' \
-  >"$tmp/dsl-driver.typ"
-fields_dict="$(typst query --root . "$tmp/dsl-driver.typ" '<mindtape>' \
-  --field value --one | jq '.fields')"
+# on `just install::lib` having run. Evaluate a task with no overrides on stdin
+# to read the marker that `task` emits in a document.
+fields_dict="$(typst eval --root . --in - '{
+  let markers = query(<mindtape>)
+  assert.eq(markers.len(), 1, message: "expected one <mindtape> marker")
+  markers.first().value.fields
+}' <<'TYP'
+#import "/lib/prelude.typ": task
+#show: task.with()
+= body
+TYP
+)"
 # Each status constructor is a `#let <name> = _mk("<name>")` line, and an
 # empty list fails the build, so a reformatted prelude cannot hide them.
 statuses="$(sed -n 's/^#let \([a-z-]*\) = _mk("\1")$/\1/p' lib/prelude.typ \
@@ -114,7 +117,6 @@ jq -n --argjson fields "$fields_dict" --argjson statuses "$statuses" \
   '{fields: [$fields | keys_unsorted[] as $k | {name: $k, default: $fields[$k]}],
     statuses: $statuses}' \
   | emit dsl-fields.json
-rm -rf "$tmp"
 
 # filter-functions.json
 # The filter words and fields with their kinds, off

@@ -910,7 +910,6 @@
   "c2d3706fe329d290": "a run of `refusal(...)` tests; each case's YAML and message differ, so a helper would only move them into arguments",
   "c2e3c4b9c5e6c045": "a window across a test boundary: an assertion tail and the next test's TOML collector fixture; the collector name and function differ, so no helper removes it",
   "c3355d3f22aa4276": "a window across two adjacent filter tests: a multi-line `matches` assertion, the next test's header and setup; the filter text and polarity differ, so no helper removes it",
-  "c3c9ee4c639f3bb7": "two test windows at date_pin_e2e.rs:123-133 and 134-144; the view names, fixtures and asserted text differ, so a helper would only move them into arguments",
   "c446044aa1e77ed5": "a CLI invocation builder chain; the `dir=fixes` refusal's fixture, args and `.failure()` differ from the dedup skip run, so a helper would only move them into arguments",
   "c45eca6d14132d49": "a window spanning the `--force` spawn tail and the next test's header and scaffold in the recur end-to-end tests; the fixture, command and expected count differ, so a helper would only move them into arguments",
   "c4c5bdb7aaeb83bc": "the serde `Deserialize` prologue; the bodies below it differ",

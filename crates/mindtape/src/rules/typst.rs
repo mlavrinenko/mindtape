@@ -76,9 +76,9 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use crate::date::pin::probe_world;
 use serde::Deserialize as _;
-use typst_harvest::{HVal, HarvestWorld, SourceSnapshot, harvest};
-use typst_world::root_file_id;
+use typst_harvest::{HVal, SourceSnapshot, harvest};
 
 use crate::config::Config;
 use crate::model::canonical::CanonicalTask;
@@ -191,16 +191,15 @@ impl TypstCall {
     /// marker never came back.
     pub fn call(&self, arg: &HVal, label: &str) -> Result<HVal, String> {
         let index = self.counter.fetch_add(1, Ordering::Relaxed);
-        let id = root_file_id(&format!(".mindtape/check-probe/{index}.typ"))
-            .map_err(|err| err.to_string())?;
+        let path = format!(".mindtape/check-probe/{index}.typ");
         let source = format!(
             "#import \"/{}\": {name}\n#metadata({name}({arg})) <{label}>\n",
             self.typst_path,
             name = self.function,
             arg = arg.to_typst(),
         );
-        let world = HarvestWorld::with_main_source(id, self.root_abs.clone(), source)
-            .with_shared_sources(&self.snapshot);
+        let world =
+            probe_world(&path, self.root_abs.clone(), source)?.with_shared_sources(&self.snapshot);
         let world = crate::loader::with_packages(world, &self.overrides);
         let result = harvest(&world).map_err(|err| err.to_string())?;
         result
@@ -310,9 +309,8 @@ fn validate_module(
         return Err(format!("`{typst}` does not exist"));
     }
     let root_abs = canonical(check_root);
-    let id = root_file_id(".mindtape/check-probe/load.typ").map_err(|err| err.to_string())?;
     let source = format!("#import \"/{typst}\": {function}\n");
-    let world = HarvestWorld::with_main_source(id, root_abs, source);
+    let world = probe_world(".mindtape/check-probe/load.typ", root_abs, source)?;
     let world =
         crate::loader::with_packages(world, &crate::loader::package_overrides(root, config));
     harvest(&world)

@@ -18,9 +18,11 @@
 //! `SOURCE_DATE_EPOCH=315532800` (1980-01-01), and honouring it would silently
 //! time-travel every `mt ls` there. Reproducible output pins `$MINDTAPE_NOW`.
 
+use std::path::PathBuf;
 use std::sync::OnceLock;
 
 use thiserror::Error;
+use typst_world::{World, WorldError, root_file_id};
 
 use crate::date::{days_from_civil, parse_ymd};
 
@@ -57,6 +59,30 @@ pub fn init_pinned_today() -> Result<(), DateOverrideError> {
 /// The cached override, or `None` if unset or [`init_pinned_today`] never ran.
 pub(crate) fn pinned_epoch_days() -> Option<u64> {
     PINNED_EPOCH_DAYS.get().copied().flatten()
+}
+
+/// Apply the same date-only pin to task, rule and filter evaluation. A pin
+/// starts at midnight UTC so an explicit offset is independent of the host.
+///
+/// # Errors
+/// Returns an error if Typst cannot represent the pinned timestamp.
+pub fn with_pinned_time(world: World) -> Result<World, WorldError> {
+    let Some(days) = pinned_epoch_days() else {
+        return Ok(world);
+    };
+    let timestamp = i64::try_from(days)
+        .ok()
+        .and_then(|n| n.checked_mul(86_400))
+        .ok_or_else(|| WorldError::World("MINDTAPE_NOW is out of range".to_owned()))?;
+    world.with_fixed_timestamp(timestamp)
+}
+
+/// Evaluate a synthetic rule or filter source on the same clock as tasks.
+pub(crate) fn probe_world(path: &str, root: PathBuf, source: String) -> Result<World, String> {
+    root_file_id(path)
+        .map(|id| World::with_main_source(id, root, source))
+        .and_then(with_pinned_time)
+        .map_err(|err| err.to_string())
 }
 
 /// Pure resolution of `$MINDTAPE_NOW`'s raw value. It never reads the env,

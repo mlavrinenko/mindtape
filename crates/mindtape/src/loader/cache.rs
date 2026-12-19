@@ -3,8 +3,8 @@
 //!
 //! Warm `mt ls` / `mt check` re-stat and re-hash each task file, then read its
 //! harvested marker straight from `<root>/.mindtape/cache/` instead of
-//! re-evaluating the file through Typst. Only files whose bytes changed since
-//! the last run miss the cache and pay for a fresh eval. This stacks with the
+//! re-evaluating the file through Typst. A harvest that read the clock never enters
+//! the cache, even without a marker. This stacks with the
 //! cold-path batch harvester ([`typst_harvest::batch_harvest`]), which the
 //! loader runs over the misses alone.
 //!
@@ -59,7 +59,8 @@ use crate::model::task_spans::TaskCallSpans;
 
 /// On-disk entry format. Bump when the entry shape or the marker reconstruction
 /// changes. The build key folds it in, and a bump busts every entry.
-const FORMAT_VERSION: u32 = 5;
+/// Earlier entries may contain a date read from an untracked clock.
+const FORMAT_VERSION: u32 = 6;
 
 /// Set this env var to a non-empty value to bypass the cache entirely (always
 /// eval). For benchmarking the cold path and as an escape hatch.

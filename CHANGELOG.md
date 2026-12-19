@@ -633,6 +633,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `datetime.today()` honors time zone offsets in tasks, filters and rules.
+  `MINDTAPE_NOW` pins all three to midnight UTC on the given date. `mt` no
+  longer caches task results that depend on the clock.
+
 - `mt mv`, `mt rm` and a flip’s `dir` action check the resulting task set
   before moving or deleting files. A rename no longer counts both names.
   A deletion cannot silently break a project rule on an untouched task.

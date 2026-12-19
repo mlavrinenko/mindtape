@@ -6,7 +6,7 @@
   x-assignee: "agent",
   tags: ("substrate", "tooling"),
   links: (),
-  status: wip(2026, 12, 19),
+  status: done(2026, 12, 19),
 )
 
 == AS-IS
@@ -35,7 +35,9 @@ Verify failure exits, example proposals, generated Markdown and the site. Run `j
 
 The 0.15.1 CLI returned exit 1 for a failed assertion. We queried one HTML marker nine times. Runs of `query` gave a median of 84 ms on 0.14.2 and 7 ms on 0.15.1. With `--ignore-system-fonts` the medians were 10 and 7 ms. The gain comes from skipping font discovery, not from renaming the command.
 
-`typst eval --in` returned the same JSON as `query` for an example proposal, the README, a contributor page and a helper without metadata. Keep the count checks. The doc coverage and fact gates, site manifest, DSL facts, read-time fixture and `goal_markers_e2e.rs` still call the deprecated command. None needs the old CLI. A rendered marker still needs document context.
+`typst eval --in` returned the same JSON as `query` for an example proposal, the README, a contributor page and a helper without metadata. We kept the count checks. No tool still calls `typst query`. Rendered markers need document context and use `eval --in`.
+
+All 48 gates passed with the matching local tools. `nix flake check`, `just nix-build` and `just smoke-flake` passed on Linux x86-64. The adopter locked four nodes. The dev shell build timed out while compiling tola. We checked the site with the 0.8.3 release binary instead.
 
 tola builds all 73 pages in one bundle. A plain `query` sees every command in it. `within` scoped the check to one page and rejected zero and two calls while accepting one. Move an old `www/public/mindtape/` aside before the first build if tola refuses to replace it.
 

@@ -628,6 +628,4 @@ pre span[style*="color: #74747c"] { color: #6d6d72 !important; }
 }
 
 html { scroll-behavior: smooth; }
-.tola-block-math { display: flex; justify-content: center; width: 100%; margin: 1em 0; overflow-x: auto; overflow-y: hidden; }
-.tola-inline-math { display: inline; }
 .tola-table { margin: 1em 0; overflow-x: auto; overflow-y: hidden; }

@@ -361,6 +361,7 @@ fn build_world_and_config(file: &Path) -> Result<(HarvestWorld, Config)> {
         return Err(Diag::failed("no such file").value(mindtape::display_path(file)));
     }
     let world = HarvestWorld::new(file)
+        .and_then(mindtape::with_pinned_time)
         .map_err(|err| Diag::failed("can't set up the Typst world").cause(&err))?;
     // `find_root` looks for `.mindtape`, which the Typst root markers
     // (`Cargo.toml`, `lib/`, `.git`) need not agree with; a file under no

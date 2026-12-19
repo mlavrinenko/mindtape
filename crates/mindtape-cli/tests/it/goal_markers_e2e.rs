@@ -241,43 +241,25 @@ fn the_harvested_marker_carries_the_reason() {
     );
 }
 
-/// The reason is visible in the compiled task, not only in the marker. The
-/// typst in this repo's shell lacks the HTML feature. The test queries the
-/// labelled reason: the same compile, read as text instead of outlined paths.
+/// Read the labelled text in the compiled task, not just its metadata.
 #[test]
 fn a_goal_reason_renders_in_the_task_card() {
     let dir = support::goal_project(CONFIG);
     let help =
         "+ #Helps(adopter, to: read-tasks-at-a-glance)[a visible goal reason <goal-reason>].\n";
     write_file(dir.path(), "tasks/subject.typ", task_source(help));
-    let output = Command::new("typst")
+    let status = Command::new("typst")
         .current_dir(dir.path())
-        .arg("query")
+        .arg("eval")
         .arg("--package-path")
         .arg(support::package_root(dir.path()))
         .arg("--root")
         .arg(dir.path())
-        .arg("tasks/subject.typ")
-        .arg("<goal-reason>")
-        .output()
+        .args(["--in", "tasks/subject.typ"])
+        .arg(r#"assert.eq(query(<goal-reason>).map(it => it.text), ("a visible goal reason",))"#)
+        .status()
         .unwrap();
-    assert!(
-        output.status.success(),
-        "typst query failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let queried: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    let shown: Vec<&str> = queried
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter_map(|entry| entry.get("text").and_then(serde_json::Value::as_str))
-        .collect();
-    assert_eq!(
-        shown,
-        ["a visible goal reason"],
-        "the compiled card shows the reason"
-    );
+    assert!(status.success(), "the compiled card shows the reason");
 }
 
 /// An empty reason is a breach: an empty block, a whitespace-only block, or a

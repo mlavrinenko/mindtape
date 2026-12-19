@@ -1,7 +1,6 @@
 {
   "06cf2ef52e7203e3": "condition and collector tests share a short setup and assertion shape; the expressions and asserted results differ, so a helper would only move them into arguments",
   "0760e4c5834324f6": "a call to an existing helper; the repetition is the call site, not an implementation",
-  "10a7f44c03ba5f5c": "an assertion chain; the command and predicate differ, so a helper would only move them into arguments",
   "153821708d7c9af7": "the child half of a `run_self_test` case: the exit assertion and the stderr check; the expected substring differs per case, so a helper would only move it into an argument",
   "26d26cf2d2502a2d": "a test function header; the names differ, so no helper removes it",
   "2b3b63cbca7b991e": "a derive line above a different type; no helper can remove a per-type derive",

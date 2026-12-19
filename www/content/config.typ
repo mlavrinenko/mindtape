@@ -106,6 +106,11 @@ using `TZ` on Unix and the system time zone on Windows. A local date keeps a
 task in the day you filed it, even at 01:00. A date in a task file has no
 time zone. A `MINDTAPE_NOW` that isn't a date is an error that reports the
 variable.
+
+In tasks, rules and filters, `datetime.today()` reads the local date unless
+`MINDTAPE_NOW` pins it. A pin sets midnight UTC on the date as written.
+`datetime.today(offset: duration(minutes: -30))` then reads the previous day.
+
 = Editor schema
 
 `mt install` writes a JSON Schema for `.mindtape/config.toml` into the config

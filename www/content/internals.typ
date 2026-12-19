@@ -46,10 +46,10 @@ a tool that reads Typst files as data can use them without it.
 
 `mt` evaluates task files with the Typst compiler, which takes time on a large
 backlog. So each project keeps one cache in `.mindtape/cache/`, keyed by each
-file's content hash, and `mt` evaluates only the files whose bytes changed
-since the last run. A file that imports a module also counts as changed when
-that module's bytes did. `mt` writes a `.gitignore` into that directory, so git
-does not track the cache.
+file's content hash. A change to a file or a module it imports makes `mt`
+evaluate the file again. If either reads `datetime.today()`, `mt` skips the
+cache for that file, even when the file did not produce a task. `mt` writes a
+`.gitignore` into that directory, so git does not track the cache.
 
 // The table and the sentence under it read www/generated/bench.json, which
 // www/generate-facts.sh copies from the committed www/bench.json that

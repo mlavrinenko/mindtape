@@ -140,11 +140,9 @@ struct Miss<'a> {
 /// lands in [`LoadOutcome::errors`] against that root. An ignored root
 /// contributes its tracked files and one warning.
 ///
-/// The warm path stats and content-hashes each file and serves unchanged files
-/// straight from the on-disk [`TaskCache`], skipping Typst evaluation entirely.
-/// Only the cache misses (new or edited files) are live-evaluated, in parallel
-/// ([`batch_harvest`]) over one shared [`SourceSnapshot`]. A common `@local`
-/// prelude then parses once, and evaluation fans out across cores.
+/// The disk cache serves unchanged files unless they read the clock. On a
+/// miss, [`batch_harvest`] evaluates files in parallel over a shared
+/// [`SourceSnapshot`]. A common prelude parses once.
 #[must_use]
 pub fn load_project(root: &Path, config: &Config) -> LoadOutcome {
     let visible = VisibleFiles::new(root, config);
@@ -305,7 +303,7 @@ fn replay(
 }
 
 /// Harvest the cache misses in parallel over one shared snapshot, record each
-/// into `outcome`, and cache every clean outcome. The loader records a harvest
+/// into `outcome`, and cache clean, date-independent outcomes. The loader records a harvest
 /// error but never caches it, and re-tries the file next run.
 fn harvest_misses(misses: &[Miss], ctx: &LoadContext<'_>, outcome: &mut LoadOutcome) {
     if misses.is_empty() {
@@ -388,10 +386,8 @@ fn refused(path: &TaskPath, refusal: NotVisible) -> LoadError {
     }
 }
 
-/// Fold one harvested miss into `outcome` and update the cache. A clean harvest
-/// caches its outcome (a `mindtape.task` marker, or its confirmed absence) and,
-/// when a marker is present, assembles the [`Task`]. A build or eval failure
-/// becomes a [`LoadError`], and the cache never holds it.
+/// Record a miss and assemble its task, if any. Only a clean harvest that
+/// did not read the clock can answer the next load.
 fn record_miss(
     miss: &Miss,
     result: Result<Harvest, HarvestError>,
@@ -406,14 +402,11 @@ fn record_miss(
                 &harvested.warnings,
             );
             let markers = body_markers(&harvested);
-            let marker = harvested
-                .with_marker("mindtape.task")
-                .next()
-                .map(|found| &found.value);
+            let marker = first_task_marker(&harvested.markers);
             // Parsed once here, then stored and reused: a later hit replays
             // these spans instead of parsing the file again.
             let spans = TaskCallSpans::parse(&miss.source);
-            if let Some(hash) = &miss.hash {
+            if let Some(hash) = miss.hash.as_deref().filter(|_| !harvested.today_was_read) {
                 let cached = Cached {
                     outcome: marker.map_or(CachedOutcome::NoMarker, |value| {
                         CachedOutcome::Marker(value.clone())
@@ -461,7 +454,9 @@ fn build_world(
     overrides: &[(String, PathBuf)],
     config: &Config,
 ) -> Result<HarvestWorld, String> {
-    let world = HarvestWorld::with_root(file, root).map_err(|err| err.to_string())?;
+    let world = HarvestWorld::with_root(file, root)
+        .and_then(crate::with_pinned_time)
+        .map_err(|err| err.to_string())?;
     Ok(with_packages(world, overrides)
         .with_input("mindtape-retired", config.tasks.retired.sys_input())
         .with_input("mindtape-declared", config.tasks.declared_sys_input()))
